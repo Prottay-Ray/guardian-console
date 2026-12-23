@@ -1,0 +1,120 @@
+import { expect, test } from '@playwright/test';
+import { TestApi, unique } from './support/api';
+
+test('generates, rotates and revokes a credential', async ({ page }) => {
+  const service = await new TestApi(page).createService(unique('sdk'));
+  await page.goto(`/services/${service.id}`);
+  await page.getByRole('button', { name: 'Generate credential' }).click();
+
+  const secrets = [await storeSecret()];
+  await page.getByRole('button', { name: 'Rotate' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Rotate' }).click();
+  secrets.push(await storeSecret());
+  expect(new Set(secrets).size).toBe(2);
+
+  const table = page.getByRole('table', { name: 'Credentials' });
+  await expect(table.getByText('Retiring')).toBeVisible();
+  await table
+    .getByRole('row')
+    .filter({ hasText: 'Retiring' })
+    .getByRole('button', { name: /^Revoke/ })
+    .click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+  await expect(table.getByText('Revoked', { exact: true })).toBeVisible();
+  await expect(table.getByText('Active')).toBeVisible();
+
+  // The secret must be gone for good once its dialog is closed.
+  const traces = await page.evaluate(() =>
+    [document.body.innerHTML, JSON.stringify(localStorage), JSON.stringify(sessionStorage)].join(),
+  );
+  secrets.forEach((secret) => expect(traces).not.toContain(secret));
+
+  async function storeSecret(): Promise<string> {
+    const dialog = page.getByRole('dialog', { name: 'Store the new secret' });
+    const secret = await dialog.getByLabel('Secret', { exact: true }).inputValue();
+    await expect(dialog.getByRole('button', { name: 'Done' })).toBeDisabled();
+    await dialog.getByLabel('I have stored the secret').check();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    return secret;
+  }
+});
+
+test('a failed refresh does not take the new secret away', async ({ page }) => {
+  const service = await new TestApi(page).createService(unique('sdk'));
+  await page.clock.install();
+  await page.goto(`/services/${service.id}`);
+  await page.getByRole('button', { name: 'Generate credential' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Store the new secret' });
+  await expect(dialog).toBeVisible();
+
+  let refused = 0;
+  await page.route(`**/api/v1/services/${service.id}`, (route) => {
+    refused += 1;
+    return route.fulfill({ status: 500, body: '' });
+  });
+  await page.clock.runFor(60_000);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+  );
+  await expect(async () => {
+    await page.clock.runFor(5000);
+    expect(refused).toBeGreaterThan(2);
+  }).toPass();
+  await page.clock.runFor(5000);
+  await expect(dialog.getByLabel('Secret', { exact: true })).not.toHaveValue('');
+});
+
+test('clearing the grace period of a new service is an error, not a crash', async ({ page }) => {
+  await page.goto('/services');
+  await page.getByRole('button', { name: 'Add service' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name').fill(unique('service'));
+  await dialog.getByLabel('Rotation grace period', { exact: true }).fill('');
+  await dialog.getByRole('button', { name: 'Add service' }).click();
+  await expect(dialog.getByLabel('Rotation grace period', { exact: true })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+});
+
+test('an invited viewer sets a password, signs in and can only look', async ({ page, browser }) => {
+  const id = unique('viewer');
+  const password = `${unique('password')}-${unique('more')}`;
+  await page.goto('/users');
+  await page.getByRole('button', { name: 'Add user' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name').fill(id);
+  await dialog.getByLabel('Email').fill(`${id}@example.test`);
+  await dialog.getByRole('button', { name: 'Add user' }).click();
+  await dialog.getByRole('button', { name: 'Create setup link' }).click();
+  const pass = page.getByRole('dialog', { name: 'Pass on the setup link' });
+  const link = new URL(await pass.getByLabel('Setup link', { exact: true }).inputValue());
+  await page.keyboard.press('Escape');
+  await pass.getByLabel('I have copied the link').check();
+  await pass.getByRole('button', { name: 'Done' }).click();
+
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const guest = await context.newPage();
+  // A broken link first, then the right one in the same tab, which does not reload the page.
+  await guest.goto(`${link.pathname}#user=0&token=none`);
+  await expect(guest.getByText(/invalid, has expired/)).toBeVisible();
+  await guest.evaluate((hash) => (window.location.hash = hash), link.hash);
+  await expect(guest.getByLabel('New password')).toBeVisible();
+  expect(guest.url()).not.toContain('token');
+  await guest.getByLabel('New password').fill(password);
+  await guest.getByLabel('Repeat password').fill(password);
+  await guest.getByRole('button', { name: 'Set password' }).click();
+
+  await guest.getByLabel('Email').fill(`${id}@example.test`);
+  await guest.getByLabel('Password').fill(password);
+  await guest.getByRole('button', { name: 'Sign in' }).click();
+  await expect(guest.getByRole('heading', { name: 'Flows' })).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'New flow' })).toHaveCount(0);
+  await expect(guest.getByRole('link', { name: 'Users' })).toHaveCount(0);
+  await guest.goto('/users');
+  await expect(guest.getByText(/administrator/i).first()).toBeVisible();
+
+  await guest.goto(link.pathname + link.hash);
+  await expect(guest.getByText(/invalid, has expired or was already used/)).toBeVisible();
+  await context.close();
+});

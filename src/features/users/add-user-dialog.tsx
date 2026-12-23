@@ -1,0 +1,70 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { usersApi } from '@/api/endpoints';
+import type { User } from '@/api/types';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Notice } from '@/components/ui/notice';
+import { usersQuery } from '@/features/auth';
+import { showFieldErrors } from '@/lib/form-errors';
+import { PasswordLinkSection } from './password-link';
+import { UserFields } from './user-fields';
+import { userSchema, type UserValues } from './user-form';
+
+export function AddUserDialog({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [added, setAdded] = useState<User | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const form = useForm<UserValues, unknown, UserValues>({
+    resolver: zodResolver(userSchema),
+    defaultValues: { displayName: '', email: '', role: 'VIEWER' },
+  });
+  const create = useMutation({
+    mutationFn: usersApi.create,
+    onMutate: () => setFailure(null),
+    onError: (error) => setFailure(showFieldErrors(form, error)),
+    onSuccess: async (user) => {
+      setAdded(user);
+      await queryClient.invalidateQueries({ queryKey: usersQuery.queryKey });
+    },
+  });
+  if (added) {
+    return (
+      <Dialog
+        open
+        onOpenChange={onClose}
+        title={`${added.displayName} was added`}
+        footer={<Button onClick={onClose}>Done</Button>}
+      >
+        <PasswordLinkSection user={added} />
+      </Dialog>
+    );
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={onClose}
+      title="Add a user"
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="add-user" variant="primary" pending={create.isPending}>
+            Add user
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="add-user"
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={form.handleSubmit((values) => create.mutate(values))}
+      >
+        {failure && <Notice tone="danger">{failure}</Notice>}
+        <UserFields form={form} />
+      </form>
+    </Dialog>
+  );
+}

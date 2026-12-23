@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest';
+import type { FlowGraph } from '@/api/types';
+import { bookingFlow, KEYS } from '@/test/booking-flow';
+import {
+  connect,
+  copyStages,
+  createStage,
+  disconnect,
+  insertStage,
+  NODE_SIZE,
+  pasteStages,
+  removeStages,
+  setRepetition,
+  updateStage,
+} from './edits';
+import { tidyPositions, withVisiblePositions } from './layout';
+import { lookupSources, matchingStages } from './lookup';
+import { sameGraph, withIdentifier, withValidator } from './stage';
+import { repetitionLabel, timeWindowLabel } from './timing';
+import { stagesInOrder, topologyOf } from './topology';
+
+function stageOf(graph: FlowGraph, key: string) {
+  const stage = graph.stages.find((it) => it.stageKey === key);
+  if (!stage) {
+    throw new Error(`No stage ${key}`);
+  }
+  return stage;
+}
+
+describe('topology', () => {
+  it('derives start, middle and end from the connectors', () => {
+    const { roleOf } = topologyOf(bookingFlow());
+    expect(Object.values(KEYS).map(roleOf)).toEqual(['start', 'middle', 'middle', 'middle', 'end']);
+  });
+
+  it('treats a stage without connectors as unconnected', () => {
+    const graph = { ...bookingFlow(), connectors: [] };
+    expect(topologyOf(graph).roleOf(KEYS.create)).toBe('unconnected');
+  });
+
+  it('lists stages in reading order and survives cycles', () => {
+    const graph = bookingFlow();
+    const cyclic = connect(
+      { ...graph, stages: graph.stages.toReversed() },
+      KEYS.verify,
+      KEYS.initiate,
+    );
+    expect(stagesInOrder(cyclic).map((it) => it.stageKey)).toEqual(Object.values(KEYS));
+  });
+});
+
+describe('repetition', () => {
+  it('adds the loop and raises the limit together', () => {
+    const graph = setRepetition(bookingFlow(), KEYS.process, { min: 1, max: 3 });
+    expect(topologyOf(graph).repeats(KEYS.process)).toBe(true);
+    expect(stageOf(graph, KEYS.process).validator).toMatchObject({ repeatMin: 1, repeatMax: 3 });
+  });
+
+  it('removes both together and returns to the original graph', () => {
+    const original = bookingFlow();
+    const repeated = connect(original, KEYS.process, KEYS.process);
+    const loop = { fromStageKey: KEYS.process, toStageKey: KEYS.process };
+    expect(sameGraph(disconnect(repeated, loop), original)).toBe(true);
+  });
+});
+
+describe('payload rules', () => {
+  it('always sends the repeat limit, because the server reads a missing one as unlimited', () => {
+    const stage = stageOf(bookingFlow(), KEYS.verify);
+    expect(withValidator(stage, { delayMinMs: 10_000 }).validator).toMatchObject({ repeatMax: 1 });
+  });
+
+  it('drops a validator that only holds defaults', () => {
+    const stage = stageOf(bookingFlow(), KEYS.verify);
+    const changed = withValidator(stage, { delayMinMs: 10_000 });
+    expect(withValidator(changed, { delayMinMs: 0 }).validator).toBeNull();
+  });
+
+  it('does not store a suggested run policy before there is a matcher', () => {
+    const graph = bookingFlow();
+    const stage = { ...stageOf(graph, KEYS.create), identifier: null };
+    expect(withIdentifier(graph, stage, { resolutionPolicy: 'INITIALIZE' }).identifier).toBeNull();
+    expect(withIdentifier(graph, stage, { requestMatcher: 'true' }).identifier).toEqual({
+      requestMatcher: 'true',
+      resolutionPolicy: 'INITIALIZE',
+      lookupParams: null,
+      indexParams: null,
+    });
+  });
+});
+
+describe('edits', () => {
+  it('removes a stage with its connectors and reconnects nothing', () => {
+    const graph = removeStages(bookingFlow(), [KEYS.process]);
+    expect(graph.stages).toHaveLength(4);
+    expect(graph.connectors).toHaveLength(2);
+  });
+
+  it('inserts a stage between two connected stages', () => {
+    const stage = createStage({ serviceId: 1, name: 'New', position: { x: 0, y: 0 } });
+    const link = { fromStageKey: KEYS.create, toStageKey: KEYS.initiate };
+    const { successorsOf } = topologyOf(insertStage(bookingFlow(), link, stage));
+    expect(successorsOf(KEYS.create)).toEqual([stage.stageKey]);
+    expect(successorsOf(stage.stageKey)).toEqual([KEYS.initiate]);
+  });
+
+  it('ignores a connector that already exists', () => {
+    const graph = bookingFlow();
+    expect(connect(graph, KEYS.create, KEYS.initiate)).toBe(graph);
+  });
+
+  it('keeps the limits of a stage that already repeats', () => {
+    const graph = setRepetition(bookingFlow(), KEYS.process, { min: 2, max: 3 });
+    expect(connect(graph, KEYS.process, KEYS.process)).toBe(graph);
+  });
+
+  it.each([0, 10, 100, 164, 250, 400, 900])(
+    'never puts an inserted stage on top of another one, %i pixels apart',
+    (distance) => {
+      const base = bookingFlow();
+      const places = [0, distance, distance + 164, distance + 328, distance + 492];
+      const graph = {
+        ...base,
+        stages: base.stages.map((it, index) => ({
+          ...it,
+          positionX: distance < 100 ? index * 300 : 0,
+          positionY: places[index] ?? 0,
+        })),
+      };
+      const stage = createStage({ serviceId: 1, name: 'New', position: { x: 0, y: 0 } });
+      const link = { fromStageKey: KEYS.create, toStageKey: KEYS.initiate };
+      const { stages } = insertStage(graph, link, stage);
+      stages.forEach((a, index) =>
+        stages.slice(index + 1).forEach((b) => {
+          const isApart =
+            Math.abs(a.positionX - b.positionX) >= NODE_SIZE.width ||
+            Math.abs(a.positionY - b.positionY) >= NODE_SIZE.height;
+          expect(isApart, `${a.name} and ${b.name}`).toBe(true);
+        }),
+      );
+    },
+  );
+
+  it('gives pasted stages new keys and keeps the connectors between them', () => {
+    const graph = bookingFlow();
+    const clip = copyStages(graph, [KEYS.create, KEYS.initiate]);
+    const pasted = pasteStages(graph, clip);
+    const [first = '', second = ''] = pasted.stageKeys;
+    expect(new Set(pasted.graph.stages.map((it) => it.stageKey)).size).toBe(7);
+    expect(topologyOf(pasted.graph).successorsOf(first)).toEqual([second]);
+  });
+
+  it('leaves the original graph untouched', () => {
+    const graph = bookingFlow();
+    updateStage(graph, KEYS.create, (stage) => ({ ...stage, name: 'Changed' }));
+    setRepetition(graph, KEYS.process, { min: 1, max: 2 });
+    expect(graph).toEqual(bookingFlow());
+  });
+});
+
+describe('sameGraph', () => {
+  it('ignores defaults the server fills in and the order of rows', () => {
+    const graph = bookingFlow();
+    const stored = {
+      ...graph,
+      stages: graph.stages.toReversed().map((stage) => ({
+        ...stage,
+        validator: {
+          delayMinMs: 0,
+          delayMaxMs: null,
+          repeatMin: 1,
+          repeatMax: 1,
+          requestValidator: null,
+          responseValidator: null,
+        },
+      })),
+    };
+    expect(sameGraph(graph, stored)).toBe(true);
+  });
+
+  it('tells keeping all context from keeping none', () => {
+    const graph = bookingFlow();
+    const none = updateStage(graph, KEYS.create, (it) => ({ ...it, contextWhitelist: [] }));
+    expect(sameGraph(graph, none)).toBe(false);
+  });
+});
+
+describe('time windows', () => {
+  const graph = bookingFlow();
+  const source = stageOf(graph, KEYS.process);
+  const target = stageOf(graph, KEYS.verify);
+
+  it('uses the time limit of the previous stage', () => {
+    expect(timeWindowLabel(source, target)).toBe('within 30 min');
+  });
+
+  it('combines the delay with the shorter limit', () => {
+    const delayed = withValidator(target, { delayMinMs: 10_000, delayMaxMs: 60_000 });
+    expect(timeWindowLabel(source, delayed)).toBe('after 10 s, within 1 min');
+    const tooLong = withValidator(target, { delayMaxMs: 3_600_000 });
+    expect(timeWindowLabel(source, tooLong)).toBe('within 30 min');
+  });
+
+  it('describes repetition', () => {
+    expect(repetitionLabel(withValidator(target, { repeatMax: null }))).toBe('any number of times');
+    expect(repetitionLabel(withValidator(target, { repeatMax: 3 }))).toBe('1 to 3 times');
+  });
+});
+
+describe('lookup pairing', () => {
+  it('offers the groups that preceding stages index', () => {
+    const { offered } = lookupSources(bookingFlow(), KEYS.process);
+    expect(offered).toEqual([
+      {
+        stageName: 'Initiate payment',
+        group: { name: 'booking_user', values: ['context.bookingId', 'context.userId'] },
+      },
+    ]);
+    const pair = { name: 'booking_user', values: ['request.body.a', 'request.body.b'] };
+    expect(matchingStages(pair, offered)).toEqual(['Initiate payment']);
+    expect(matchingStages({ ...pair, values: ['request.body.a'] }, offered)).toEqual([]);
+  });
+
+  it('names stages that a lookup cannot find', () => {
+    const { withoutIndex } = lookupSources(bookingFlow(), KEYS.initiate);
+    expect(withoutIndex.map((it) => it.name)).toEqual(['Create booking']);
+  });
+});
+
+describe('layout', () => {
+  it('places each stage below the one before it', () => {
+    const positions = tidyPositions(bookingFlow());
+    const rows = Object.values(KEYS).map((key) => positions.get(key)?.y ?? NaN);
+    expect(rows).toEqual(rows.toSorted((a, b) => a - b));
+    expect(new Set(rows).size).toBe(5);
+  });
+
+  it('only arranges flows whose stages all share one spot', () => {
+    const arranged = withVisiblePositions(bookingFlow());
+    expect(arranged.stages[1]?.positionY).toBeGreaterThan(0);
+    expect(withVisiblePositions(arranged)).toBe(arranged);
+  });
+});

@@ -1,0 +1,125 @@
+import type { ReactNode } from 'react';
+import type { FlowGraph, ResolutionPolicy, Stage } from '@/api/types';
+import { formatDuration } from '@/lib/format';
+import { parseMatcher, summarizeMatcher } from './expressions/matcher';
+import { nameOf, validatorOf } from './model/stage';
+import { repetitionLabel } from './model/timing';
+import { topologyOf } from './model/topology';
+
+/** Plain labels for the server's terms, used wherever a stage is shown or edited. */
+export const POLICY_LABELS: Record<ResolutionPolicy, string> = {
+  INITIALIZE: 'Start a new run',
+  COOKIE_ONLY: 'From the cookie',
+  IDENTIFIER_ONLY: 'By lookup',
+  COOKIE_OR_IDENTIFIER: 'From the cookie, or by lookup if there is none',
+};
+
+export const STORAGE_LABELS = { CLIENT: 'Browser cookie', SERVER: 'Redis' } as const;
+
+export function whitelistLabel(whitelist: readonly string[] | null): string {
+  if (whitelist === null) {
+    return 'Everything';
+  }
+  return whitelist.length === 0 ? 'Nothing' : whitelist.join(', ');
+}
+
+interface StageDetailsProps {
+  graph: FlowGraph;
+  stage: Stage;
+  serviceName: string;
+}
+
+/** The read-only counterpart of the editor's stage settings, with the same four questions. */
+export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
+  const role = topologyOf(graph).roleOf(stage.stageKey);
+  const identifier = stage.identifier;
+  const validator = validatorOf(stage);
+  const matcher = identifier?.requestMatcher ?? null;
+  return (
+    <div>
+      <h2 className="text-base font-medium break-words">{nameOf(stage)}</h2>
+      <p className="text-muted">{serviceName}</p>
+      <Question title="Match the request">
+        <Fact label="Request">
+          {/* The short text leaves out extra conditions, so it is only used when there are none. */}
+          {matcher ? (
+            <Code>{parseMatcher(matcher) ? summarizeMatcher(matcher) : matcher}</Code>
+          ) : (
+            'Not set'
+          )}
+        </Fact>
+      </Question>
+      <Question title="Find the run">
+        <Fact label="How">
+          {identifier?.resolutionPolicy ? POLICY_LABELS[identifier.resolutionPolicy] : 'Not set'}
+        </Fact>
+        {identifier?.lookupParams && (
+          <Fact label="Lookup values">
+            <Code>{identifier.lookupParams}</Code>
+          </Fact>
+        )}
+      </Question>
+      <Question title="Check it">
+        <Fact label="Earliest">{formatDuration(validator.delayMinMs)}</Fact>
+        <Fact label="Latest">
+          {validator.delayMaxMs === null ? 'No limit' : formatDuration(validator.delayMaxMs)}
+        </Fact>
+        <Fact label="Runs">
+          {topologyOf(graph).repeats(stage.stageKey) ? repetitionLabel(stage) : 'Once'}
+        </Fact>
+        {validator.requestValidator && (
+          <Fact label="Request check">
+            <Code>{validator.requestValidator}</Code>
+          </Fact>
+        )}
+        {validator.responseValidator && (
+          <Fact label="Response check">
+            <Code>{validator.responseValidator}</Code>
+          </Fact>
+        )}
+      </Question>
+      <Question title="Carry context forward">
+        {role === 'end' ? (
+          <p className="text-muted">The run ends here.</p>
+        ) : (
+          <>
+            <Fact label="Kept in">
+              {stage.contextStoragePolicy ? STORAGE_LABELS[stage.contextStoragePolicy] : 'Not set'}
+            </Fact>
+            <Fact label="Kept for">
+              {stage.ttlMs === null ? 'Not set' : formatDuration(stage.ttlMs)}
+            </Fact>
+            <Fact label="Fields">{whitelistLabel(stage.contextWhitelist)}</Fact>
+            {identifier?.indexParams && (
+              <Fact label="Findable by">
+                <Code>{identifier.indexParams}</Code>
+              </Fact>
+            )}
+          </>
+        )}
+      </Question>
+    </div>
+  );
+}
+
+function Question({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-4 border-t border-line pt-3">
+      <h3 className="mb-2 font-medium">{title}</h3>
+      <div className="flex flex-col gap-2">{children}</div>
+    </section>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[6.5rem_1fr] gap-2">
+      <span className="text-muted">{label}</span>
+      <span className="min-w-0 break-words">{children}</span>
+    </div>
+  );
+}
+
+function Code({ children }: { children: ReactNode }) {
+  return <code className="font-mono text-xs break-all">{children}</code>;
+}

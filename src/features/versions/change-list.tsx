@@ -1,0 +1,178 @@
+import type { ReactNode } from 'react';
+import type { Connector, FlowGraph, FlowVersion, VersionDiff } from '@/api/types';
+import { Badge } from '@/components/ui/badge';
+import { nameOf } from '@/features/flow-graph';
+import { MODE_LABELS } from '@/features/flows';
+import { useServiceNames } from '@/features/services';
+import { cn } from '@/lib/cn';
+import { plural } from '@/lib/format';
+import { fieldChanges, onlyMoved, type FieldChange } from './stage-changes';
+
+export function summarize(diff: VersionDiff): string {
+  const changed = diff.changedStages.filter((change) => !onlyMoved(change)).length;
+  const parts = [
+    [diff.addedStages.length, 'stage', 'added'],
+    [diff.removedStages.length, 'stage', 'removed'],
+    [changed, 'stage', 'changed'],
+    [diff.addedConnectors.length, 'connector', 'added'],
+    [diff.removedConnectors.length, 'connector', 'removed'],
+    [diff.changedSettings.length, 'flow setting', 'changed'],
+  ] as const;
+  const shown = parts
+    .filter(([count]) => count > 0)
+    .map(([count, noun, verb]) => `${plural(count, noun)} ${verb}`);
+  return shown.length > 0 ? shown.join(', ') : 'Both versions behave the same';
+}
+
+interface ChangeListProps {
+  diff: VersionDiff;
+  from: FlowVersion;
+  to: FlowVersion;
+  /** Contains the stages of both versions. */
+  graph: FlowGraph;
+  selectedKey: string | undefined;
+  onSelect: (stageKey: string) => void;
+}
+
+export function ChangeList({ diff, from, to, graph, selectedKey, onSelect }: ChangeListProps) {
+  const serviceNames = useServiceNames();
+  const changed = diff.changedStages.filter((change) => !onlyMoved(change));
+  const movedCount = diff.changedStages.filter(onlyMoved).length;
+  const stageName = (key: string) => {
+    const stage = graph.stages.find((it) => it.stageKey === key);
+    return stage ? nameOf(stage) : 'Unknown stage';
+  };
+  const connectorName = (it: Connector) =>
+    it.fromStageKey === it.toStageKey
+      ? `${stageName(it.fromStageKey)} repeats`
+      : `${stageName(it.fromStageKey)} to ${stageName(it.toStageKey)}`;
+  return (
+    <>
+      <h2 className="text-base font-medium">{summarize(diff)}</h2>
+      {diff.changedSettings.length > 0 && (
+        <Entry title="Flow settings" badge={<Badge tone="warning">Changed</Badge>}>
+          <Fields changes={settingChanges(diff.changedSettings, from, to)} />
+        </Entry>
+      )}
+      {diff.addedStages.map((stage) => (
+        <Entry
+          key={stage.stageKey}
+          title={nameOf(stage)}
+          badge={<Badge tone="success">Added</Badge>}
+          isSelected={stage.stageKey === selectedKey}
+          onSelect={() => onSelect(stage.stageKey)}
+        />
+      ))}
+      {diff.removedStages.map((stage) => (
+        <Entry
+          key={stage.stageKey}
+          title={nameOf(stage)}
+          badge={<Badge tone="danger">Removed</Badge>}
+          isSelected={stage.stageKey === selectedKey}
+          onSelect={() => onSelect(stage.stageKey)}
+        />
+      ))}
+      {changed.map((change) => (
+        <Entry
+          key={change.stageKey}
+          title={nameOf(change.to)}
+          badge={<Badge tone="warning">Changed</Badge>}
+          isSelected={change.stageKey === selectedKey}
+          onSelect={() => onSelect(change.stageKey)}
+        >
+          <Fields changes={fieldChanges(change, serviceNames)} />
+        </Entry>
+      ))}
+      {diff.addedConnectors.map((it) => (
+        <Entry
+          key={`added ${it.fromStageKey} ${it.toStageKey}`}
+          title={connectorName(it)}
+          badge={<Badge tone="success">Connector added</Badge>}
+        />
+      ))}
+      {diff.removedConnectors.map((it) => (
+        <Entry
+          key={`removed ${it.fromStageKey} ${it.toStageKey}`}
+          title={connectorName(it)}
+          badge={<Badge tone="danger">Connector removed</Badge>}
+        />
+      ))}
+      {movedCount > 0 && (
+        <p className="mt-3 border-t border-line pt-3 text-muted">
+          {plural(movedCount, 'stage')} only moved on the canvas.
+        </p>
+      )}
+    </>
+  );
+}
+
+interface EntryProps {
+  title: string;
+  badge: ReactNode;
+  isSelected?: boolean;
+  onSelect?: () => void;
+  children?: ReactNode;
+}
+
+function Entry({ title, badge, isSelected = false, onSelect, children }: EntryProps) {
+  return (
+    <section className="mt-3 border-t border-line pt-3">
+      <div className="flex items-start gap-2">
+        <h3 className="min-w-0 flex-1 font-medium break-words">
+          {onSelect ? (
+            <button
+              type="button"
+              aria-pressed={isSelected}
+              onClick={onSelect}
+              className={cn('text-left hover:underline', isSelected && 'text-accent')}
+            >
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </h3>
+        {badge}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Fields({ changes }: { changes: FieldChange[] }) {
+  return (
+    <dl className="mt-2 flex flex-col gap-2">
+      {changes.map((change) => (
+        <div key={change.label}>
+          <dt className="text-xs text-muted">{change.label}</dt>
+          <dd className={cn('mt-0.5 flex flex-col gap-0.5', change.isCode && 'font-mono text-xs')}>
+            <del className="rounded bg-danger-soft px-1.5 py-0.5 break-all no-underline">
+              <span className="sr-only">Before: </span>
+              {change.from}
+            </del>
+            <ins className="rounded bg-success-soft px-1.5 py-0.5 break-all no-underline">
+              <span className="sr-only">After: </span>
+              {change.to}
+            </ins>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function settingChanges(fields: string[], from: FlowVersion, to: FlowVersion): FieldChange[] {
+  return fields.map((field) => {
+    if (field === 'enforcementMode') {
+      return {
+        label: 'Mode',
+        isCode: false,
+        from: MODE_LABELS[from.enforcementMode],
+        to: MODE_LABELS[to.enforcementMode],
+      };
+    }
+    const label = field === 'contextPropagationEnabled' ? 'Pass context between stages' : field;
+    const show = (version: FlowVersion) => (version.contextPropagationEnabled ? 'On' : 'Off');
+    return { label, isCode: false, from: show(from), to: show(to) };
+  });
+}

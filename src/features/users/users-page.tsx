@@ -1,0 +1,84 @@
+import { useQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import type { UserStatus } from '@/api/types';
+import { Badge, type Tone } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Page, Panel } from '@/components/ui/page';
+import { ErrorState, LoadingRows } from '@/components/ui/states';
+import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { useMe, usersQuery } from '@/features/auth';
+import { formatDateTime } from '@/lib/format';
+import { AddUserDialog } from './add-user-dialog';
+import { UserDrawer } from './user-drawer';
+import { ROLES } from './user-form';
+
+const STATUSES: Record<UserStatus, { label: string; tone: Tone }> = {
+  ACTIVE: { label: 'Active', tone: 'success' },
+  INVITED: { label: 'Invited', tone: 'warning' },
+  INACTIVE: { label: 'Inactive', tone: 'neutral' },
+};
+
+export function UsersPage() {
+  const me = useMe();
+  const users = useQuery(usersQuery);
+  const [isAdding, setAdding] = useState(false);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const open = users.data?.find((user) => user.id === openId);
+  return (
+    <Page
+      title="Users"
+      description="Everyone who can sign in to this console."
+      actions={
+        <Button variant="primary" onClick={() => setAdding(true)}>
+          <Plus aria-hidden /> Add user
+        </Button>
+      }
+    >
+      <Panel>
+        {users.isPending ? (
+          <LoadingRows />
+        ) : users.isLoadingError ? (
+          <ErrorState error={users.error} onRetry={() => void users.refetch()} />
+        ) : (
+          <Table
+            label="Users"
+            head={
+              <>
+                <Th>Name</Th>
+                <Th>Role</Th>
+                <Th>Status</Th>
+                <Th>Last sign-in</Th>
+              </>
+            }
+          >
+            {users.data.map((user) => (
+              <Tr key={user.id}>
+                <Td>
+                  <button
+                    type="button"
+                    className="text-left font-medium break-words hover:underline"
+                    onClick={() => setOpenId(user.id)}
+                  >
+                    {user.displayName}
+                  </button>
+                  {user.id === me.id && <span className="text-muted"> (you)</span>}
+                  <div className="min-w-44 break-all text-muted">{user.email}</div>
+                </Td>
+                <Td>{ROLES[user.role].label}</Td>
+                <Td>
+                  <Badge tone={STATUSES[user.status].tone}>{STATUSES[user.status].label}</Badge>
+                </Td>
+                <Td className="whitespace-nowrap text-muted">
+                  {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never'}
+                </Td>
+              </Tr>
+            ))}
+          </Table>
+        )}
+      </Panel>
+      {isAdding && <AddUserDialog onClose={() => setAdding(false)} />}
+      {open && <UserDrawer key={open.id} user={open} onClose={() => setOpenId(null)} />}
+    </Page>
+  );
+}

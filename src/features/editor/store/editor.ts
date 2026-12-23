@@ -1,0 +1,322 @@
+import { editorApi, flowsApi } from '@/api/endpoints';
+import { ApiError, hasCode } from '@/api/errors';
+import type { Connector, EditorSession, FlowGraph, FlowVersion, Stage } from '@/api/types';
+import {
+  addStage,
+  addStageAfter,
+  connect,
+  connectorId,
+  copyStages,
+  createStage,
+  disconnect,
+  insertStage,
+  moveStages,
+  NODE_SIZE,
+  pasteStages,
+  positionBelow,
+  removeStages,
+  sameGraph,
+  stagesInOrder,
+  tidyPositions,
+  updateStage,
+  withVisiblePositions,
+  type Positions,
+} from '@/features/flow-graph';
+import { Autosave } from '../sync/autosave';
+import { createEditorStore, EditHistory, type EditOptions, type EditorStore } from './editor-store';
+import { ValidationRunner } from './validation';
+
+export interface EditorSource {
+  session: EditorSession;
+  /** The version the session started from, or null for a new flow. */
+  base: { version: FlowVersion; graph: FlowGraph } | null;
+}
+
+export async function loadEditorSource(sessionId: string): Promise<EditorSource> {
+  const session = await editorApi.get(sessionId);
+  if (session.flowId === null || session.baseVersionId === null) {
+    return { session, base: null };
+  }
+  try {
+    return { session, base: await flowsApi.getVersion(session.flowId, session.baseVersionId) };
+  } catch (error) {
+    // The base was deleted. The session is stale then, and the editor says so.
+    if (hasCode(error, 'NOT_FOUND')) {
+      return { session, base: null };
+    }
+    throw error;
+  }
+}
+
+/** One open editing session: its state, its saving and every action on the canvas. */
+export class Editor {
+  readonly store: EditorStore;
+  readonly history: EditHistory;
+  private readonly autosave: Autosave;
+  private readonly validation: ValidationRunner;
+  private readonly sessionId: string;
+
+  constructor({ session, base }: EditorSource) {
+    this.sessionId = session.id;
+    this.store = createEditorStore({
+      sessionId: session.id,
+      flowId: session.flowId,
+      flowName: session.flowName,
+      draftVersion: base?.version.status === 'DRAFT' ? base.version.version : null,
+      expiresAt: session.expiresAt,
+      graph: withVisiblePositions(session.graph),
+      draftGraph: base ? withVisiblePositions(base.graph) : null,
+    });
+    this.history = new EditHistory(this.store, () => {
+      this.validation.invalidate();
+      this.autosave.changed();
+    });
+    this.autosave = new Autosave({
+      session,
+      api: {
+        replaceGraph: (revision, graph) => editorApi.replaceGraph(session.id, revision, graph),
+        load: () => editorApi.get(session.id),
+      },
+      getGraph: () => this.store.getState().graph,
+      isSame: sameGraph,
+      onState: (save) => {
+        this.store.setState({ save });
+        if (save.kind === 'saved') {
+          this.validation.request();
+        }
+      },
+      onStored: ({ expiresAt }) => this.store.setState({ expiresAt }),
+    });
+    this.validation = new ValidationRunner({
+      validate: () => editorApi.validate(session.id),
+      getLast: () => this.store.getState().validation.report,
+      onResult: (validation) => this.store.setState({ validation }),
+    });
+  }
+
+  start(): void {
+    this.autosave.start();
+  }
+
+  stop(): void {
+    this.autosave.stop();
+    this.validation.stop();
+  }
+
+  resume(): void {
+    this.autosave.resume();
+    const { save, validation } = this.store.getState();
+    // A check that was stopped by the sign-out is not repeated by saving when nothing changed.
+    if (save.kind === 'saved' && validation.kind !== 'done') {
+      this.validation.request();
+    }
+  }
+
+  checkAgain(): void {
+    this.validation.request(0);
+  }
+
+  keepMine(): void {
+    this.autosave.keepMine();
+  }
+
+  takeTheirs(): void {
+    const { save } = this.store.getState();
+    if (save.kind === 'conflict') {
+      const graph = withVisiblePositions(save.theirs.graph);
+      this.history.reset(graph);
+      this.autosave.takeTheirs(graph);
+    }
+  }
+
+  async saveDraft(): Promise<FlowVersion> {
+    return this.write((revision) => editorApi.save(this.sessionId, revision), 'draft');
+  }
+
+  async finalize(): Promise<FlowVersion> {
+    return this.write((revision) => editorApi.finalize(this.sessionId, revision), 'final');
+  }
+
+  private async write(
+    send: (revision: number) => Promise<FlowVersion>,
+    target: 'draft' | 'final',
+  ): Promise<FlowVersion> {
+    try {
+      return await this.autosave.withStored(async (revision, graph) => {
+        const version = await send(revision);
+        this.store.setState({
+          flowId: version.flowId,
+          draftGraph: graph,
+          draftVersion: target === 'draft' ? version.version : null,
+        });
+        return version;
+      });
+    } catch (error) {
+      if (hasCode(error, 'STALE_EDIT', 'NOT_FOUND')) {
+        await this.autosave.investigate();
+      }
+      if (error instanceof ApiError && error.flowIssues) {
+        this.store.setState({
+          validation: { kind: 'done', report: { ...error.flowIssues, valid: false } },
+        });
+      }
+      throw error;
+    }
+  }
+
+  edit(change: (graph: FlowGraph) => FlowGraph, options?: EditOptions): void {
+    this.history.edit(change, options);
+  }
+
+  editStage(stageKey: string, change: (stage: Stage) => Stage, key?: string): void {
+    this.edit((graph) => updateStage(graph, stageKey, change), {
+      key: key && `${stageKey} ${key}`,
+    });
+  }
+
+  select(stageKeys: string[], connectorIds: string[] = []): void {
+    this.store.setState({ selection: { stageKeys, connectorIds } });
+  }
+
+  /** Selects a stage, moves the canvas to it and puts the cursor into one of its fields. */
+  goTo(stageKey: string | null, field?: string): void {
+    const nonce = Date.now();
+    this.select(stageKey === null ? [] : [stageKey]);
+    this.store.setState({
+      canvasFocus: stageKey === null ? null : { stageKey, nonce },
+      fieldRequest: field === undefined ? null : { stageKey, field, nonce },
+    });
+  }
+
+  /** Adds a stage below the selected one, or below everything when none is selected. */
+  addForService(serviceId: number): void {
+    const { graph, selection } = this.store.getState();
+    const [selected] = selection.stageKeys;
+    if (selection.stageKeys.length === 1 && selected !== undefined) {
+      this.addAfter(selected, serviceId);
+      return;
+    }
+    const lowest = graph.stages.reduce<Stage | null>(
+      (low, stage) => (low === null || stage.positionY > low.positionY ? stage : low),
+      null,
+    );
+    this.add(serviceId, lowest ? positionBelow(graph, lowest) : { x: 0, y: 0 });
+  }
+
+  addAfter(sourceKey: string, serviceId?: number): void {
+    const { graph } = this.store.getState();
+    const source = graph.stages.find((it) => it.stageKey === sourceKey);
+    if (source) {
+      const stage = createStage({
+        serviceId: serviceId ?? source.serviceId,
+        name: freeName(graph),
+        position: positionBelow(graph, source),
+      });
+      this.put(stage, (current) => addStageAfter(current, sourceKey, stage));
+    }
+  }
+
+  drop(serviceId: number, point: { x: number; y: number }): void {
+    this.add(serviceId, {
+      x: point.x - NODE_SIZE.width / 2,
+      y: point.y - NODE_SIZE.height / 2,
+    });
+  }
+
+  insert(connector: Connector): void {
+    const { graph } = this.store.getState();
+    const source = graph.stages.find((it) => it.stageKey === connector.fromStageKey);
+    const target = graph.stages.find((it) => it.stageKey === connector.toStageKey);
+    if (source && target) {
+      const stage = createStage({
+        serviceId: source.serviceId,
+        name: freeName(graph),
+        position: { x: target.positionX, y: target.positionY },
+      });
+      this.put(stage, (current) => insertStage(current, connector, stage));
+    }
+  }
+
+  connect(from: string, to: string): void {
+    this.edit((graph) => connect(graph, from, to));
+  }
+
+  disconnect(connector: Connector): void {
+    this.edit((graph) => disconnect(graph, connector));
+  }
+
+  remove(stageKeys: readonly string[], connectors: readonly Connector[]): void {
+    this.edit((graph) =>
+      removeStages(
+        connectors.reduce((current, connector) => disconnect(current, connector), graph),
+        stageKeys,
+      ),
+    );
+  }
+
+  /** Returns how many stages and connectors were removed. */
+  removeSelection(): { stages: number; connectors: number } {
+    const { graph, selection } = this.store.getState();
+    const connectors = graph.connectors.filter((it) =>
+      selection.connectorIds.includes(connectorId(it)),
+    );
+    if (selection.stageKeys.length + connectors.length > 0) {
+      this.remove(selection.stageKeys, connectors);
+    }
+    return { stages: selection.stageKeys.length, connectors: connectors.length };
+  }
+
+  /** Steps with the arrow keys undo together. Every drag is an edit of its own. */
+  move(positions: Positions, isDrag: boolean): void {
+    this.edit((graph) => moveStages(graph, positions), isDrag ? {} : { key: 'move' });
+  }
+
+  tidy(): void {
+    this.edit((graph) => moveStages(graph, tidyPositions(graph)));
+  }
+
+  copy(): boolean {
+    const { graph, selection } = this.store.getState();
+    if (selection.stageKeys.length === 0) {
+      return false;
+    }
+    this.store.setState({ clip: copyStages(graph, selection.stageKeys) });
+    return true;
+  }
+
+  paste(): void {
+    const { graph, clip } = this.store.getState();
+    if (clip) {
+      const pasted = pasteStages(graph, clip);
+      this.edit(() => pasted.graph, {
+        select: { stageKeys: pasted.stageKeys, connectorIds: [] },
+      });
+      // The next paste goes next to this one instead of on top of it.
+      this.store.setState({ clip: copyStages(pasted.graph, pasted.stageKeys) });
+    }
+  }
+
+  selectAll(): void {
+    this.select(stagesInOrder(this.store.getState().graph).map((stage) => stage.stageKey));
+  }
+
+  private add(serviceId: number, position: { x: number; y: number }): void {
+    const { graph } = this.store.getState();
+    const stage = createStage({ serviceId, name: freeName(graph), position });
+    this.put(stage, (current) => addStage(current, stage));
+  }
+
+  private put(stage: Stage, change: (graph: FlowGraph) => FlowGraph): void {
+    this.edit(change, { select: { stageKeys: [stage.stageKey], connectorIds: [] } });
+    this.goTo(stage.stageKey, 'name');
+  }
+}
+
+function freeName(graph: FlowGraph): string {
+  const names = new Set(graph.stages.map((stage) => stage.name));
+  let name = 'New stage';
+  for (let number = 2; names.has(name); number += 1) {
+    name = `New stage ${number}`;
+  }
+  return name;
+}

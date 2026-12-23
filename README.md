@@ -1,1 +1,88 @@
 # guardian-console
+
+The web console for [Guardian](https://github.com/Prottay-Ray/guardian-server). People use it to
+build flows visually, manage and publish versions, and administer services, credentials and users.
+
+It is a static single-page app that talks only to `guardian-server`. Why it looks and works the way
+it does is written down in [docs/design.md](docs/design.md).
+
+## Run it
+
+You need Node 22.12 or newer, pnpm, and a running `guardian-server`.
+
+```bash
+cp .env.example .env.local   # the address of your guardian-server
+pnpm install
+pnpm dev                     # http://localhost:3000
+```
+
+The development server passes `/api` on to `guardian-server`, because the server has no CORS setup
+and signs people in with a cookie. For a local server without HTTPS, start it with:
+
+| Variable                                                                 | Value                   |
+| ------------------------------------------------------------------------ | ----------------------- |
+| `GUARDIAN_COOKIE_SECURE`                                                 | `false`                 |
+| `GUARDIAN_CONSOLE_URL`                                                   | `http://localhost:3000` |
+| `GUARDIAN_BOOTSTRAP_ADMIN_EMAIL` and `GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD` | the first administrator |
+
+## Check it
+
+| Command             | What it checks                                                    |
+| ------------------- | ----------------------------------------------------------------- |
+| `pnpm typecheck`    | Types, including that ours match the server's OpenAPI document    |
+| `pnpm lint`         | Code rules, React rules and accessibility rules                   |
+| `pnpm boundaries`   | That features use each other only through their `index.ts`        |
+| `pnpm format:check` | Formatting                                                        |
+| `pnpm test`         | Unit and component tests                                          |
+| `pnpm test:e2e`     | Whole journeys in a browser against a real server, including WCAG |
+
+The end-to-end tests need a server made for testing, because they leave their flows, services and
+users behind. They sign in with `GUARDIAN_BOOTSTRAP_ADMIN_EMAIL` and
+`GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD` from the environment. Run `pnpm exec playwright install chromium`
+once, or set `E2E_CHANNEL=chrome` to use the installed Chrome. `E2E_BASE_URL` points them at a console
+that already runs somewhere else.
+
+CI runs everything except the end-to-end tests.
+
+## Deploy it
+
+```bash
+docker build --tag guardian-console .
+```
+
+The image serves the app on port 8080 without root, and passes `/api` on to the server.
+
+| Variable                 | Default                       | Meaning                          |
+| ------------------------ | ----------------------------- | -------------------------------- |
+| `GUARDIAN_SERVER_URL`    | `http://guardian-server:8080` | Where the image finds the server |
+| `GUARDIAN_PUBLIC_SCHEME` | `https`                       | How browsers reach the console   |
+
+Set these on `guardian-server`:
+
+- `GUARDIAN_CONSOLE_URL` to the public address of the console. Setup and reset links start with it.
+- `GUARDIAN_FORWARD_HEADERS_STRATEGY=native`. Otherwise all sign-ins seem to come from the console
+  itself and share one rate limit.
+
+The image tells the server the address that connected to it. Behind another proxy or a load balancer,
+configure nginx's `real_ip` module for that proxy, or everyone shares the rate limit of its address.
+
+## Find your way around
+
+```text
+src/
+  app/                 router, layout, error pages
+  api/                 client, endpoints, errors, types generated from the server
+  components/ui/       buttons, dialogs, fields and other parts without domain knowledge
+  features/
+    flow-graph/        the flow itself: rules-free model, expression forms, canvas
+    editor/            the flow builder
+      sync/            autosave, conflicts and recovery
+      store/           state, undo and the actions of the builder
+      inspector/ outline/ problems/ dialogs/
+    flows/ versions/ services/ users/ auth/ account/
+e2e/                   end-to-end tests
+```
+
+When the API of the server changes, sign in, save its document from `/v3/api-docs` as
+`openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
+that no longer fits.

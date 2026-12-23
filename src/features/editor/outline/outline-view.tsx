@@ -1,0 +1,144 @@
+import { CircleAlert, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/states';
+import {
+  nameOf,
+  repetitionLabel,
+  serviceNameOf,
+  stagesInOrder,
+  summarizeMatcher,
+  timeWindowLabel,
+  topologyOf,
+  type IssueCounts,
+} from '@/features/flow-graph';
+import { useServiceNames } from '@/features/services';
+import { cn } from '@/lib/cn';
+import { plural } from '@/lib/format';
+import { useEditor, useEditorState } from '../editor-context';
+import { useRemoveSelection } from '../use-remove-selection';
+
+const ROLE_TEXT = {
+  start: 'Start',
+  middle: '',
+  end: 'End',
+  unconnected: 'Not connected',
+} as const;
+
+/** The same flow as a list. Together with the settings panel it needs no mouse and no canvas. */
+export function OutlineView({ issues }: { issues: ReadonlyMap<string, IssueCounts> }) {
+  const editor = useEditor();
+  const graph = useEditorState((state) => state.graph);
+  const selected = useEditorState((state) => state.selection.stageKeys);
+  const isReadOnly = useEditorState((state) => state.isReadOnly);
+  const serviceNames = useServiceNames();
+  const removeSelection = useRemoveSelection();
+  const topology = topologyOf(graph);
+  const byKey = new Map(graph.stages.map((stage) => [stage.stageKey, stage]));
+  if (graph.stages.length === 0) {
+    return (
+      <EmptyState title="Start with the first request">
+        Select the service that receives it in the list on the left.
+      </EmptyState>
+    );
+  }
+  return (
+    <div className="h-full overflow-y-auto p-5">
+      <ol aria-label="Stages" className="mx-auto flex max-w-3xl flex-col gap-2">
+        {stagesInOrder(graph).map((stage) => {
+          const { stageKey } = stage;
+          const name = nameOf(stage);
+          const next = topology.successorsOf(stageKey).filter((key) => key !== stageKey);
+          const counts = issues.get(stageKey);
+          const isSelected = selected.includes(stageKey);
+          const role = ROLE_TEXT[topology.roleOf(stageKey)];
+          return (
+            <li
+              key={stageKey}
+              className={cn(
+                'flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3',
+                isSelected && 'border-accent ring-1 ring-accent',
+              )}
+            >
+              <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => editor.goTo(stageKey)}
+                  className="block max-w-full truncate text-left font-medium hover:underline"
+                >
+                  {name}
+                </button>
+                <div className="truncate font-mono text-xs">
+                  {summarizeMatcher(stage.identifier?.requestMatcher ?? null) ?? 'Request not set'}
+                </div>
+                <div className="text-xs text-muted">
+                  {[role, serviceNameOf({ serviceNames }, stage.serviceId)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+                {(next.length > 0 || topology.repeats(stageKey)) && (
+                  <ul className="mt-2 text-xs">
+                    {topology.repeats(stageKey) && <li>Repeats {repetitionLabel(stage)}</li>}
+                    {next.map((key) => {
+                      const target = byKey.get(key);
+                      const window = target && timeWindowLabel(stage, target);
+                      return (
+                        target && (
+                          <li key={key}>
+                            Then {nameOf(target)}
+                            {window && <span className="text-muted"> {window}</span>}
+                          </li>
+                        )
+                      );
+                    })}
+                  </ul>
+                )}
+                {counts && <Issues counts={counts} />}
+              </div>
+              {!isReadOnly && (
+                <div className="flex">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Add a stage after ${name}`}
+                    onClick={() => editor.addAfter(stageKey)}
+                  >
+                    <Plus aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${name}`}
+                    onClick={() => {
+                      editor.select([stageKey]);
+                      removeSelection();
+                    }}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function Issues({ counts: { errors, warnings } }: { counts: IssueCounts }) {
+  const Icon = errors > 0 ? CircleAlert : TriangleAlert;
+  return (
+    <p
+      className={cn(
+        'mt-2 flex items-center gap-1 text-xs',
+        errors > 0 ? 'text-danger' : 'text-warning',
+      )}
+    >
+      <Icon className="size-3.5" aria-hidden />
+      {[errors > 0 && plural(errors, 'problem'), warnings > 0 && plural(warnings, 'warning')]
+        .filter(Boolean)
+        .join(', ')}
+    </p>
+  );
+}

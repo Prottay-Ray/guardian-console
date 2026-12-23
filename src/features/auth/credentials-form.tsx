@@ -1,0 +1,66 @@
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import { authApi } from '@/api/endpoints';
+import { messageOf } from '@/api/errors';
+import type { User } from '@/api/types';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
+import { Notice } from '@/components/ui/notice';
+
+interface CredentialsFormProps {
+  defaultEmail?: string;
+  onSignedIn: (user: User) => void;
+}
+
+export function CredentialsForm({ defaultEmail = '', onSignedIn }: CredentialsFormProps) {
+  const [email, setEmail] = useState(defaultEmail);
+  const [password, setPassword] = useState('');
+  const signIn = useMutation({
+    mutationFn: async () => {
+      await authApi.signIn(email.trim(), password);
+      return authApi.me();
+    },
+    gcTime: 0,
+    onSuccess: onSignedIn,
+    onError: () => setPassword(''),
+  });
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        signIn.mutate();
+      }}
+    >
+      {signIn.isError && <Notice tone="danger">{messageOf(signIn.error)}</Notice>}
+      <Field label="Email">
+        {(control) => (
+          <Input
+            {...control}
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        )}
+      </Field>
+      <Field label="Password">
+        {(control) => (
+          <Input
+            {...control}
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        )}
+      </Field>
+      <Button type="submit" variant="primary" pending={signIn.isPending}>
+        Sign in
+      </Button>
+    </form>
+  );
+}

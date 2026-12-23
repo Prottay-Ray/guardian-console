@@ -1,0 +1,45 @@
+import { http, HttpResponse, type JsonBodyType } from 'msw';
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+
+/** Starts a mocked Guardian server for one test file. */
+export function startMockServer() {
+  const server = setupServer();
+  beforeAll(() => {
+    server.listen({ onUnhandledFrame: 'error' });
+    // Browsers resolve relative addresses against the page. Node does not.
+    const { fetch } = globalThis;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      fetch(new URL(input, window.location.href), init),
+    );
+  });
+  afterEach(() => server.resetHandlers());
+  afterAll(() => {
+    vi.unstubAllGlobals();
+    server.close();
+  });
+  return server;
+}
+
+export function api(path: string): string {
+  return new URL(`/api/v1${path}`, window.location.href).href;
+}
+
+/** An error the way Guardian sends it. */
+export function problem(status: number, code: string, extra: Record<string, unknown> = {}) {
+  const body: JsonBodyType = { status, code, title: code, detail: `Detail of ${code}`, ...extra };
+  return HttpResponse.json(body, {
+    status,
+    headers: { 'Content-Type': 'application/problem+json', 'X-Request-ID': 'request-1' },
+  });
+}
+
+/** Hands out a new CSRF token with every call, as Guardian does after a sign-in. */
+export function csrfTokens() {
+  let count = 0;
+  return http.get(api('/auth/csrf'), () => {
+    count += 1;
+    document.cookie = `XSRF-TOKEN=token-${count}; path=/`;
+    return new HttpResponse(null, { status: 204 });
+  });
+}

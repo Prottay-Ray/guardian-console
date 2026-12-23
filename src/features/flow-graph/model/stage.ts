@@ -1,0 +1,169 @@
+import type {
+  ContextStoragePolicy,
+  FlowGraph,
+  Identifier,
+  ResolutionPolicy,
+  Stage,
+  Validator,
+} from '@/api/types';
+import { topologyOf } from './topology';
+
+export const LIMITS = {
+  nameLength: 128,
+  stages: 200,
+  connectors: 2000,
+  expressionLength: 4096,
+} as const;
+
+/** What the server assumes for a stage without a validator. */
+export const DEFAULT_VALIDATOR: Validator = {
+  delayMinMs: 0,
+  delayMaxMs: null,
+  repeatMin: 1,
+  repeatMax: 1,
+  requestValidator: null,
+  responseValidator: null,
+};
+
+export function validatorOf(stage: Stage): Validator {
+  return stage.validator ?? DEFAULT_VALIDATOR;
+}
+
+export function nameOf(stage: Stage): string {
+  return stage.name?.trim() ? stage.name : 'Unnamed stage';
+}
+
+/**
+ * The run policy a stage most likely needs. It is only a suggestion until the user fills in the
+ * matcher, because the server refuses to store an identifier without one.
+ */
+export function suggestedPolicy(graph: FlowGraph, stageKey: string): ResolutionPolicy {
+  const role = topologyOf(graph).roleOf(stageKey);
+  const isFirst = role === 'unconnected' && graph.stages[0]?.stageKey === stageKey;
+  return role === 'start' || isFirst ? 'INITIALIZE' : 'COOKIE_ONLY';
+}
+
+export type IdentifierChanges = Partial<Identifier>;
+
+export function withIdentifier(graph: FlowGraph, stage: Stage, changes: IdentifierChanges): Stage {
+  const current: Identifier = stage.identifier ?? {
+    requestMatcher: null,
+    resolutionPolicy: null,
+    lookupParams: null,
+    indexParams: null,
+  };
+  const next: Identifier = {
+    requestMatcher: blankToNull(changes.requestMatcher, current.requestMatcher),
+    resolutionPolicy: changes.resolutionPolicy ?? current.resolutionPolicy,
+    lookupParams: blankToNull(changes.lookupParams, current.lookupParams),
+    indexParams: blankToNull(changes.indexParams, current.indexParams),
+  };
+  const suggestion = suggestedPolicy(graph, stage.stageKey);
+  const hasExpression =
+    next.requestMatcher !== null || next.lookupParams !== null || next.indexParams !== null;
+  if (!hasExpression && (next.resolutionPolicy === null || next.resolutionPolicy === suggestion)) {
+    return { ...stage, identifier: null };
+  }
+  return {
+    ...stage,
+    identifier: { ...next, resolutionPolicy: next.resolutionPolicy ?? suggestion },
+  };
+}
+
+export function withValidator(stage: Stage, changes: Partial<Validator>): Stage {
+  const current = validatorOf(stage);
+  const next: Validator = {
+    ...current,
+    ...changes,
+    requestValidator: blankToNull(changes.requestValidator, current.requestValidator),
+    responseValidator: blankToNull(changes.responseValidator, current.responseValidator),
+  };
+  return { ...stage, validator: isDefaultValidator(next) ? null : next };
+}
+
+function isDefaultValidator(validator: Validator): boolean {
+  return (Object.keys(DEFAULT_VALIDATOR) as (keyof Validator)[]).every(
+    (field) => validator[field] === DEFAULT_VALIDATOR[field],
+  );
+}
+
+export function usesLookup(policy: ResolutionPolicy): boolean {
+  return policy === 'IDENTIFIER_ONLY' || policy === 'COOKIE_OR_IDENTIFIER';
+}
+
+/** The server refuses lookup values on a stage that does not look anything up. */
+export function withPolicy(graph: FlowGraph, stage: Stage, policy: ResolutionPolicy): Stage {
+  const lookup = usesLookup(policy) ? {} : { lookupParams: null };
+  return withIdentifier(graph, stage, { resolutionPolicy: policy, ...lookup });
+}
+
+/** Only context in Redis can be found through an index. */
+export function withStorage(graph: FlowGraph, stage: Stage, policy: ContextStoragePolicy): Stage {
+  const stored = { ...stage, contextStoragePolicy: policy };
+  return policy === 'CLIENT' && stage.identifier?.indexParams
+    ? withIdentifier(graph, stored, { indexParams: null })
+    : stored;
+}
+
+/** An end stage passes nothing on, so the server refuses all of these settings there. */
+export function withoutStorage(graph: FlowGraph, stage: Stage): Stage {
+  const cleared = { ...stage, contextStoragePolicy: null, ttlMs: null, contextWhitelist: null };
+  return stage.identifier?.indexParams
+    ? withIdentifier(graph, cleared, { indexParams: null })
+    : cleared;
+}
+
+export function hasStorageSettings(stage: Stage): boolean {
+  return (
+    stage.contextStoragePolicy !== null ||
+    stage.ttlMs !== null ||
+    stage.contextWhitelist !== null ||
+    Boolean(stage.identifier?.indexParams)
+  );
+}
+
+function blankToNull(value: string | null | undefined, fallback: string | null): string | null {
+  if (value === undefined) {
+    return fallback;
+  }
+  return value?.trim() ? value : null;
+}
+
+/**
+ * Compares what two graphs mean. The server fills in defaults and removes duplicate connectors, so
+ * a stored graph can look different from the one that was sent.
+ */
+export function sameGraph(a: FlowGraph, b: FlowGraph): boolean {
+  return a === b || canonical(a) === canonical(b);
+}
+
+function canonical(graph: FlowGraph): string {
+  return JSON.stringify([
+    graph.contextPropagationEnabled,
+    graph.enforcementMode,
+    graph.stages.map(canonicalStage).sort(),
+    [...new Set(graph.connectors.map((it) => `${it.fromStageKey}>${it.toStageKey}`))].sort(),
+  ]);
+}
+
+function canonicalStage(stage: Stage): string {
+  const validator = validatorOf(stage);
+  const identifier = stage.identifier;
+  return JSON.stringify([
+    stage.stageKey,
+    stage.serviceId,
+    stage.name,
+    stage.contextStoragePolicy,
+    stage.ttlMs,
+    stage.contextWhitelist,
+    stage.positionX,
+    stage.positionY,
+    identifier && [
+      identifier.requestMatcher,
+      identifier.resolutionPolicy,
+      identifier.lookupParams,
+      identifier.indexParams,
+    ],
+    (Object.keys(DEFAULT_VALIDATOR) as (keyof Validator)[]).map((field) => validator[field]),
+  ]);
+}

@@ -1,0 +1,237 @@
+import type { QueryClient } from '@tanstack/react-query';
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router';
+import { hasCode } from '@/api/errors';
+import type { User, UserRole } from '@/api/types';
+import { AccountPage } from '@/features/account';
+import {
+  hasRole,
+  meQuery,
+  parseSignInSearch,
+  SessionDialogs,
+  SetPasswordPage,
+  SignInPage,
+} from '@/features/auth';
+import { FlowPage, FlowsPage, parseFlowSearch, parseFlowsSearch } from '@/features/flows';
+import { ServicePage, ServicesPage } from '@/features/services';
+import { UsersPage } from '@/features/users';
+import { AppLayout } from './app-layout';
+import { ForbiddenPage, NotFoundPage, RouteErrorPage } from './status-pages';
+
+interface RouterContext {
+  queryClient: QueryClient;
+}
+
+class ForbiddenError extends Error {
+  constructor(readonly requiredRole: UserRole) {
+    super(`This page needs the ${requiredRole} role`);
+  }
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: () => (
+    <>
+      <Outlet />
+      <SessionDialogs />
+    </>
+  ),
+  notFoundComponent: NotFoundPage,
+  errorComponent: RouteErrorPage,
+});
+
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-in',
+  validateSearch: parseSignInSearch,
+  component: SignInPage,
+});
+
+const setPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/set-password',
+  component: SetPasswordPage,
+});
+
+const signedInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'signed-in',
+  beforeLoad: async ({ context, location }) => {
+    try {
+      return { me: await context.queryClient.query({ ...meQuery, staleTime: 'static' }) };
+    } catch (error) {
+      if (hasCode(error, 'UNAUTHENTICATED')) {
+        const to = location.href === '/' ? undefined : location.href;
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's API.
+        throw redirect({ to: '/sign-in', search: { to } });
+      }
+      throw error;
+    }
+  },
+  errorComponent: ({ error, reset }) =>
+    error instanceof ForbiddenError ? (
+      <ForbiddenPage requiredRole={error.requiredRole} />
+    ) : (
+      <RouteErrorPage error={error} reset={reset} />
+    ),
+});
+
+const layoutRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  id: 'layout',
+  component: AppLayout,
+  notFoundComponent: NotFoundPage,
+  errorComponent: ({ error, reset }) =>
+    error instanceof ForbiddenError ? (
+      <ForbiddenPage requiredRole={error.requiredRole} />
+    ) : (
+      <RouteErrorPage error={error} reset={reset} />
+    ),
+});
+
+const indexRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/',
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's API.
+    throw redirect({ to: '/flows', replace: true });
+  },
+});
+
+const flowsRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/flows',
+  validateSearch: parseFlowsSearch,
+  component: FlowsPage,
+});
+
+const flowRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/flows/$flowId',
+  params: numericParam('flowId'),
+  validateSearch: parseFlowSearch,
+  component: FlowPage,
+});
+
+const versionRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/flows/$flowId/versions/$versionId',
+  params: {
+    parse: (raw: { flowId: string; versionId: string }) => ({
+      flowId: toId(raw.flowId),
+      versionId: toId(raw.versionId),
+    }),
+    stringify: (params: { flowId: number; versionId: number }) => ({
+      flowId: String(params.flowId),
+      versionId: String(params.versionId),
+    }),
+  },
+  component: lazyRouteComponent(() => import('@/features/versions'), 'VersionPage'),
+});
+
+const compareRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/flows/$flowId/compare',
+  params: numericParam('flowId'),
+  validateSearch: (search: Record<string, unknown>): { from?: number; to?: number } => ({
+    from: optionalId(search.from),
+    to: optionalId(search.to),
+  }),
+  component: lazyRouteComponent(() => import('@/features/versions'), 'ComparePage'),
+});
+
+const editorRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: '/editor/$sessionId',
+  beforeLoad: ({ context }) => requireRole(context.me, 'EDITOR'),
+  component: lazyRouteComponent(() => import('@/features/editor'), 'EditorPage'),
+});
+
+const servicesRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/services',
+  component: ServicesPage,
+});
+
+const serviceRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/services/$serviceId',
+  params: numericParam('serviceId'),
+  component: ServicePage,
+});
+
+const usersRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/users',
+  beforeLoad: ({ context }) => requireRole(context.me, 'ADMIN'),
+  component: UsersPage,
+});
+
+const accountRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/account',
+  component: AccountPage,
+});
+
+const routeTree = rootRoute.addChildren([
+  signInRoute,
+  setPasswordRoute,
+  signedInRoute.addChildren([
+    editorRoute,
+    layoutRoute.addChildren([
+      indexRoute,
+      flowsRoute,
+      flowRoute,
+      versionRoute,
+      compareRoute,
+      servicesRoute,
+      serviceRoute,
+      usersRoute,
+      accountRoute,
+    ]),
+  ]),
+]);
+
+export function createAppRouter(queryClient: QueryClient) {
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    defaultPreload: false,
+    scrollRestoration: true,
+  });
+}
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof createAppRouter>;
+  }
+}
+
+function requireRole(user: User, required: UserRole): void {
+  if (!hasRole(user, required)) {
+    throw new ForbiddenError(required);
+  }
+}
+
+function numericParam<const Name extends string>(name: Name) {
+  return {
+    parse: (raw: Record<Name, string>) => ({ [name]: toId(raw[name]) }) as Record<Name, number>,
+    stringify: (params: Record<Name, number>) =>
+      ({ [name]: String(params[name]) }) as Record<Name, string>,
+  };
+}
+
+/** An ID that is not a number becomes one that no record has, which shows the not-found page. */
+function toId(value: string): number {
+  return optionalId(value) ?? 0;
+}
+
+function optionalId(value: unknown): number | undefined {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}

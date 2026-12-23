@@ -1,0 +1,61 @@
+import { AlertDialog as Primitive } from 'radix-ui';
+import type { ReactNode } from 'react';
+import { Button } from './button';
+
+interface ConfirmDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  children: ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void;
+  pending?: boolean;
+  destructive?: boolean;
+  error?: string | null;
+}
+
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  children,
+  confirmLabel,
+  onConfirm,
+  pending = false,
+  destructive = false,
+  error,
+}: ConfirmDialogProps) {
+  return (
+    <Primitive.Root open={open} onOpenChange={onOpenChange}>
+      <Primitive.Portal>
+        <Primitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <Primitive.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line bg-surface shadow-lg">
+          <div className="px-5 py-4">
+            <Primitive.Title className="text-lg font-medium">{title}</Primitive.Title>
+            <Primitive.Description asChild>
+              <div className="mt-1.5 flex flex-col gap-2 text-muted">{children}</div>
+            </Primitive.Description>
+            {error && (
+              <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-danger">
+                {error}
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+            <Primitive.Cancel asChild>
+              <Button disabled={pending}>Cancel</Button>
+            </Primitive.Cancel>
+            {/* Not Primitive.Action: that closes the dialog before the request has finished. */}
+            <Button
+              variant={destructive ? 'danger' : 'primary'}
+              pending={pending}
+              onClick={onConfirm}
+            >
+              {confirmLabel}
+            </Button>
+          </div>
+        </Primitive.Content>
+      </Primitive.Portal>
+    </Primitive.Root>
+  );
+}

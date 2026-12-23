@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import type { FlowGraph, IssueCode } from '@/api/types';
+import { setRepetition, topologyOf, updateStage } from '@/features/flow-graph';
+import { bookingFlow, KEYS } from '@/test/booking-flow';
+import { isBasic } from './basic-problems';
+import { quickFix } from './quick-fixes';
+
+const issue = (code: IssueCode, field: string, stageKey: string | null) => ({
+  code,
+  field,
+  stageKey,
+  message: 'Any text',
+});
+const stageOf = (graph: FlowGraph, key: string) => {
+  const stage = graph.stages.find((it) => it.stageKey === key);
+  if (!stage) {
+    throw new Error('The stage is missing');
+  }
+  return stage;
+};
+const apply = (graph: FlowGraph, found: ReturnType<typeof issue>) => {
+  const fix = quickFix(found, graph);
+  if (!fix) {
+    throw new Error('There is no fix');
+  }
+  return fix.apply(graph);
+};
+
+describe('quick fixes', () => {
+  it('clears everything about storage on an end stage', () => {
+    const graph = updateStage(bookingFlow(), KEYS.complete, (stage) => ({
+      ...stage,
+      contextStoragePolicy: 'SERVER',
+      ttlMs: 1000,
+      contextWhitelist: [],
+    }));
+    const fixed = apply(graph, issue('INVALID_STORAGE', 'contextStoragePolicy', KEYS.complete));
+    expect(stageOf(fixed, KEYS.complete)).toMatchObject({
+      contextStoragePolicy: null,
+      ttlMs: null,
+      contextWhitelist: null,
+    });
+  });
+
+  it('keeps an index by moving its context to Redis', () => {
+    const graph = updateStage(bookingFlow(), KEYS.initiate, (stage) => ({
+      ...stage,
+      contextStoragePolicy: 'CLIENT',
+    }));
+    const fixed = apply(graph, issue('INVALID_STORAGE', 'identifier.indexParams', KEYS.initiate));
+    const stage = stageOf(fixed, KEYS.initiate);
+    expect(stage.contextStoragePolicy).toBe('SERVER');
+    expect(stage.identifier?.indexParams).toContain('booking_user');
+  });
+
+  it('makes the first stage start the run and removes the lookup it cannot have', () => {
+    const graph = updateStage(bookingFlow(), KEYS.create, (stage) => ({
+      ...stage,
+      identifier: {
+        requestMatcher: 'true',
+        resolutionPolicy: 'IDENTIFIER_ONLY',
+        lookupParams: '{"a": [request.body.a]}',
+        indexParams: null,
+      },
+    }));
+    const fixed = apply(
+      graph,
+      issue('INVALID_RESOLUTION', 'identifier.resolutionPolicy', KEYS.create),
+    );
+    expect(stageOf(fixed, KEYS.create).identifier).toMatchObject({
+      resolutionPolicy: 'INITIALIZE',
+      lookupParams: null,
+    });
+  });
+
+  it('removes a loop and its limits together', () => {
+    const base = bookingFlow();
+    const graph = {
+      ...base,
+      connectors: [
+        ...base.connectors.filter((it) => it.fromStageKey !== it.toStageKey),
+        { fromStageKey: KEYS.verify, toStageKey: KEYS.verify },
+      ],
+    };
+    const fixed = apply(graph, issue('INVALID_REPETITION', 'validator.repeatMax', KEYS.verify));
+    expect(topologyOf(fixed).repeats(KEYS.verify)).toBe(false);
+  });
+
+  it('leaves reversed limits to a person', () => {
+    const graph = setRepetition(bookingFlow(), KEYS.verify, { min: 5, max: 3 });
+    const reversed = issue('INVALID_REPETITION', 'validator.repeatMax', KEYS.verify);
+    expect(quickFix(reversed, graph)).toBeNull();
+    expect(isBasic(reversed, graph)).toBe(true);
+    const missing = setRepetition(bookingFlow(), KEYS.verify, { min: 1, max: 3 });
+    expect(isBasic(reversed, missing)).toBe(false);
+  });
+
+  it('offers nothing when a person has to decide', () => {
+    const graph = bookingFlow();
+    expect(quickFix(issue('REQUIRED', 'ttlMs', KEYS.create), graph)).toBeNull();
+    expect(quickFix(issue('START_COUNT', 'connectors', null), graph)).toBeNull();
+    expect(quickFix(issue('INVALID_STORAGE', 'ttlMs', 'deleted'), graph)).toBeNull();
+  });
+});
