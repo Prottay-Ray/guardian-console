@@ -7,9 +7,9 @@ import type { User } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
-import { usersQuery } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
 import { PasswordLinkSection } from './password-link';
+import { usersQuery } from './queries';
 import { UserFields } from './user-fields';
 import { userSchema, type UserValues } from './user-form';
 

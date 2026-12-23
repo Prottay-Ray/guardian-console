@@ -117,6 +117,13 @@ describe('error bodies', () => {
     expect(error.flowIssues).toEqual({ errors, warnings: [] });
   });
 
+  it('reads the flows that use a service', async () => {
+    const inUse = { flows: [{ id: 3, name: 'Booking checkout' }], flowCount: 21 };
+    const error = await failWith(() => problem(409, 'SERVICE_IN_USE', inUse));
+    expect(error.flowsInUse).toEqual(inUse);
+    expect((await failWith(() => problem(409, 'CONFLICT'))).flowsInUse).toBeNull();
+  });
+
   it('copes with an answer that did not come from Guardian', async () => {
     const error = await failWith(() => new HttpResponse('<h1>Bad gateway</h1>', { status: 502 }));
     expect(error.code).toBe('UNKNOWN');

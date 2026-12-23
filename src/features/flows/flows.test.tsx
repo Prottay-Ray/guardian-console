@@ -1,0 +1,208 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { EditorSessionSummary, UserRole } from '@/api/types';
+import { get, openPage, page } from '@/test/app';
+import { flow, flowVersion, openSession, publication, user } from '@/test/records';
+import { api, csrfTokens, problem, startMockServer } from '@/test/server';
+
+const server = startMockServer();
+let requests: string[];
+let sessions: EditorSessionSummary[];
+
+server.events.on('request:start', ({ request }) => {
+  requests.push(new URL(request.url).pathname.replace('/api/v1', ''));
+});
+
+beforeEach(() => {
+  requests = [];
+  sessions = [];
+  server.use(
+    csrfTokens(),
+    get('/flows', page([flow()])),
+    get('/flows/3', flow()),
+    get('/flows/3/versions', page([flowVersion()])),
+    get('/flows/3/publications', page([])),
+    get('/services', page([])),
+    http.get(api('/editor-sessions'), () => HttpResponse.json({ items: sessions })),
+    http.delete(api('/editor-sessions/:id'), ({ params }) => {
+      sessions = sessions.filter((it) => it.id !== params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  signInAs('EDITOR');
+});
+
+function signInAs(role: UserRole) {
+  server.use(get('/auth/me', user({ role })));
+}
+
+const editButton = () => screen.findByRole('button', { name: 'New version' });
+const continueLink = () => screen.findByRole('link', { name: 'Continue editing' });
+
+describe('names of the people behind a change', () => {
+  beforeEach(() => {
+    signInAs('VIEWER');
+    server.use(
+      get(
+        '/flows/3/versions',
+        page([
+          flowVersion({ id: 9, version: 3, modifiedBy: 2, modifiedByName: 'Asha Admin' }),
+          flowVersion({ id: 8, version: 2, modifiedBy: 1, modifiedByName: 'Eli Editor' }),
+          flowVersion({ id: 7, version: 1, modifiedBy: null, modifiedByName: null }),
+        ]),
+      ),
+      get('/flows/3/publications', page([publication()])),
+    );
+  });
+
+  it('are shown to a viewer, with "You" and "System", without loading the users', async () => {
+    openPage('/flows/3');
+    const row = async (name: RegExp) => within(await screen.findByRole('row', { name }));
+    expect((await row(/^Version 3/)).getByText('Asha Admin')).toBeInTheDocument();
+    expect((await row(/^Version 2/)).getByText('You')).toBeInTheDocument();
+    expect((await row(/^Version 1/)).getByText('System')).toBeInTheDocument();
+    expect(requests).not.toContain('/users');
+  });
+
+  it('are shown in the publish history', async () => {
+    openPage('/flows/3?tab=history');
+    const table = await screen.findByRole('table', { name: 'Publish history' });
+    expect(within(table).getByText('Asha Admin')).toBeInTheDocument();
+  });
+});
+
+describe('flow list', () => {
+  it('shows the versions without asking for the versions of each flow', async () => {
+    server.use(
+      get(
+        '/flows',
+        page([
+          flow({
+            name: 'Live',
+            publishedVersionId: 7,
+            publishedVersion: 4,
+            publishedAt: '2026-01-01T00:00:00Z',
+            newestVersion: { id: 8, version: 5, status: 'DRAFT' },
+          }),
+          flow({ id: 4, name: 'Never live' }),
+        ]),
+      ),
+    );
+    openPage('/flows');
+    const live = within(await screen.findByRole('row', { name: /^Live/ }));
+    expect(live.getByText(/Version 4/)).toBeInTheDocument();
+    expect(live.getByText(/Version 5/)).toBeInTheDocument();
+    expect(live.getByText('Draft')).toBeInTheDocument();
+    const neverLive = within(screen.getByRole('row', { name: /^Never live/ }));
+    expect(neverLive.getByText('Not published')).toBeInTheDocument();
+    expect(neverLive.getByText(/Version 1/)).toBeInTheDocument();
+    expect(requests.filter((path) => path.includes('versions'))).toEqual([]);
+  });
+
+  it('offers a flow that was never saved', async () => {
+    sessions = [
+      openSession({ id: 'new', flowId: null, baseVersionId: null, flowName: 'Refunds' }),
+      openSession(),
+    ];
+    openPage('/flows');
+    expect(await screen.findByText('Refunds')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/editor/new');
+  });
+});
+
+describe('open editing sessions', () => {
+  it('are not requested for a viewer', async () => {
+    signInAs('VIEWER');
+    openPage('/flows/3');
+    expect(await screen.findByRole('table', { name: 'Versions' })).toBeInTheDocument();
+    expect(requests).not.toContain('/editor-sessions');
+    expect(screen.queryByRole('button', { name: 'New version' })).not.toBeInTheDocument();
+  });
+
+  it('are ignored without unsaved changes, for another flow, or after they expired', async () => {
+    sessions = [
+      openSession({ id: 'unchanged', hasUnsavedChanges: false }),
+      openSession({ id: 'other', flowId: 4 }),
+      openSession({ id: 'expired', expiresAt: '2026-01-01T00:00:00Z' }),
+    ];
+    openPage('/flows/3');
+    const button = await editButton();
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.queryByText(/Guardian keeps them/)).not.toBeInTheDocument();
+  });
+
+  it('do not let a new one start before they are known', async () => {
+    let answer: () => void = () => undefined;
+    const isKnown = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(api('/editor-sessions'), async () => {
+        await isKnown;
+        return HttpResponse.json({ items: [openSession()] });
+      }),
+    );
+    openPage('/flows/3');
+    expect(await editButton()).toBeDisabled();
+    answer();
+    expect(await continueLink()).toBeInTheDocument();
+  });
+
+  it('continue with the most recently changed one that is not stale', async () => {
+    sessions = [
+      openSession({ id: 'stale', stale: true }),
+      openSession({ id: 'recent' }),
+      openSession({ id: 'older' }),
+    ];
+    openPage('/flows/3');
+    expect(await continueLink()).toHaveAttribute('href', '/editor/recent');
+    expect(screen.getByText(/can no longer be saved/)).toBeInTheDocument();
+    expect(screen.getByText(/You also have older changes/)).toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: 'Open changes' });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/editor/stale',
+      '/editor/older',
+    ]);
+  });
+
+  it('keep the normal button when all of them are stale, and can be discarded', async () => {
+    sessions = [openSession({ stale: true, flowName: 'Old name' })];
+    openPage('/flows/3');
+    expect(await screen.findByText(/can no longer be saved/)).toBeInTheDocument();
+    expect(await editButton()).toBeEnabled();
+
+    const actor = userEvent.setup();
+    await actor.click(screen.getByRole('button', { name: 'Discard changes' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Everything you changed in Booking checkout');
+    await actor.click(within(dialog).getByRole('button', { name: 'Discard changes' }));
+    await waitFor(() =>
+      expect(screen.queryByText(/can no longer be saved/)).not.toBeInTheDocument(),
+    );
+    expect(sessions).toEqual([]);
+  });
+
+  it('are loaded again after the editor, without showing the old list first', async () => {
+    server.use(http.get(api('/editor-sessions/ended'), () => problem(404, 'NOT_FOUND')));
+    const router = openPage('/flows/3');
+    const before = await editButton();
+    await waitFor(() => expect(before).toBeEnabled());
+
+    await router.navigate({ to: '/editor/$sessionId', params: { sessionId: 'ended' } });
+    expect(await screen.findByText('This editing session has ended')).toBeInTheDocument();
+    sessions = [openSession()];
+    await router.navigate({ to: '/flows/$flowId', params: { flowId: 3 } });
+    expect(await editButton()).toBeDisabled();
+    expect(await continueLink()).toBeInTheDocument();
+  });
+
+  it('say when they could not be loaded, and can be tried again', async () => {
+    server.use(http.get(api('/editor-sessions'), () => problem(409, 'CONFLICT'), { once: true }));
+    sessions = [openSession()];
+    openPage('/flows/3');
+    expect(await screen.findByText(/could not check whether you have changes/)).toBeInTheDocument();
+    expect(await editButton()).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await continueLink()).toBeInTheDocument();
+  });
+});

@@ -11,7 +11,7 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   pending?: boolean;
   destructive?: boolean;
-  error?: string | null;
+  error?: ReactNode;
 }
 
 export function ConfirmDialog({
@@ -36,9 +36,9 @@ export function ConfirmDialog({
               <div className="mt-1.5 flex flex-col gap-2 text-muted">{children}</div>
             </Primitive.Description>
             {error && (
-              <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-danger">
+              <div role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-danger">
                 {error}
-              </p>
+              </div>
             )}
           </div>
           <div className="flex justify-end gap-2 border-t border-line px-5 py-3">

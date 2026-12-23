@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { servicesApi } from '@/api/endpoints';
-import { failureText, hasCode } from '@/api/errors';
+import { ApiError, failureText, hasCode, type FlowsInUse } from '@/api/errors';
 import type { Service } from '@/api/types';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -165,9 +165,13 @@ function StatusPanel({ service }: { service: Service }) {
       }
     },
   });
-  const failure = hasCode(change.error, 'SERVICE_IN_USE')
-    ? 'The live version of an active flow uses this service. Publish a version without it, or deactivate that flow first.'
-    : failureText(change.error);
+  const { error } = change;
+  const failure =
+    error instanceof ApiError && error.flowsInUse ? (
+      <FlowsUsingService {...error.flowsInUse} />
+    ) : (
+      failureText(error)
+    );
   return (
     <Panel className="flex flex-wrap items-center gap-4 p-5">
       <div className="min-w-0 flex-1 basis-64">
@@ -205,5 +209,35 @@ function StatusPanel({ service }: { service: Service }) {
         </p>
       </ConfirmDialog>
     </Panel>
+  );
+}
+
+function FlowsUsingService({ flows, flowCount }: FlowsInUse) {
+  const more = flowCount - flows.length;
+  return (
+    <>
+      <p>
+        {flowCount === 1
+          ? 'The live version of an active flow uses this service. Publish a version without it, or deactivate the flow first.'
+          : `The live versions of ${flowCount} active flows use this service. Publish versions without it, or deactivate the flows first.`}
+      </p>
+      {/* The height cuts a row in half, which shows that there is more to scroll to. */}
+      <div className="mt-2 max-h-43 overflow-y-auto">
+        <ul className="list-disc pl-5">
+          {flows.map((flow) => (
+            <li key={flow.id}>
+              <Link
+                to="/flows/$flowId"
+                params={{ flowId: flow.id }}
+                className="break-words underline"
+              >
+                {flow.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {more > 0 && <p>and {more} more</p>}
+      </div>
+    </>
   );
 }

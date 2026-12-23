@@ -32,12 +32,21 @@
             "type": "array"
           },
           "nextCursor": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "snapshotId": {
             "type": "string"
           }
         },
+        "required": [
+          "contractVersion",
+          "items",
+          "nextCursor",
+          "snapshotId"
+        ],
         "type": "object"
       },
       "Connector": {
@@ -68,6 +77,27 @@
             "type": "integer"
           }
         },
+        "required": [
+          "fromStageId",
+          "toStageId"
+        ],
+        "type": "object"
+      },
+      "ConnectorInput": {
+        "properties": {
+          "fromStageKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "toStageKey": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromStageKey",
+          "toStageKey"
+        ],
         "type": "object"
       },
       "CreateServiceRequest": {
@@ -132,11 +162,23 @@
           },
           "createdBy": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdByName": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "expiresAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "format": "int64",
@@ -144,11 +186,23 @@
           },
           "revokedAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "revokedBy": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "revokedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "enum": [
@@ -170,6 +224,19 @@
             "type": "string"
           }
         },
+        "required": [
+          "createdAt",
+          "createdBy",
+          "createdByName",
+          "expiresAt",
+          "id",
+          "revokedAt",
+          "revokedBy",
+          "revokedByName",
+          "status",
+          "type",
+          "validFrom"
+        ],
         "type": "object"
       },
       "CsrfToken": {
@@ -195,9 +262,16 @@
             "type": "array"
           },
           "nextCursor": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
         "type": "object"
       },
       "CursorPageResponseFlowResponse": {
@@ -209,9 +283,16 @@
             "type": "array"
           },
           "nextCursor": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
         "type": "object"
       },
       "CursorPageResponseManagedServiceResponse": {
@@ -223,9 +304,16 @@
             "type": "array"
           },
           "nextCursor": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
         "type": "object"
       },
       "CursorPageResponsePublicationResponse": {
@@ -237,9 +325,16 @@
             "type": "array"
           },
           "nextCursor": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
         "type": "object"
       },
       "CursorPageResponseUserResponse": {
@@ -251,9 +346,16 @@
             "type": "array"
           },
           "nextCursor": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
         "type": "object"
       },
       "CursorPageResponseVersionResponse": {
@@ -265,20 +367,47 @@
             "type": "array"
           },
           "nextCursor": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "EditorSessionListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EditorSessionSummaryResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "EditorSessionResponse": {
         "properties": {
           "baseRevision": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "baseVersionId": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "createdAt": {
             "format": "date-time",
@@ -293,11 +422,17 @@
             "type": "string"
           },
           "flowDescription": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "flowId": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "flowName": {
             "type": "string"
@@ -313,6 +448,69 @@
             "type": "boolean"
           }
         },
+        "required": [
+          "baseRevision",
+          "baseVersionId",
+          "createdAt",
+          "editRevision",
+          "expiresAt",
+          "flowDescription",
+          "flowId",
+          "flowName",
+          "graph",
+          "id",
+          "stale"
+        ],
+        "type": "object"
+      },
+      "EditorSessionSummaryResponse": {
+        "properties": {
+          "baseVersionId": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "flowId": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "flowName": {
+            "type": "string"
+          },
+          "hasUnsavedChanges": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "baseVersionId",
+          "createdAt",
+          "expiresAt",
+          "flowId",
+          "flowName",
+          "hasUnsavedChanges",
+          "id",
+          "stale"
+        ],
         "type": "object"
       },
       "FlowGraph": {
@@ -345,6 +543,44 @@
             "type": "array"
           }
         },
+        "required": [
+          "connectors",
+          "contextPropagationEnabled",
+          "enforcementMode",
+          "stages"
+        ],
+        "type": "object"
+      },
+      "FlowGraphInput": {
+        "properties": {
+          "connectors": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectorInput"
+            },
+            "maxItems": 2000,
+            "minItems": 0,
+            "type": "array"
+          },
+          "contextPropagationEnabled": {
+            "type": "boolean"
+          },
+          "enforcementMode": {
+            "enum": [
+              "DISABLED",
+              "MONITOR",
+              "ENFORCE"
+            ],
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageNodeInput"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "FlowResponse": {
@@ -354,7 +590,10 @@
             "type": "string"
           },
           "description": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "format": "int64",
@@ -367,17 +606,42 @@
           "name": {
             "type": "string"
           },
+          "newestVersion": {
+            "$ref": "#/components/schemas/VersionSummaryResponse"
+          },
           "publishedAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "publishedBy": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "publishedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publishedVersion": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "publishedVersionId": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "status": {
             "enum": [
@@ -387,6 +651,20 @@
             "type": "string"
           }
         },
+        "required": [
+          "createdAt",
+          "description",
+          "id",
+          "modifiedAt",
+          "name",
+          "newestVersion",
+          "publishedAt",
+          "publishedBy",
+          "publishedByName",
+          "publishedVersion",
+          "publishedVersionId",
+          "status"
+        ],
         "type": "object"
       },
       "FlowSummaryResponse": {
@@ -410,6 +688,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "id",
+          "name",
+          "publishedVersionId",
+          "status"
+        ],
         "type": "object"
       },
       "FlowVersionConfigurationResponse": {
@@ -449,27 +733,91 @@
             "type": "integer"
           }
         },
+        "required": [
+          "connectors",
+          "contextPropagationEnabled",
+          "enforcementMode",
+          "flow",
+          "flowVersionId",
+          "stages",
+          "version"
+        ],
         "type": "object"
       },
       "IdentifierSpec": {
         "properties": {
           "indexParams": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "lookupParams": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "requestMatcher": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "resolutionPolicy": {
             "enum": [
               "INITIALIZE",
               "COOKIE_ONLY",
               "IDENTIFIER_ONLY",
-              "COOKIE_OR_IDENTIFIER"
+              "COOKIE_OR_IDENTIFIER",
+              null
             ],
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "indexParams",
+          "lookupParams",
+          "requestMatcher",
+          "resolutionPolicy"
+        ],
+        "type": "object"
+      },
+      "IdentifierSpecInput": {
+        "properties": {
+          "indexParams": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lookupParams": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requestMatcher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolutionPolicy": {
+            "enum": [
+              "INITIALIZE",
+              "COOKIE_ONLY",
+              "IDENTIFIER_ONLY",
+              "COOKIE_OR_IDENTIFIER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -487,6 +835,11 @@
             "type": "string"
           }
         },
+        "required": [
+          "credentialId",
+          "secret",
+          "serviceName"
+        ],
         "type": "object"
       },
       "ManagedServiceResponse": {
@@ -500,7 +853,10 @@
             "type": "integer"
           },
           "description": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "format": "int64",
@@ -521,6 +877,15 @@
             "type": "string"
           }
         },
+        "required": [
+          "createdAt",
+          "credentialRotationGracePeriodMs",
+          "description",
+          "id",
+          "modifiedAt",
+          "name",
+          "status"
+        ],
         "type": "object"
       },
       "OpenSessionRequest": {
@@ -557,6 +922,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "expiresAt",
+          "url"
+        ],
         "type": "object"
       },
       "PublicationResponse": {
@@ -571,7 +940,10 @@
           },
           "previousVersionId": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "publishedAt": {
             "format": "date-time",
@@ -580,8 +952,19 @@
           "publishedBy": {
             "format": "int64",
             "type": "integer"
+          },
+          "publishedByName": {
+            "type": "string"
           }
         },
+        "required": [
+          "flowVersionId",
+          "id",
+          "previousVersionId",
+          "publishedAt",
+          "publishedBy",
+          "publishedByName"
+        ],
         "type": "object"
       },
       "ReauthenticateRequest": {
@@ -604,7 +987,7 @@
             "type": "integer"
           },
           "graph": {
-            "$ref": "#/components/schemas/FlowGraph"
+            "$ref": "#/components/schemas/FlowGraphInput"
           }
         },
         "required": [
@@ -668,6 +1051,12 @@
             "$ref": "#/components/schemas/StageNode"
           }
         },
+        "required": [
+          "changedFields",
+          "from",
+          "stageKey",
+          "to"
+        ],
         "type": "object"
       },
       "StageConfigurationResponse": {
@@ -675,15 +1064,22 @@
           "contextStoragePolicy": {
             "enum": [
               "CLIENT",
-              "SERVER"
+              "SERVER",
+              null
             ],
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "contextWhitelist": {
             "items": {
               "type": "string"
             },
-            "type": "array"
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "id": {
             "format": "int64",
@@ -708,7 +1104,10 @@
           },
           "ttlMs": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "type": {
             "enum": [
@@ -720,6 +1119,19 @@
             "$ref": "#/components/schemas/ValidatorSpec"
           }
         },
+        "required": [
+          "contextStoragePolicy",
+          "contextWhitelist",
+          "id",
+          "identifier",
+          "name",
+          "serviceId",
+          "serviceName",
+          "stageKey",
+          "ttlMs",
+          "type",
+          "validator"
+        ],
         "type": "object"
       },
       "StageNode": {
@@ -727,21 +1139,38 @@
           "contextStoragePolicy": {
             "enum": [
               "CLIENT",
-              "SERVER"
+              "SERVER",
+              null
             ],
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "contextWhitelist": {
             "items": {
               "type": "string"
             },
-            "type": "array"
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "identifier": {
-            "$ref": "#/components/schemas/IdentifierSpec"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IdentifierSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "positionX": {
             "format": "double",
@@ -753,7 +1182,10 @@
           },
           "serviceId": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "stageKey": {
             "format": "uuid",
@@ -761,7 +1193,10 @@
           },
           "ttlMs": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "type": {
             "enum": [
@@ -770,7 +1205,110 @@
             "type": "string"
           },
           "validator": {
-            "$ref": "#/components/schemas/ValidatorSpec"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ValidatorSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "contextStoragePolicy",
+          "contextWhitelist",
+          "identifier",
+          "name",
+          "positionX",
+          "positionY",
+          "serviceId",
+          "stageKey",
+          "ttlMs",
+          "type",
+          "validator"
+        ],
+        "type": "object"
+      },
+      "StageNodeInput": {
+        "properties": {
+          "contextStoragePolicy": {
+            "enum": [
+              "CLIENT",
+              "SERVER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contextWhitelist": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "identifier": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IdentifierSpecInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "positionX": {
+            "format": "double",
+            "type": "number"
+          },
+          "positionY": {
+            "format": "double",
+            "type": "number"
+          },
+          "serviceId": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stageKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "ttlMs": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "enum": [
+              "API"
+            ],
+            "type": "string"
+          },
+          "validator": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ValidatorSpecInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -802,6 +1340,9 @@
             "type": "boolean"
           }
         },
+        "required": [
+          "usable"
+        ],
         "type": "object"
       },
       "UpdateFlowRequest": {
@@ -901,7 +1442,10 @@
           },
           "lastLoginAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "modifiedAt": {
             "format": "date-time",
@@ -924,6 +1468,16 @@
             "type": "string"
           }
         },
+        "required": [
+          "createdAt",
+          "displayName",
+          "email",
+          "id",
+          "lastLoginAt",
+          "modifiedAt",
+          "role",
+          "status"
+        ],
         "type": "object"
       },
       "ValidationIssue": {
@@ -951,16 +1505,28 @@
             "type": "string"
           },
           "field": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "message": {
             "type": "string"
           },
           "stageKey": {
             "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "code",
+          "field",
+          "message",
+          "stageKey"
+        ],
         "type": "object"
       },
       "ValidationReportResponse": {
@@ -981,13 +1547,21 @@
             "type": "array"
           }
         },
+        "required": [
+          "errors",
+          "valid",
+          "warnings"
+        ],
         "type": "object"
       },
       "ValidatorSpec": {
         "properties": {
           "delayMaxMs": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "delayMinMs": {
             "format": "int64",
@@ -995,17 +1569,73 @@
           },
           "repeatMax": {
             "format": "int32",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "repeatMin": {
             "format": "int32",
             "type": "integer"
           },
           "requestValidator": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "responseValidator": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "delayMaxMs",
+          "delayMinMs",
+          "repeatMax",
+          "repeatMin",
+          "requestValidator",
+          "responseValidator"
+        ],
+        "type": "object"
+      },
+      "ValidatorSpecInput": {
+        "properties": {
+          "delayMaxMs": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "delayMinMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "repeatMax": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "repeatMin": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "requestValidator": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "responseValidator": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -1019,6 +1649,10 @@
             "$ref": "#/components/schemas/VersionResponse"
           }
         },
+        "required": [
+          "graph",
+          "version"
+        ],
         "type": "object"
       },
       "VersionDiffResponse": {
@@ -1060,6 +1694,14 @@
             "type": "array"
           }
         },
+        "required": [
+          "addedConnectors",
+          "addedStages",
+          "changedSettings",
+          "changedStages",
+          "removedConnectors",
+          "removedStages"
+        ],
         "type": "object"
       },
       "VersionResponse": {
@@ -1073,7 +1715,16 @@
           },
           "createdBy": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdByName": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "enforcementMode": {
             "enum": [
@@ -1097,7 +1748,16 @@
           },
           "modifiedBy": {
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modifiedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "revision": {
             "format": "int64",
@@ -1115,6 +1775,46 @@
             "type": "integer"
           }
         },
+        "required": [
+          "contextPropagationEnabled",
+          "createdAt",
+          "createdBy",
+          "createdByName",
+          "enforcementMode",
+          "flowId",
+          "id",
+          "modifiedAt",
+          "modifiedBy",
+          "modifiedByName",
+          "revision",
+          "status",
+          "version"
+        ],
+        "type": "object"
+      },
+      "VersionSummaryResponse": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "FINALIZED"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "version"
+        ],
         "type": "object"
       }
     }
@@ -1300,6 +2000,24 @@
       }
     },
     "/api/v1/editor-sessions": {
+      "get": {
+        "operationId": "list_3",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorSessionListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "editor-session-controller"
+        ]
+      },
       "post": {
         "operationId": "open",
         "requestBody": {
@@ -1538,7 +2256,7 @@
     },
     "/api/v1/flows": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "in": "query",
@@ -1701,7 +2419,7 @@
     },
     "/api/v1/flows/{flowId}/versions": {
       "get": {
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "in": "path",

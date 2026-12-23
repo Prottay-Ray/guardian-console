@@ -25,7 +25,7 @@ test('builds and finalizes a flow without a mouse', async ({ page }) => {
   // The filter only appears when there are more services than fit at a glance.
   await Promise.all(Array.from({ length: 8 }, () => api.createService(unique('service'))));
   await page.goto('/flows');
-  await expect(page.getByRole('heading', { name: 'Flows' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
 
   await tabTo(page, 'New flow');
   await page.keyboard.press('Enter');

@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Page, Panel } from '@/components/ui/page';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
-import { useMe, usersQuery } from '@/features/auth';
+import { useMe } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
 import { AddUserDialog } from './add-user-dialog';
+import { usersQuery } from './queries';
 import { UserDrawer } from './user-drawer';
 import { ROLES } from './user-form';
 

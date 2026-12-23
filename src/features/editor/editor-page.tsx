@@ -1,16 +1,18 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { hasCode } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
-import { forgetSession } from '@/features/flows';
-import { useMe } from '@/features/auth';
+import { forgetOpenSessions } from '@/features/flows';
 import { useEffect } from 'react';
 import { EditorScreen } from './editor-screen';
 import { loadEditorSource } from './store/editor';
 
 export function EditorPage() {
   const { sessionId } = useParams({ from: '/signed-in/editor/$sessionId' });
+  const queryClient = useQueryClient();
+  // Autosave, saving and finalizing change the list of open sessions, and nothing here shows it.
+  useEffect(() => forgetOpenSessions(queryClient), [queryClient]);
   const source = useQuery({
     queryKey: ['editor-source', sessionId],
     queryFn: () => loadEditorSource(sessionId),
@@ -33,7 +35,7 @@ export function EditorPage() {
       <main className="pt-10">
         <title>Editor · Guardian</title>
         {hasCode(source.error, 'NOT_FOUND') ? (
-          <SessionEnded sessionId={sessionId} />
+          <SessionEnded />
         ) : (
           <ErrorState error={source.error} onRetry={() => void source.refetch()} />
         )}
@@ -43,9 +45,7 @@ export function EditorPage() {
   return <EditorScreen key={sessionId} source={source.data} />;
 }
 
-function SessionEnded({ sessionId }: { sessionId: string }) {
-  const me = useMe();
-  useEffect(() => forgetSession(me.id, sessionId), [me.id, sessionId]);
+function SessionEnded() {
   return (
     <EmptyState
       title="This editing session has ended"

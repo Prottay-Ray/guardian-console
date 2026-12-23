@@ -19,7 +19,9 @@ const version: FlowVersion = {
   contextPropagationEnabled: true,
   enforcementMode: 'ENFORCE',
   createdBy: 1,
+  createdByName: 'Asha Admin',
   modifiedBy: 1,
+  modifiedByName: 'Asha Admin',
   createdAt: '2026-01-01T00:00:00Z',
   modifiedAt: '2026-01-01T00:00:00Z',
 };

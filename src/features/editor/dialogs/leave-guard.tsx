@@ -28,7 +28,7 @@ export function LeaveGuard({ saving }: { saving: Saving }) {
       title="Leave without saving a draft?"
       description={
         isStored
-          ? `Your changes are not in a draft yet. In this browser you can continue with them until ${formatDateTime(expiresAt)}.`
+          ? `Your changes are not in a draft yet. You can continue with them until ${formatDateTime(expiresAt)}.`
           : 'Your latest changes have not reached the server yet. If you leave now, you lose them.'
       }
       footer={

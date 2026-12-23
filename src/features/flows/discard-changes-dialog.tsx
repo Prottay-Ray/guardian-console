@@ -1,18 +1,20 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { editorApi } from '@/api/endpoints';
 import { failureText, hasCode } from '@/api/errors';
+import type { EditorSessionSummary } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { useMe } from '@/features/auth';
-import { forgetSession, type OpenSession } from './open-sessions';
+import { removeOpenSession } from './open-sessions';
 
 export function DiscardChangesDialog({
   session,
+  flowName,
   onClose,
 }: {
-  session: OpenSession;
+  session: EditorSessionSummary;
+  flowName: string;
   onClose: () => void;
 }) {
-  const me = useMe();
+  const queryClient = useQueryClient();
   const discard = useMutation({
     mutationFn: async () => {
       try {
@@ -26,7 +28,7 @@ export function DiscardChangesDialog({
     },
     onSuccess: () => {
       onClose();
-      forgetSession(me.id, session.id);
+      return removeOpenSession(queryClient, session.id);
     },
   });
   return (
@@ -42,8 +44,8 @@ export function DiscardChangesDialog({
     >
       <p>
         {session.flowId === null
-          ? `${session.flowName} was never saved as a draft, so all of it is lost.`
-          : `Everything you changed in ${session.flowName} since the last saved draft is lost.`}
+          ? `${flowName} was never saved as a draft, so all of it is lost.`
+          : `Everything you changed in ${flowName} since the last saved draft is lost.`}
       </p>
     </ConfirmDialog>
   );

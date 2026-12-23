@@ -2,6 +2,7 @@ import { refreshCsrfToken, request } from './client';
 import type {
   Credential,
   EditorSession,
+  EditorSessionSummary,
   EntityStatus,
   Flow,
   FlowGraph,
@@ -158,6 +159,8 @@ export type OpenSessionRequest =
   { name: string; description: string } | { flowId: number; baseVersionId?: number };
 
 export const editorApi = {
+  /** The caller's own sessions, most recently changed first. */
+  list: () => request<{ items: EditorSessionSummary[] }>('GET', '/api/v1/editor-sessions'),
   open: (target: OpenSessionRequest) =>
     request<EditorSession>('POST', '/api/v1/editor-sessions', { json: target }),
   get: (id: string) =>

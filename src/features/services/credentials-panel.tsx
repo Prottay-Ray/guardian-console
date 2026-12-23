@@ -183,13 +183,15 @@ function CredentialTable({
             </Td>
             <Td>
               {formatDateTime(credential.createdAt)}
-              <div className="text-xs text-muted">{actorName(credential.createdBy)}</div>
+              <div className="text-xs text-muted">
+                {actorName(credential.createdBy, credential.createdByName)}
+              </div>
             </Td>
             <Td>
               {end ? formatDateTime(end) : 'No end date'}
               {state === 'Revoked' && (
                 <div className="text-xs text-muted">
-                  Revoked by {actorName(credential.revokedBy)}
+                  Revoked by {actorName(credential.revokedBy, credential.revokedByName)}
                 </div>
               )}
             </Td>

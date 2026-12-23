@@ -1,7 +1,7 @@
 export { BackToFlowsLink, FlowPage, parseFlowSearch } from './flow-page';
 export { FlowsPage, parseFlowsSearch } from './flows-page';
 export { MODE_EFFECTS, MODE_LABELS } from './modes';
-export { forgetSession, rememberSession } from './open-sessions';
+export { forgetOpenSessions } from './open-sessions';
 export {
   flowKey,
   flowQuery,

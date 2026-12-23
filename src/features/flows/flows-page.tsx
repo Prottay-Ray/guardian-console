@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useDeferredValue, useState, type ReactNode } from 'react';
-import type { EntityStatus, Flow } from '@/api/types';
+import type { EditorSessionSummary, EntityStatus, Flow } from '@/api/types';
 import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,15 +10,15 @@ import { Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
-import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/ui/states';
+import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { useHasRole } from '@/features/auth';
 import { servicesQuery } from '@/features/services';
 import { formatDateTime } from '@/lib/format';
 import { DiscardChangesDialog } from './discard-changes-dialog';
 import { NewFlowDialog } from './new-flow-dialog';
-import { useOpenSessions, type OpenSession } from './open-sessions';
-import { flowsQuery, versionsQuery } from './queries';
+import { OpenSessionsError, useOpenSessions } from './open-sessions';
+import { flowsQuery } from './queries';
 
 export interface FlowsSearch {
   q?: string;
@@ -35,9 +35,6 @@ export function parseFlowsSearch(search: Record<string, unknown>): FlowsSearch {
   }
   return result;
 }
-
-// The version columns need one request per row, so rows are added in steps.
-const ROWS_PER_STEP = 25;
 
 export function FlowsPage() {
   const canEdit = useHasRole('EDITOR');
@@ -107,7 +104,6 @@ function NoFlows({ newButton }: { newButton: ReactNode }) {
 function FlowList({ flows }: { flows: Flow[] }) {
   const search = useSearch({ from: '/signed-in/layout/flows' });
   const navigate = useNavigate({ from: '/flows' });
-  const [rows, setRows] = useState(ROWS_PER_STEP);
   const query = useDeferredValue(search.q ?? '')
     .trim()
     .toLowerCase();
@@ -162,25 +158,18 @@ function FlowList({ flows }: { flows: Flow[] }) {
               </>
             }
           >
-            {matches.slice(0, rows).map((flow) => (
+            {matches.map((flow) => (
               <FlowRow key={flow.id} flow={flow} />
             ))}
           </Table>
         )}
       </Panel>
-      {matches.length > rows && (
-        <Button className="self-center" onClick={() => setRows(rows + ROWS_PER_STEP)}>
-          Show more ({matches.length - rows} left)
-        </Button>
-      )}
     </>
   );
 }
 
 function FlowRow({ flow }: { flow: Flow }) {
-  const versions = useQuery(versionsQuery(flow.id));
-  const live = versions.data?.find((version) => version.id === flow.publishedVersionId);
-  const newest = versions.data?.[0];
+  const newest = flow.newestVersion;
   return (
     <Tr>
       <Td className="max-w-md">
@@ -195,38 +184,24 @@ function FlowRow({ flow }: { flow: Flow }) {
           <p className="line-clamp-2 break-words text-muted">{flow.description}</p>
         )}
       </Td>
-      {versions.isPending ? (
-        <Td colSpan={2}>
-          <Skeleton className="h-5 w-40" />
-        </Td>
-      ) : versions.isLoadingError ? (
-        <Td colSpan={2} className="text-muted">
-          Versions could not be loaded
-        </Td>
-      ) : (
-        <>
-          <Td className="whitespace-nowrap">
-            {live ? (
-              <>
-                Version {live.version}
-                {flow.publishedAt && (
-                  <div className="text-xs text-muted">since {formatDateTime(flow.publishedAt)}</div>
-                )}
-              </>
-            ) : (
-              <span className="text-muted">Not published</span>
+      <Td className="whitespace-nowrap">
+        {flow.publishedVersion === null ? (
+          <span className="text-muted">Not published</span>
+        ) : (
+          <>
+            Version {flow.publishedVersion}
+            {flow.publishedAt && (
+              <div className="text-xs text-muted">since {formatDateTime(flow.publishedAt)}</div>
             )}
-          </Td>
-          <Td className="whitespace-nowrap">
-            {newest && (
-              <span className="flex items-center gap-2">
-                Version {newest.version}
-                {newest.status === 'DRAFT' && <Badge tone="warning">Draft</Badge>}
-              </span>
-            )}
-          </Td>
-        </>
-      )}
+          </>
+        )}
+      </Td>
+      <Td className="whitespace-nowrap">
+        <span className="flex items-center gap-2">
+          Version {newest.version}
+          {newest.status === 'DRAFT' && <Badge tone="warning">Draft</Badge>}
+        </span>
+      </Td>
       <Td>
         <StatusBadge status={flow.status} />
       </Td>
@@ -236,12 +211,16 @@ function FlowRow({ flow }: { flow: Flow }) {
 
 /** Flows that were started but never saved exist only as an editing session. */
 function UnsavedFlows() {
-  return useOpenSessions()
+  const { sessions, hasFailed, retry } = useOpenSessions();
+  if (hasFailed) {
+    return <OpenSessionsError onRetry={retry} />;
+  }
+  return sessions
     .filter((session) => session.flowId === null)
     .map((session) => <UnsavedFlow key={session.id} session={session} />);
 }
 
-function UnsavedFlow({ session }: { session: OpenSession }) {
+function UnsavedFlow({ session }: { session: EditorSessionSummary }) {
   const [isDiscarding, setDiscarding] = useState(false);
   return (
     <Notice
@@ -261,7 +240,11 @@ function UnsavedFlow({ session }: { session: OpenSession }) {
       <strong className="font-medium">{session.flowName}</strong> has not been saved as a draft yet.
       Guardian keeps it until {formatDateTime(session.expiresAt)}.
       {isDiscarding && (
-        <DiscardChangesDialog session={session} onClose={() => setDiscarding(false)} />
+        <DiscardChangesDialog
+          session={session}
+          flowName={session.flowName}
+          onClose={() => setDiscarding(false)}
+        />
       )}
     </Notice>
   );

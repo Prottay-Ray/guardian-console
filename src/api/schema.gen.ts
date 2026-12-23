@@ -154,7 +154,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["list_3"];
         put?: never;
         post: operations["open"];
         delete?: never;
@@ -250,7 +250,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -298,7 +298,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -512,10 +512,10 @@ export interface components {
             newPassword: string;
         };
         ConfigurationPageResponse: {
-            contractVersion?: string;
-            items?: components["schemas"]["FlowVersionConfigurationResponse"][];
-            nextCursor?: string;
-            snapshotId?: string;
+            contractVersion: string;
+            items: components["schemas"]["FlowVersionConfigurationResponse"][];
+            nextCursor: string | null;
+            snapshotId: string;
         };
         Connector: {
             /** Format: uuid */
@@ -525,9 +525,15 @@ export interface components {
         };
         ConnectorConfigurationResponse: {
             /** Format: int64 */
-            fromStageId?: number;
+            fromStageId: number;
             /** Format: int64 */
-            toStageId?: number;
+            toStageId: number;
+        };
+        ConnectorInput: {
+            /** Format: uuid */
+            fromStageKey: string;
+            /** Format: uuid */
+            toStageKey: string;
         };
         CreateServiceRequest: {
             /** Format: int64 */
@@ -544,23 +550,25 @@ export interface components {
         };
         CredentialResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int64 */
-            createdBy?: number;
+            createdBy: number | null;
+            createdByName: string | null;
             /** Format: date-time */
-            expiresAt?: string;
+            expiresAt: string | null;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            revokedAt?: string;
+            revokedAt: string | null;
             /** Format: int64 */
-            revokedBy?: number;
+            revokedBy: number | null;
+            revokedByName: string | null;
             /** @enum {string} */
-            status?: "ACTIVE" | "RETIRING" | "REVOKED";
+            status: "ACTIVE" | "RETIRING" | "REVOKED";
             /** @enum {string} */
-            type?: "HMAC" | "API_KEY";
+            type: "HMAC" | "API_KEY";
             /** Format: date-time */
-            validFrom?: string;
+            validFrom: string;
         };
         CsrfToken: {
             headerName?: string;
@@ -568,121 +576,157 @@ export interface components {
             token?: string;
         };
         CursorPageResponseCredentialResponse: {
-            items?: components["schemas"]["CredentialResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["CredentialResponse"][];
+            nextCursor: string | null;
         };
         CursorPageResponseFlowResponse: {
-            items?: components["schemas"]["FlowResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["FlowResponse"][];
+            nextCursor: string | null;
         };
         CursorPageResponseManagedServiceResponse: {
-            items?: components["schemas"]["ManagedServiceResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["ManagedServiceResponse"][];
+            nextCursor: string | null;
         };
         CursorPageResponsePublicationResponse: {
-            items?: components["schemas"]["PublicationResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["PublicationResponse"][];
+            nextCursor: string | null;
         };
         CursorPageResponseUserResponse: {
-            items?: components["schemas"]["UserResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["UserResponse"][];
+            nextCursor: string | null;
         };
         CursorPageResponseVersionResponse: {
-            items?: components["schemas"]["VersionResponse"][];
-            nextCursor?: string;
+            items: components["schemas"]["VersionResponse"][];
+            nextCursor: string | null;
+        };
+        EditorSessionListResponse: {
+            items: components["schemas"]["EditorSessionSummaryResponse"][];
         };
         EditorSessionResponse: {
             /** Format: int64 */
-            baseRevision?: number;
+            baseRevision: number | null;
             /** Format: int64 */
-            baseVersionId?: number;
+            baseVersionId: number | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int64 */
-            editRevision?: number;
+            editRevision: number;
             /** Format: date-time */
-            expiresAt?: string;
-            flowDescription?: string;
+            expiresAt: string;
+            flowDescription: string | null;
             /** Format: int64 */
-            flowId?: number;
-            flowName?: string;
-            graph?: components["schemas"]["FlowGraph"];
+            flowId: number | null;
+            flowName: string;
+            graph: components["schemas"]["FlowGraph"];
             /** Format: uuid */
-            id?: string;
-            stale?: boolean;
+            id: string;
+            stale: boolean;
+        };
+        EditorSessionSummaryResponse: {
+            /** Format: int64 */
+            baseVersionId: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int64 */
+            flowId: number | null;
+            flowName: string;
+            hasUnsavedChanges: boolean;
+            /** Format: uuid */
+            id: string;
+            stale: boolean;
         };
         FlowGraph: {
-            connectors?: components["schemas"]["Connector"][];
+            connectors: components["schemas"]["Connector"][];
+            contextPropagationEnabled: boolean;
+            /** @enum {string} */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            stages: components["schemas"]["StageNode"][];
+        };
+        FlowGraphInput: {
+            connectors?: components["schemas"]["ConnectorInput"][];
             contextPropagationEnabled?: boolean;
             /** @enum {string} */
             enforcementMode?: "DISABLED" | "MONITOR" | "ENFORCE";
-            stages?: components["schemas"]["StageNode"][];
+            stages?: components["schemas"]["StageNodeInput"][];
         };
         FlowResponse: {
             /** Format: date-time */
-            createdAt?: string;
-            description?: string;
+            createdAt: string;
+            description: string | null;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            modifiedAt?: string;
-            name?: string;
+            modifiedAt: string;
+            name: string;
+            newestVersion: components["schemas"]["VersionSummaryResponse"];
             /** Format: date-time */
-            publishedAt?: string;
+            publishedAt: string | null;
             /** Format: int64 */
-            publishedBy?: number;
+            publishedBy: number | null;
+            publishedByName: string | null;
+            /** Format: int32 */
+            publishedVersion: number | null;
             /** Format: int64 */
-            publishedVersionId?: number;
+            publishedVersionId: number | null;
             /** @enum {string} */
-            status?: "ACTIVE" | "INACTIVE";
+            status: "ACTIVE" | "INACTIVE";
         };
         FlowSummaryResponse: {
             /** Format: int64 */
-            id?: number;
-            name?: string;
+            id: number;
+            name: string;
             /** Format: int64 */
-            publishedVersionId?: number;
+            publishedVersionId: number;
             /** @enum {string} */
-            status?: "ACTIVE" | "INACTIVE";
+            status: "ACTIVE" | "INACTIVE";
         };
         FlowVersionConfigurationResponse: {
-            connectors?: components["schemas"]["ConnectorConfigurationResponse"][];
-            contextPropagationEnabled?: boolean;
+            connectors: components["schemas"]["ConnectorConfigurationResponse"][];
+            contextPropagationEnabled: boolean;
             /** @enum {string} */
-            enforcementMode?: "DISABLED" | "MONITOR" | "ENFORCE";
-            flow?: components["schemas"]["FlowSummaryResponse"];
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            flow: components["schemas"]["FlowSummaryResponse"];
             /** Format: int64 */
-            flowVersionId?: number;
-            stages?: components["schemas"]["StageConfigurationResponse"][];
+            flowVersionId: number;
+            stages: components["schemas"]["StageConfigurationResponse"][];
             /** Format: int32 */
-            version?: number;
+            version: number;
         };
         IdentifierSpec: {
-            indexParams?: string;
-            lookupParams?: string;
-            requestMatcher?: string;
-            /** @enum {string} */
-            resolutionPolicy?: "INITIALIZE" | "COOKIE_ONLY" | "IDENTIFIER_ONLY" | "COOKIE_OR_IDENTIFIER";
+            indexParams: string | null;
+            lookupParams: string | null;
+            requestMatcher: string | null;
+            /** @enum {string|null} */
+            resolutionPolicy: "INITIALIZE" | "COOKIE_ONLY" | "IDENTIFIER_ONLY" | "COOKIE_OR_IDENTIFIER" | null;
+        };
+        IdentifierSpecInput: {
+            indexParams?: string | null;
+            lookupParams?: string | null;
+            requestMatcher?: string | null;
+            /** @enum {string|null} */
+            resolutionPolicy?: "INITIALIZE" | "COOKIE_ONLY" | "IDENTIFIER_ONLY" | "COOKIE_OR_IDENTIFIER" | null;
         };
         IssuedCredentialResponse: {
             /** Format: int64 */
-            credentialId?: number;
-            secret?: string;
-            serviceName?: string;
+            credentialId: number;
+            secret: string;
+            serviceName: string;
         };
         ManagedServiceResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int64 */
-            credentialRotationGracePeriodMs?: number;
-            description?: string;
+            credentialRotationGracePeriodMs: number;
+            description: string | null;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            modifiedAt?: string;
-            name?: string;
+            modifiedAt: string;
+            name: string;
             /** @enum {string} */
-            status?: "ACTIVE" | "INACTIVE";
+            status: "ACTIVE" | "INACTIVE";
         };
         OpenSessionRequest: {
             /** Format: int64 */
@@ -694,20 +738,21 @@ export interface components {
         };
         PasswordLinkResponse: {
             /** Format: date-time */
-            expiresAt?: string;
-            url?: string;
+            expiresAt: string;
+            url: string;
         };
         PublicationResponse: {
             /** Format: int64 */
-            flowVersionId?: number;
+            flowVersionId: number;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: int64 */
-            previousVersionId?: number;
+            previousVersionId: number | null;
             /** Format: date-time */
-            publishedAt?: string;
+            publishedAt: string;
             /** Format: int64 */
-            publishedBy?: number;
+            publishedBy: number;
+            publishedByName: string;
         };
         ReauthenticateRequest: {
             password: string;
@@ -715,7 +760,7 @@ export interface components {
         ReplaceGraphRequest: {
             /** Format: int64 */
             editRevision: number;
-            graph: components["schemas"]["FlowGraph"];
+            graph: components["schemas"]["FlowGraphInput"];
         };
         SaveRequest: {
             /** Format: int64 */
@@ -728,50 +773,70 @@ export interface components {
             userId: number;
         };
         StageChangeResponse: {
-            changedFields?: string[];
-            from?: components["schemas"]["StageNode"];
+            changedFields: string[];
+            from: components["schemas"]["StageNode"];
             /** Format: uuid */
-            stageKey?: string;
-            to?: components["schemas"]["StageNode"];
+            stageKey: string;
+            to: components["schemas"]["StageNode"];
         };
         StageConfigurationResponse: {
-            /** @enum {string} */
-            contextStoragePolicy?: "CLIENT" | "SERVER";
-            contextWhitelist?: string[];
+            /** @enum {string|null} */
+            contextStoragePolicy: "CLIENT" | "SERVER" | null;
+            contextWhitelist: string[] | null;
             /** Format: int64 */
-            id?: number;
-            identifier?: components["schemas"]["IdentifierSpec"];
-            name?: string;
+            id: number;
+            identifier: components["schemas"]["IdentifierSpec"];
+            name: string;
             /** Format: int64 */
-            serviceId?: number;
-            serviceName?: string;
+            serviceId: number;
+            serviceName: string;
             /** Format: uuid */
-            stageKey?: string;
+            stageKey: string;
             /** Format: int64 */
-            ttlMs?: number;
+            ttlMs: number | null;
             /** @enum {string} */
-            type?: "API";
-            validator?: components["schemas"]["ValidatorSpec"];
+            type: "API";
+            validator: components["schemas"]["ValidatorSpec"];
         };
         StageNode: {
+            /** @enum {string|null} */
+            contextStoragePolicy: "CLIENT" | "SERVER" | null;
+            contextWhitelist: string[] | null;
+            identifier: components["schemas"]["IdentifierSpec"] | null;
+            name: string | null;
+            /** Format: double */
+            positionX: number;
+            /** Format: double */
+            positionY: number;
+            /** Format: int64 */
+            serviceId: number | null;
+            /** Format: uuid */
+            stageKey: string;
+            /** Format: int64 */
+            ttlMs: number | null;
             /** @enum {string} */
-            contextStoragePolicy?: "CLIENT" | "SERVER";
-            contextWhitelist?: string[];
-            identifier?: components["schemas"]["IdentifierSpec"];
-            name?: string;
+            type: "API";
+            validator: components["schemas"]["ValidatorSpec"] | null;
+        };
+        StageNodeInput: {
+            /** @enum {string|null} */
+            contextStoragePolicy?: "CLIENT" | "SERVER" | null;
+            contextWhitelist?: string[] | null;
+            identifier?: components["schemas"]["IdentifierSpecInput"] | null;
+            name?: string | null;
             /** Format: double */
             positionX?: number;
             /** Format: double */
             positionY?: number;
             /** Format: int64 */
-            serviceId?: number;
+            serviceId?: number | null;
             /** Format: uuid */
             stageKey: string;
             /** Format: int64 */
-            ttlMs?: number;
+            ttlMs?: number | null;
             /** @enum {string} */
             type?: "API";
-            validator?: components["schemas"]["ValidatorSpec"];
+            validator?: components["schemas"]["ValidatorSpecInput"] | null;
         };
         TokenCheckRequest: {
             token: string;
@@ -779,7 +844,7 @@ export interface components {
             userId: number;
         };
         TokenCheckResponse: {
-            usable?: boolean;
+            usable: boolean;
         };
         UpdateFlowRequest: {
             description?: string;
@@ -805,79 +870,101 @@ export interface components {
         };
         UserResponse: {
             /** Format: date-time */
-            createdAt?: string;
-            displayName?: string;
-            email?: string;
+            createdAt: string;
+            displayName: string;
+            email: string;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            lastLoginAt?: string;
+            lastLoginAt: string | null;
             /** Format: date-time */
-            modifiedAt?: string;
+            modifiedAt: string;
             /** @enum {string} */
-            role?: "ADMIN" | "EDITOR" | "VIEWER";
+            role: "ADMIN" | "EDITOR" | "VIEWER";
             /** @enum {string} */
-            status?: "INVITED" | "ACTIVE" | "INACTIVE";
+            status: "INVITED" | "ACTIVE" | "INACTIVE";
         };
         ValidationIssue: {
             /** @enum {string} */
-            code?: "REQUIRED" | "INVALID_VALUE" | "UNKNOWN_SERVICE" | "INACTIVE_SERVICE" | "NOTHING_ENABLED" | "START_COUNT" | "NO_END" | "UNREACHABLE" | "NO_PATH_TO_END" | "INVALID_RESOLUTION" | "INVALID_STORAGE" | "INVALID_REPETITION" | "INVALID_TIMING" | "INVALID_EXPRESSION" | "UNRESOLVABLE_LOOKUP" | "UNVERIFIED_GROUPS" | "AMBIGUOUS_MATCHER";
-            field?: string;
-            message?: string;
+            code: "REQUIRED" | "INVALID_VALUE" | "UNKNOWN_SERVICE" | "INACTIVE_SERVICE" | "NOTHING_ENABLED" | "START_COUNT" | "NO_END" | "UNREACHABLE" | "NO_PATH_TO_END" | "INVALID_RESOLUTION" | "INVALID_STORAGE" | "INVALID_REPETITION" | "INVALID_TIMING" | "INVALID_EXPRESSION" | "UNRESOLVABLE_LOOKUP" | "UNVERIFIED_GROUPS" | "AMBIGUOUS_MATCHER";
+            field: string | null;
+            message: string;
             /** Format: uuid */
-            stageKey?: string;
+            stageKey: string | null;
         };
         ValidationReportResponse: {
-            errors?: components["schemas"]["ValidationIssue"][];
-            valid?: boolean;
-            warnings?: components["schemas"]["ValidationIssue"][];
+            errors: components["schemas"]["ValidationIssue"][];
+            valid: boolean;
+            warnings: components["schemas"]["ValidationIssue"][];
         };
         ValidatorSpec: {
             /** Format: int64 */
-            delayMaxMs?: number;
+            delayMaxMs: number | null;
+            /** Format: int64 */
+            delayMinMs: number;
+            /** Format: int32 */
+            repeatMax: number | null;
+            /** Format: int32 */
+            repeatMin: number;
+            requestValidator: string | null;
+            responseValidator: string | null;
+        };
+        ValidatorSpecInput: {
+            /** Format: int64 */
+            delayMaxMs?: number | null;
             /** Format: int64 */
             delayMinMs?: number;
             /** Format: int32 */
-            repeatMax?: number;
+            repeatMax?: number | null;
             /** Format: int32 */
             repeatMin?: number;
-            requestValidator?: string;
-            responseValidator?: string;
+            requestValidator?: string | null;
+            responseValidator?: string | null;
         };
         VersionDetailResponse: {
-            graph?: components["schemas"]["FlowGraph"];
-            version?: components["schemas"]["VersionResponse"];
+            graph: components["schemas"]["FlowGraph"];
+            version: components["schemas"]["VersionResponse"];
         };
         VersionDiffResponse: {
-            addedConnectors?: components["schemas"]["Connector"][];
-            addedStages?: components["schemas"]["StageNode"][];
-            changedSettings?: string[];
-            changedStages?: components["schemas"]["StageChangeResponse"][];
-            removedConnectors?: components["schemas"]["Connector"][];
-            removedStages?: components["schemas"]["StageNode"][];
+            addedConnectors: components["schemas"]["Connector"][];
+            addedStages: components["schemas"]["StageNode"][];
+            changedSettings: string[];
+            changedStages: components["schemas"]["StageChangeResponse"][];
+            removedConnectors: components["schemas"]["Connector"][];
+            removedStages: components["schemas"]["StageNode"][];
         };
         VersionResponse: {
-            contextPropagationEnabled?: boolean;
+            contextPropagationEnabled: boolean;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int64 */
-            createdBy?: number;
+            createdBy: number | null;
+            createdByName: string | null;
             /** @enum {string} */
-            enforcementMode?: "DISABLED" | "MONITOR" | "ENFORCE";
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
-            flowId?: number;
+            flowId: number;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            modifiedAt?: string;
+            modifiedAt: string;
             /** Format: int64 */
-            modifiedBy?: number;
+            modifiedBy: number | null;
+            modifiedByName: string | null;
             /** Format: int64 */
-            revision?: number;
+            revision: number;
             /** @enum {string} */
-            status?: "DRAFT" | "FINALIZED";
+            status: "DRAFT" | "FINALIZED";
             /** Format: int32 */
-            version?: number;
+            version: number;
+        };
+        VersionSummaryResponse: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "DRAFT" | "FINALIZED";
+            /** Format: int32 */
+            version: number;
         };
     };
     responses: never;
@@ -1014,6 +1101,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TokenCheckResponse"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EditorSessionListResponse"];
                 };
             };
         };
@@ -1184,7 +1291,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 cursor?: string;
@@ -1280,7 +1387,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 cursor?: string;

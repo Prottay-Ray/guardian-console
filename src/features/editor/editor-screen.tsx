@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import type { IssueCounts } from '@/features/flow-graph';
-import { rememberSession, forgetSession } from '@/features/flows';
-import { useMe, useSession } from '@/features/auth';
+import { useSession } from '@/features/auth';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { CommandMenu } from './command-menu';
 import { LeaveGuard } from './dialogs/leave-guard';
@@ -15,7 +14,6 @@ import { OutlineView } from './outline/outline-view';
 import { ProblemsDrawer } from './problems/problems-drawer';
 import { ServicePalette } from './service-palette';
 import { Editor, type EditorSource } from './store/editor';
-import { hasUnsavedDraft } from './store/editor-store';
 import { TopBar } from './top-bar';
 import { useShortcuts } from './use-shortcuts';
 import { useSaving } from './use-saving';
@@ -58,7 +56,6 @@ function Workspace() {
   const issues = useIssueCounts();
 
   useEffect(() => editor.store.setState({ isReadOnly: !isWide }), [editor, isWide]);
-  useRememberedSession();
   useShortcuts({
     onSave: saving.saveDraft,
     onCommands: () => setShowsCommands(true),
@@ -114,22 +111,4 @@ function useIssueCounts(): ReadonlyMap<string, IssueCounts> {
     report?.warnings.forEach((issue) => add(issue.stageKey, 'warnings'));
     return counts;
   }, [report]);
-}
-
-/** Lets the flow pages offer "Continue editing" while there is something to continue. */
-function useRememberedSession(): void {
-  const userId = useMe().id;
-  const isUnsaved = useEditorState(hasUnsavedDraft);
-  const id = useEditorState((state) => state.sessionId);
-  const flowId = useEditorState((state) => state.flowId);
-  const flowName = useEditorState((state) => state.flowName);
-  const expiresAt = useEditorState((state) => state.expiresAt);
-  const isGone = useEditorState((state) => ['gone', 'stale'].includes(state.save.kind));
-  useEffect(() => {
-    if (isUnsaved && !isGone) {
-      rememberSession(userId, { id, flowId, flowName, expiresAt });
-    } else {
-      forgetSession(userId, id);
-    }
-  }, [userId, isUnsaved, isGone, id, flowId, flowName, expiresAt]);
 }

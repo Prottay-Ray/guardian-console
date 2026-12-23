@@ -4,21 +4,21 @@
 
 This document was written before the first line of code and is kept up to date with what was built. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
 
-This design is based on the implementation spec and on `guardian-server` branch `main-xuqtyz` at commit `3873f3d`. Where they differ, the server wins, because that is what the console will call.
+This design is based on the implementation spec and on `guardian-server` branch `main` at commit `5ba7320`. Where they differ, the server wins, because that is what the console will call.
 
 The hard part is the builder. A Guardian flow is not a list of actions like a payment workflow. It is a state machine, where each stage must recognise a request, find the right run, check it, and pass context on. The design makes those four things visible instead of exposing a form of 14 database fields.
 
 ### Where the server differs from the spec
 
-| Server behaviour                                                  | Effect on the console                                                                           |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Publication history is stored (`flow_publication`) and listed     | A flow has a "Publish history" tab                                                              |
-| Password links use a URL fragment: `/set-password#user=…&token=…` | The page reads the fragment, then removes it from the address bar                               |
-| Secrets are encrypted with a master key held by the server        | No secret-manager settings in the UI                                                            |
-| Every graph update extends the editing session by 24 h            | The expiry countdown stays quiet until under 1 h is left                                        |
-| Deleting a flow's only draft deletes the flow                     | A different confirmation text for that case                                                     |
-| Finalizing ends the editing session                               | The user lands on the version page, with Publish as the next action                             |
-| `/users` is for administrators only                               | Editors and viewers cannot turn "published by 12" into a name (see "Server changes to request") |
+| Server behaviour                                                  | Effect on the console                                                                       |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Publication history is stored (`flow_publication`) and listed     | A flow has a "Publish history" tab                                                          |
+| Password links use a URL fragment: `/set-password#user=…&token=…` | The page reads the fragment, then removes it from the address bar                           |
+| Secrets are encrypted with a master key held by the server        | No secret-manager settings in the UI                                                        |
+| Every graph update extends the editing session by 24 h            | The expiry countdown stays quiet until under 1 h is left                                    |
+| Deleting a flow's only draft deletes the flow                     | A different confirmation text for that case                                                 |
+| Finalizing ends the editing session                               | The user lands on the version page, with Publish as the next action                         |
+| `/users` is for administrators only                               | Not used for names: responses say who did something by name, so that every role can read it |
 
 ## 1. Product principles
 
@@ -51,12 +51,13 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 
 ### Screen details that matter
 
-- **Flow list:** name, live version, newest version (with a Draft badge), status. The empty state offers New flow, or "Add a service first" when no service exists.
-- **Flow page:** one primary action that depends on state: "Edit version 4" for a draft, "New version" when the newest is finalized, "Continue editing" when an editing session is open.
+- **Flow list:** name, live version, newest version (with a Draft badge), status, all from one list request. The empty state offers New flow, or "Add a service first" when no service exists.
+- **Flow page:** one primary action that depends on state: "Edit version 4" for a draft, "New version" when the newest is finalized, "Continue editing" when the user has an editing session with changes that are not in a draft. The server lists these sessions, so they can be continued from any browser. With several, the button opens the most recently changed one that can still be saved, and each of them has a notice where it can be opened or discarded. The notice of a stale session says that it can no longer be saved.
 - **Settings tab:** name, description, status. The server cannot say what happens to runs in progress when a flow is deactivated (spec section 12), so the text does not promise anything about them.
 - **Compare:** a summary sentence, then changes per stage with old and new values, plus a canvas with added, removed and changed stages marked. Stages that only moved are folded into one line.
 - **Publish dialog:** live version against the chosen one, the change of mode, and the services involved. Moving to Enforce gets a warning that requests can now be blocked. States that runs in progress stay on their version.
 - **Credentials:** generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
+- **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.
 - **Users:** adding a user leads straight to "Create setup link". Changing your own email, role or status warns that it signs you out. The last-administrator error is explained in place.
 
@@ -178,17 +179,19 @@ The flow model is its own feature because the version page and the comparison dr
 - Unexpected errors show the `X-Request-ID` for support.
 - Strict content security policy, no external requests, `no-referrer`, and no tokens or secrets in logs, storage or URLs.
 
-## 6. Server changes to request
+## 6. Server changes that were requested
 
-None of these block the build. Each has a fallback. They belong in the `guardian-server` session, so this work will not edit that repository.
+The first version of the console worked around five gaps in the server. All five are closed since commit `5ba7320`, and the workarounds are gone.
 
-| #   | Change                                                                                                       | Fallback until then                            |
-| --- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| 1   | Return display names with actor IDs, for all roles                                                           | Administrators see names, others see "User 12" |
-| 2   | Add live version number and newest version (number, status) to the flow list                                 | Extra requests for each visible row            |
-| 3   | List my open editing sessions                                                                                | Remember them in this browser only             |
-| 4   | Mark required and nullable fields in the OpenAPI document (checked: no response field is marked as required) | Adjust the types by hand in `api/`             |
-| 5   | Name the flows in the `SERVICE_IN_USE` error                                                                 | General message                                |
+| #   | Change                                                                      | How the console uses it                                                                     |
+| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1   | Display names are returned with actor IDs, for all roles                    | Everyone sees names, with "You" for the signed-in user and "System" when nobody did it      |
+| 2   | Flows include the live version number and the newest version                | The flow list needs no request per row                                                      |
+| 3   | `GET /editor-sessions` lists the caller's open sessions                     | "Continue editing" works from any browser. Only sessions with `hasUnsavedChanges` are shown |
+| 4   | Response fields are marked as required and nullable in the OpenAPI document | `api/types.ts` only gives the generated types their names                                   |
+| 5   | The `SERVICE_IN_USE` error names the flows                                  | The dialog links to them                                                                    |
+
+`hasUnsavedChanges` counts edits and does not compare content, so it stays true after an edit is undone. Inside the editor the console therefore still compares the flow with its draft.
 
 ## 7. Build order
 

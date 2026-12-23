@@ -32,6 +32,14 @@ export interface FlowIssues {
   warnings: ValidationIssue[];
 }
 
+/** The active flows whose live version uses a service. */
+export interface FlowsInUse {
+  /** At most 20 of them. */
+  flows: { id: number; name: string }[];
+  /** How many there are in total. */
+  flowCount: number;
+}
+
 interface ApiErrorDetails {
   code: ErrorCode;
   status: number;
@@ -39,6 +47,7 @@ interface ApiErrorDetails {
   requestId?: string | null;
   fieldErrors?: FieldError[];
   flowIssues?: FlowIssues | null;
+  flowsInUse?: FlowsInUse | null;
 }
 
 export class ApiError extends Error {
@@ -47,6 +56,7 @@ export class ApiError extends Error {
   readonly requestId: string | null;
   readonly fieldErrors: FieldError[];
   readonly flowIssues: FlowIssues | null;
+  readonly flowsInUse: FlowsInUse | null;
 
   constructor(details: ApiErrorDetails) {
     super(details.message);
@@ -56,6 +66,7 @@ export class ApiError extends Error {
     this.requestId = details.requestId ?? null;
     this.fieldErrors = details.fieldErrors ?? [];
     this.flowIssues = details.flowIssues ?? null;
+    this.flowsInUse = details.flowsInUse ?? null;
   }
 
   /** True when trying the same request again later can succeed. */
@@ -93,6 +104,8 @@ interface ProblemDocument {
   detail?: string;
   errors?: unknown[];
   warnings?: unknown[];
+  flows?: FlowsInUse['flows'];
+  flowCount?: number;
 }
 
 export async function toApiError(response: Response): Promise<ApiError> {
@@ -112,6 +125,10 @@ export async function toApiError(response: Response): Promise<ApiError> {
           warnings: (problem.warnings ?? []) as ValidationIssue[],
         }
       : null,
+    flowsInUse:
+      code === 'SERVICE_IN_USE'
+        ? { flows: problem.flows ?? [], flowCount: problem.flowCount ?? 0 }
+        : null,
   });
 }
 

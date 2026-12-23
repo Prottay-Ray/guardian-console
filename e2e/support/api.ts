@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { components } from '../../src/api/schema.gen';
 import type { EditorSession, FlowGraph, FlowVersion, Service } from '../../src/api/types';
+import { bookingFlow } from '../../src/test/booking-flow';
 
 export type Schemas = components['schemas'];
 
@@ -51,4 +52,9 @@ export class TestApi {
 /** Names are never reused, so tests can run side by side and again on the same server. */
 export function unique(name: string): string {
   return `${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function flowFor(serviceId: number): FlowGraph {
+  const graph = bookingFlow();
+  return { ...graph, stages: graph.stages.map((stage) => ({ ...stage, serviceId })) };
 }

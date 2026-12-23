@@ -1,6 +1,6 @@
-import { queryOptions, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
-import { authApi, loadAll, usersApi } from '@/api/endpoints';
+import { authApi } from '@/api/endpoints';
 import type { User, UserRole } from '@/api/types';
 
 export const meQuery = queryOptions({
@@ -24,24 +24,10 @@ export function useHasRole(required: UserRole): boolean {
   return hasRole(useMe(), required);
 }
 
-export const usersQuery = queryOptions({
-  queryKey: ['users'],
-  queryFn: () => loadAll(usersApi.list),
-});
-
-/** Only administrators may list users, so everyone else sees an ID instead of a name. */
-export function useActorName(): (id: number | null) => string {
+/** How to show who did something. The server sends no name when nobody did, and then no ID either. */
+export function useActorName(): (id: number | null, name: string | null) => string {
   const me = useMe();
-  const users = useQuery({ ...usersQuery, enabled: hasRole(me, 'ADMIN') }).data;
-  return (id) => {
-    if (id === null) {
-      return 'System';
-    }
-    if (id === me.id) {
-      return 'You';
-    }
-    return users?.find((user) => user.id === id)?.displayName ?? `User ${id}`;
-  };
+  return (id, name) => (id === me.id ? 'You' : (name ?? 'System'));
 }
 
 interface SessionState {

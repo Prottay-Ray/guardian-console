@@ -1,14 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { bookingFlow } from '../src/test/booking-flow';
-import type { FlowGraph } from '../src/api/types';
 import { adminAccount } from './support/admin';
-import { TestApi, unique } from './support/api';
+import { flowFor, TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
-
-function flowFor(serviceId: number): FlowGraph {
-  const graph = bookingFlow();
-  return { ...graph, stages: graph.stages.map((stage) => ({ ...stage, serviceId })) };
-}
 
 test.describe('when saving goes wrong', () => {
   test('two tabs with different changes can keep either copy', async ({ page, context }) => {
@@ -70,7 +63,7 @@ test.describe('when saving goes wrong', () => {
     await page.goto('/flows');
     await page.getByLabel('Email').fill(email);
     await signIn(page);
-    await expect(page.getByRole('heading', { name: 'Flows' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
     const api = new TestApi(page);
     const service = await api.createService(unique('service'));
     const { session } = await api.createDraft(unique('Signed out'), flowFor(service.id));
@@ -142,5 +135,13 @@ test.describe('when saving goes wrong', () => {
     await dialog.getByRole('button', { name: 'Edit the newest version' }).click();
     await expect(builder.stage('Create booking')).toBeVisible();
     await expect(page.getByText('Draft version 2')).toBeVisible();
+
+    // The changes that came too late can still be found until they are discarded.
+    await page.getByRole('link', { name: /^Back to/ }).click();
+    await expect(page.getByRole('button', { name: 'Edit version 2' })).toBeEnabled();
+    await expect(page.getByText(/can no longer be saved/)).toBeVisible();
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.getByText(/can no longer be saved/)).toBeHidden();
   });
 });

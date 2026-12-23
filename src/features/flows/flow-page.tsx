@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { failureText, hasCode } from '@/api/errors';
-import type { Flow, FlowVersion } from '@/api/types';
+import type { EditorSessionSummary, Flow, FlowVersion } from '@/api/types';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -16,7 +16,7 @@ import { formatDateTime } from '@/lib/format';
 import { DiscardChangesDialog } from './discard-changes-dialog';
 import { FlowSettings } from './flow-settings';
 import { MODE_LABELS } from './modes';
-import { useOpenSessions, type OpenSession } from './open-sessions';
+import { OpenSessionsError, useOpenSessions } from './open-sessions';
 import { flowQuery, publicationsQuery, versionsQuery } from './queries';
 import { useOpenEditor } from './use-open-editor';
 import { VersionActions } from './version-actions';
@@ -49,7 +49,10 @@ export function FlowPage() {
   const canEdit = useHasRole('EDITOR');
   const flow = useQuery(flowQuery(flowId));
   const versions = useQuery(versionsQuery(flowId));
-  const session = useOpenSessions().find((it) => it.flowId === flowId);
+  const openSessions = useOpenSessions();
+  const sessions = openSessions.sessions.filter((it) => it.flowId === flowId);
+  // The most recently changed one that can still be saved.
+  const current = sessions.find((it) => !it.stale) ?? null;
 
   if (flow.isPending || versions.isPending) {
     return (
@@ -92,11 +95,24 @@ export function FlowPage() {
       }
       actions={
         canEdit && (
-          <EditButton flow={flow.data} newest={versions.data[0]} openSession={session ?? null} />
+          <EditButton
+            flow={flow.data}
+            newest={versions.data[0]}
+            current={current}
+            isLoading={openSessions.isLoading}
+          />
         )
       }
     >
-      {canEdit && session && <UnsavedChanges session={session} />}
+      {openSessions.hasFailed && <OpenSessionsError onRetry={openSessions.retry} />}
+      {sessions.map((session) => (
+        <UnsavedChanges
+          key={session.id}
+          session={session}
+          flowName={flow.data.name}
+          isCurrent={session === current}
+        />
+      ))}
       <Tabs
         label="Flow"
         value={tab}
@@ -126,16 +142,19 @@ export function FlowPage() {
 interface EditButtonProps {
   flow: Flow;
   newest: FlowVersion | undefined;
-  openSession: OpenSession | null;
+  /** The session to continue. */
+  current: EditorSessionSummary | null;
+  /** Until the open sessions are known, a new one could leave changes behind. */
+  isLoading: boolean;
 }
 
 /** One clear next step: continue, change the draft, or start a new version. */
-function EditButton({ flow, newest, openSession }: EditButtonProps) {
+function EditButton({ flow, newest, current, isLoading }: EditButtonProps) {
   const openEditor = useOpenEditor({ onError: (error) => toast.error(failureText(error)) });
-  if (openSession) {
+  if (current) {
     return (
       <Button variant="primary" asChild>
-        <Link to="/editor/$sessionId" params={{ sessionId: openSession.id }}>
+        <Link to="/editor/$sessionId" params={{ sessionId: current.id }}>
           Continue editing
         </Link>
       </Button>
@@ -144,7 +163,7 @@ function EditButton({ flow, newest, openSession }: EditButtonProps) {
   return (
     <Button
       variant="primary"
-      pending={openEditor.isPending}
+      pending={isLoading || openEditor.isPending}
       onClick={() => openEditor.mutate({ flowId: flow.id })}
     >
       {newest?.status === 'DRAFT' ? `Edit version ${newest.version}` : 'New version'}
@@ -152,20 +171,46 @@ function EditButton({ flow, newest, openSession }: EditButtonProps) {
   );
 }
 
-function UnsavedChanges({ session }: { session: OpenSession }) {
+interface UnsavedChangesProps {
+  session: EditorSessionSummary;
+  flowName: string;
+  /** "Continue editing" opens this session, so the notice does not need its own link. */
+  isCurrent: boolean;
+}
+
+function UnsavedChanges({ session, flowName, isCurrent }: UnsavedChangesProps) {
   const [isDiscarding, setDiscarding] = useState(false);
+  const started = formatDateTime(session.createdAt);
   return (
     <Notice
+      tone={session.stale ? 'warning' : 'info'}
       action={
-        <Button size="sm" onClick={() => setDiscarding(true)}>
-          Discard changes
-        </Button>
+        <>
+          {!isCurrent && (
+            <Button size="sm" asChild>
+              <Link to="/editor/$sessionId" params={{ sessionId: session.id }}>
+                Open changes
+              </Link>
+            </Button>
+          )}
+          <Button size="sm" onClick={() => setDiscarding(true)}>
+            Discard changes
+          </Button>
+        </>
       }
     >
-      You have changes that are not in a draft yet. Guardian keeps them until{' '}
-      {formatDateTime(session.expiresAt)}.
+      {session.stale
+        ? `The changes you started on ${started} can no longer be saved, because the flow was saved again since then. You can still open them to download a copy.`
+        : isCurrent
+          ? 'You have changes that are not in a draft yet.'
+          : `You also have older changes, started on ${started}, that are not in a draft yet.`}{' '}
+      Guardian keeps them until {formatDateTime(session.expiresAt)}.
       {isDiscarding && (
-        <DiscardChangesDialog session={session} onClose={() => setDiscarding(false)} />
+        <DiscardChangesDialog
+          session={session}
+          flowName={flowName}
+          onClose={() => setDiscarding(false)}
+        />
       )}
     </Notice>
   );
@@ -203,7 +248,9 @@ function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVersion[] 
             <Td>{MODE_LABELS[version.enforcementMode]}</Td>
             <Td className="whitespace-nowrap">
               {formatDateTime(version.modifiedAt)}
-              <div className="text-xs text-muted">{actorName(version.modifiedBy)}</div>
+              <div className="text-xs text-muted">
+                {actorName(version.modifiedBy, version.modifiedByName)}
+              </div>
             </Td>
             <Td className="py-1.5 text-right">
               <VersionActions flow={flow} version={version} versions={versions} />
@@ -275,7 +322,7 @@ function PublishHistory({ flow, versions }: { flow: Flow; versions: FlowVersion[
                 : versionLabel(publication.previousVersionId)}
             </Td>
             <Td className="whitespace-nowrap">{formatDateTime(publication.publishedAt)}</Td>
-            <Td>{actorName(publication.publishedBy)}</Td>
+            <Td>{actorName(publication.publishedBy, publication.publishedByName)}</Td>
           </Tr>
         ))}
       </Table>

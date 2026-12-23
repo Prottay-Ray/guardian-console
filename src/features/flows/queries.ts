@@ -1,5 +1,5 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import { flowsApi, loadAll } from '@/api/endpoints';
+import { editorApi, flowsApi, loadAll } from '@/api/endpoints';
 
 const FLOWS_KEY = ['flows'] as const;
 /** Everything about one flow is cached below this key, so a change can refresh all of it. */
@@ -29,6 +29,15 @@ export const publicationsQuery = (flowId: number) =>
     queryKey: [...flowKey(flowId), 'publications'],
     queryFn: () => loadAll((page) => flowsApi.listPublications(flowId, page)),
   });
+
+/** The user's own editing sessions, most recently changed first. Viewers may not ask for them. */
+export const openSessionsQuery = queryOptions({
+  // Below the flows, because a new or deleted version decides whether a session is stale.
+  queryKey: [...FLOWS_KEY, 'open-sessions'],
+  queryFn: async () => (await editorApi.list()).items,
+  // Autosave changes them, also in other tabs.
+  staleTime: 0,
+});
 
 /** Call this after any change to a flow or its versions. */
 export function refreshFlows(queryClient: QueryClient): Promise<void> {

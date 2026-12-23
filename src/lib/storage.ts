@@ -14,11 +14,4 @@ export const safeStorage = {
       // Ignored on purpose, see above.
     }
   },
-  remove(key: string): void {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // Ignored on purpose, see above.
-    }
-  },
 };

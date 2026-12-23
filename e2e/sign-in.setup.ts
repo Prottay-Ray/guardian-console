@@ -9,6 +9,6 @@ test('signs in as an administrator', async ({ page }) => {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Flows' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
   await page.context().storageState({ path: ADMIN_STATE });
 });

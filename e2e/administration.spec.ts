@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { TestApi, unique } from './support/api';
+import type { FlowVersion } from '../src/api/types';
+import { flowFor, TestApi, unique } from './support/api';
 
 test('generates, rotates and revokes a credential', async ({ page }) => {
   const service = await new TestApi(page).createService(unique('sdk'));
@@ -108,7 +109,7 @@ test('an invited viewer sets a password, signs in and can only look', async ({ p
   await guest.getByLabel('Email').fill(`${id}@example.test`);
   await guest.getByLabel('Password').fill(password);
   await guest.getByRole('button', { name: 'Sign in' }).click();
-  await expect(guest.getByRole('heading', { name: 'Flows' })).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
   await expect(guest.getByRole('button', { name: 'New flow' })).toHaveCount(0);
   await expect(guest.getByRole('link', { name: 'Users' })).toHaveCount(0);
   await guest.goto('/users');
@@ -117,4 +118,22 @@ test('an invited viewer sets a password, signs in and can only look', async ({ p
   await guest.goto(link.pathname + link.hash);
   await expect(guest.getByText(/invalid, has expired or was already used/)).toBeVisible();
   await context.close();
+});
+
+test('a service that is in use names the flows to change first', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('in-use'));
+  const name = unique('Uses the service');
+  const { session } = await api.createDraft(name, flowFor(service.id));
+  const version = await api.send<FlowVersion>('POST', `/editor-sessions/${session.id}/finalize`, {
+    editRevision: 1,
+  });
+  await api.send('POST', `/flows/${version.flowId}/versions/${version.id}/publish`);
+
+  await page.goto(`/services/${service.id}`);
+  await page.getByRole('button', { name: 'Deactivate' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Deactivate' }).click();
+  await dialog.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
 });
