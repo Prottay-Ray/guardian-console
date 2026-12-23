@@ -166,7 +166,7 @@ src/
     flows/ versions/ services/ users/ auth/ account/
 ```
 
-The flow model is its own feature because the version page and the comparison draw the same canvas as the builder. Features do not import each other's internals, and the model, the expressions and the autosave engine import no React. dependency-cruiser enforces both.
+The flow model is its own feature because the version page and the comparison draw the same canvas as the builder. Features do not import each other's internals, and the model, the expressions and the autosave engine import no React. dependency-cruiser enforces both. [CONTRIBUTING.md](../CONTRIBUTING.md) lists all rules for the code.
 
 ### API and security rules
 

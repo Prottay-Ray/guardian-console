@@ -30,8 +30,8 @@ and signs people in with a cookie. For a local server without HTTPS, start it wi
 | Command             | What it checks                                                    |
 | ------------------- | ----------------------------------------------------------------- |
 | `pnpm typecheck`    | Types, including that ours match the server's OpenAPI document    |
-| `pnpm lint`         | Code rules, React rules and accessibility rules                   |
-| `pnpm boundaries`   | That features use each other only through their `index.ts`        |
+| `pnpm lint`         | Code, size, React and accessibility rules                         |
+| `pnpm boundaries`   | Which part of the code may use which                              |
 | `pnpm format:check` | Formatting                                                        |
 | `pnpm test`         | Unit and component tests                                          |
 | `pnpm test:e2e`     | Whole journeys in a browser against a real server, including WCAG |
@@ -67,6 +67,8 @@ The image tells the server the address that connected to it. Behind another prox
 configure nginx's `real_ip` module for that proxy, or everyone shares the rate limit of its address.
 
 ## Find your way around
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says where new code goes and which rules it follows.
 
 ```text
 src/

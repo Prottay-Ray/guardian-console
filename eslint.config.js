@@ -31,6 +31,18 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
+    // Set close to the largest code there is. Split code that reaches a limit, do not raise it.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 150, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 18],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 4],
+    },
+  },
+  {
     files: ['*.{js,cjs}', 'public/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },

@@ -25,6 +25,13 @@ module.exports = {
       to: { path: '^src/(features|app)/' },
     },
     {
+      name: 'server-through-endpoints',
+      comment: 'Every request is a function in src/api/endpoints.ts.',
+      severity: 'error',
+      from: { path: '^src/(features|components|lib)/' },
+      to: { path: '^src/api/client\\.ts$' },
+    },
+    {
       name: 'flow-model-is-framework-free',
       severity: 'error',
       from: {
