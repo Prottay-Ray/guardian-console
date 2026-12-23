@@ -1,4 +1,5 @@
 import type { UseFormReturn } from 'react-hook-form';
+import { Radio, RadioGroup } from '@/components/ui/choice';
 import { Field, Input } from '@/components/ui/field';
 import { ROLES, type UserValues } from './user-form';
 
@@ -14,23 +15,11 @@ export function UserFields({ form }: { form: UseFormReturn<UserValues, unknown, 
           <Input {...control} type="email" autoComplete="off" {...form.register('email')} />
         )}
       </Field>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 font-medium">Role</legend>
+      <RadioGroup legend="Role">
         {Object.entries(ROLES).map(([role, { label, can }]) => (
-          <label key={role} className="flex items-start gap-2">
-            <input
-              type="radio"
-              value={role}
-              className="mt-0.5 size-4 accent-accent"
-              {...form.register('role')}
-            />
-            <span>
-              {label}
-              <span className="block text-xs text-muted">{can}</span>
-            </span>
-          </label>
+          <Radio key={role} value={role} label={label} hint={can} {...form.register('role')} />
         ))}
-      </fieldset>
+      </RadioGroup>
     </>
   );
 }

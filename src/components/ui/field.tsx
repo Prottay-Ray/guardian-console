@@ -1,7 +1,8 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-const controlStyles =
+/** The look that all controls share that hold a value. */
+export const controlStyles =
   'border-line-strong bg-surface text-ink placeholder:text-muted aria-invalid:border-danger w-full rounded-md border px-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
@@ -10,10 +11,6 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
 
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
   return <textarea className={cn(controlStyles, 'min-h-18 py-1.5', className)} {...props} />;
-}
-
-export function NativeSelect({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cn(controlStyles, 'h-8 pr-1 pl-1.5', className)} {...props} />;
 }
 
 interface FieldControlProps {

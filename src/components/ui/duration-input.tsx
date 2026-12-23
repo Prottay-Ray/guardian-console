@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
-import { Input, NativeSelect } from './field';
+import { Input } from './field';
+import { Select } from './select';
 
 const UNITS = [
-  { ms: 1, label: 'ms' },
-  { ms: 1000, label: 'seconds' },
-  { ms: 60_000, label: 'minutes' },
-  { ms: 3_600_000, label: 'hours' },
-  { ms: 86_400_000, label: 'days' },
-] as const;
+  { value: 1, label: 'ms' },
+  { value: 1000, label: 'seconds' },
+  { value: 60_000, label: 'minutes' },
+  { value: 3_600_000, label: 'hours' },
+  { value: 86_400_000, label: 'days' },
+];
 
 const DEFAULT_UNIT = 60_000;
 
@@ -17,7 +18,7 @@ function unitFor(ms: number | null): number {
   if (ms === null || ms === 0) {
     return DEFAULT_UNIT;
   }
-  return UNITS.findLast((unit) => ms % unit.ms === 0)?.ms ?? 1;
+  return UNITS.findLast((unit) => ms % unit.value === 0)?.value ?? 1;
 }
 
 interface DurationInputProps {
@@ -82,19 +83,14 @@ export function DurationInput({
         className="min-w-0 flex-1"
         {...aria}
       />
-      <NativeSelect
+      <Select
         aria-label={`${label} unit`}
         value={unit}
-        disabled={disabled}
-        onChange={(event) => commit(text, Number(event.target.value))}
+        options={UNITS}
+        disabled={disabled ?? false}
+        onChange={(next) => commit(text, next)}
         className="w-26 shrink-0"
-      >
-        {UNITS.map((option) => (
-          <option key={option.ms} value={option.ms}>
-            {option.label}
-          </option>
-        ))}
-      </NativeSelect>
+      />
     </div>
   );
 }

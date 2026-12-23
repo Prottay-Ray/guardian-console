@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Button } from './button';
 
-const FIRST_FIELD = ['input:not([readonly])', 'select', 'textarea']
+const FIRST_FIELD = ['input:not([readonly])', '[role=combobox]', 'textarea']
   .map((selector) => `${selector}:not(:disabled)`)
   .join();
 

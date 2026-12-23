@@ -15,7 +15,9 @@ import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { textLink } from '@/components/ui/text-link';
 import { useHasRole } from '@/features/auth';
+import { cn } from '@/lib/cn';
 import { showFieldErrors } from '@/lib/form-errors';
 import { formatDateTime } from '@/lib/format';
 import { SERVICES_KEY, servicesQuery } from './queries';
@@ -74,7 +76,7 @@ function ServiceTable({ services }: { services: Service[] }) {
             <Link
               to="/services/$serviceId"
               params={{ serviceId: service.id }}
-              className="font-medium break-all hover:underline"
+              className={cn(textLink({ variant: 'title' }), 'break-all')}
             >
               {service.name}
             </Link>

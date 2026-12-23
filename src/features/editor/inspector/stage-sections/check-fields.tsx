@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/choice';
 import {
   parseComparisons,
   parseResponseCheck,
@@ -58,16 +59,12 @@ export function ResponseCheckField({ stageKey, value, onChange, disabled }: Chec
       }
       example='response.body.status == "CONFIRMED"'
     >
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={check.requiresSuccess}
-          disabled={disabled}
-          onChange={(event) => update({ requiresSuccess: event.target.checked })}
-          className="size-4 accent-accent"
-        />
-        The status is 2xx
-      </label>
+      <Checkbox
+        label="The status is 2xx"
+        checked={check.requiresSuccess}
+        disabled={disabled}
+        onChange={(event) => update({ requiresSuccess: event.target.checked })}
+      />
       <ComparisonsForm
         kind="responseValidator"
         comparisons={check.comparisons}

@@ -46,6 +46,13 @@ before.
 - **Validity of a flow** is decided by the server. Do not repeat its validation rules here.
 - **Secrets and one-time links** stay in component state. They never go into the query cache, browser
   storage, a URL or a log.
+- **Controls** come from `src/components/ui/`. Do not use a plain `<select>`, `<datalist>`, checkbox or
+  radio button, because each system draws them differently. Which one to use:
+  - `Select` to pick one of a list. It adds a search box when the list is long.
+  - `RadioGroup` when each choice needs an explanation, `Segmented` for two to four short ones.
+  - `SuggestInput` for free text with suggestions, `Menu` for actions.
+  - `Switch` for a setting, `Checkbox` for a condition within a form.
+  - `textLink` and `TextButton` for text that opens something.
 - **Colours** come from the tokens in `src/styles.css`, so that both themes work.
 - **Comments** say why, in one or two plain sentences. The code says what.
 

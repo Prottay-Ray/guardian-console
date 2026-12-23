@@ -1,6 +1,7 @@
 import { DropdownMenu } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { popupItemStyles, popupStyles } from './popup';
 
 interface MenuProps {
   trigger: ReactNode;
@@ -19,7 +20,10 @@ export function Menu({ trigger, children, align = 'end', side = 'bottom' }: Menu
           side={side}
           sideOffset={4}
           collisionPadding={8}
-          className="z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-md border border-line bg-surface p-1 shadow-lg"
+          className={cn(
+            popupStyles,
+            'max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto p-1',
+          )}
         >
           {children}
         </DropdownMenu.Content>
@@ -35,11 +39,7 @@ export function MenuItem({
 }: ComponentProps<typeof DropdownMenu.Item> & { destructive?: boolean }) {
   return (
     <DropdownMenu.Item
-      className={cn(
-        'flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm outline-none data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-hover [&_svg]:size-4 [&_svg]:shrink-0',
-        destructive && 'text-danger',
-        className,
-      )}
+      className={cn(popupItemStyles, destructive && 'text-danger', className)}
       {...props}
     />
   );

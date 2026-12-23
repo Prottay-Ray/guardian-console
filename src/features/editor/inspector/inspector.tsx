@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { Connector, FlowGraph, Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
+import { TextButton } from '@/components/ui/text-link';
 import {
   connectorId,
   nameOf,
@@ -149,13 +150,9 @@ function ConnectorPanel({ graph, connector, isReadOnly }: ConnectorPanelProps) {
   }
   const isLoop = from === to;
   const stageLink = (stage: Stage) => (
-    <button
-      type="button"
-      className="max-w-full truncate text-left underline"
-      onClick={() => editor.goTo(stage.stageKey)}
-    >
+    <TextButton className="max-w-full truncate" onClick={() => editor.goTo(stage.stageKey)}>
       {nameOf(stage)}
-    </button>
+    </TextButton>
   );
   return (
     <>
@@ -194,7 +191,7 @@ function ConnectorPanel({ graph, connector, isReadOnly }: ConnectorPanelProps) {
 }
 
 const VALUE_CONTROL =
-  'input:not(:disabled, [type=radio]:not(:checked)), select:not(:disabled), .cm-content';
+  'input:not(:disabled, [type=radio]:not(:checked)), [role=combobox]:not(:disabled), .cm-content';
 const ADD_BUTTON = 'button:not(:disabled, [role=radio], [data-issue] *)';
 const CHOICE = '[role=radio][aria-checked=true]';
 

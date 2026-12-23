@@ -1,7 +1,7 @@
 import { Plus, X } from 'lucide-react';
-import { useId } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input, NativeSelect } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
+import { SuggestInput } from '@/components/ui/suggest-input';
 import {
   LITERAL_PATTERN,
   OPERATORS,
@@ -28,6 +28,11 @@ const OPERATOR_NAMES: Record<Operator, string> = {
   '>': 'more than',
   '<': 'less than',
 };
+
+const OPERATOR_OPTIONS = OPERATORS.map((operator) => ({
+  value: operator,
+  label: OPERATOR_NAMES[operator],
+}));
 
 const NEW_COMPARISON: Comparison = { left: '', operator: '==', right: '' };
 
@@ -56,7 +61,7 @@ interface ComparisonsFormProps {
 }
 
 export function ComparisonsForm({ kind, comparisons, onChange, disabled }: ComparisonsFormProps) {
-  const listId = useId();
+  const suggestions = VARIABLES[kind].flatMap((variable) => SUGGESTIONS[variable]);
   const { rows, add, change, remove } = useFormRows({
     stored: comparisons,
     isComplete: (row) => isComplete(row, kind),
@@ -65,29 +70,21 @@ export function ComparisonsForm({ kind, comparisons, onChange, disabled }: Compa
   });
   return (
     <div className="flex flex-col gap-2">
-      <datalist id={listId}>
-        {VARIABLES[kind]
-          .flatMap((variable) => SUGGESTIONS[variable])
-          .map((suggestion) => (
-            <option key={suggestion} value={suggestion} />
-          ))}
-      </datalist>
       {rows.map(({ id, draft: comparison, stored }, index) => {
         const position = `Condition ${index + 1}`;
         const operand = (side: 'left' | 'right', name: string, placeholder: string) => {
           const value = comparison[side];
           return (
-            <Input
+            <SuggestInput
               aria-label={`${position}, ${name}`}
               aria-invalid={(value !== '' && !isOperand(value, kind)) || undefined}
-              list={listId}
+              suggestions={suggestions}
               value={value}
               disabled={disabled}
               placeholder={placeholder}
-              autoComplete="off"
               spellCheck={false}
               className="font-mono text-xs"
-              onChange={(event) => change(id, { ...comparison, [side]: event.target.value })}
+              onChange={(text) => change(id, { ...comparison, [side]: text })}
             />
           );
         };
@@ -96,20 +93,13 @@ export function ComparisonsForm({ kind, comparisons, onChange, disabled }: Compa
             <div className="flex gap-1.5">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 {operand('left', 'first value', 'request.body.amount')}
-                <NativeSelect
+                <Select
                   aria-label={`${position}, comparison`}
                   value={comparison.operator}
+                  options={OPERATOR_OPTIONS}
                   disabled={disabled}
-                  onChange={(event) =>
-                    change(id, { ...comparison, operator: event.target.value as Operator })
-                  }
-                >
-                  {OPERATORS.map((operator) => (
-                    <option key={operator} value={operator}>
-                      {OPERATOR_NAMES[operator]}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  onChange={(operator) => change(id, { ...comparison, operator })}
+                />
                 {operand('right', 'second value', 'context.amount')}
               </div>
               <Button

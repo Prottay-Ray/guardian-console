@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import type { Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
-import { Field, Input, NativeSelect } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
 import { Menu, MenuItem } from '@/components/ui/menu';
+import { Select } from '@/components/ui/select';
+import { TextButton } from '@/components/ui/text-link';
 import { LIMITS, nameOf, topologyOf } from '@/features/flow-graph';
 import { servicesQuery } from '@/features/services';
 import { FieldBlock } from '../field-issues';
@@ -47,22 +49,18 @@ export function Basics({ stage }: { stage: Stage }) {
       <FieldBlock stageKey={stageKey} fields={['serviceId']}>
         <Field label="Service">
           {(control) => (
-            <NativeSelect
+            <Select
               {...control}
-              value={stage.serviceId ?? ''}
+              value={stage.serviceId}
+              options={choices.map((service) => ({
+                value: service.id,
+                label: service.name,
+                note: service.status === 'INACTIVE' ? 'inactive' : undefined,
+              }))}
+              placeholder="Choose a service"
               disabled={disabled}
-              onChange={(event) =>
-                edit((it) => ({ ...it, serviceId: Number(event.target.value) || null }))
-              }
-            >
-              {stage.serviceId === null && <option value="">Choose a service</option>}
-              {choices.map((service) => (
-                <option key={service.id} value={service.id}>
-                  {service.name}
-                  {service.status === 'INACTIVE' && ' (inactive)'}
-                </option>
-              ))}
-            </NativeSelect>
+              onChange={(serviceId) => edit((it) => ({ ...it, serviceId }))}
+            />
           )}
         </Field>
       </FieldBlock>
@@ -75,13 +73,13 @@ export function Basics({ stage }: { stage: Stage }) {
                 key={key}
                 className="flex items-center gap-1 rounded-md border border-line pl-2.5"
               >
-                <button
-                  type="button"
-                  className="min-w-0 flex-1 truncate text-left hover:underline"
+                <TextButton
+                  variant="plain"
+                  className="min-w-0 flex-1 truncate"
                   onClick={() => editor.goTo(key)}
                 >
                   {stageName(key)}
-                </button>
+                </TextButton>
                 <Button
                   variant="ghost"
                   size="icon"

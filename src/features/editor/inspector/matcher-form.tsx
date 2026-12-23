@@ -1,4 +1,5 @@
-import { Field, Input, NativeSelect } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
 import { METHODS, parseMatcher, writeMatcher, type RequestMatch } from '@/features/flow-graph';
 import { useFormValue } from './use-form-value';
 
@@ -25,16 +26,13 @@ export function MatcherForm({ value, onChange, disabled }: MatcherFormProps) {
     <div className="flex gap-2">
       <Field label="Method" className="w-26 shrink-0">
         {(control) => (
-          <NativeSelect
+          <Select
             {...control}
             value={match.method}
+            options={methods.map((method) => ({ value: method, label: method }))}
             disabled={disabled}
-            onChange={(event) => update({ ...match, method: event.target.value })}
-          >
-            {methods.map((method) => (
-              <option key={method}>{method}</option>
-            ))}
-          </NativeSelect>
+            onChange={(method) => update({ ...match, method })}
+          />
         )}
       </Field>
       <Field

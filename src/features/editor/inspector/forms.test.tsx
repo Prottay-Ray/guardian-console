@@ -34,7 +34,8 @@ describe('request form', () => {
       </Holder>,
     );
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText('Method'), 'PUT');
+    await user.click(screen.getByLabelText('Method'));
+    await user.click(screen.getByRole('option', { name: 'PUT' }));
     expect(onChange).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText('Path'), '/a');
     expect(onChange).toHaveBeenLastCalledWith('request.method == "PUT" && request.path == "/a"');
@@ -121,7 +122,8 @@ describe('conditions form', () => {
   it('keeps an unfinished condition when another one changes', async () => {
     const { onChange, user } = setUp();
     await user.clear(screen.getByLabelText('Condition 1, first value'));
-    await user.selectOptions(screen.getByLabelText('Condition 2, comparison'), '!=');
+    await user.click(screen.getByLabelText('Condition 2, comparison'));
+    await user.click(screen.getByRole('option', { name: 'is not' }));
     expect(onChange).toHaveBeenLastCalledWith(`${FIRST} && ${SECOND.replace('==', '!=')}`);
     expect(screen.getByLabelText('Condition 1, first value')).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Remove condition 1' }));

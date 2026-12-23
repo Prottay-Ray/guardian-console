@@ -1,4 +1,6 @@
 import type { ResolutionPolicy, Stage } from '@/api/types';
+import { Radio, RadioGroup } from '@/components/ui/choice';
+import { TextButton } from '@/components/ui/text-link';
 import {
   lookupSources,
   nameOf,
@@ -53,26 +55,22 @@ export function RunSection({ stage }: { stage: Stage }) {
   return (
     <Section title="Find the run" hint="Which run does the request continue?">
       <FieldBlock stageKey={stageKey} fields={['identifier.resolutionPolicy']}>
-        <fieldset className="flex flex-col gap-2" disabled={disabled}>
-          <legend className="sr-only">Find the run</legend>
+        <RadioGroup legend="Find the run" hideLegend disabled={disabled}>
           {choices.map((policy) => (
-            <label key={policy} className="flex items-start gap-2">
-              <input
-                type="radio"
-                name={`policy-${stageKey}`}
-                checked={policy === current}
-                onChange={() => changePolicy(policy)}
-                className="mt-0.5 size-4 shrink-0 accent-accent"
-              />
-              <span>
-                {POLICY_LABELS[policy]}
-                <span className="block text-xs text-muted">
+            <Radio
+              key={policy}
+              name={`policy-${stageKey}`}
+              label={POLICY_LABELS[policy]}
+              hint={
+                <>
                   {POLICY_HINTS[policy]} <code className="font-mono">{policy}</code>
-                </span>
-              </span>
-            </label>
+                </>
+              }
+              checked={policy === current}
+              onChange={() => changePolicy(policy)}
+            />
           ))}
-        </fieldset>
+        </RadioGroup>
       </FieldBlock>
       {(usesLookup(current) || lookup !== null) && (
         <ExpressionField
@@ -96,9 +94,7 @@ export function RunSection({ stage }: { stage: Stage }) {
           {sources.withoutIndex.map((source) => (
             <p key={source.stageKey} className="text-xs text-muted">
               {nameOf(source)} does not make its runs findable yet.{' '}
-              <button
-                type="button"
-                className="underline"
+              <TextButton
                 onClick={() =>
                   editor.goTo(
                     source.stageKey,
@@ -109,7 +105,7 @@ export function RunSection({ stage }: { stage: Stage }) {
                 }
               >
                 Set it up
-              </button>
+              </TextButton>
             </p>
           ))}
         </ExpressionField>

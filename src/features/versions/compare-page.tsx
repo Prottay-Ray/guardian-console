@@ -5,9 +5,10 @@ import { useMemo, useState } from 'react';
 import { hasCode } from '@/api/errors';
 import type { Flow, FlowGraph, FlowVersion, VersionDetail, VersionDiff } from '@/api/types';
 import { Button } from '@/components/ui/button';
-import { Field, NativeSelect } from '@/components/ui/field';
+import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
+import { Select, type SelectOption } from '@/components/ui/select';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { useHasRole } from '@/features/auth';
 import {
@@ -151,24 +152,18 @@ interface VersionPickerProps {
 
 function VersionPicker({ label, versions, live, value, emptyLabel, onChange }: VersionPickerProps) {
   const noteOf = (version: FlowVersion) =>
-    version.id === live?.id ? ' (live)' : version.status === 'DRAFT' ? ' (draft)' : '';
+    version.id === live?.id ? 'live' : version.status === 'DRAFT' ? 'draft' : undefined;
+  const options: SelectOption<number | undefined>[] = versions.map((version) => ({
+    value: version.id,
+    label: `Version ${version.version}`,
+    note: noteOf(version),
+  }));
+  if (emptyLabel) {
+    options.unshift({ value: undefined, label: emptyLabel });
+  }
   return (
     <Field label={label} className="w-44">
-      {(control) => (
-        <NativeSelect
-          {...control}
-          value={value?.id ?? ''}
-          onChange={(event) => onChange(Number(event.target.value) || undefined)}
-        >
-          {emptyLabel && <option value="">{emptyLabel}</option>}
-          {versions.map((version) => (
-            <option key={version.id} value={version.id}>
-              Version {version.version}
-              {noteOf(version)}
-            </option>
-          ))}
-        </NativeSelect>
-      )}
+      {(control) => <Select {...control} value={value?.id} options={options} onChange={onChange} />}
     </Field>
   );
 }

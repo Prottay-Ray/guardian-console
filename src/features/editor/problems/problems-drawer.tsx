@@ -1,6 +1,7 @@
 import { CircleAlert, TriangleAlert, X } from 'lucide-react';
 import type { ValidationIssue } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { TextButton } from '@/components/ui/text-link';
 import { nameOf } from '@/features/flow-graph';
 import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
@@ -30,9 +31,7 @@ export function ProblemsDrawer({ onClose }: { onClose: () => void }) {
         {kind === 'failed' && (
           <p className="px-2 py-1.5">
             The flow could not be checked.{' '}
-            <button type="button" className="underline" onClick={() => editor.checkAgain()}>
-              Check again
-            </button>
+            <TextButton onClick={() => editor.checkAgain()}>Check again</TextButton>
           </p>
         )}
         {kind === 'checking' && count === 0 && (

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { LoadingRows } from '@/components/ui/states';
+import { TextButton } from '@/components/ui/text-link';
 import { SERVICE_DRAG_TYPE } from '@/features/flow-graph';
 import { servicesQuery } from '@/features/services';
 import { useEditor } from './editor-context';
@@ -66,9 +67,7 @@ export function ServicePalette() {
       {services.isLoadingError && (
         <p className="px-4 text-xs text-danger">
           Services could not be loaded.{' '}
-          <button type="button" className="underline" onClick={() => void services.refetch()}>
-            Try again
-          </button>
+          <TextButton onClick={() => void services.refetch()}>Try again</TextButton>
         </p>
       )}
       {services.data && active.length === 0 && (

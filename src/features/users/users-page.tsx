@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Page, Panel } from '@/components/ui/page';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { TextButton } from '@/components/ui/text-link';
 import { useMe } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
 import { AddUserDialog } from './add-user-dialog';
@@ -56,13 +57,9 @@ export function UsersPage() {
             {users.data.map((user) => (
               <Tr key={user.id}>
                 <Td>
-                  <button
-                    type="button"
-                    className="text-left font-medium break-words hover:underline"
-                    onClick={() => setOpenId(user.id)}
-                  >
+                  <TextButton variant="title" onClick={() => setOpenId(user.id)}>
                     {user.displayName}
-                  </button>
+                  </TextButton>
                   {user.id === me.id && <span className="text-muted"> (you)</span>}
                   <div className="min-w-44 break-all text-muted">{user.email}</div>
                 </Td>

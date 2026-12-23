@@ -9,7 +9,9 @@ import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Tabs } from '@/components/ui/tabs';
+import { textLink } from '@/components/ui/text-link';
 import { useActorName, useHasRole } from '@/features/auth';
+import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import { FlowSettings } from './flow-settings';
 import { MODE_LABELS } from './modes';
@@ -34,7 +36,7 @@ export function parseFlowSearch(search: Record<string, unknown>): FlowSearch {
 
 export function BackToFlowsLink() {
   return (
-    <Link to="/flows" className="text-muted hover:underline">
+    <Link to="/flows" className={textLink({ variant: 'muted' })}>
       Flows
     </Link>
   );
@@ -217,7 +219,7 @@ function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVersion[] 
               <Link
                 to="/flows/$flowId/versions/$versionId"
                 params={{ flowId: flow.id, versionId: version.id }}
-                className="mr-2 font-medium hover:underline"
+                className={cn(textLink({ variant: 'title' }), 'mr-2')}
               >
                 Version {version.version}
               </Link>
@@ -285,11 +287,11 @@ function PublishHistory({ flow, versions }: { flow: Flow; versions: FlowVersion[
       >
         {publications.data.map((publication) => (
           <Tr key={publication.id}>
-            <Td className="font-medium">
+            <Td>
               <Link
                 to="/flows/$flowId/versions/$versionId"
                 params={{ flowId: flow.id, versionId: publication.flowVersionId }}
-                className="hover:underline"
+                className={textLink({ variant: 'title' })}
               >
                 {versionLabel(publication.flowVersionId)}
               </Link>

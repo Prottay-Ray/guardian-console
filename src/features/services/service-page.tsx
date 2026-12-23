@@ -15,7 +15,9 @@ import { Field, Textarea } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
+import { textLink } from '@/components/ui/text-link';
 import { useHasRole } from '@/features/auth';
+import { cn } from '@/lib/cn';
 import { showFieldErrors } from '@/lib/form-errors';
 import { CredentialsPanel } from './credentials-panel';
 import { SERVICES_KEY, serviceQuery } from './queries';
@@ -26,7 +28,7 @@ export function ServicePage() {
   const isAdmin = useHasRole('ADMIN');
   const service = useQuery(serviceQuery(serviceId));
   const back = (
-    <Link to="/services" className="text-muted hover:underline">
+    <Link to="/services" className={textLink({ variant: 'muted' })}>
       Services
     </Link>
   );
@@ -229,7 +231,7 @@ function FlowsUsingService({ flows, flowCount }: FlowsInUse) {
               <Link
                 to="/flows/$flowId"
                 params={{ flowId: flow.id }}
-                className="break-words underline"
+                className={cn(textLink(), 'break-words')}
               >
                 {flow.name}
               </Link>

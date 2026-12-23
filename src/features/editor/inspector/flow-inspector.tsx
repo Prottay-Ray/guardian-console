@@ -1,4 +1,5 @@
 import type { EnforcementMode } from '@/api/types';
+import { Radio, RadioGroup } from '@/components/ui/choice';
 import { Switch } from '@/components/ui/switch';
 import { MODE_EFFECTS, MODE_LABELS } from '@/features/flows';
 import { useEditor, useEditorState } from '../editor-context';
@@ -18,24 +19,18 @@ export function FlowInspector() {
     <div className="flex flex-col gap-5 px-4 pb-4">
       {hasStages && <p className="text-muted">Select a stage to change it.</p>}
       <FieldBlock stageKey={null} fields={['enforcementMode']}>
-        <fieldset className="flex flex-col gap-2" disabled={disabled}>
-          <legend className="mb-1 font-medium">Mode</legend>
+        <RadioGroup legend="Mode" disabled={disabled}>
           {MODES.map((it) => (
-            <label key={it} className="flex items-start gap-2">
-              <input
-                type="radio"
-                name="mode"
-                checked={it === mode}
-                onChange={() => editor.edit((graph) => ({ ...graph, enforcementMode: it }))}
-                className="mt-0.5 size-4 shrink-0 accent-accent"
-              />
-              <span>
-                {MODE_LABELS[it]}
-                <span className="block text-xs text-muted">{MODE_EFFECTS[it]}</span>
-              </span>
-            </label>
+            <Radio
+              key={it}
+              name="mode"
+              label={MODE_LABELS[it]}
+              hint={MODE_EFFECTS[it]}
+              checked={it === mode}
+              onChange={() => editor.edit((graph) => ({ ...graph, enforcementMode: it }))}
+            />
           ))}
-        </fieldset>
+        </RadioGroup>
       </FieldBlock>
       <FieldBlock stageKey={null} fields={['contextPropagationEnabled']}>
         <div className="flex items-start gap-3">

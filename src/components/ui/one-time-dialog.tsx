@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from './button';
+import { Checkbox } from './choice';
 import { Dialog } from './dialog';
 
 interface OneTimeDialogProps {
@@ -35,15 +36,11 @@ export function OneTimeDialog({
     >
       <div className="flex flex-col gap-4">
         {children}
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={isConfirmed}
-            onChange={(event) => setConfirmed(event.target.checked)}
-            className="size-4 accent-accent"
-          />
-          {confirmation}
-        </label>
+        <Checkbox
+          label={confirmation}
+          checked={isConfirmed}
+          onChange={(event) => setConfirmed(event.target.checked)}
+        />
       </div>
     </Dialog>
   );

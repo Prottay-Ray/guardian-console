@@ -1,6 +1,7 @@
 import { CircleAlert, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/states';
+import { TextButton } from '@/components/ui/text-link';
 import {
   nameOf,
   repetitionLabel,
@@ -60,14 +61,14 @@ export function OutlineView({ issues }: { issues: ReadonlyMap<string, IssueCount
               )}
             >
               <div className="min-w-0 flex-1">
-                <button
-                  type="button"
+                <TextButton
+                  variant="title"
                   aria-pressed={isSelected}
                   onClick={() => editor.goTo(stageKey)}
-                  className="block max-w-full truncate text-left font-medium hover:underline"
+                  className="block max-w-full truncate"
                 >
                   {name}
-                </button>
+                </TextButton>
                 <div className="truncate font-mono text-xs">
                   {summarizeMatcher(stage.identifier?.requestMatcher ?? null) ?? 'Request not set'}
                 </div>

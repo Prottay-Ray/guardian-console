@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Connector, FlowGraph, FlowVersion, VersionDiff } from '@/api/types';
 import { Badge } from '@/components/ui/badge';
+import { TextButton } from '@/components/ui/text-link';
 import { nameOf } from '@/features/flow-graph';
 import { MODE_LABELS } from '@/features/flows';
 import { useServiceNames } from '@/features/services';
@@ -120,14 +121,14 @@ function Entry({ title, badge, isSelected = false, onSelect, children }: EntryPr
       <div className="flex items-start gap-2">
         <h3 className="min-w-0 flex-1 font-medium break-words">
           {onSelect ? (
-            <button
-              type="button"
+            <TextButton
+              variant="title"
               aria-pressed={isSelected}
               onClick={onSelect}
-              className={cn('text-left hover:underline', isSelected && 'text-accent')}
+              className={cn(isSelected && 'text-accent')}
             >
               {title}
-            </button>
+            </TextButton>
           ) : (
             title
           )}

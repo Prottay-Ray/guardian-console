@@ -44,7 +44,8 @@ export class Builder {
   }
 
   async setDuration(label: string, unitLabel: string, amount: string, unit: string): Promise<void> {
-    await this.field(unitLabel).selectOption({ label: unit });
+    await this.field(unitLabel).click();
+    await this.page.getByRole('option', { name: unit, exact: true }).click();
     await this.field(label).fill(amount);
   }
 

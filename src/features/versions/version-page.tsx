@@ -7,6 +7,7 @@ import type { Flow, FlowVersion } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
+import { textLink } from '@/components/ui/text-link';
 import { useHasRole } from '@/features/auth';
 import { FlowCanvas, NO_SELECTION, serviceNameOf, StageDetails } from '@/features/flow-graph';
 import {
@@ -29,7 +30,7 @@ export function BackToFlowLink({ flow }: { flow: Flow }) {
     <Link
       to="/flows/$flowId"
       params={{ flowId: flow.id }}
-      className="break-words text-muted hover:underline"
+      className={textLink({ variant: 'muted' })}
     >
       {flow.name}
     </Link>

@@ -7,12 +7,12 @@ import { Builder } from './support/builder';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-async function expectAccessible(page: Page, screen: string): Promise<void> {
+async function expectAccessible(page: Page, screen: string, part = 'html'): Promise<void> {
   // Colors halfway through a transition say nothing about the design.
   await page.waitForFunction(() =>
     document.getAnimations().every((animation) => animation.playState !== 'running'),
   );
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const { violations } = await new AxeBuilder({ page }).include(part).withTags(TAGS).analyze();
   const found = violations.map(({ id, nodes }) => ({
     id,
     elements: nodes
@@ -102,6 +102,38 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.press('ControlOrMeta+k');
       await expect(page.getByRole('dialog', { name: 'Commands' })).toBeVisible();
       await expectAccessible(page, 'command menu');
+    });
+
+    test('open lists meet WCAG 2.2 AA', async ({ page }) => {
+      const { sessionId } = await prepare(page);
+      // The search only appears when there are more services than fit at a glance.
+      const api = new TestApi(page);
+      await Promise.all(Array.from({ length: 8 }, () => api.createService(unique('service'))));
+      const builder = new Builder(page);
+      const list = page.getByRole('listbox');
+      await page.goto(`/editor/${sessionId}`);
+      await builder.select('Process payment');
+
+      await builder.field('Service').click();
+      await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
+      await expectAccessible(page, 'list with a search');
+      await page.keyboard.press('Escape');
+      await expect(list).toHaveCount(0);
+
+      await builder.field('Method').click();
+      await expect(list).toBeVisible();
+      // Radix hides the page from screen readers meanwhile and keeps the focus in the list. Axe only
+      // sees the first half of that, so it looks at the list alone.
+      await expectAccessible(page, 'list', '[role=listbox]');
+      await page.keyboard.press('Escape');
+      await expect(list).toHaveCount(0);
+
+      const check = builder.settings.locator('[data-field="validator.requestValidator"]');
+      await check.getByRole('button', { name: 'Add a condition' }).click();
+      await check.getByLabel('Condition 1, first value').click();
+      await page.keyboard.press('ArrowDown');
+      await expect(list).toBeVisible();
+      await expectAccessible(page, 'suggestions');
     });
 
     test('public pages meet WCAG 2.2 AA', async ({ browser }) => {

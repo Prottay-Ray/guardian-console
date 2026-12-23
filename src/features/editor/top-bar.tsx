@@ -12,6 +12,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
+import { TextButton } from '@/components/ui/text-link';
 import { Tooltip } from '@/components/ui/tooltip';
 import { MODE_LABELS } from '@/features/flows';
 import { cn } from '@/lib/cn';
@@ -72,13 +73,12 @@ export function TopBar({
         </h1>
         <div className="flex gap-2 text-xs text-muted">
           <span className="whitespace-nowrap">{versionText}</span>
-          <button
-            type="button"
-            className="whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-ink"
+          <TextButton
+            className="whitespace-nowrap hover:text-ink"
             onClick={() => editor.goTo(null, 'enforcementMode')}
           >
             Mode: {MODE_LABELS[mode]}
-          </button>
+          </TextButton>
         </div>
       </div>
       <SaveStatus />

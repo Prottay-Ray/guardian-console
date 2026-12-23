@@ -11,6 +11,7 @@ import { Page, Panel } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { textLink } from '@/components/ui/text-link';
 import { useHasRole } from '@/features/auth';
 import { servicesQuery } from '@/features/services';
 import { formatDateTime } from '@/lib/format';
@@ -175,7 +176,7 @@ function FlowRow({ flow }: { flow: Flow }) {
         <Link
           to="/flows/$flowId"
           params={{ flowId: flow.id }}
-          className="font-medium break-words hover:underline"
+          className={textLink({ variant: 'title' })}
         >
           {flow.name}
         </Link>
