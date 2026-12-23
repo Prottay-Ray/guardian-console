@@ -15,7 +15,7 @@ author and the reviewer. [README.md](README.md) shows the folders, and
 | A rule about flows, such as an edit or a calculation | `src/features/flow-graph/model/`, as a pure function  |
 | A form for an expression                             | `src/features/flow-graph/expressions/` for its syntax |
 | A setting of a stage                                 | Its section in `editor/inspector/stage-sections/`     |
-| A button, field or other part without domain terms   | `src/components/ui/`                                  |
+| A button, field or other part without domain terms   | `src/components/ui/`, and show it in `src/gallery/`   |
 | A helper without domain terms                        | `src/lib/`                                            |
 
 Keep code in the feature that uses it. Move it to a shared folder when a second feature needs it, not
@@ -26,6 +26,7 @@ before.
 - ✔ A feature uses another feature only through its `index.ts`. Export as little as possible there.
 - ✔ Nothing imports in a circle. If two features need each other, the shared part belongs in one of
   them or in a feature of its own.
+- ✔ The gallery uses only shared parts, and nothing else uses the gallery. The build leaves it out.
 - ✔ `src/api`, `src/lib` and `src/components` know nothing about features.
 - ✔ The flow model, the expressions and the autosave engine do not use React.
 - ✔ Only `src/api/endpoints.ts` sends requests. Features call its functions.
@@ -46,14 +47,16 @@ before.
 - **Validity of a flow** is decided by the server. Do not repeat its validation rules here.
 - **Secrets and one-time links** stay in component state. They never go into the query cache, browser
   storage, a URL or a log.
-- **Controls** come from `src/components/ui/`. Do not use a plain `<select>`, `<datalist>`, checkbox or
-  radio button, because each system draws them differently. Which one to use:
+- **Controls** come from `src/components/ui/`. With `pnpm dev` running,
+  <http://localhost:3000/gallery.html> shows all of them. ✔ Do not use a plain `<select>`, `<input>`,
+  `<textarea>`, `<datalist>` or `<table>`. Which one to use:
   - `Select` to pick one of a list. It adds a search box when the list is long.
   - `RadioGroup` when each choice needs an explanation, `Segmented` for two to four short ones.
   - `SuggestInput` for free text with suggestions, `Menu` for actions.
   - `Switch` for a setting, `Checkbox` for a condition within a form.
   - `textLink` and `TextButton` for text that opens something.
-- **Colours** come from the tokens in `src/styles.css`, so that both themes work.
+- ✔ **Colours** come from the tokens in `src/styles.css`, so that both themes work. Tailwind's own
+  colours, such as `text-red-600`, are not allowed.
 - **Comments** say why, in one or two plain sentences. The code says what.
 
 ## Tests

@@ -134,7 +134,7 @@ The server returns only the basic problems while any exist, so the drawer then s
 ## 4. Visual system
 
 - **Look:** calm and dense, neutral surfaces, 1 px borders, almost no shadows, 13 px interface text on a 4 px grid. IBM Plex Sans, with IBM Plex Mono for paths and expressions, both self-hosted.
-- **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for context storage. All as tokens, in light and dark themes.
+- **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for context storage. All as tokens, in light and dark themes. Lint rejects any other colour, and the gallery page shows them all.
 - **Wording:** plain labels on screen ("By lookup"), with the technical name (`IDENTIFIER_ONLY`) in the field help so it can be matched with SDK logs.
 - **Accessibility:** WCAG 2.2 AA, visible focus, full keyboard use, announced save and validation results, reduced motion respected.
 
@@ -160,6 +160,7 @@ src/
   app/            router, providers, layout, error pages
   api/            generated types, client, problem+json errors, CSRF
   components/ui/  accessible primitives without domain knowledge
+  gallery/        shows those primitives, only during development
   features/
     flow-graph/   model/ and expressions/ (pure functions), canvas/ (React Flow)
     editor/       sync/ store/ inspector/ outline/ problems/ dialogs/

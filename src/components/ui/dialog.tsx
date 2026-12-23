@@ -49,7 +49,7 @@ export function Dialog({
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <Primitive.Overlay className="fixed inset-0 z-50 bg-overlay" />
         <Primitive.Content
           onOpenAutoFocus={placement === 'center' ? focusFirstField : undefined}
           onEscapeKeyDown={keepOpen}

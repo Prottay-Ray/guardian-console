@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
       include: ['src/**/*.test.{ts,tsx}'],
       setupFiles: ['./src/test/setup.ts'],
       restoreMocks: true,
+      // Vitest empties style sheets. A test compares the gallery with the real one.
+      css: { include: /styles\.css\?raw$/ },
     },
   };
 });

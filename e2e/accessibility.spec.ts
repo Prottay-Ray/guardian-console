@@ -5,12 +5,17 @@ import type { EditorSession, FlowVersion, Service } from '../src/api/types';
 import { TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
 
+const SIGNED_OUT = { cookies: [], origins: [] };
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function expectAccessible(page: Page, screen: string, part = 'html'): Promise<void> {
   // Colors halfway through a transition say nothing about the design.
   await page.waitForFunction(() =>
-    document.getAnimations().every((animation) => animation.playState !== 'running'),
+    document
+      .getAnimations()
+      // Something that is loading never stops moving.
+      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+      .every((animation) => animation.playState !== 'running'),
   );
   const { violations } = await new AxeBuilder({ page }).include(part).withTags(TAGS).analyze();
   const found = violations.map(({ id, nodes }) => ({
@@ -136,11 +141,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectAccessible(page, 'suggestions');
     });
 
+    test('the gallery meets WCAG 2.2 AA', async ({ browser }) => {
+      const context = await browser.newContext({ storageState: SIGNED_OUT, colorScheme });
+      const page = await context.newPage();
+      await page.goto('/gallery.html');
+      await page.waitForLoadState('networkidle');
+      const title = page.getByRole('heading', { level: 1, name: 'Shared parts' });
+      test.skip(!(await title.isVisible()), 'Only the development server has the gallery');
+      await expectAccessible(page, 'gallery');
+      await context.close();
+    });
+
     test('public pages meet WCAG 2.2 AA', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: { cookies: [], origins: [] },
-        colorScheme,
-      });
+      const context = await browser.newContext({ storageState: SIGNED_OUT, colorScheme });
       const page = await context.newPage();
       for (const path of ['/sign-in', '/set-password']) {
         await page.goto(path);

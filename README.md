@@ -16,6 +16,9 @@ pnpm install
 pnpm dev                     # http://localhost:3000
 ```
 
+<http://localhost:3000/gallery.html> shows the shared parts, such as buttons and fields. It needs no
+server.
+
 The development server passes `/api` on to `guardian-server`, because the server has no CORS setup
 and signs people in with a cookie. For a local server without HTTPS, start it with:
 
@@ -75,6 +78,7 @@ src/
   app/                 router, layout, error pages
   api/                 client, endpoints, errors, types generated from the server
   components/ui/       buttons, dialogs, fields and other parts without domain knowledge
+  gallery/             the page that shows those parts, only for development
   features/
     flow-graph/        the flow itself: rules-free model, expression forms, canvas
     editor/            the flow builder

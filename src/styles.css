@@ -25,6 +25,8 @@
   /* Reserved for where a flow's context is stored. */
   --cookie: #0b7a66;
   --redis: #6a45c9;
+  /* Dims the page behind a dialog, the same in both themes. */
+  --overlay: rgb(0 0 0 / 40%);
 }
 
 [data-theme='dark'] {
@@ -78,6 +80,7 @@
   --color-success-soft: var(--success-soft);
   --color-cookie: var(--cookie);
   --color-redis: var(--redis);
+  --color-overlay: var(--overlay);
 }
 
 @layer base {

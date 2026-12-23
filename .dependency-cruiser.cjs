@@ -25,6 +25,18 @@ module.exports = {
       to: { path: '^src/(features|app)/' },
     },
     {
+      name: 'gallery-shows-shared-parts-only',
+      severity: 'error',
+      from: { path: '^src/gallery/' },
+      to: { path: '^src/(features|app|api)/' },
+    },
+    {
+      name: 'gallery-stays-out-of-the-product',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/gallery/' },
+      to: { path: '^src/gallery/' },
+    },
+    {
       name: 'server-through-endpoints',
       comment: 'Every request is a function in src/api/endpoints.ts.',
       severity: 'error',

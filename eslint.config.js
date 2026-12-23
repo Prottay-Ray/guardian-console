@@ -5,6 +5,27 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const TAILWIND_COLORS =
+  'black|white|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone';
+/** Tailwind's own palette, such as `text-red-600`, and colors written out, such as `#b3261e`. */
+const OTHER_COLOR = [
+  `(?:^|[\\s:!])[a-z]+(?:-[a-z]+)?-(?:${TAILWIND_COLORS})(?:-\\d+)?(?![\\w-])`,
+  '#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?!\\w)',
+  '\\b(?:rgb|rgba|hsl|hsla|oklch)\\(',
+].join('|');
+const colorsFromTokens = [
+  `Literal[value=/${OTHER_COLOR}/]`,
+  `TemplateElement[value.raw=/${OTHER_COLOR}/]`,
+].map((selector) => ({
+  selector,
+  message: 'Use a color token from src/styles.css, so that both themes work.',
+}));
+/** Elements that each system or browser draws in its own way, or that need our styles. */
+const sharedPartsInsteadOf = (elements) => ({
+  selector: `JSXOpeningElement[name.name=/^(?:${elements})$/]`,
+  message: 'Use the shared part from src/components/ui. CONTRIBUTING.md says which one.',
+});
+
 export default tseslint.config(
   { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'src/api/schema.gen.ts'] },
   js.configs.recommended,
@@ -40,6 +61,27 @@ export default tseslint.config(
       complexity: ['error', 18],
       'max-depth': ['error', 3],
       'max-params': ['error', 4],
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...colorsFromTokens,
+        sharedPartsInsteadOf('select|datalist|input|textarea|table'),
+      ],
+    },
+  },
+  {
+    // The shared parts themselves. They may not fall back to the lists of the system either.
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...colorsFromTokens,
+        sharedPartsInsteadOf('select|datalist'),
+      ],
     },
   },
   {
