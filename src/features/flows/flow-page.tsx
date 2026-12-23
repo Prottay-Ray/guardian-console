@@ -1,23 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
 import { toast } from 'sonner';
 import { failureText, hasCode } from '@/api/errors';
 import type { EditorSessionSummary, Flow, FlowVersion } from '@/api/types';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Tabs } from '@/components/ui/tabs';
 import { useActorName, useHasRole } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
-import { DiscardChangesDialog } from './discard-changes-dialog';
 import { FlowSettings } from './flow-settings';
 import { MODE_LABELS } from './modes';
 import { OpenSessionsError, useOpenSessions } from './open-sessions';
 import { flowQuery, publicationsQuery, versionsQuery } from './queries';
+import { SessionNotice } from './session-notice';
 import { useOpenEditor } from './use-open-editor';
 import { VersionActions } from './version-actions';
 import { VersionBadges } from './version-badges';
@@ -179,40 +177,20 @@ interface UnsavedChangesProps {
 }
 
 function UnsavedChanges({ session, flowName, isCurrent }: UnsavedChangesProps) {
-  const [isDiscarding, setDiscarding] = useState(false);
   const started = formatDateTime(session.createdAt);
   return (
-    <Notice
-      tone={session.stale ? 'warning' : 'info'}
-      action={
-        <>
-          {!isCurrent && (
-            <Button size="sm" asChild>
-              <Link to="/editor/$sessionId" params={{ sessionId: session.id }}>
-                Open changes
-              </Link>
-            </Button>
-          )}
-          <Button size="sm" onClick={() => setDiscarding(true)}>
-            Discard changes
-          </Button>
-        </>
-      }
+    <SessionNotice
+      session={session}
+      flowName={flowName}
+      openLabel={isCurrent ? undefined : 'Open changes'}
     >
       {session.stale
-        ? `The changes you started on ${started} can no longer be saved, because the flow was saved again since then. You can still open them to download a copy.`
+        ? `The changes you started on ${started} can no longer be saved, because this flow has changed since then. You can still open them to download a copy.`
         : isCurrent
           ? 'You have changes that are not in a draft yet.'
           : `You also have older changes, started on ${started}, that are not in a draft yet.`}{' '}
       Guardian keeps them until {formatDateTime(session.expiresAt)}.
-      {isDiscarding && (
-        <DiscardChangesDialog
-          session={session}
-          flowName={flowName}
-          onClose={() => setDiscarding(false)}
-        />
-      )}
-    </Notice>
+    </SessionNotice>
   );
 }
 

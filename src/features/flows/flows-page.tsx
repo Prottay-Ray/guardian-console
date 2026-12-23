@@ -7,7 +7,6 @@ import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
-import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
@@ -15,10 +14,10 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { useHasRole } from '@/features/auth';
 import { servicesQuery } from '@/features/services';
 import { formatDateTime } from '@/lib/format';
-import { DiscardChangesDialog } from './discard-changes-dialog';
 import { NewFlowDialog } from './new-flow-dialog';
 import { OpenSessionsError, useOpenSessions } from './open-sessions';
 import { flowsQuery } from './queries';
+import { SessionNotice } from './session-notice';
 
 export interface FlowsSearch {
   q?: string;
@@ -51,7 +50,7 @@ export function FlowsPage() {
       description="The request sequences that Guardian checks."
       actions={flows.data?.length ? newButton : null}
     >
-      {canEdit && <UnsavedFlows />}
+      {canEdit && <UnsavedFlows flows={flows.data} />}
       {flows.isPending ? (
         <Panel>
           <LoadingRows />
@@ -209,43 +208,42 @@ function FlowRow({ flow }: { flow: Flow }) {
   );
 }
 
-/** Flows that were started but never saved exist only as an editing session. */
-function UnsavedFlows() {
+/** Changes to flows that have no page: never saved as a draft, or deleted in the meantime. */
+function UnsavedFlows({ flows }: { flows: Flow[] | undefined }) {
   const { sessions, hasFailed, retry } = useOpenSessions();
   if (hasFailed) {
     return <OpenSessionsError onRetry={retry} />;
   }
-  return sessions
-    .filter((session) => session.flowId === null)
-    .map((session) => <UnsavedFlow key={session.id} session={session} />);
-}
-
-function UnsavedFlow({ session }: { session: EditorSessionSummary }) {
-  const [isDiscarding, setDiscarding] = useState(false);
-  return (
-    <Notice
-      action={
-        <>
-          <Button size="sm" asChild>
-            <Link to="/editor/$sessionId" params={{ sessionId: session.id }}>
-              Continue
-            </Link>
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setDiscarding(true)}>
-            Discard
-          </Button>
-        </>
-      }
-    >
-      <strong className="font-medium">{session.flowName}</strong> has not been saved as a draft yet.
-      Guardian keeps it until {formatDateTime(session.expiresAt)}.
-      {isDiscarding && (
-        <DiscardChangesDialog
+  // A flow that was just created can be missing from an older list, but its session is not stale.
+  const isDeleted = ({ stale, flowId }: EditorSessionSummary) =>
+    stale && flows !== undefined && !flows.some((flow) => flow.id === flowId);
+  return sessions.map((session) => {
+    const name = <strong className="font-medium">{session.flowName}</strong>;
+    const until = formatDateTime(session.expiresAt);
+    if (session.flowId === null) {
+      return (
+        <SessionNotice
+          key={session.id}
           session={session}
           flowName={session.flowName}
-          onClose={() => setDiscarding(false)}
-        />
-      )}
-    </Notice>
-  );
+          openLabel="Continue"
+        >
+          {name} has not been saved as a draft yet. Guardian keeps it until {until}.
+        </SessionNotice>
+      );
+    }
+    return (
+      isDeleted(session) && (
+        <SessionNotice
+          key={session.id}
+          session={session}
+          flowName={session.flowName}
+          openLabel="Open changes"
+        >
+          {name} was deleted, so your changes to it can no longer be saved. You can still open them
+          to download a copy. Guardian keeps them until {until}.
+        </SessionNotice>
+      )
+    );
+  });
 }

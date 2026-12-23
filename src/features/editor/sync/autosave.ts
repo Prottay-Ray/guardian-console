@@ -13,7 +13,7 @@ export type SaveState =
   | { kind: 'rejected'; message: string }
   /** The same session was changed somewhere else, for example in another tab. */
   | { kind: 'conflict'; theirs: EditorSession }
-  /** A newer version of the flow exists, so this session can never be saved again. */
+  /** The flow was changed or deleted somewhere else, so this session can never be saved again. */
   | { kind: 'stale' }
   /** The session expired, was finalized or was discarded. */
   | { kind: 'gone' };

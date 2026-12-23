@@ -10,7 +10,7 @@ export class TestApi {
   constructor(private readonly page: Page) {}
 
   async send<T>(
-    method: 'GET' | 'POST' | 'PUT' | 'PATCH',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
     data?: unknown,
   ): Promise<T> {

@@ -37,7 +37,7 @@ export type ResolutionPolicy = NonNullable<Identifier['resolutionPolicy']>;
 /** A `repeatMax` of `null` means unlimited, and so does leaving it out, so it must always be sent. */
 export type Validator = Schemas['ValidatorSpec'];
 
-/** Once `stale`, the flow was saved somewhere else and this session can no longer be saved. */
+/** Once `stale`, the flow was changed or deleted somewhere else and this session can no longer be saved. */
 export type EditorSession = Schemas['EditorSessionResponse'];
 /** `flowId` and `baseVersionId` are `null` until the first draft is saved. */
 export type EditorSessionSummary = Schemas['EditorSessionSummaryResponse'];

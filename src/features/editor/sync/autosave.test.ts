@@ -185,7 +185,7 @@ describe('autosave', () => {
     expect(now()).toBe('saved');
   });
 
-  it('stops for good when a newer version exists', async () => {
+  it('stops for good when the flow was changed somewhere else', async () => {
     const { server, autosave, edit, now } = setUp();
     server.script = [failure('STALE_EDIT', 409)];
     server.stale = true;

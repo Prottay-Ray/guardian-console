@@ -127,7 +127,7 @@ test.describe('when saving goes wrong', () => {
 
     await builder.field('Name').fill('Too late');
     await page.getByRole('button', { name: 'Save draft' }).click();
-    const dialog = page.getByRole('dialog', { name: /newer version of this flow/ });
+    const dialog = page.getByRole('dialog', { name: /has changed since you started/ });
     await expect(dialog).toBeVisible();
     const download = page.waitForEvent('download');
     await dialog.getByRole('button', { name: 'Download my copy' }).click();
@@ -143,5 +143,39 @@ test.describe('when saving goes wrong', () => {
     await page.getByRole('button', { name: 'Discard changes' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(page.getByText(/can no longer be saved/)).toBeHidden();
+  });
+
+  test('changes to a deleted flow can still be found, opened and discarded', async ({ page }) => {
+    const api = new TestApi(page);
+    const service = await api.createService(unique('service'));
+    const name = unique('Deleted');
+    const { session, version } = await api.createDraft(name, flowFor(service.id));
+    const builder = new Builder(page);
+    await page.goto(`/editor/${session.id}`);
+    await builder.select('Create booking');
+    await builder.field('Name').fill('Not in a draft');
+    await expect(page.getByRole('status').filter({ hasText: 'Changes kept' })).toBeVisible();
+    await api.send('DELETE', `/flows/${version.flowId}/versions/${version.id}`);
+
+    // It is noticed while editing.
+    const dialog = page.getByRole('dialog', { name: 'This flow was deleted' });
+    await builder.field('Name').fill('Too late');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button')).toHaveText(['Download my copy', 'Go to flows']);
+    await dialog.getByRole('button', { name: 'Go to flows' }).click();
+
+    // And it can be found again later.
+    const notice = page.getByText(`${name} was deleted`);
+    await expect(notice).toBeVisible();
+    await page.reload();
+    const row = notice.locator('..');
+    await row.getByRole('link', { name: 'Open changes' }).click();
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Download my copy' }).click();
+    expect((await download).suggestedFilename()).toMatch(/^deleted-.*\.json$/);
+    await dialog.getByRole('button', { name: 'Go to flows' }).click();
+    await row.getByRole('button', { name: 'Discard changes' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await expect(notice).toBeHidden();
   });
 });

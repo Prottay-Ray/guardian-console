@@ -112,6 +112,67 @@ describe('flow list', () => {
   });
 });
 
+describe('changes to a flow that is not in the list', () => {
+  const deleted = () => screen.findByText(/was deleted, so your changes to it/);
+
+  it('are shown when the flow was deleted, and can be opened or discarded', async () => {
+    sessions = [openSession({ id: 'left', flowId: 9, flowName: 'Refunds', stale: true })];
+    openPage('/flows');
+    expect(await deleted()).toHaveTextContent('Refunds was deleted');
+    expect(screen.getByRole('link', { name: 'Open changes' })).toHaveAttribute(
+      'href',
+      '/editor/left',
+    );
+    const actor = userEvent.setup();
+    await actor.click(screen.getByRole('button', { name: 'Discard changes' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).not.toHaveTextContent('draft');
+    await actor.click(within(dialog).getByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument());
+    expect(sessions).toEqual([]);
+  });
+
+  it('are shown when it was the only flow', async () => {
+    server.use(get('/flows', page([])));
+    sessions = [openSession({ stale: true })];
+    openPage('/flows');
+    expect(await deleted()).toBeInTheDocument();
+  });
+
+  it('are not called deleted when the flow exists or the session is not stale', async () => {
+    sessions = [
+      openSession({ id: 'listed', flowId: 3, stale: true }),
+      openSession({ id: 'just-created', flowId: 9 }),
+      openSession({ id: 'new', flowId: null, flowName: 'Refunds' }),
+    ];
+    openPage('/flows');
+    expect(await screen.findByRole('table', { name: 'Flows' })).toBeInTheDocument();
+    expect(await screen.findByText('Refunds')).toBeInTheDocument();
+    expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument();
+  });
+
+  it('are not called deleted before the flows are known', async () => {
+    let answer: () => void = () => undefined;
+    const isKnown = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(api('/flows'), async () => {
+        await isKnown;
+        return problem(409, 'CONFLICT');
+      }),
+    );
+    sessions = [
+      openSession({ stale: true }),
+      openSession({ id: 'new', flowId: null, flowName: 'Refunds' }),
+    ];
+    openPage('/flows');
+    expect(await screen.findByText('Refunds')).toBeInTheDocument();
+    expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument();
+    answer();
+    expect(await screen.findByText('This could not be loaded')).toBeInTheDocument();
+    expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument();
+  });
+});
+
 describe('open editing sessions', () => {
   it('are not requested for a viewer', async () => {
     signInAs('VIEWER');

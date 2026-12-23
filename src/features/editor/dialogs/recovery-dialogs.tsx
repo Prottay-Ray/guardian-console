@@ -1,10 +1,11 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { failureText } from '@/api/errors';
+import { failureText, hasCode } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
-import { useOpenEditor } from '@/features/flows';
+import { flowQuery, refreshFlows, useOpenEditor } from '@/features/flows';
 import { useEditor, useEditorState } from '../editor-context';
 import { downloadGraph } from '../download-graph';
 import { differences } from './differences';
@@ -16,12 +17,7 @@ export function RecoveryDialogs() {
     case 'conflict':
       return <ConflictDialog />;
     case 'stale':
-      return (
-        <SessionOverDialog title="A newer version of this flow exists">
-          Someone saved a newer version while you were editing, so these changes can no longer be
-          saved. Download your copy to look things up, then start again from the newest version.
-        </SessionOverDialog>
-      );
+      return <StaleDialog />;
     case 'gone':
       return (
         <SessionOverDialog title="This editing session has ended">
@@ -95,14 +91,60 @@ function DifferenceRow({ label, names }: { label: string; names: readonly string
   );
 }
 
-function SessionOverDialog({ title, children }: { title: string; children: ReactNode }) {
-  const navigate = useNavigate();
+function StaleDialog() {
   const flowId = useEditorState((state) => state.flowId);
+  // The flow in the cache can be older than its deletion.
+  const flow = useQuery({
+    ...flowQuery(flowId ?? 0),
+    enabled: flowId !== null,
+    refetchOnMount: 'always',
+    // Asking again clears the answer for a moment, and the dialog would change back.
+    refetchOnWindowFocus: false,
+  });
+  if (hasCode(flow.error, 'NOT_FOUND')) {
+    return (
+      <SessionOverDialog title="This flow was deleted" isFlowDeleted>
+        These changes can no longer be saved. You can only download your copy to look things up.
+      </SessionOverDialog>
+    );
+  }
+  return (
+    <SessionOverDialog
+      title="This flow has changed since you started editing"
+      isChecking={flow.isFetching}
+    >
+      These changes can no longer be saved. Download your copy to look things up, then start again
+      from the newest version.
+    </SessionOverDialog>
+  );
+}
+
+interface SessionOverDialogProps {
+  title: string;
+  children: ReactNode;
+  isFlowDeleted?: boolean;
+  /** Whether the flow still exists is not known yet. */
+  isChecking?: boolean;
+}
+
+function SessionOverDialog({
+  title,
+  children,
+  isFlowDeleted = false,
+  isChecking = false,
+}: SessionOverDialogProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const sessionFlowId = useEditorState((state) => state.flowId);
+  const flowId = isFlowDeleted ? null : sessionFlowId;
   const openEditor = useOpenEditor({ ignoreBlocker: true });
-  const leave = () =>
-    void (flowId === null
+  const leave = async () => {
+    await (flowId === null
       ? navigate({ to: '/flows', ignoreBlocker: true })
       : navigate({ to: '/flows/$flowId', params: { flowId }, ignoreBlocker: true }));
+    // What was loaded before the change or the deletion is out of date.
+    await refreshFlows(queryClient);
+  };
   return (
     <Dialog
       open
@@ -114,11 +156,13 @@ function SessionOverDialog({ title, children }: { title: string; children: React
       footer={
         <>
           <DownloadButton />
-          <Button onClick={leave}>{flowId === null ? 'Go to flows' : 'Go to the flow'}</Button>
+          <Button onClick={() => void leave()}>
+            {flowId === null ? 'Go to flows' : 'Go to the flow'}
+          </Button>
           {flowId !== null && (
             <Button
               variant="primary"
-              pending={openEditor.isPending}
+              pending={isChecking || openEditor.isPending}
               onClick={() => openEditor.mutate({ flowId })}
             >
               Edit the newest version

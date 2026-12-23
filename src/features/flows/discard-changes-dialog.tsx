@@ -45,7 +45,9 @@ export function DiscardChangesDialog({
       <p>
         {session.flowId === null
           ? `${flowName} was never saved as a draft, so all of it is lost.`
-          : `Everything you changed in ${flowName} since the last saved draft is lost.`}
+          : session.stale
+            ? `Everything you changed in ${flowName} in that editing session is lost.`
+            : `Everything you changed in ${flowName} since the last saved draft is lost.`}
       </p>
     </ConfirmDialog>
   );

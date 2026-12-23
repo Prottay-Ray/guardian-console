@@ -9,8 +9,6 @@ import { api } from './server';
 
 /** Opens a page of the console with its real routes. */
 export function openPage(path: string) {
-  // jsdom has no scrolling, which the router restores after a navigation.
-  window.scrollTo = () => undefined;
   window.history.pushState(null, '', path);
   const queryClient = createQueryClient();
   const router = createAppRouter(queryClient);
