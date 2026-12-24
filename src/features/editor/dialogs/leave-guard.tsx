@@ -1,7 +1,11 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useBlocker } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
+import { messageOf } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { removeOpenSession } from '@/features/flows';
 import { formatDateTime } from '@/lib/format';
 import { useEditor, useEditorState } from '../editor-context';
 import { hasUnsavedDraft } from '../store/editor-store';
@@ -44,26 +48,62 @@ export function useLeaveGuard(saving: Saving): LeaveGuard {
 }
 
 function LeaveDialog({ saving, onAnswer }: { saving: Saving; onAnswer: Answer }) {
+  const editor = useEditor();
+  const queryClient = useQueryClient();
   const [isLeaving, setLeaving] = useState(false);
+  const isNew = useEditorState((state) => state.flowId === null);
+  const discard = useMutation({
+    mutationFn: () => editor.discard(),
+    onSuccess: () => {
+      void removeOpenSession(queryClient, editor.store.getState().sessionId);
+      onAnswer(true);
+    },
+    onError: (error) => toast.error(messageOf(error)),
+  });
+  const isBusy = isLeaving || discard.isPending;
   const isStored = useEditorState((state) => state.save.kind === 'saved');
   const expiresAt = useEditorState((state) => state.expiresAt);
   return (
     <Dialog
       open
       onOpenChange={() => onAnswer(false)}
+      className="max-w-xl"
       title="Leave without saving a draft?"
       description={
-        isStored
-          ? `Your changes are not in a draft yet. You can continue with them until ${formatDateTime(expiresAt)}.`
-          : 'Your latest changes have not reached the server yet. If you leave now, you lose them.'
+        <>
+          <p>
+            {isStored
+              ? `Your changes are not in a draft yet. If you leave, you can continue with them until ${formatDateTime(expiresAt)}.`
+              : 'Your latest changes have not reached the server yet. If you leave now, you lose them.'}
+          </p>
+          <p className="mt-2">
+            {isNew
+              ? 'This flow was never saved, so discarding deletes all of it.'
+              : 'Discarding goes back to the last saved version.'}
+          </p>
+        </>
       }
       footer={
         <>
-          <Button onClick={() => onAnswer(false)}>Stay</Button>
-          <Button onClick={() => onAnswer(true)}>Leave</Button>
+          <Button
+            variant="ghost"
+            className="mr-auto text-danger hover:bg-danger-soft"
+            pending={discard.isPending}
+            disabled={isBusy}
+            onClick={() => discard.mutate()}
+          >
+            Discard changes and leave
+          </Button>
+          <Button disabled={isBusy} onClick={() => onAnswer(false)}>
+            Stay
+          </Button>
+          <Button disabled={isBusy} onClick={() => onAnswer(true)}>
+            Leave
+          </Button>
           <Button
             variant="primary"
             pending={isLeaving}
+            disabled={isBusy}
             onClick={() => {
               setLeaving(true);
               // When it cannot be saved, the user has been told why and stays.

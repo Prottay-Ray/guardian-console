@@ -1,5 +1,6 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, useRef, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { CopyButton } from './copy-button';
 
 /** The look that all controls share that hold a value. */
 export const controlStyles =
@@ -9,12 +10,55 @@ export const controlStyles =
 export const controlGroupStyles =
   'border-line-strong bg-surface text-ink has-[input:enabled]:hover:border-ink has-[input:focus-visible]:border-accent has-[input:focus-visible]:outline-accent has-[[aria-invalid]]:border-danger w-full rounded-md border transition-colors has-[input:disabled]:opacity-60 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-1';
 
-export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(controlStyles, 'h-8', className)} {...props} />;
+interface CopyProps {
+  /** False where the text is too short-lived or the field too small for a copy button. */
+  canCopy?: boolean;
 }
 
-export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
-  return <textarea className={cn(controlStyles, 'min-h-18 py-1.5', className)} {...props} />;
+/** A text field. Text can be copied with a button, but not a password or a search. */
+export function Input({
+  type = 'text',
+  canCopy = type === 'text',
+  placeholder = ' ',
+  className,
+  ...props
+}: ComponentProps<'input'> & CopyProps) {
+  const look = cn(controlStyles, 'h-8', canCopy && 'not-placeholder-shown:pr-8', className);
+  const field = <input type={type} placeholder={placeholder} className={look} {...props} />;
+  return canCopy ? <WithCopy>{field}</WithCopy> : field;
+}
+
+export function Textarea({
+  canCopy = true,
+  placeholder = ' ',
+  className,
+  ...props
+}: ComponentProps<'textarea'> & CopyProps) {
+  const look = cn(
+    controlStyles,
+    'min-h-18 py-1.5',
+    canCopy && 'not-placeholder-shown:pr-8',
+    className,
+  );
+  const field = <textarea placeholder={placeholder} className={look} {...props} />;
+  return canCopy ? <WithCopy>{field}</WithCopy> : field;
+}
+
+/** The button is only there while the field has text, which is when no placeholder shows. */
+function WithCopy({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={box} className="relative flex w-full min-w-0 has-placeholder-shown:[&>button]:hidden">
+      {children}
+      {/* Selecting and copying does the same with the keyboard, so this is only for the pointer. */}
+      <CopyButton
+        aria-hidden
+        tabIndex={-1}
+        className="absolute top-1 right-1"
+        getText={() => box.current?.querySelector<HTMLInputElement>('input, textarea')?.value ?? ''}
+      />
+    </div>
+  );
 }
 
 interface FieldControlProps {

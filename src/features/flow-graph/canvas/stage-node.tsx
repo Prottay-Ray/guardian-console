@@ -12,6 +12,7 @@ import type { StageRole } from '../model/topology';
 import { RequestLine } from '../request-line';
 import { useCanvasEditing } from './editing-context';
 import { StageName } from './stage-name';
+import { StageService } from './stage-service';
 import type { ChangeMark, IssueCounts } from './types';
 
 export interface StageNodeData extends Record<string, unknown> {
@@ -103,9 +104,9 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
         )}
       </div>
       <RequestLine matcher={stage.identifier?.requestMatcher ?? null} />
-      <div className="flex h-5 items-center gap-1.5 text-xs text-muted">
+      <div className="flex h-6 items-center gap-1.5 text-xs text-muted">
         <Server className="size-3 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{serviceName}</span>
+        <StageService stage={stage} name={serviceName} />
         {roleLabel && !mark && <Badge>{roleLabel}</Badge>}
       </div>
       <Handle type="source" position={Position.Bottom} isConnectable={editing !== null} />

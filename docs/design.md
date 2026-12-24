@@ -68,12 +68,12 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 - **Top bar:** the Guardian sign, which leads home, the flow name, which leads to the page of the flow, version and state, mode (Off, Monitor, Enforce), save state, problem count, Save draft, Finalize.
 - **Left panel (collapsible):** active services, with a filter once there are many. Dragging one onto the canvas creates a stage that already has its service, which the server requires before a draft can be saved. The account menu is below, as on every other screen.
 - **Canvas:** top to bottom, so branches spread sideways and time labels fit on the connectors.
-- **Right panel:** settings of the selected stage, or of the flow when nothing is selected.
+- **Right panel (collapsible):** settings of the selected stage, or of the flow when nothing is selected. While it is hidden, adding a stage leaves it hidden, and a problem that points at a setting brings it back.
 - **Problems drawer (bottom):** each entry selects the stage and focuses the exact field. The problem marker on a stage opens it with the problems of that stage alone, and "Show all" leads back to the whole flow.
 
 ### Reading the canvas
 
-- **Stage card:** name, `POST /payments` with the number of further conditions, service, Start or End label, problem marker. Start and End are derived from the connectors, never set by hand.
+- **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, problem marker. Start and End are derived from the connectors, never set by hand.
 - **Connector label:** the time window, for example "after 10 s, within 30 min". It combines the next stage's delay with the previous stage's TTL, which is the limit that really applies.
 - **Connector style:** dashed teal when context travels in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal.
 - **Loop on a stage:** repetition, labelled "1 to 3 times".
@@ -87,9 +87,10 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 | **Check it**              | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, "Status is 2xx"                                            |
 | **Carry context forward** | storage, TTL, whitelist, `indexParams`                   | Cookie or Redis, duration, keep everything / only these / nothing                                 |
 
-- Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code.
+- Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code. The expression takes up the place of the form, so nothing below it moves.
 - **Conditions of a request** tell apart requests that share a method and path, by a query parameter, header, cookie, body field or path variable. Path variables are known by their position, because the expression does not keep names.
-  - Reading a value that a request does not have is an error in CEL, and Guardian does not let a request pass on an error. So the form first asks whether the value is there.
+  - Reading a value that a request does not have is an error in CEL, and Guardian does not let a request pass on an error. So the form first asks whether the value is there. `request.query["type"] == "card"` alone would fail for every request without `type`, instead of saying that it is not this stage.
+  - The path is tested once. A variable that must have a value is in brackets in the pattern, such as `^/payment/(1234)/details$`, which is how the form finds it again. Only "is not" needs a second test, because RE2 cannot say it within one pattern. Earlier versions of the form wrote a second test for every variable. It still opens those, and writes the shorter form with the next change.
   - "Is not" is the exact opposite of "equals", and also covers a request without the value. Two stages can then share one path without a gap between them.
   - The server has no field for cookies, so a cookie is found in `request.headers["cookie"]`. This relies on the SDK passing header names in lower case and the `Cookie` header as text.
 - The expression editor completes only the variables allowed for that field (for example, no `response` in a request check) and enforces the 4,096-character limit.
@@ -120,7 +121,7 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 | `stale: true` (the flow was changed) | Editing stops. Choose "Edit the newest version" or "Download my copy" as JSON. No automatic merge. If the flow was deleted, only the download is left                                  |
 | Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the flow list                                                                          |
 | Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                     |
-| Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept) or "Stay". Signing out asks the same first                                                                    |
+| Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept), "Discard changes and leave" (deletes the working copy) or "Stay". Signing out asks the same first            |
 | Offline or 503                       | A persistent "Not saved, retrying" state with backoff                                                                                                                                  |
 
 ### Validation

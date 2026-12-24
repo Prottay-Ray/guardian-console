@@ -107,6 +107,26 @@ test.describe('when saving goes wrong', () => {
     await expect(page.getByRole('button', { name: 'Edit version 1' })).toBeVisible();
   });
 
+  test('leaving can discard the changes', async ({ page }) => {
+    const api = new TestApi(page);
+    const service = await api.createService(unique('service'));
+    const name = unique('Discarding');
+    const { session } = await api.createDraft(name, flowFor(service.id));
+    const builder = new Builder(page);
+    await page.goto(`/editor/${session.id}`);
+    await builder.select('Create booking');
+    await builder.field('Name').fill('Nobody wants this');
+    // At once, while the change is still on its way to the server.
+    await page.getByRole('link', { name: `Back to ${name}` }).click();
+    await page.getByRole('button', { name: 'Discard changes and leave' }).click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Continue editing' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit version 1' }).click();
+    await expect(builder.stage('Create booking')).toBeVisible();
+    await expect(builder.stage('Nobody wants this')).toHaveCount(0);
+  });
+
   test('every way out of the editor asks first', async ({ browser }) => {
     // Signing out ends the session, so this test has one of its own.
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });

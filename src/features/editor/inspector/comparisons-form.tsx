@@ -12,6 +12,7 @@ import {
   type ExpressionKind,
   type Operator,
 } from '@/features/flow-graph';
+import { EmptyBox } from './empty-box';
 import { useFormRows } from './use-form-rows';
 
 const SUGGESTIONS = {
@@ -58,9 +59,17 @@ interface ComparisonsFormProps {
   comparisons: readonly Comparison[];
   onChange: (comparisons: Comparison[]) => void;
   disabled: boolean;
+  /** What it means that there is no condition. */
+  emptyText?: string;
 }
 
-export function ComparisonsForm({ kind, comparisons, onChange, disabled }: ComparisonsFormProps) {
+export function ComparisonsForm({
+  kind,
+  comparisons,
+  onChange,
+  disabled,
+  emptyText,
+}: ComparisonsFormProps) {
   const suggestions = VARIABLES[kind].flatMap((variable) => SUGGESTIONS[variable]);
   const { rows, add, change, remove } = useFormRows({
     stored: comparisons,
@@ -68,6 +77,19 @@ export function ComparisonsForm({ kind, comparisons, onChange, disabled }: Compa
     write: writeComparisons,
     onChange,
   });
+  const addButton = (
+    <Button size="sm" disabled={disabled} onClick={() => add(NEW_COMPARISON)}>
+      <Plus aria-hidden /> Add a condition
+    </Button>
+  );
+  if (emptyText !== undefined && rows.length === 0) {
+    return (
+      <EmptyBox>
+        {emptyText}
+        {addButton}
+      </EmptyBox>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       {rows.map(({ id, draft: comparison, stored }, index) => {
@@ -127,14 +149,7 @@ export function ComparisonsForm({ kind, comparisons, onChange, disabled }: Compa
           </div>
         );
       })}
-      <Button
-        size="sm"
-        className="self-start"
-        disabled={disabled}
-        onClick={() => add(NEW_COMPARISON)}
-      >
-        <Plus aria-hidden /> Add a condition
-      </Button>
+      <div>{addButton}</div>
     </div>
   );
 }

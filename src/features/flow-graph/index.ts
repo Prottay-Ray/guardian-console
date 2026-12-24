@@ -12,9 +12,9 @@ export {
 } from './canvas/types';
 export * from './expressions/groups';
 export * from './expressions/matcher';
+export { pathVariables } from './expressions/path-pattern';
 export {
   conditionProblem,
-  pathVariables,
   REQUEST_PART_LABELS,
   REQUEST_PARTS,
   REQUEST_TEST_LABELS,

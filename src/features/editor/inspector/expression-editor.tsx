@@ -12,6 +12,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { useEffect, useRef } from 'react';
+import { CopyButton } from '@/components/ui/copy-button';
 import {
   REQUEST_FIELDS,
   RESPONSE_FIELDS,
@@ -64,9 +65,19 @@ const theme = EditorView.theme({
     fontSize: '12px',
   },
   '&.cm-focused': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '20px', maxHeight: '12rem' },
-  '.cm-content': { padding: '6px 0', minHeight: '72px', caretColor: 'var(--ink)' },
-  '.cm-line': { padding: '0 10px' },
+  // It is as tall as the form it takes the place of, so that nothing below it moves.
+  '.cm-scroller': {
+    fontFamily: 'var(--font-mono)',
+    lineHeight: '20px',
+    maxHeight: 'max(12rem, var(--form-height, 0px))',
+  },
+  '.cm-content': {
+    padding: '6px 0',
+    minHeight: 'max(72px, calc(var(--form-height, 0px) - 2px))',
+    caretColor: 'var(--ink)',
+  },
+  // The copy button is in the corner on the right.
+  '.cm-line': { padding: '0 32px 0 10px' },
   '.cm-placeholder': { color: 'var(--muted)' },
   '.cm-tooltip': {
     border: '1px solid var(--line)',
@@ -189,5 +200,16 @@ export function ExpressionEditor({
     }
   }, [value]);
 
-  return <div ref={host} />;
+  return (
+    <div className="relative">
+      <div ref={host} />
+      {value !== '' && (
+        <CopyButton
+          aria-label={`Copy the ${label.toLowerCase()}`}
+          getText={() => value}
+          className="absolute top-1 right-1"
+        />
+      )}
+    </div>
+  );
 }

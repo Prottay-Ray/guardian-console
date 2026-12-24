@@ -1,3 +1,10 @@
+import {
+  ANY_SEGMENT,
+  escapePattern,
+  pathPattern,
+  pathVariables,
+  unescapePattern,
+} from './path-pattern';
 import { LITERAL_PATTERN, quote, splitClauses, TOKENS, unquote } from './syntax';
 
 export const REQUEST_PARTS = ['query', 'header', 'cookie', 'body', 'path'] as const;
@@ -18,8 +25,6 @@ export interface RequestCondition {
 
 export type ConditionProblem = 'name' | 'value' | 'pattern';
 
-const VARIABLE = /\{[^{}/]*\}/g;
-const ANY_SEGMENT = '[^/]+';
 const COOKIE_START = '(^|; ?)';
 const COOKIE_END = '(;|$)';
 const TOKEN_NAME = /^[\w!#$%&'*+.^`|~-]+$/;
@@ -75,31 +80,25 @@ function isPattern(text: string): boolean {
   }
 }
 
-/** The variables of a path, each with the text before it, such as "payment/{}". */
-export function pathVariables(path: string): string[] {
-  return path
-    .split(VARIABLE)
-    .slice(0, -1)
-    .map((before) => `${before.split('/').slice(-2).join('/')}{}`);
-}
-
-/** Matches the whole path. One variable can be given a pattern of its own. */
-export function pathPattern(path: string, position?: number, inner = ANY_SEGMENT): string {
-  const [first = '', ...rest] = path.split(VARIABLE).map(escapePattern);
-  const text = rest.reduce(
-    (before, literal, index) => before + (index + 1 === position ? inner : ANY_SEGMENT) + literal,
-    first,
-  );
-  // CEL's matches() looks for the pattern anywhere, so it is anchored to cover the whole path.
-  return `^${text}$`;
-}
-
-/** Returns null for a pattern that the path field cannot show. */
-export function pathOfPattern(pattern: string): string | null {
-  if (!pattern.startsWith('^') || !pattern.endsWith('$')) {
+/**
+ * What a path variable must be, as a part of the pattern of the whole path. The brackets tell the
+ * form that this is a variable. Null for a condition that needs a test of its own.
+ */
+export function writeVariablePattern({ part, test, value }: RequestCondition): string | null {
+  if (part !== 'path' || test === 'differs') {
     return null;
   }
-  return pattern.slice(1, -1).split(ANY_SEGMENT).map(unescapePattern).join('{}');
+  return test === 'matches' ? `(?:${value})` : `(${escapePattern(value)})`;
+}
+
+export function readVariablePattern(position: number, pattern: string): RequestCondition {
+  const isMatch = pattern.startsWith('(?:');
+  return {
+    part: 'path',
+    name: String(position),
+    test: isMatch ? 'matches' : 'equals',
+    value: isMatch ? pattern.slice(3, -1) : unescapePattern(pattern.slice(1, -1)),
+  };
 }
 
 /** Null when the path does not have the variable that the condition is about. */
@@ -125,7 +124,7 @@ export function writeCondition(condition: RequestCondition, path: string): strin
 function writeClauses({ part, name, test, value }: RequestCondition, path: string): string {
   const pattern = test === 'matches' ? `(?:${value})` : escapePattern(value);
   if (part === 'path') {
-    return `request.path.matches(${quote(pathPattern(path, Number(name), pattern))})`;
+    return `request.path.matches(${quote(pathPattern(path, new Map([[Number(name), pattern]])))})`;
   }
   if (part === 'cookie') {
     const end = test === 'present' ? '' : pattern + COOKIE_END;
@@ -287,11 +286,12 @@ function readCookie(pattern: string): RequestCondition {
     : { part: 'cookie', name, ...readPattern(rest.slice(0, -COOKIE_END.length)) };
 }
 
+/** Finds the variable that a pattern fills, by the text around it. */
 function readVariable(pattern: string, path: string): RequestCondition | null {
   // It cannot be part of a path, so it shows where the variable is.
   const hole = '\n';
   for (let position = 1; position <= pathVariables(path).length; position += 1) {
-    const [before = '', after = ''] = pathPattern(path, position, hole).split(hole);
+    const [before = '', after = ''] = pathPattern(path, new Map([[position, hole]])).split(hole);
     if (
       pattern.length > before.length + after.length &&
       pattern.startsWith(before) &&
@@ -304,14 +304,6 @@ function readVariable(pattern: string, path: string): RequestCondition | null {
     }
   }
   return null;
-}
-
-function escapePattern(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function unescapePattern(text: string): string {
-  return text.replace(/\\([.*+?^${}()|[\]\\])/g, '$1');
 }
 
 export const REQUEST_PART_LABELS: Record<RequestPart, string> = {

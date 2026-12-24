@@ -53,6 +53,7 @@ before.
   - `Select` to pick one of a list. It adds a search box when the list is long.
   - `RadioGroup` when each choice needs an explanation, `Segmented` for two to four short ones.
   - `SuggestInput` for free text with suggestions, `SearchInput` to filter a list, `Menu` for actions.
+  - `ChipsInput` for a list of short texts, such as the names of fields.
   - `NumberInput` for a number, `DurationInput` for a length of time.
   - `Switch` for a setting, `Checkbox` for a condition within a form.
   - `textLink` and `TextButton` for text that opens something.

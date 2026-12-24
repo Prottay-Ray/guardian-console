@@ -1,4 +1,5 @@
 import type { Connector } from '@/api/types';
+import type { SelectOption } from '@/components/ui/select';
 import type { Positions } from '../model/edits';
 
 export interface Selection {
@@ -36,6 +37,9 @@ export interface CanvasEditing {
   onAddAt: (position: Point, screen: Point) => void;
   onRename: (stageKey: string, name: string) => void;
   onRemove: (stageKey: string) => void;
+  /** The services a stage can belong to, with the one it has now. */
+  serviceOptions: (serviceId: number | null) => readonly SelectOption<number | null>[];
+  onChangeService: (stageKey: string, serviceId: number | null) => void;
   /** Someone wants to know what is wrong with one stage. */
   onShowIssues: (stageKey: string) => void;
   onInsert: (connector: Connector) => void;

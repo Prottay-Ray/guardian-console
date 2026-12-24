@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { editorApi } from '@/api/endpoints';
-import { failureText, hasCode } from '@/api/errors';
+import { failureText } from '@/api/errors';
 import type { EditorSessionSummary } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { removeOpenSession } from './open-sessions';
+import { discardSession, removeOpenSession } from './open-sessions';
 
 export function DiscardChangesDialog({
   session,
@@ -16,16 +15,7 @@ export function DiscardChangesDialog({
 }) {
   const queryClient = useQueryClient();
   const discard = useMutation({
-    mutationFn: async () => {
-      try {
-        await editorApi.discard(session.id);
-      } catch (error) {
-        // Already gone is what the user wanted.
-        if (!hasCode(error, 'NOT_FOUND')) {
-          throw error;
-        }
-      }
-    },
+    mutationFn: () => discardSession(session.id),
     onSuccess: () => {
       onClose();
       return removeOpenSession(queryClient, session.id);

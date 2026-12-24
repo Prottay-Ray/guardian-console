@@ -34,6 +34,7 @@ export function RequestCheck({ stageKey, value, onChange, disabled }: CheckField
         comparisons={parseComparisons(value ?? '') ?? []}
         onChange={(comparisons) => onChange(writeComparisons(comparisons) || null)}
         disabled={disabled}
+        emptyText="Every request passes."
       />
     </ExpressionField>
   );

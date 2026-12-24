@@ -25,6 +25,8 @@ interface SelectProps<T> {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  /** `text` looks like the text around it until the pointer is over it. */
+  look?: 'field' | 'text';
   'aria-label'?: string;
   'aria-describedby'?: string | undefined;
   'aria-invalid'?: true | undefined;
@@ -158,24 +160,34 @@ function SearchSelect<T>({
 interface TriggerButtonProps extends ComponentProps<'button'> {
   option: SelectOption<unknown> | undefined;
   placeholder: string | undefined;
+  look?: 'field' | 'text';
 }
 
-function TriggerButton({ option, placeholder, className, ...props }: TriggerButtonProps) {
+const TRIGGER_LOOKS = {
+  field: cn(
+    controlStyles,
+    'flex h-8 items-center gap-1.5 pr-2 hover:enabled:bg-hover data-[state=open]:border-accent',
+  ),
+  text: 'flex h-6 max-w-full min-w-0 items-center gap-0.5 rounded px-1 transition-colors enabled:hover:bg-hover enabled:hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink',
+};
+
+function TriggerButton({
+  option,
+  placeholder,
+  look = 'field',
+  className,
+  ...props
+}: TriggerButtonProps) {
   return (
-    <button
-      type="button"
-      {...props}
-      className={cn(
-        controlStyles,
-        'flex h-8 items-center gap-1.5 pr-2 text-left hover:enabled:bg-hover data-[state=open]:border-accent',
-        className,
-      )}
-    >
+    <button type="button" {...props} className={cn(TRIGGER_LOOKS[look], 'text-left', className)}>
       <span className={cn('min-w-0 flex-1 truncate', !option && 'text-muted')}>
         {option?.label ?? placeholder}
         {option?.note && <span className="text-muted"> {option.note}</span>}
       </span>
-      <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
+      <ChevronDown
+        className={cn('shrink-0 text-muted', look === 'text' ? 'size-3' : 'size-4')}
+        aria-hidden
+      />
     </button>
   );
 }

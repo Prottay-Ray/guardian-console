@@ -38,8 +38,8 @@ export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: bool
         />
       </div>
       {repeats && (
-        <div className="flex animate-appear gap-2">
-          <Field label="At least" className="flex-1">
+        <div className="grid animate-appear grid-cols-2 gap-2">
+          <Field label="At least" className="min-w-0">
             {(control) => (
               <CountInput
                 {...control}
@@ -49,7 +49,7 @@ export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: bool
               />
             )}
           </Field>
-          <div data-field="validator.repeatMax" className="flex-1">
+          <div data-field="validator.repeatMax" className="min-w-0">
             <Field label="At most">
               {(control) => (
                 <CountInput

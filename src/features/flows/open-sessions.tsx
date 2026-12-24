@@ -1,4 +1,6 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { editorApi } from '@/api/endpoints';
+import { hasCode } from '@/api/errors';
 import type { EditorSessionSummary } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -42,6 +44,18 @@ export function OpenSessionsError({ onRetry }: { onRetry: () => void }) {
       Guardian could not check whether you have changes that are not in a draft yet.
     </Notice>
   );
+}
+
+/** Deletes the working copy on the server. */
+export async function discardSession(sessionId: string): Promise<void> {
+  try {
+    await editorApi.discard(sessionId);
+  } catch (error) {
+    // Already gone is what the user wanted.
+    if (!hasCode(error, 'NOT_FOUND')) {
+      throw error;
+    }
+  }
 }
 
 /** Takes a discarded session off the screen at once, then asks the server again. */

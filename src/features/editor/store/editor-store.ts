@@ -13,6 +13,8 @@ export interface FieldRequest {
   /** Null points at a setting of the whole flow. */
   stageKey: string | null;
   field: string;
+  /** Whether it is worth opening the settings when they are hidden. */
+  opensSettings: boolean;
   nonce: number;
 }
 

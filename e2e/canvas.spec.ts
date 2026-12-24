@@ -258,5 +258,76 @@ test('tells requests with the same method and path apart', async ({ page }) => {
   await builder.select('Process payment');
   await expect(request.getByRole('group')).toHaveCount(conditions.length);
   await expect(builder.field('Path')).toHaveValue('/api/v1/payment/{}/details');
-  await expect(request.getByLabel('Condition 7, variable')).toHaveText('1. payment/{}');
+  // It is part of the path in the expression, so it comes first.
+  await expect(request.getByLabel('Condition 1, variable')).toHaveText('1. payment/{}');
+});
+
+test('changes the service of a stage on the board', async ({ page }) => {
+  const api = new TestApi(page);
+  const { service, session } = await openFlow(api, 'Service');
+  const other = await api.createService(unique('other'));
+  const builder = new Builder(page);
+  await page.goto(`/editor/${session.id}`);
+  await page.getByRole('button', { name: 'Fit View' }).click();
+
+  const picker = builder.canvas.getByRole('combobox', { name: 'Service of Process payment' });
+  await expect(picker).toHaveText(service.name);
+  await picker.click();
+  await page.getByRole('option', { name: other.name }).click();
+  await expect(picker).toHaveText(other.name);
+  await builder.select('Process payment');
+  await expect(builder.field('Service')).toHaveText(other.name);
+
+  // In an open list, these keys must not move or delete the stage.
+  await picker.press('Enter');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveText(other.name);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(picker).toHaveText(service.name);
+});
+
+test('the settings keep their width and height, and can be hidden', async ({ page }) => {
+  const { session } = await openFlow(new TestApi(page), 'Steady');
+  const builder = new Builder(page);
+  await page.goto(`/editor/${session.id}`);
+  await builder.select('Process payment');
+  const { settings } = builder;
+
+  await settings.getByRole('switch', { name: 'Can repeat' }).click();
+  await expect(builder.field('At most')).toBeVisible();
+  const widths = await builder.field('At most').evaluate((element) => {
+    const pane = element.closest('aside')?.firstElementChild;
+    return { content: pane?.scrollWidth, pane: pane?.clientWidth };
+  });
+  expect(widths.content).toBe(widths.pane);
+
+  for (const field of [
+    'identifier.requestMatcher',
+    'validator.requestValidator',
+    'validator.responseValidator',
+  ]) {
+    const block = settings.locator(`[data-field="${field}"]`);
+    const height = async () => (await block.boundingBox())?.height;
+    const before = await height();
+    await block.getByRole('radio', { name: 'Expression' }).click();
+    await expect(block.getByRole('textbox')).toBeVisible();
+    expect(await height(), field).toBe(before);
+    await block.getByRole('radio', { name: 'Form' }).click();
+    expect(await height(), field).toBe(before);
+  }
+
+  await settings.getByRole('button', { name: 'Hide settings' }).click();
+  await expect(builder.field('Name')).toHaveCount(0);
+  await expect(settings.getByRole('button', { name: 'Show settings' })).toBeFocused();
+  // Adding a stage leaves them hidden, but a problem has to be shown where it can be solved.
+  await builder.canvas.getByRole('button', { name: 'Add a stage after Process payment' }).click();
+  await expect(builder.stage('New stage')).toBeVisible();
+  await expect(builder.field('Name')).toHaveCount(0);
+  await builder.canvas.getByRole('button', { name: 'in New stage' }).click();
+  const drawer = page.getByRole('region', { name: 'Problems' });
+  await drawer.getByRole('listitem').first().getByRole('button').first().click();
+  await expect(builder.field('Name')).toHaveValue('New stage');
 });

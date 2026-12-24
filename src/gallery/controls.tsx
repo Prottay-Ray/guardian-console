@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { ChipsInput } from '@/components/ui/chips-input';
 import { Checkbox, Radio, RadioGroup } from '@/components/ui/choice';
+import { CopyButton } from '@/components/ui/copy-button';
 import { CopyField } from '@/components/ui/copy-field';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field, Input, Textarea } from '@/components/ui/field';
@@ -83,6 +85,23 @@ function Suggestions() {
           suggestions={['request.body.', 'request.headers.', 'context.']}
           placeholder="request.body.amount"
           className="font-mono text-xs"
+        />
+      )}
+    </Field>
+  );
+}
+
+function Chips() {
+  const [values, setValues] = useState(['bookingId', 'userId']);
+  return (
+    <Field label="Fields to carry" hint="Press Enter or type a comma after each field.">
+      {(control) => (
+        <ChipsInput
+          {...control}
+          values={values}
+          onChange={setValues}
+          itemName="field"
+          placeholder="bookingId"
         />
       )}
     </Field>
@@ -193,6 +212,18 @@ export const CONTROLS: readonly PartGroup[] = [
         file: 'duration-input',
         use: 'A length of time, stored in milliseconds.',
         Demo: Duration,
+      },
+      {
+        name: 'ChipsInput',
+        file: 'chips-input',
+        use: 'A list of short texts, such as the names of fields.',
+        Demo: Chips,
+      },
+      {
+        name: 'CopyButton',
+        file: 'copy-button',
+        use: 'Copies the text of the box it sits in. Input and Textarea bring their own.',
+        Demo: () => <CopyButton aria-label="Copy the example" getText={() => 'example'} />,
       },
       {
         name: 'CopyField',

@@ -1,5 +1,5 @@
-import { Copy, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { CopyPlus, PanelRightClose, PanelRightOpen, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Connector, FlowGraph, Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -12,6 +12,7 @@ import {
   timeWindowLabel,
 } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
+import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { useEditor, useEditorState } from '../editor-context';
 import { useRemoveSelection } from '../use-remove-selection';
@@ -23,20 +24,62 @@ export function Inspector() {
   const selection = useEditorState((state) => state.selection);
   const isReadOnly = useEditorState((state) => state.isReadOnly);
   const root = useRequestedField();
+  const [isWanted, setWanted] = useOpenSettings();
+  // In a narrow window the settings are below the canvas, where they take no width from it.
+  const isOpen = isWanted || isReadOnly;
+  const ToggleIcon = isOpen ? PanelRightClose : PanelRightOpen;
   return (
     <aside
-      ref={root}
       aria-label="Settings"
-      className="max-h-[45dvh] shrink-0 scroll-pt-16 overflow-y-auto border-t border-line bg-surface lg:max-h-none lg:w-90 lg:border-t-0 lg:border-l"
-    >
-      {isReadOnly && (
-        <Notice className="m-4 mb-0">
-          This window is too narrow for editing. Use one that is at least 1024 pixels wide.
-        </Notice>
+      className={cn(
+        'relative flex max-h-[45dvh] shrink-0 flex-col overflow-hidden border-t border-line bg-surface transition-[width] duration-200 lg:max-h-none lg:border-t-0 lg:border-l',
+        isOpen ? 'lg:w-90' : 'lg:w-12',
       )}
-      <Content graph={graph} selection={selection} isReadOnly={isReadOnly} />
+    >
+      {isOpen && (
+        // Keeps its width while the panel opens, so that no text wraps on the way.
+        <div
+          ref={root}
+          className="min-h-0 flex-1 animate-appear scroll-pt-16 overflow-x-hidden overflow-y-auto lg:w-90"
+        >
+          {isReadOnly && (
+            <Notice className="m-4 mb-0">
+              This window is too narrow for editing. Use one that is at least 1024 pixels wide.
+            </Notice>
+          )}
+          <Content graph={graph} selection={selection} isReadOnly={isReadOnly} />
+        </div>
+      )}
+      {!isReadOnly && (
+        // One button for both, so that it stays under the pointer and keeps the focus.
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={isOpen ? 'Hide settings' : 'Show settings'}
+          title={isOpen ? 'Hide settings' : 'Show settings'}
+          aria-expanded={isOpen}
+          onClick={() => setWanted(!isWanted)}
+          className="absolute top-2 right-2 z-20"
+        >
+          <ToggleIcon aria-hidden />
+        </Button>
+      )}
     </aside>
   );
+}
+
+/** Hidden settings come back when something points at one of them. */
+function useOpenSettings() {
+  const [isOpen, setOpen] = useState(true);
+  const request = useEditorState((state) => state.fieldRequest);
+  const [seen, setSeen] = useState(request);
+  if (request !== seen) {
+    setSeen(request);
+    if (request?.opensSettings) {
+      setOpen(true);
+    }
+  }
+  return [isOpen, setOpen] as const;
 }
 
 interface ContentProps {
@@ -63,7 +106,7 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
               editor.paste();
             }}
           >
-            <Copy aria-hidden /> Duplicate
+            <CopyPlus aria-hidden /> Duplicate
           </Button>
           <Button disabled={isReadOnly} onClick={removeSelection}>
             <Trash2 aria-hidden /> Delete
@@ -97,7 +140,7 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
               editor.paste();
             }}
           >
-            <Copy aria-hidden />
+            <CopyPlus aria-hidden />
           </Button>
           <Button
             variant="ghost"
@@ -127,7 +170,7 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
 
 function Header({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 mb-4 flex min-h-12 items-center border-b border-line bg-surface py-2 pr-2 pl-4">
+    <header className="sticky top-0 z-10 mb-4 flex min-h-12 items-center border-b border-line bg-surface py-2 pr-11 pl-4">
       <h2 className="min-w-0 flex-1 truncate text-base">{title}</h2>
       {children}
     </header>
@@ -207,7 +250,7 @@ function controlIn(block: HTMLElement): HTMLElement | undefined {
 
 /** Puts the cursor into the field that a problem or a new stage points at. */
 function useRequestedField() {
-  const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const request = useEditorState((state) => state.fieldRequest);
   const selected = useEditorState(
     ({ selection }) => selection.stageKeys[0] ?? selection.connectorIds[0],

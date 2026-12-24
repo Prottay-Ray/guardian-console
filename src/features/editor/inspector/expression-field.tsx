@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Segmented } from '@/components/ui/segmented';
 import { LIMITS, type ExpressionKind } from '@/features/flow-graph';
 import { useEditorState } from '../editor-context';
@@ -37,6 +37,9 @@ export function ExpressionField({
   const isReadOnly = useEditorState((state) => state.isReadOnly);
   const canUseForm = value === null || fitsForm(value);
   const [mode, setMode] = useState<Mode>('form');
+  const form = useRef<HTMLDivElement>(null);
+  /** How tall the form was, for the text field to take up the same place. */
+  const [formHeight, setFormHeight] = useState(0);
   // It stays an expression until the form is chosen again. Otherwise the text field would vanish
   // while someone types, as soon as the text happens to fit the form.
   if (mode === 'form' && !canUseForm) {
@@ -54,15 +57,23 @@ export function ExpressionField({
             { value: 'form', label: 'Form' },
             { value: 'expression', label: 'Expression' },
           ]}
-          onChange={setMode}
+          onChange={(next) => {
+            setFormHeight(form.current?.offsetHeight ?? formHeight);
+            setMode(next);
+          }}
           disabled={!canUseForm}
         />
       </div>
       {hint && <p className="text-xs text-muted">{hint}</p>}
       {mode === 'form' ? (
-        children
+        <div ref={form} className="flex min-h-18.5 flex-col gap-1.5">
+          {children}
+        </div>
       ) : (
-        <>
+        <div
+          className="flex flex-col gap-1.5"
+          style={{ '--form-height': `${formHeight}px` } as CSSProperties}
+        >
           <ExpressionEditor
             kind={kind}
             label={`${label} expression`}
@@ -81,7 +92,7 @@ export function ExpressionField({
               {length} characters. The limit is {LIMITS.expressionLength}.
             </p>
           )}
-        </>
+        </div>
       )}
     </FieldBlock>
   );

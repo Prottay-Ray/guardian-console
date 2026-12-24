@@ -8,6 +8,7 @@ import { Select } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-link';
 import { LIMITS, nameOf, topologyOf } from '@/features/flow-graph';
 import { servicesQuery } from '@/features/services';
+import { serviceOptions } from '../../service-options';
 import { FieldBlock } from '../field-issues';
 import { useStageEditing } from './use-stage-editing';
 
@@ -24,9 +25,6 @@ export function Basics({ stage }: { stage: Stage }) {
   };
   const others = graph.stages.filter(
     (it) => it.stageKey !== stageKey && !next.includes(it.stageKey),
-  );
-  const choices = services.filter(
-    (service) => service.status === 'ACTIVE' || service.id === stage.serviceId,
   );
   return (
     <section className="flex flex-col gap-4 px-4 pb-5">
@@ -52,11 +50,7 @@ export function Basics({ stage }: { stage: Stage }) {
             <Select
               {...control}
               value={stage.serviceId}
-              options={choices.map((service) => ({
-                value: service.id,
-                label: service.name,
-                note: service.status === 'INACTIVE' ? 'inactive' : undefined,
-              }))}
+              options={serviceOptions(services, stage.serviceId)}
               placeholder="Choose a service"
               disabled={disabled}
               onChange={(serviceId) => edit((it) => ({ ...it, serviceId }))}

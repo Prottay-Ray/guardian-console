@@ -23,6 +23,7 @@ import {
   type Point,
   type Positions,
 } from '@/features/flow-graph';
+import { discardSession } from '@/features/flows';
 import { Autosave } from '../sync/autosave';
 import { createEditorStore, EditHistory, type EditOptions, type EditorStore } from './editor-store';
 import { ValidationRunner } from './validation';
@@ -56,6 +57,7 @@ export class Editor {
   private readonly autosave: Autosave;
   private readonly validation: ValidationRunner;
   private readonly sessionId: string;
+  private isDiscarding = false;
 
   constructor({ session, base }: EditorSource) {
     this.sessionId = session.id;
@@ -81,6 +83,10 @@ export class Editor {
       getGraph: () => this.store.getState().graph,
       isSame: sameGraph,
       onState: (save) => {
+        // An update that was still on its way finds no session, which is no surprise then.
+        if (this.isDiscarding) {
+          return;
+        }
         this.store.setState({ save });
         if (save.kind === 'saved') {
           this.validation.request();
@@ -102,6 +108,19 @@ export class Editor {
   stop(): void {
     this.autosave.stop();
     this.validation.stop();
+  }
+
+  /** Deletes the working copy. Whatever is not in a draft is lost. */
+  async discard(): Promise<void> {
+    this.stop();
+    this.isDiscarding = true;
+    try {
+      await discardSession(this.sessionId);
+    } catch (error) {
+      this.isDiscarding = false;
+      this.start();
+      throw error;
+    }
   }
 
   resume(): void {
@@ -180,12 +199,12 @@ export class Editor {
   }
 
   /** Selects a stage, moves the canvas to it and puts the cursor into one of its fields. */
-  goTo(stageKey: string | null, field?: string): void {
+  goTo(stageKey: string | null, field?: string, { opensSettings = true } = {}): void {
     const nonce = Date.now();
     this.select(stageKey === null ? [] : [stageKey]);
     this.store.setState({
       canvasFocus: stageKey === null ? null : { stageKey, nonce },
-      fieldRequest: field === undefined ? null : { stageKey, field, nonce },
+      fieldRequest: field === undefined ? null : { stageKey, field, opensSettings, nonce },
     });
   }
 
@@ -313,7 +332,8 @@ export class Editor {
 
   private put(stage: Stage, change: (graph: FlowGraph) => FlowGraph): void {
     this.edit(change, { select: { stageKeys: [stage.stageKey], connectorIds: [] } });
-    this.goTo(stage.stageKey, 'name');
+    // Someone who hid the settings to have room for the canvas wants to go on adding stages.
+    this.goTo(stage.stageKey, 'name', { opensSettings: false });
   }
 }
 

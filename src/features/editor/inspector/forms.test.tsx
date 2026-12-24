@@ -83,12 +83,12 @@ describe('conditions of the request form', () => {
     await user.clear(screen.getByLabelText('Path'));
     await user.type(screen.getByLabelText('Path'), '/payment/{{}/item/{{}');
     expect(onChange).toHaveBeenLastCalledWith(
-      'request.method == "GET" && request.path.matches("^/payment/[^/]+/item/[^/]+$") && request.path.matches("^/payment/7/item/[^/]+$")',
+      'request.method == "GET" && request.path.matches("^/payment/(7)/item/[^/]+$")',
     );
     await user.click(screen.getByLabelText('Condition 1, variable'));
     await user.click(screen.getByRole('option', { name: '2. item/{}' }));
     expect(onChange).toHaveBeenLastCalledWith(
-      'request.method == "GET" && request.path.matches("^/payment/[^/]+/item/[^/]+$") && request.path.matches("^/payment/[^/]+/item/7$")',
+      'request.method == "GET" && request.path.matches("^/payment/[^/]+/item/(7)$")',
     );
   });
 });
@@ -198,11 +198,14 @@ describe('fields to carry', () => {
     await user.click(screen.getByRole('radio', { name: 'Only these' }));
     expect(screen.getByText(/Enter at least one field/)).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
-    await user.type(screen.getByRole('textbox'), 'bookingId{Enter}userId');
+    await user.type(screen.getByRole('textbox'), 'bookingId{Enter}userId,');
     expect(onChange).toHaveBeenLastCalledWith(['bookingId', 'userId']);
     await user.click(screen.getByRole('radio', { name: 'Nothing' }));
     expect(onChange).toHaveBeenLastCalledWith([]);
     await user.click(screen.getByRole('radio', { name: 'Everything' }));
     expect(onChange).toHaveBeenLastCalledWith(null);
+    // The list is still there for someone who only looked at the other choices.
+    await user.click(screen.getByRole('radio', { name: 'Only these' }));
+    expect(onChange).toHaveBeenLastCalledWith(['bookingId', 'userId']);
   });
 });

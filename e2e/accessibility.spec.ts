@@ -109,6 +109,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(builder.settings.getByRole('textbox', { name: /expression/ })).toBeVisible();
       await problems.click();
       await expectAccessible(page, 'expression and problems');
+      await builder.settings.getByRole('radio', { name: 'Only these' }).click();
+      const fields = builder.settings.getByRole('textbox', { name: 'Fields to carry' });
+      await fields.fill('bookingId,userId,');
+      await expect(builder.settings.getByRole('button', { name: 'Remove userId' })).toBeVisible();
+      await expectAccessible(page, 'fields to carry');
       await page.getByRole('radio', { name: 'Outline' }).click();
       await expectAccessible(page, 'outline');
       await page.keyboard.press('ControlOrMeta+k');

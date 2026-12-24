@@ -1,9 +1,9 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseMatcher, summarizeMatcher, writeMatcher } from './matcher';
+import { pathVariables } from './path-pattern';
 import {
   conditionProblem,
-  pathVariables,
   REQUEST_PARTS,
   testsFor,
   type RequestCondition,
@@ -32,7 +32,20 @@ const anyCondition = fc
     position: fc.constantFrom('1', '2'),
     value: fc.oneof(
       fc.string({ maxLength: 12 }),
-      fc.constantFrom('12', '"12"', 'true', '[0-9]+', '(a|b)', 'a && b', '; ', '$', ')'),
+      fc.constantFrom(
+        '12',
+        '"12"',
+        'true',
+        '[0-9]+',
+        '(a|b)',
+        '[()]',
+        '[^/]+',
+        '\\)',
+        'a && b',
+        '; ',
+        '$',
+        ')',
+      ),
     ),
   })
   .map(({ part, test, text, name, position, value }): RequestCondition => {
@@ -69,14 +82,35 @@ describe('conditions of a request', () => {
     expect(pattern.test('plan=axb')).toBe(false);
   });
 
-  it('puts the value of a path variable in its place', () => {
-    expect(write({ part: 'path', name: '1', value: '42' }, PATH)).toBe(
-      'request.path.matches("^/api/v1/payment/42/details/[^/]+$")',
-    );
-    expect(write({ part: 'path', name: '2', test: 'matches', value: '[0-9]+' }, PATH)).toBe(
-      'request.path.matches("^/api/v1/payment/[^/]+/details/(?:[0-9]+)$")',
-    );
+  it('tests the path only once', () => {
+    const request = (...conditions: RequestCondition[]) =>
+      writeMatcher({ method: 'GET', path: PATH, conditions }).split(' && ').slice(1);
+    const first: RequestCondition = { part: 'path', name: '1', test: 'equals', value: '4.2' };
+    const second: RequestCondition = { part: 'path', name: '2', test: 'matches', value: '[0-9]+' };
+    expect(request(second, first)).toEqual([
+      String.raw`request.path.matches("^/api/v1/payment/(4\\.2)/details/(?:[0-9]+)$")`,
+    ]);
     expect(pathVariables(PATH)).toEqual(['payment/{}', 'details/{}']);
+  });
+
+  it('gives a path variable a test of its own when one pattern cannot say it', () => {
+    expect(write({ part: 'path', name: '1', test: 'differs', value: '42' }, PATH)).toBe(
+      '!(request.path.matches("^/api/v1/payment/42/details/[^/]+$"))',
+    );
+  });
+
+  it('still shows what the form wrote with a second test of the path', () => {
+    const start = 'request.method == "POST" && request.path.matches("^/payment/[^/]+/details$")';
+    const old = `${start} && request.path.matches("^/payment/1234/details$")`;
+    const match = parseMatcher(old);
+    expect(match).toEqual({
+      method: 'POST',
+      path: '/payment/{}/details',
+      conditions: [{ part: 'path', name: '1', test: 'equals', value: '1234' }],
+    });
+    expect(match && writeMatcher(match)).toBe(
+      'request.method == "POST" && request.path.matches("^/payment/(1234)/details$")',
+    );
   });
 
   it('leaves out a variable that the path does not have', () => {
@@ -114,6 +148,7 @@ describe('conditions of a request', () => {
         const source = writeMatcher({ method: 'POST', path: PATH, conditions });
         const parsed = parseMatcher(source);
         expect(parsed?.path, source).toBe(PATH);
+        expect(parsed?.conditions).toHaveLength(conditions.length);
         expect(parsed && writeMatcher(parsed)).toBe(source);
       }),
     );
