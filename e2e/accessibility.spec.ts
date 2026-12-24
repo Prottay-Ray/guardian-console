@@ -98,6 +98,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectAccessible(page, 'canvas and flow settings');
       await builder.select('Process payment');
       await expectAccessible(page, 'stage settings');
+      await builder.canvas.getByRole('button', { name: 'Rename Process payment' }).click();
+      await expect(builder.canvas.getByRole('textbox', { name: 'Stage name' })).toBeFocused();
+      await expectAccessible(page, 'a name on the canvas');
+      await page.keyboard.press('Escape');
       await builder.settings.getByRole('radio', { name: 'Expression' }).first().click();
       await expect(builder.settings.getByRole('textbox', { name: /expression/ })).toBeVisible();
       await problems.click();
@@ -139,6 +143,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.press('ArrowDown');
       await expect(list).toBeVisible();
       await expectAccessible(page, 'suggestions');
+      await page.keyboard.press('Escape');
+
+      const menu = page.getByRole('menu');
+      await page.getByRole('button', { name: 'Add stage', exact: true }).click();
+      await expect(menu).toBeVisible();
+      await expectAccessible(page, 'services on the canvas', '[role=menu]');
+      await page.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
+      await page.getByRole('button', { name: /Administrator/ }).click();
+      await expect(menu).toBeVisible();
+      await expectAccessible(page, 'account menu', '[role=menu]');
     });
 
     test('the gallery meets WCAG 2.2 AA', async ({ browser }) => {

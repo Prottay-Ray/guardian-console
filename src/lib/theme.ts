@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { fadePage } from './motion';
 import { safeStorage } from './storage';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -16,20 +17,30 @@ function readChoice(): ThemeChoice {
   return stored === 'light' || stored === 'dark' ? stored : 'system';
 }
 
-function apply(choice: ThemeChoice): void {
-  const dark = choice === 'dark' || (choice === 'system' && systemDark().matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+function themeOf(choice: ThemeChoice): 'light' | 'dark' {
+  const isDark = choice === 'dark' || (choice === 'system' && systemDark().matches);
+  return isDark ? 'dark' : 'light';
+}
+
+function apply(): void {
+  const page = document.documentElement.dataset;
+  if (page.theme !== themeOf(useTheme.getState().choice)) {
+    fadePage(() => {
+      // Reads the choice again, because it can change before the page starts to fade.
+      page.theme = themeOf(useTheme.getState().choice);
+    });
+  }
 }
 
 export const useTheme = create<ThemeState>((set) => ({
   choice: readChoice(),
   choose: (choice) => {
     safeStorage.set(STORAGE_KEY, choice);
-    apply(choice);
     set({ choice });
+    apply();
   },
 }));
 
 export function followSystemTheme(): void {
-  systemDark().addEventListener('change', () => apply(useTheme.getState().choice));
+  systemDark().addEventListener('change', apply);
 }

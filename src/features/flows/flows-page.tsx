@@ -227,7 +227,7 @@ function UnsavedFlows({ flows }: { flows: Flow[] | undefined }) {
           key={session.id}
           session={session}
           flowName={session.flowName}
-          openLabel="Continue"
+          openLabel="Continue editing"
         >
           {name} has not been saved as a draft yet. Guardian keeps it until {until}.
         </SessionNotice>

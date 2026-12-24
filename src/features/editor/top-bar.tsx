@@ -3,26 +3,23 @@ import {
   ArrowLeft,
   CircleAlert,
   CircleCheck,
-  CircleDashed,
   Command,
   LoaderCircle,
   Redo2,
   TriangleAlert,
   Undo2,
-  type LucideIcon,
 } from 'lucide-react';
-import { useShallow } from 'zustand/react/shallow';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Logo } from '@/components/ui/logo';
 import { Segmented } from '@/components/ui/segmented';
-import { TextButton } from '@/components/ui/text-link';
+import { TextButton, textLink } from '@/components/ui/text-link';
 import { Tooltip } from '@/components/ui/tooltip';
 import { ModeLabel } from '@/features/flows';
-import { cn } from '@/lib/cn';
-import { formatDateTime, plural } from '@/lib/format';
-import { useNow } from '@/lib/use-now';
+import { plural } from '@/lib/format';
 import { useEditor, useEditorState } from './editor-context';
 import type { EditorView } from './editor-view';
-import { hasUnsavedDraft, type EditorState } from './store/editor-store';
+import { SaveStatus } from './save-status';
 import type { Saving } from './use-saving';
 
 interface TopBarProps {
@@ -58,27 +55,30 @@ export function TopBar({
         : 'New version';
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-2">
+      <Link
+        to="/"
+        activeOptions={{ exact: true }}
+        title="Home"
+        className="rounded-md p-1 transition-colors hover:bg-hover"
+      >
+        <Logo isCompact />
+      </Link>
+      <Divider />
       <Button variant="ghost" size="icon" asChild>
-        {flowId === null ? (
-          <Link to="/flows" aria-label="Back to flows">
-            <ArrowLeft aria-hidden />
-          </Link>
-        ) : (
-          <Link to="/flows/$flowId" params={{ flowId }} aria-label={`Back to ${flowName}`}>
-            <ArrowLeft aria-hidden />
-          </Link>
-        )}
+        <FlowLink label={flowId === null ? 'Back to flows' : `Back to ${flowName}`}>
+          <ArrowLeft aria-hidden />
+        </FlowLink>
       </Button>
-      <div className="min-w-0">
+      <div className="-my-1 flex min-w-0 flex-col gap-0.5">
         <h1 className="max-w-72 truncate" title={flowName}>
-          {flowName}
+          <FlowLink className={textLink({ variant: 'title' })}>{flowName}</FlowLink>
         </h1>
         <div className="flex items-center gap-1.5 text-xs text-muted">
           <span className="whitespace-nowrap">{versionText}</span>
           <span aria-hidden>·</span>
           <TextButton
             variant="muted"
-            className="flex"
+            className="flex py-0.5"
             onClick={() => editor.goTo(null, 'enforcementMode')}
           >
             <span className="sr-only">Mode: </span>
@@ -147,89 +147,24 @@ export function TopBar({
   );
 }
 
+interface FlowLinkProps {
+  label?: string;
+  className?: string;
+  children: ReactNode;
+}
+
+/** Out of the editor, to the page of the flow. A flow that was never saved has none yet. */
+function FlowLink({ label, ...props }: FlowLinkProps) {
+  const flowId = useEditorState((state) => state.flowId);
+  return flowId === null ? (
+    <Link to="/flows" aria-label={label} {...props} />
+  ) : (
+    <Link to="/flows/$flowId" params={{ flowId }} aria-label={label} {...props} />
+  );
+}
+
 function Divider() {
   return <div className="h-5 w-px bg-line max-lg:hidden" aria-hidden />;
-}
-
-const HOUR = 3_600_000;
-
-interface StatusText {
-  text: string;
-  detail: string;
-  isProblem: boolean;
-  Icon?: LucideIcon;
-}
-
-/** Tells the autosaved working copy apart from the draft that the user saves. */
-function describeSave(state: EditorState, now: number): StatusText {
-  const { save, expiresAt, draftVersion } = state;
-  switch (save.kind) {
-    case 'saving':
-      return {
-        text: 'Saving…',
-        Icon: LoaderCircle,
-        detail: 'Your changes are being saved.',
-        isProblem: false,
-      };
-    case 'retrying':
-      return {
-        text: 'Not saved, retrying',
-        detail: `${save.message} Keep this tab open.`,
-        isProblem: true,
-      };
-    case 'rejected':
-      return { text: 'Not saved', detail: save.message, isProblem: true };
-    case 'saved':
-      break;
-    default:
-      return { text: 'Not saved', detail: 'Saving has stopped.', isProblem: true };
-  }
-  if (!hasUnsavedDraft(state)) {
-    return draftVersion === null
-      ? { text: 'No changes yet', detail: 'There is nothing to save.', isProblem: false }
-      : {
-          text: 'Draft saved',
-          Icon: CircleCheck,
-          detail: 'The draft contains all your changes.',
-          isProblem: false,
-        };
-  }
-  const until = formatDateTime(expiresAt);
-  return Date.parse(expiresAt) - now < HOUR
-    ? {
-        text: 'Save a draft soon',
-        detail: `These changes are deleted on ${until} unless you save a draft or keep editing.`,
-        isProblem: true,
-      }
-    : {
-        text: 'Changes kept, not in a draft yet',
-        Icon: CircleDashed,
-        detail: `You can continue with them until ${until}. Save a draft to keep them for good.`,
-        isProblem: false,
-      };
-}
-
-function SaveStatus() {
-  const now = useNow();
-  const status = useEditorState(useShallow((state) => describeSave(state, now)));
-  const Icon = status.isProblem ? CircleAlert : status.Icon;
-  return (
-    <Tooltip label={status.detail}>
-      {/* A button, so the explanation is available without a mouse. */}
-      <button
-        type="button"
-        className={cn(
-          'flex cursor-default items-center gap-1.5 rounded px-1 text-xs',
-          status.isProblem ? 'font-medium text-danger' : 'text-muted',
-        )}
-      >
-        {Icon && (
-          <Icon className={cn('size-3.5', Icon === LoaderCircle && 'animate-spin')} aria-hidden />
-        )}
-        <span role="status">{status.text}</span>
-      </button>
-    </Tooltip>
-  );
 }
 
 const LOOKS = {

@@ -1,6 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { CircleAlert, Plus, Server, TriangleAlert } from 'lucide-react';
-import { memo } from 'react';
+import { CircleAlert, Plus, Server, Trash2, TriangleAlert } from 'lucide-react';
+import { memo, useState } from 'react';
 import type { Stage } from '@/api/types';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
@@ -11,6 +11,7 @@ import { nameOf } from '../model/stage';
 import type { StageRole } from '../model/topology';
 import { RequestLine } from '../request-line';
 import { useCanvasEditing } from './editing-context';
+import { StageName } from './stage-name';
 import type { ChangeMark, IssueCounts } from './types';
 
 export interface StageNodeData extends Record<string, unknown> {
@@ -60,6 +61,8 @@ function issueText({ errors, warnings }: IssueCounts): string | null {
 
 export const StageNode = memo(function StageNode({ data, selected }: NodeProps<StageNodeType>) {
   const editing = useCanvasEditing();
+  // Only a stage that was just added is selected from the start.
+  const [isNew] = useState(selected);
   const { stage, role, serviceName, errors, mark } = data;
   const roleLabel = ROLE_LABELS[role];
   const issues = issueText(data);
@@ -72,19 +75,17 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
         mark && MARKS[mark].className,
         errors > 0 && 'border-danger',
         selected && 'border-accent shadow-floating ring-1 ring-accent',
+        isNew && 'animate-pop',
       )}
     >
       <Handle type="target" position={Position.Top} isConnectable={editing !== null} />
       <div className="flex items-center gap-1.5">
-        <span
-          className={cn(
-            'min-w-0 flex-1 truncate font-semibold text-ink',
-            !stage.name && 'text-muted',
-          )}
-        >
-          {nameOf(stage)}
-        </span>
-        {roleLabel && !mark && <Badge>{roleLabel}</Badge>}
+        <StageName
+          stage={stage}
+          onRename={
+            editing && selected ? (name) => editing.onRename(stage.stageKey, name) : undefined
+          }
+        />
         {mark && <Badge tone={MARKS[mark].tone}>{MARKS[mark].label}</Badge>}
         {issues && (
           <span title={issues}>
@@ -94,11 +95,26 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
             />
           </span>
         )}
+        {editing && (
+          <button
+            type="button"
+            aria-label={`Delete ${nameOf(stage)}`}
+            title="Delete this stage"
+            onClick={(event) => {
+              event.stopPropagation();
+              editing.onRemove(stage.stageKey);
+            }}
+            className="nodrag nopan -my-0.5 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+          >
+            <Trash2 className="size-3.5" aria-hidden />
+          </button>
+        )}
       </div>
       <RequestLine matcher={stage.identifier?.requestMatcher ?? null} />
       <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
         <Server className="size-3 shrink-0" aria-hidden />
-        <span className="truncate">{serviceName}</span>
+        <span className="min-w-0 flex-1 truncate">{serviceName}</span>
+        {roleLabel && !mark && <Badge>{roleLabel}</Badge>}
       </div>
       <Handle type="source" position={Position.Bottom} isConnectable={editing !== null} />
       {editing && (

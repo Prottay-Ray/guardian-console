@@ -13,7 +13,8 @@ export function ModeLabel({ mode }: { mode: EnforcementMode }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <Icon className="size-3.5 shrink-0" aria-hidden />
-      {MODE_LABELS[mode]}
+      {/* Puts the label on the line of the text around it, instead of the lower edge of the icon. */}
+      <span className="self-baseline">{MODE_LABELS[mode]}</span>
     </span>
   );
 }

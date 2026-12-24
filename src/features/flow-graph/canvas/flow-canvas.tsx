@@ -12,15 +12,17 @@ import {
   type EdgeChangeset,
   type SelectionChange,
 } from '@xyflow/react';
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import type { FlowGraph, Stage } from '@/api/types';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Stage } from '@/api/types';
 import { useMediaQuery } from '@/lib/use-media-query';
-import { ConnectorEdge, STORAGE_LINES, type ConnectorEdgeType } from './connector-edge';
+import { ConnectorEdge, type ConnectorEdgeType } from './connector-edge';
 import { EditingContext } from './editing-context';
 import { buildEdges, buildNodes, type GraphView } from './elements';
 import { NODE_SIZE } from '../model/edits';
 import { StageNode, type StageNodeType } from './stage-node';
-import { SERVICE_DRAG_TYPE, type CanvasEditing, type Selection } from './types';
+import { StorageLegend } from './storage-legend';
+import type { CanvasEditing, Selection } from './types';
+import { useBoardActions } from './use-board-actions';
 
 const NODE_TYPES = { stage: StageNode };
 const EDGE_TYPES = { connector: ConnectorEdge };
@@ -65,14 +67,8 @@ function Canvas({
   editing = null,
   focus = null,
 }: FlowCanvasProps) {
-  const {
-    screenToFlowPosition,
-    flowToScreenPosition,
-    setCenter,
-    getZoom,
-    getViewport,
-    setViewport,
-  } = useReactFlow();
+  const { flowToScreenPosition, setCenter, getZoom, getViewport, setViewport } = useReactFlow();
+  const boardActions = useBoardActions(editing);
   const container = useRef<HTMLDivElement>(null);
   /** Tells a drag from a step with the arrow keys. */
   const isDragging = useRef(false);
@@ -158,15 +154,6 @@ function Canvas({
     }
   };
 
-  const onDrop = (event: DragEvent) => {
-    const serviceId = Number(event.dataTransfer.getData(SERVICE_DRAG_TYPE));
-    if (editing && serviceId > 0) {
-      event.preventDefault();
-      const point = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-      editing.onDropService(serviceId, point);
-    }
-  };
-
   return (
     <div ref={container} className="h-full">
       <ReactFlow
@@ -178,13 +165,9 @@ function Canvas({
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={({ source, target }) => editing?.onConnect(source, target)}
-        onDragOver={(event) => {
-          if (editing && event.dataTransfer.types.includes(SERVICE_DRAG_TYPE)) {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'copy';
-          }
-        }}
-        onDrop={onDrop}
+        {...boardActions}
+        // Building needs the double click. The buttons and the wheel zoom.
+        zoomOnDoubleClick={editing === null}
         nodesDraggable={editing !== null}
         nodesConnectable={editing !== null}
         // The editor deletes, so that it can offer to undo it.
@@ -258,41 +241,4 @@ function applySelection(
   const next = new Set(previous);
   changes.forEach(({ id, selected }) => (selected ? next.add(id) : next.delete(id)));
   return [...next];
-}
-
-const LEGEND = [
-  { key: 'CLIENT', label: 'Context in cookie' },
-  { key: 'SERVER', label: 'Context in Redis' },
-  { key: 'NONE', label: 'Storage not set' },
-] as const;
-
-function StorageLegend({ graph }: { graph: FlowGraph }) {
-  const connected = new Set(graph.connectors.map((it) => it.fromStageKey));
-  const used = new Set(
-    graph.stages
-      .filter((stage) => connected.has(stage.stageKey))
-      .map((stage) => stage.contextStoragePolicy ?? 'NONE'),
-  );
-  return (
-    <ul className="flex flex-col gap-x-4 gap-y-0.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs whitespace-nowrap text-muted shadow-raised sm:flex-row">
-      {LEGEND.filter((it) => used.has(it.key)).map((it) => (
-        <li key={it.key} className="flex items-center gap-1.5">
-          <svg width="22" height="4" aria-hidden>
-            <line
-              x1="0"
-              x2="22"
-              y1="2"
-              y2="2"
-              strokeWidth="2"
-              style={{
-                stroke: STORAGE_LINES[it.key].color,
-                strokeDasharray: STORAGE_LINES[it.key].dash,
-              }}
-            />
-          </svg>
-          {it.label}
-        </li>
-      ))}
-    </ul>
-  );
 }

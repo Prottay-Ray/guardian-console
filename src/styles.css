@@ -93,6 +93,7 @@
   --animate-appear: appear 120ms ease-out;
   --animate-pop: pop 140ms ease-out;
   --animate-slide: slide 180ms ease-out;
+  --animate-rise: rise 180ms ease-out;
 }
 
 /* Things that open come in quickly, so that people see where they come from. */
@@ -114,6 +115,19 @@
     opacity: 0;
     transform: translateX(24px);
   }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* From one theme to the other. See fadePage(). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
 }
 
 @layer base {

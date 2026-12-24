@@ -30,7 +30,7 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 ## 2. Screens and navigation
 
-Left sidebar: Flows, Services, Users (administrators only), account menu. The editor is full screen without the sidebar.
+Left sidebar: Flows, Services, Users (administrators only), account menu with the theme. The Guardian sign above it leads to the first page after signing in. The editor is full screen without the sidebar.
 
 | Route                                | Screen                                         | Who                                     |
 | ------------------------------------ | ---------------------------------------------- | --------------------------------------- |
@@ -43,7 +43,7 @@ Left sidebar: Flows, Services, Users (administrators only), account menu. The ed
 | `/editor/$sessionId`                 | Flow builder                                   | Editor, Admin                           |
 | `/services`, `/services/$serviceId`  | Service list; details and credentials          | All; changes and credentials need Admin |
 | `/users`                             | User list with a detail drawer                 | Admin                                   |
-| `/account`                           | Profile, change password, theme                | All                                     |
+| `/account`                           | Profile, theme, change password                | All                                     |
 
 Main journey: **New flow → name it → builder → Save draft → Finalize → Compare and publish → version is live.** Going back to an older version uses the same publish screen, worded "Go back to version 2".
 
@@ -65,8 +65,8 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 
 ### Layout
 
-- **Top bar:** flow name, version and state, mode (Off, Monitor, Enforce), save state, problem count, Save draft, Finalize.
-- **Left panel (collapsible):** active services, with a filter once there are many. Dragging one onto the canvas creates a stage that already has its service, which the server requires before a draft can be saved.
+- **Top bar:** the Guardian sign, which leads home, the flow name, which leads to the page of the flow, version and state, mode (Off, Monitor, Enforce), save state, problem count, Save draft, Finalize.
+- **Left panel (collapsible):** active services, with a filter once there are many. Dragging one onto the canvas creates a stage that already has its service, which the server requires before a draft can be saved. The account menu is below, as on every other screen.
 - **Canvas:** top to bottom, so branches spread sideways and time labels fit on the connectors.
 - **Right panel:** settings of the selected stage, or of the flow when nothing is selected.
 - **Problems drawer (bottom):** each entry selects the stage and focuses the exact field.
@@ -93,10 +93,11 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 
 ### Building interactions
 
-- Add: drag a service, use "+" below a stage (creates and connects), or "+" on a connector (inserts between).
-- Connect: drag between handles, or choose "Goes to" in the stage settings.
+- Add: "Add stage" on the canvas, a double-click on an empty place, a service dragged onto it, "+" below a stage (creates and connects), or "+" on a connector (inserts between). The canvas asks for the service only when there is more than one.
+- Connect: drag from a handle to another stage, or choose "Goes to" in the stage settings. Dragging to an empty place adds a stage there.
+- Rename: click the name on the selected stage. The first click only selects, so that Delete and the other shortcuts work on the stage.
 - Repeat: one switch creates the self-connector **and** raises `repeatMax` together. The server rejects either one alone. It is unavailable on Start and End, with the reason shown.
-- Delete: removes the stage and its connectors, reconnects nothing, and offers Undo.
+- Delete: the bin on the stage, or the Delete key. It removes the stage and its connectors, reconnects nothing, and offers Undo.
 - A stage that becomes an End keeps its storage values until the user accepts "Clear storage settings". They are never dropped silently.
 - Undo and redo, multi-select, copy and paste (new stage keys), Tidy up, minimap, zoom to fit, `Cmd/Ctrl+K` command menu.
 - **Outline view:** the same flow as an editable list, so it can be built entirely by keyboard or screen reader.
@@ -115,7 +116,7 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 | `stale: true` (the flow was changed) | Editing stops. Choose "Edit the newest version" or "Download my copy" as JSON. No automatic merge. If the flow was deleted, only the download is left                                  |
 | Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the flow list                                                                          |
 | Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                     |
-| Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept) or "Stay"                                                                                                     |
+| Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept) or "Stay". Signing out asks the same first                                                                    |
 | Offline or 503                       | A persistent "Not saved, retrying" state with backoff                                                                                                                                  |
 
 ### Validation
@@ -137,7 +138,7 @@ The server returns only the basic problems while any exist, so the drawer then s
 - **Depth:** two shadows. `shadow-raised` marks what can be pressed or dragged and separates cards from the page. `shadow-floating` is for what lies above the page, such as a list, a dialog or the selected stage.
 - **Borders:** three strengths. `line` only separates, `line-medium` surrounds buttons and cards, and `line-strong` surrounds fields, which nothing else would show. A group inside a form gets a `hover` background instead of another border.
 - **Headings** are semibold through the base style, so they need no class for it. Labels are medium.
-- **Motion:** what opens appears within 200 ms, and nothing else moves by itself.
+- **Motion:** it shows what a click changed, within 200 ms. What opens appears, the mark of a chosen tab slides there, and a number rolls up or down. Changing the theme fades the page. Nothing moves by itself, and nothing at all when the system asks for less motion.
 - **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for context storage. All as tokens, in light and dark themes. Lint rejects any other colour, and the gallery page shows them all.
 - **Wording:** plain labels on screen ("By lookup"), with the technical name (`IDENTIFIER_ONLY`) in the field help so it can be matched with SDK logs.
 - **Accessibility:** WCAG 2.2 AA, visible focus, full keyboard use, announced save and validation results, reduced motion respected.

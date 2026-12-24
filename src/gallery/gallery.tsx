@@ -3,12 +3,13 @@ import { Page } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
 import { textLink } from '@/components/ui/text-link';
 import { useTheme, type ThemeChoice } from '@/lib/theme';
+import { ACTIONS } from './actions';
 import { CONTROLS } from './controls';
 import { Colors, TextSizes } from './foundations';
 import type { Part } from './part';
 import { SURFACES } from './surfaces';
 
-export const PART_GROUPS = [...CONTROLS, ...SURFACES];
+export const PART_GROUPS = [ACTIONS, ...CONTROLS, ...SURFACES];
 
 const THEMES: readonly { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'System' },

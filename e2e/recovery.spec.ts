@@ -3,6 +3,13 @@ import { adminAccount } from './support/admin';
 import { flowFor, TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
 
+async function signIn(scope: Page | Locator): Promise<void> {
+  const { email, password } = adminAccount();
+  await scope.getByLabel('Email').fill(email);
+  await scope.getByLabel('Password').fill(password);
+  await scope.getByRole('button', { name: 'Sign in' }).click();
+}
+
 test.describe('when saving goes wrong', () => {
   test('two tabs with different changes can keep either copy', async ({ page, context }) => {
     const api = new TestApi(page);
@@ -55,13 +62,7 @@ test.describe('when saving goes wrong', () => {
     // Its own session, so the other tests stay signed in.
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
-    const { email, password } = adminAccount();
-    const signIn = async (scope: Page | Locator) => {
-      await scope.getByLabel('Password').fill(password);
-      await scope.getByRole('button', { name: 'Sign in' }).click();
-    };
     await page.goto('/flows');
-    await page.getByLabel('Email').fill(email);
     await signIn(page);
     await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
     const api = new TestApi(page);
@@ -98,12 +99,64 @@ test.describe('when saving goes wrong', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Changes kept' })).toBeVisible();
     await page.getByRole('link', { name: `Back to ${name}` }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Leave', exact: true }).click();
-    await page.getByRole('link', { name: 'Continue editing' }).click();
+    await page.getByRole('link', { name: 'Continue editing' }).first().click();
     await expect(builder.stage('Not in a draft')).toBeVisible();
 
     await page.getByRole('link', { name: `Back to ${name}` }).click();
     await page.getByRole('button', { name: 'Save draft and leave' }).click();
     await expect(page.getByRole('button', { name: 'Edit version 1' })).toBeVisible();
+  });
+
+  test('every way out of the editor asks first', async ({ browser }) => {
+    // Signing out ends the session, so this test has one of its own.
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    await page.goto('/sign-in');
+    await signIn(page);
+    await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+    const api = new TestApi(page);
+    const service = await api.createService(unique('service'));
+    const name = unique('Ways out');
+    const { session } = await api.createDraft(name, flowFor(service.id));
+    const builder = new Builder(page);
+    await page.goto(`/editor/${session.id}`);
+    await builder.select('Create booking');
+    await builder.field('Name').fill('Not in a draft');
+    await expect(page.getByRole('status').filter({ hasText: 'Changes kept' })).toBeVisible();
+
+    const dialog = page.getByRole('dialog', { name: 'Leave without saving a draft?' });
+    const stay = async () => {
+      await dialog.getByRole('button', { name: 'Stay' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(builder.stage('Not in a draft')).toBeVisible();
+    };
+    await page.getByRole('link', { name: 'Guardian' }).click();
+    await stay();
+    await page.getByRole('link', { name, exact: true }).click();
+    await stay();
+    const account = page.getByRole('button', { name: /Administrator/ });
+    await account.click();
+    await page.getByRole('menuitem', { name: 'Your account' }).click();
+    await stay();
+    await account.click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await stay();
+
+    await account.click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await dialog.getByRole('button', { name: 'Save draft and leave' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+    // Without changes nothing asks.
+    await signIn(page);
+    await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+    await page.goto(`/editor/${session.id}`);
+    await expect(builder.stage('Not in a draft')).toBeVisible();
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Edit version 1' })).toBeVisible();
+    await page.getByRole('link', { name: 'Guardian' }).click();
+    await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+    await context.close();
   });
 
   test('a newer version stops the older editing session', async ({ page }) => {

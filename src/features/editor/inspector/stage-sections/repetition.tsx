@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Stage } from '@/api/types';
-import { Field, Input } from '@/components/ui/field';
+import { Field } from '@/components/ui/field';
+import { NumberInput } from '@/components/ui/number-input';
 import { Switch } from '@/components/ui/switch';
 import { repetitionOf, setRepetition, topologyOf } from '@/features/flow-graph';
 import { FieldBlock } from '../field-issues';
@@ -37,7 +38,7 @@ export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: bool
         />
       </div>
       {repeats && (
-        <div className="flex gap-2">
+        <div className="flex animate-appear gap-2">
           <Field label="At least" className="flex-1">
             {(control) => (
               <CountInput
@@ -77,21 +78,23 @@ interface CountInputProps {
 
 /** Shows what is typed, and goes back to the stored number when the text is left unusable. */
 function CountInput({ value, onChange, ...props }: CountInputProps) {
-  const [text, setText] = useState<string | null>(null);
+  const [typed, setTyped] = useState<{ text: string; stored: number | null } | null>(null);
+  const stored = value === null ? '' : String(value);
   return (
-    <Input
+    <NumberInput
       {...props}
-      type="number"
       min={1}
       step={1}
       inputMode="numeric"
-      value={text ?? value ?? ''}
-      onBlur={() => setText(null)}
-      onChange={(event) => {
-        const next = Math.trunc(event.target.valueAsNumber);
-        setText(event.target.value);
-        if (event.target.value === '' || next >= 1) {
-          onChange(Number.isNaN(next) ? null : next);
+      // A number that changed elsewhere, for example through undo, replaces what was typed.
+      value={typed?.stored === value ? typed.text : stored}
+      onBlur={() => setTyped(null)}
+      onChange={(text) => {
+        const next = text === '' ? null : Math.trunc(Number(text));
+        const isUsable = next === null ? props.placeholder !== undefined : next >= 1;
+        setTyped({ text, stored: isUsable ? next : value });
+        if (isUsable) {
+          onChange(next);
         }
       }}
     />

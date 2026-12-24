@@ -133,15 +133,17 @@ function VersionSummary({ version, stageCount }: { version: FlowVersion; stageCo
       <p className="mt-1 text-muted">Select a stage to see its settings.</p>
       <dl className="mt-4 flex flex-col gap-3 border-t border-line pt-3">
         <div>
-          <dt className="font-medium">
-            Mode: <ModeLabel mode={version.enforcementMode} />
-          </dt>
+          <dt className="text-xs text-muted">Mode</dt>
+          <dd className="mt-0.5 font-medium">
+            <ModeLabel mode={version.enforcementMode} />
+          </dd>
           <dd className="text-muted">{MODE_EFFECTS[version.enforcementMode]}</dd>
         </div>
         <div>
-          <dt className="font-medium">
-            Context: {version.contextPropagationEnabled ? 'Passed between stages' : 'Not passed'}
-          </dt>
+          <dt className="text-xs text-muted">Context</dt>
+          <dd className="mt-0.5 font-medium">
+            {version.contextPropagationEnabled ? 'Passed between stages' : 'Not passed'}
+          </dd>
           <dd className="text-muted">
             {version.contextPropagationEnabled
               ? 'Later stages can use values from earlier ones.'

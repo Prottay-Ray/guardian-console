@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
-import { Input } from './field';
+import { NumberInput } from './number-input';
 import { Select } from './select';
 
 const UNITS = [
@@ -70,16 +70,12 @@ export function DurationInput({
 
   return (
     <div className={cn('flex gap-1.5', className)}>
-      <Input
+      <NumberInput
         id={id}
-        type="number"
-        min={0}
-        step="any"
-        inputMode="decimal"
         value={text}
         placeholder={placeholder}
         disabled={disabled}
-        onChange={(event) => commit(event.target.value, unit)}
+        onChange={(next) => commit(next, unit)}
         className="min-w-0 flex-1"
         {...aria}
       />

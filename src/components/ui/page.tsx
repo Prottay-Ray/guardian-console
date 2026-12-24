@@ -27,7 +27,7 @@ export function Page({
   return (
     <div
       className={cn(
-        'mx-auto flex w-full flex-col gap-5 px-4 py-6 sm:px-8',
+        'mx-auto flex w-full animate-appear flex-col gap-5 px-4 py-6 sm:px-8',
         wide ? 'max-w-[110rem]' : 'max-w-6xl',
       )}
     >

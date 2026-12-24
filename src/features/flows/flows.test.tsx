@@ -39,7 +39,11 @@ function signInAs(role: UserRole) {
 }
 
 const editButton = () => screen.findByRole('button', { name: 'New version' });
-const continueLink = () => screen.findByRole('link', { name: 'Continue editing' });
+/** The one at the top of the page. The notice about the changes has another one. */
+const continueLink = async () => {
+  const [link] = await screen.findAllByRole('link', { name: 'Continue editing' });
+  return link;
+};
 
 describe('names of the people behind a change', () => {
   beforeEach(() => {
@@ -108,7 +112,10 @@ describe('flow list', () => {
     ];
     openPage('/flows');
     expect(await screen.findByText('Refunds')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/editor/new');
+    expect(screen.getByRole('link', { name: 'Continue editing' })).toHaveAttribute(
+      'href',
+      '/editor/new',
+    );
   });
 });
 
@@ -224,6 +231,15 @@ describe('open editing sessions', () => {
       '/editor/stale',
       '/editor/older',
     ]);
+  });
+
+  it('can be continued from the notice about them, before discarding them', async () => {
+    sessions = [openSession({ id: 'recent' })];
+    openPage('/flows/3');
+    const discard = await screen.findByRole('button', { name: 'Discard changes' });
+    const link = discard.previousElementSibling;
+    expect(link).toHaveTextContent('Continue editing');
+    expect(link).toHaveAttribute('href', '/editor/recent');
   });
 
   it('keep the normal button when all of them are stale, and can be discarded', async () => {

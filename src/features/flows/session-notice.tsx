@@ -8,8 +8,7 @@ import { DiscardChangesDialog } from './discard-changes-dialog';
 interface SessionNoticeProps {
   session: EditorSessionSummary;
   flowName: string;
-  /** Left out when the page already has a button that opens this session. */
-  openLabel?: string;
+  openLabel: string;
   children: ReactNode;
 }
 
@@ -21,13 +20,11 @@ export function SessionNotice({ session, flowName, openLabel, children }: Sessio
       tone={session.stale ? 'warning' : 'info'}
       action={
         <>
-          {openLabel && (
-            <Button size="sm" asChild>
-              <Link to="/editor/$sessionId" params={{ sessionId: session.id }}>
-                {openLabel}
-              </Link>
-            </Button>
-          )}
+          <Button size="sm" asChild>
+            <Link to="/editor/$sessionId" params={{ sessionId: session.id }}>
+              {openLabel}
+            </Link>
+          </Button>
           <Button size="sm" onClick={() => setDiscarding(true)}>
             Discard changes
           </Button>

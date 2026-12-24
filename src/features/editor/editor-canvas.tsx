@@ -1,13 +1,16 @@
 import { MousePointerClick } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   FlowCanvas,
   type CanvasEditing,
   type IssueCounts,
+  type Point,
   type Selection,
 } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
+import { AddStageButton, AddStageHere, useActiveServices } from './add-stage-menu';
 import { useEditor, useEditorState } from './editor-context';
+import { offerUndo } from './offer-undo';
 import { useRemoveSelection } from './use-remove-selection';
 
 export function EditorCanvas({ issues }: { issues: ReadonlyMap<string, IssueCounts> }) {
@@ -18,18 +21,37 @@ export function EditorCanvas({ issues }: { issues: ReadonlyMap<string, IssueCoun
   const isReadOnly = useEditorState((state) => state.isReadOnly);
   const serviceNames = useServiceNames();
   const removeSelection = useRemoveSelection();
+  const services = useActiveServices();
+  const board = useRef<HTMLDivElement>(null);
+  /** Where a stage goes once its service is chosen: on the canvas, and on the screen. */
+  const [place, setPlace] = useState<{ position: Point; at: Point } | null>(null);
   const editing = useMemo<CanvasEditing>(
     () => ({
       onMove: (positions, isDrag) => editor.move(positions, isDrag),
       onConnect: (from, to) => editor.connect(from, to),
-      onAddAfter: (stageKey) => editor.addAfter(stageKey),
+      onAddAfter: (stageKey, position) => editor.addAfter(stageKey, { position }),
+      onAddAt: (position, screen) => {
+        const [only] = services;
+        const area = board.current?.getBoundingClientRect();
+        if (only && services.length === 1) {
+          editor.drop(only.id, position);
+        } else if (area) {
+          setPlace({ position, at: { x: screen.x - area.left, y: screen.y - area.top } });
+        }
+      },
+      onRename: (stageKey, name) => editor.editStage(stageKey, (stage) => ({ ...stage, name })),
+      onRemove: (stageKey) => {
+        editor.remove([stageKey], []);
+        offerUndo(editor, '1 stage deleted');
+      },
       onInsert: (connector) => editor.insert(connector),
       onDropService: (serviceId, position) => editor.drop(serviceId, position),
     }),
-    [editor],
+    [editor, services],
   );
   return (
     <div
+      ref={board}
       className="relative h-full"
       role="presentation"
       onKeyDown={(event) => {
@@ -56,21 +78,47 @@ export function EditorCanvas({ issues }: { issues: ReadonlyMap<string, IssueCoun
         editing={isReadOnly ? null : editing}
         focus={focus}
       />
-      {graph.stages.length === 0 && <EmptyCanvas />}
+      {graph.stages.length === 0 ? (
+        <EmptyCanvas isReadOnly={isReadOnly} />
+      ) : (
+        !isReadOnly && (
+          <div className="absolute top-3 left-3 z-10">
+            <AddStageButton isFirst={false} />
+          </div>
+        )
+      )}
+      {place && !isReadOnly && (
+        <AddStageHere
+          at={place.at}
+          services={services}
+          onPick={(serviceId) => editor.drop(serviceId, place.position)}
+          onClose={() => setPlace(null)}
+        />
+      )}
     </div>
   );
 }
 
-function EmptyCanvas() {
+function EmptyCanvas({ isReadOnly }: { isReadOnly: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
       <div className="max-w-md rounded-xl border-2 border-dashed border-line-medium bg-surface px-10 py-9 text-center">
         <MousePointerClick className="mx-auto mb-3 size-6 text-muted" aria-hidden />
         <h2 className="text-base">Start with the first request</h2>
         <p className="mt-1 text-muted">
-          Drag the service that receives it onto the canvas. Then add the requests that may follow,
-          each connected to the one before.
+          Then add the requests that may follow, each connected to the one before.
         </p>
+        {!isReadOnly && (
+          <>
+            {/* The rest of the card lets the pointer through to the canvas below it. */}
+            <div className="pointer-events-auto mx-auto mt-4 w-fit">
+              <AddStageButton isFirst />
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              You can also double-click the canvas, or drag a service onto it.
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

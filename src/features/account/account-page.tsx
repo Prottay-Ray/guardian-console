@@ -11,19 +11,14 @@ import { Notice } from '@/components/ui/notice';
 import { Page, SettingsSection } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
 import { MIN_PASSWORD_LENGTH, newPasswordSchema, REPEAT_MISMATCH, useMe } from '@/features/auth';
-import { useTheme, type ThemeChoice } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
+import { THEMES } from './themes';
 
 const ROLES = {
   ADMIN: 'Administrator',
   EDITOR: 'Editor',
   VIEWER: 'Viewer',
 } as const;
-
-const THEMES: readonly { value: ThemeChoice; label: string }[] = [
-  { value: 'system', label: 'Match system' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-];
 
 export function AccountPage() {
   const me = useMe();

@@ -19,7 +19,7 @@ export function ProblemsDrawer({ onClose }: { onClose: () => void }) {
     <section
       id="problems"
       aria-label="Problems"
-      className="flex h-60 shrink-0 flex-col border-t border-line bg-surface"
+      className="flex h-60 shrink-0 animate-rise flex-col border-t border-line bg-surface"
     >
       <header className="flex items-center gap-2 border-b border-line py-1 pr-2 pl-4">
         <h2 className="flex-1">Problems</h2>

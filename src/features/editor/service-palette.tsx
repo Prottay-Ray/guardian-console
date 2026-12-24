@@ -5,48 +5,66 @@ import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
 import { LoadingRows } from '@/components/ui/states';
 import { TextButton } from '@/components/ui/text-link';
+import { AccountMenu } from '@/features/account';
 import { SERVICE_DRAG_TYPE } from '@/features/flow-graph';
 import { servicesQuery } from '@/features/services';
+import { cn } from '@/lib/cn';
 import { useEditor } from './editor-context';
 
 /** Stages are added from a service, because the server needs one before it can store a draft. */
 const FILTER_FROM = 8;
 
-export function ServicePalette() {
+interface ServicePaletteProps {
+  askToLeave: () => Promise<boolean>;
+}
+
+/** The services on the left, with the account below them as in the rest of the console. */
+export function ServicePalette({ askToLeave }: ServicePaletteProps) {
+  const [isOpen, setOpen] = useState(true);
+  return (
+    <aside
+      aria-label="Services"
+      className={cn(
+        'flex shrink-0 flex-col overflow-hidden border-r border-line bg-surface transition-[width] duration-200',
+        isOpen ? 'w-60' : 'w-12',
+      )}
+    >
+      {isOpen ? (
+        // Keeps its width while the panel opens, so that no text wraps on the way.
+        <div className="flex min-h-0 w-60 flex-1 animate-appear flex-col">
+          <ServiceList onHide={() => setOpen(false)} />
+        </div>
+      ) : (
+        <div className="flex-1 p-1.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Show services"
+            onClick={() => setOpen(true)}
+          >
+            <PanelLeftOpen aria-hidden />
+          </Button>
+        </div>
+      )}
+      <div className={cn('flex flex-col border-t border-line p-1.5', !isOpen && 'items-center')}>
+        <AccountMenu isCompact={!isOpen} beforeSignOut={askToLeave} />
+      </div>
+    </aside>
+  );
+}
+
+function ServiceList({ onHide }: { onHide: () => void }) {
   const editor = useEditor();
   const services = useQuery(servicesQuery);
-  const [isOpen, setOpen] = useState(true);
   const [filter, setFilter] = useState('');
   const active = services.data?.filter((service) => service.status === 'ACTIVE') ?? [];
   const text = filter.trim().toLowerCase();
   const shown = active.filter((service) => service.name.toLowerCase().includes(text));
-  if (!isOpen) {
-    return (
-      <aside aria-label="Services" className="border-r border-line bg-surface p-1.5">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Show services"
-          onClick={() => setOpen(true)}
-        >
-          <PanelLeftOpen aria-hidden />
-        </Button>
-      </aside>
-    );
-  }
   return (
-    <aside
-      aria-label="Services"
-      className="flex w-60 shrink-0 flex-col border-r border-line bg-surface"
-    >
+    <>
       <div className="flex items-center gap-2 py-1.5 pr-1.5 pl-4">
         <h2 className="flex-1">Add a stage</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Hide services"
-          onClick={() => setOpen(false)}
-        >
+        <Button variant="ghost" size="icon" aria-label="Hide services" onClick={onHide}>
           <PanelLeftClose aria-hidden />
         </Button>
       </div>
@@ -106,6 +124,6 @@ export function ServicePalette() {
           </li>
         ))}
       </ul>
-    </aside>
+    </>
   );
 }

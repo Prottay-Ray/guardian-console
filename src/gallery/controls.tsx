@@ -1,18 +1,14 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Checkbox, Radio, RadioGroup } from '@/components/ui/choice';
 import { CopyField } from '@/components/ui/copy-field';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field, Input, Textarea } from '@/components/ui/field';
-import { Menu, MenuItem } from '@/components/ui/menu';
+import { NumberInput } from '@/components/ui/number-input';
 import { SearchInput } from '@/components/ui/search-input';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { SuggestInput } from '@/components/ui/suggest-input';
 import { Switch } from '@/components/ui/switch';
-import { TextButton } from '@/components/ui/text-link';
-import { Tooltip } from '@/components/ui/tooltip';
 import type { PartGroup } from './part';
 
 const METHODS = ['GET', 'POST', 'PUT'].map((method) => ({ value: method, label: method }));
@@ -31,72 +27,6 @@ const SERVICES = [
   label: `${name}-service`,
   note: name === 'email' ? 'inactive' : undefined,
 }));
-
-function Buttons() {
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary">Save draft</Button>
-        <Button>Cancel</Button>
-        <Button variant="ghost">Skip</Button>
-        <Button variant="danger">Delete</Button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm">
-          <Plus aria-hidden /> Add a condition
-        </Button>
-        <Button size="icon" variant="ghost" aria-label="Edit">
-          <Pencil aria-hidden />
-        </Button>
-        <Button pending>Saving</Button>
-        <Button disabled>Not allowed</Button>
-      </div>
-    </>
-  );
-}
-
-function TextButtons() {
-  return (
-    <>
-      <p>
-        The list could not be loaded. <TextButton>Try again</TextButton>
-      </p>
-      <p>
-        <TextButton variant="title">Booking checkout</TextButton>
-      </p>
-      <p>
-        <TextButton variant="plain">Initiate payment</TextButton>
-      </p>
-      <p>
-        <TextButton variant="muted">Flows</TextButton>
-      </p>
-    </>
-  );
-}
-
-function MenuDemo() {
-  return (
-    <Menu align="start" trigger={<Button className="self-start">Actions</Button>}>
-      <MenuItem>
-        <Pencil aria-hidden /> Rename
-      </MenuItem>
-      <MenuItem disabled>Publish</MenuItem>
-      <MenuItem destructive>
-        <Trash2 aria-hidden /> Delete
-      </MenuItem>
-    </Menu>
-  );
-}
-
-function TooltipDemo() {
-  return (
-    <Tooltip label="Delete the stage">
-      <Button size="icon" variant="ghost" aria-label="Delete the stage">
-        <Trash2 aria-hidden />
-      </Button>
-    </Tooltip>
-  );
-}
 
 function Fields() {
   const [name, setName] = useState('booking checkout');
@@ -155,6 +85,15 @@ function Suggestions() {
           className="font-mono text-xs"
         />
       )}
+    </Field>
+  );
+}
+
+function NumberDemo() {
+  const [count, setCount] = useState('3');
+  return (
+    <Field label="At most">
+      {(control) => <NumberInput {...control} min={1} value={count} onChange={setCount} />}
     </Field>
   );
 }
@@ -222,35 +161,6 @@ function SwitchDemo() {
 
 export const CONTROLS: readonly PartGroup[] = [
   {
-    title: 'Actions',
-    parts: [
-      {
-        name: 'Button',
-        file: 'button',
-        use: 'An action. One primary button on a page or in a dialog, and danger only for what cannot be undone.',
-        Demo: Buttons,
-      },
-      {
-        name: 'TextButton and textLink',
-        file: 'text-link',
-        use: 'Text that opens something: inline within a sentence, title for a name, plain and muted for the rest. Use textLink for router links.',
-        Demo: TextButtons,
-      },
-      {
-        name: 'Menu',
-        file: 'menu',
-        use: 'Actions that are needed less often. To pick a value, use Select.',
-        Demo: MenuDemo,
-      },
-      {
-        name: 'Tooltip',
-        file: 'tooltip',
-        use: 'Names a button that only has an icon. It never holds something people must know.',
-        Demo: TooltipDemo,
-      },
-    ],
-  },
-  {
     title: 'Fields',
     parts: [
       {
@@ -271,6 +181,12 @@ export const CONTROLS: readonly PartGroup[] = [
         file: 'suggest-input',
         use: 'Free text with a few beginnings to pick from.',
         Demo: Suggestions,
+      },
+      {
+        name: 'NumberInput',
+        file: 'number-input',
+        use: 'A number. The buttons and the arrow keys count up and down.',
+        Demo: NumberDemo,
       },
       {
         name: 'DurationInput',

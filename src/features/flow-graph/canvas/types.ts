@@ -21,13 +21,23 @@ export interface IssueCounts {
   warnings: number;
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 /** What the canvas may change. Without it the canvas is read-only. */
 export interface CanvasEditing {
   onMove: (positions: Positions, isDrag: boolean) => void;
   onConnect: (fromStageKey: string, toStageKey: string) => void;
-  onAddAfter: (stageKey: string) => void;
+  /** Without a position the new stage goes below the one before it. */
+  onAddAfter: (stageKey: string, position?: Point) => void;
+  /** Someone asked for a stage at an empty place. `screen` is that place in the window. */
+  onAddAt: (position: Point, screen: Point) => void;
+  onRename: (stageKey: string, name: string) => void;
+  onRemove: (stageKey: string) => void;
   onInsert: (connector: Connector) => void;
-  onDropService: (serviceId: number, position: { x: number; y: number }) => void;
+  onDropService: (serviceId: number, position: Point) => void;
 }
 
 export const SERVICE_DRAG_TYPE = 'application/x-guardian-service';

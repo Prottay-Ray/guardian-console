@@ -5,6 +5,10 @@ import { cn } from '@/lib/cn';
 export const controlStyles =
   'border-line-strong bg-surface text-ink placeholder:text-muted aria-invalid:border-danger w-full rounded-md border px-2.5 text-sm transition-colors enabled:hover:border-ink focus-visible:border-accent focus-visible:-outline-offset-1 aria-invalid:enabled:hover:border-danger disabled:cursor-not-allowed disabled:opacity-60';
 
+/** The same look for a box that holds a control together with its buttons. */
+export const controlGroupStyles =
+  'border-line-strong bg-surface text-ink has-[input:enabled]:hover:border-ink has-[input:focus-visible]:border-accent has-[input:focus-visible]:outline-accent has-[[aria-invalid]]:border-danger w-full rounded-md border transition-colors has-[input:disabled]:opacity-60 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-1';
+
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(controlStyles, 'h-8', className)} {...props} />;
 }

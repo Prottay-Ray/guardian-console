@@ -175,7 +175,7 @@ function EditButton({ flow, newest, current, isLoading }: EditButtonProps) {
 interface UnsavedChangesProps {
   session: EditorSessionSummary;
   flowName: string;
-  /** "Continue editing" opens this session, so the notice does not need its own link. */
+  /** The one that "Continue editing" at the top of the page opens too. */
   isCurrent: boolean;
 }
 
@@ -185,7 +185,7 @@ function UnsavedChanges({ session, flowName, isCurrent }: UnsavedChangesProps) {
     <SessionNotice
       session={session}
       flowName={flowName}
-      openLabel={isCurrent ? undefined : 'Open changes'}
+      openLabel={isCurrent ? 'Continue editing' : 'Open changes'}
     >
       {session.stale
         ? `The changes you started on ${started} can no longer be saved, because this flow has changed since then. You can still open them to download a copy.`

@@ -4,7 +4,7 @@ import type { IssueCounts } from '@/features/flow-graph';
 import { useSession } from '@/features/auth';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { CommandMenu } from './command-menu';
-import { LeaveGuard } from './dialogs/leave-guard';
+import { useLeaveGuard } from './dialogs/leave-guard';
 import { RecoveryDialogs } from './dialogs/recovery-dialogs';
 import { EditorCanvas } from './editor-canvas';
 import { EditorContext, useEditor, useEditorState } from './editor-context';
@@ -53,6 +53,7 @@ function Workspace() {
   const flowName = useEditorState((state) => state.flowName);
   const isWide = useMediaQuery('(min-width: 1024px)');
   const saving = useSaving({ onProblems: () => setShowsProblems(true) });
+  const leaving = useLeaveGuard(saving);
   const issues = useIssueCounts();
 
   useEffect(() => editor.store.setState({ isReadOnly: !isWide }), [editor, isWide]);
@@ -73,7 +74,7 @@ function Workspace() {
         saving={saving}
       />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {isWide && <ServicePalette />}
+        {isWide && <ServicePalette askToLeave={leaving.askToLeave} />}
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1">
             {view === 'canvas' ? <EditorCanvas issues={issues} /> : <OutlineView issues={issues} />}
@@ -92,7 +93,7 @@ function Workspace() {
       />
       {saving.dialog}
       <RecoveryDialogs />
-      <LeaveGuard saving={saving} />
+      {leaving.dialog}
     </div>
   );
 }

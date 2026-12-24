@@ -7,6 +7,7 @@ export {
   type CanvasEditing,
   type ChangeMark,
   type IssueCounts,
+  type Point,
   type Selection,
 } from './canvas/types';
 export * from './expressions/groups';

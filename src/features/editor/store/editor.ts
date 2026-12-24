@@ -20,6 +20,7 @@ import {
   tidyPositions,
   updateStage,
   withVisiblePositions,
+  type Point,
   type Positions,
 } from '@/features/flow-graph';
 import { Autosave } from '../sync/autosave';
@@ -193,7 +194,7 @@ export class Editor {
     const { graph, selection } = this.store.getState();
     const [selected] = selection.stageKeys;
     if (selection.stageKeys.length === 1 && selected !== undefined) {
-      this.addAfter(selected, serviceId);
+      this.addAfter(selected, { serviceId });
       return;
     }
     const lowest = graph.stages.reduce<Stage | null>(
@@ -203,20 +204,24 @@ export class Editor {
     this.add(serviceId, lowest ? positionBelow(graph, lowest) : { x: 0, y: 0 });
   }
 
-  addAfter(sourceKey: string, serviceId?: number): void {
+  /** Uses the service of the source and the place below it, unless others are given. */
+  addAfter(
+    sourceKey: string,
+    { serviceId, position }: { serviceId?: number; position?: Point | undefined } = {},
+  ): void {
     const { graph } = this.store.getState();
     const source = graph.stages.find((it) => it.stageKey === sourceKey);
     if (source) {
       const stage = createStage({
         serviceId: serviceId ?? source.serviceId,
         name: freeName(graph),
-        position: positionBelow(graph, source),
+        position: position ?? positionBelow(graph, source),
       });
       this.put(stage, (current) => addStageAfter(current, sourceKey, stage));
     }
   }
 
-  drop(serviceId: number, point: { x: number; y: number }): void {
+  drop(serviceId: number, point: Point): void {
     this.add(serviceId, {
       x: point.x - NODE_SIZE.width / 2,
       y: point.y - NODE_SIZE.height / 2,
@@ -300,7 +305,7 @@ export class Editor {
     this.select(stagesInOrder(this.store.getState().graph).map((stage) => stage.stageKey));
   }
 
-  private add(serviceId: number, position: { x: number; y: number }): void {
+  private add(serviceId: number, position: Point): void {
     const { graph } = this.store.getState();
     const stage = createStage({ serviceId, name: freeName(graph), position });
     this.put(stage, (current) => addStage(current, stage));

@@ -59,6 +59,70 @@ test('builds with the mouse and undoes only what the message says', async ({ pag
   await expect(message).toHaveCount(0);
 });
 
+test('adds, renames and deletes stages on the board itself', async ({ page }) => {
+  const api = new TestApi(page);
+  // With more than one service, the board has to ask which one a stage belongs to.
+  const service = await api.createService(unique('board'));
+  await api.createService(unique('board'));
+  const builder = new Builder(page);
+  await page.goto('/flows');
+  await page.getByRole('button', { name: 'New flow' }).first().click();
+  await page.getByRole('dialog').getByLabel('Name').fill(unique('Board'));
+  await page.getByRole('button', { name: 'Start building' }).click();
+
+  await page.getByRole('button', { name: 'Add the first stage' }).click();
+  await page.getByRole('menuitem', { name: service.name }).click();
+  const first = builder.stage('New stage').first();
+  await expect(first).toBeVisible();
+  await expect(builder.field('Name')).toBeFocused();
+
+  // The first click selects a stage, and the next one on its name changes it.
+  await first.getByRole('button', { name: 'Rename New stage' }).click();
+  const name = builder.canvas.getByRole('textbox', { name: 'Stage name' });
+  await expect(name).toBeFocused();
+  await name.fill('Nobody wants this');
+  await name.press('Escape');
+  await expect(builder.stage('New stage')).toBeVisible();
+  await builder.canvas.getByRole('button', { name: 'Rename New stage' }).click();
+  await name.fill('Reserve');
+  await name.press('Enter');
+  await expect(builder.stage('Reserve')).toBeVisible();
+  await expect(builder.field('Name')).toHaveValue('Reserve');
+  await builder.canvas.getByRole('button', { name: 'Rename Reserve' }).click();
+  await name.fill('Reserve a seat');
+  const board = await builder.canvas.boundingBox();
+  if (!board) {
+    throw new Error('The board is not visible');
+  }
+  await page.mouse.click(board.x + 60, board.y + board.height / 2);
+  await expect(name).toBeHidden();
+  await expect(builder.stage('Reserve a seat')).toBeVisible();
+
+  // A connector that is pulled to an empty place brings its own stage.
+  const from = await builder
+    .stage('Reserve a seat')
+    .locator('.react-flow__handle-bottom')
+    .boundingBox();
+  if (!from) {
+    throw new Error('The handle is not visible');
+  }
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 60, from.y + 130, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByLabel('From Reserve a seat to New stage')).toBeAttached();
+
+  await page.mouse.dblclick(board.x + 100, board.y + 150);
+  await page.getByRole('menuitem', { name: service.name }).click();
+  await expect(builder.stage('New stage 2')).toBeVisible();
+
+  await builder.canvas.getByRole('button', { name: 'Delete New stage 2' }).click();
+  await expect(builder.stage('New stage 2')).toHaveCount(0);
+  await expect(page.getByText('1 stage deleted')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo', exact: true }).last().click();
+  await expect(builder.stage('New stage 2')).toBeVisible();
+});
+
 test('an expression stays open while it is typed', async ({ page }) => {
   const { session } = await openFlow(new TestApi(page), 'Typing');
   const builder = new Builder(page);
