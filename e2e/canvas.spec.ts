@@ -228,7 +228,6 @@ test('tells requests with the same method and path apart', async ({ page }) => {
     { part: 'Cookie', name: 'beta', test: 'is missing' },
     { part: 'Body field', name: 'payment.amount', value: '5' },
     { part: 'Body field', name: 'payment.type', test: 'matches', value: 'card|upi' },
-    { part: 'Path variable', test: 'matches', value: '[0-9]+' },
   ];
   const request = builder.settings.locator('[data-field="identifier.requestMatcher"]');
   for (const [index, { part, name, test, value }] of conditions.entries()) {
@@ -239,9 +238,7 @@ test('tells requests with the same method and path apart', async ({ page }) => {
       await page.getByRole('option', { name: option, exact: true }).click();
     };
     await choose(/part of the request/, part);
-    if (name) {
-      await row.getByLabel(/, name$/).fill(name);
-    }
+    await row.getByLabel(/, name$/).fill(name);
     if (test) {
       await choose(/comparison/, test);
     }
@@ -249,7 +246,7 @@ test('tells requests with the same method and path apart', async ({ page }) => {
       await row.getByLabel(/, value$/).fill(value);
     }
   }
-  await expect(builder.stage('Process payment')).toContainText('7 conditions');
+  await expect(builder.stage('Process payment')).toContainText('6 conditions');
   // The server compiles the expression, so this also shows that it accepts every condition.
   await expect(page.getByText('Changes kept')).toBeVisible();
   await builder.expectNoProblems();
@@ -258,8 +255,6 @@ test('tells requests with the same method and path apart', async ({ page }) => {
   await builder.select('Process payment');
   await expect(request.getByRole('group')).toHaveCount(conditions.length);
   await expect(builder.field('Path')).toHaveValue('/api/v1/payment/{}/details');
-  // It is part of the path in the expression, so it comes first.
-  await expect(request.getByLabel('Condition 1, variable')).toHaveText('1. payment/{}');
 });
 
 test('changes the service of a stage on the board', async ({ page }) => {

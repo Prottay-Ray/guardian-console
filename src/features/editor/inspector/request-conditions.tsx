@@ -5,11 +5,10 @@ import { Select } from '@/components/ui/select';
 import {
   conditionProblem,
   needsValue,
-  pathVariables,
   REQUEST_PART_LABELS,
   REQUEST_PARTS,
   REQUEST_TEST_LABELS,
-  testsFor,
+  REQUEST_TESTS,
   type RequestCondition,
 } from '@/features/flow-graph';
 import { useFormRows, type FormRow } from './use-form-rows';
@@ -19,6 +18,11 @@ const NEW_CONDITION: RequestCondition = { part: 'query', name: '', test: 'equals
 const PART_OPTIONS = REQUEST_PARTS.map((part) => ({
   value: part,
   label: REQUEST_PART_LABELS[part],
+}));
+
+const TEST_OPTIONS = REQUEST_TESTS.map((test) => ({
+  value: test,
+  label: REQUEST_TEST_LABELS[test],
 }));
 
 const NAME_EXAMPLES = {
@@ -33,19 +37,16 @@ const NAME_PROBLEMS = {
   header: 'Enter the name of the header.',
   cookie: 'Enter the name of the cookie.',
   body: 'Enter a field, with dots for one inside another, such as payment.type.',
-  path: 'Choose a variable of the path.',
 } as const;
 
 interface RequestConditionsProps {
   conditions: readonly RequestCondition[];
-  path: string;
   onChange: (conditions: RequestCondition[]) => void;
   disabled: boolean;
 }
 
 /** What else a request must have, for requests that share a method and path. */
-export function RequestConditions(props: RequestConditionsProps) {
-  const { conditions, path, onChange, disabled } = props;
+export function RequestConditions({ conditions, onChange, disabled }: RequestConditionsProps) {
   const { rows, add, change, remove } = useFormRows<RequestCondition>({
     stored: conditions,
     isComplete: (condition) => conditionProblem(condition) === null,
@@ -67,7 +68,6 @@ export function RequestConditions(props: RequestConditionsProps) {
           key={row.id}
           row={row}
           label={`Condition ${index + 1}`}
-          variables={pathVariables(path)}
           disabled={disabled}
           onChange={(condition) => change(row.id, condition)}
           onRemove={() => remove(row.id)}
@@ -88,7 +88,6 @@ export function RequestConditions(props: RequestConditionsProps) {
 interface ConditionRowProps {
   row: FormRow<RequestCondition>;
   label: string;
-  variables: readonly string[];
   disabled: boolean;
   onChange: (condition: RequestCondition) => void;
   onRemove: () => void;
@@ -97,20 +96,12 @@ interface ConditionRowProps {
 function ConditionRow({
   row: { draft, stored },
   label,
-  variables,
   disabled,
   onChange,
   onRemove,
 }: ConditionRowProps) {
   const { part, name, test, value } = draft;
-  const problem = problemText(draft, variables.length);
-  const changePart = (next: RequestCondition['part']) =>
-    onChange({
-      ...draft,
-      part: next,
-      name: next === 'path' ? '1' : '',
-      test: testsFor(next).includes(test) ? test : 'equals',
-    });
+  const problem = problemText(draft);
   return (
     <div role="group" aria-label={label} className="rounded-md bg-hover p-2">
       <div className="flex gap-1.5">
@@ -120,36 +111,22 @@ function ConditionRow({
             value={part}
             options={PART_OPTIONS}
             disabled={disabled}
-            onChange={changePart}
+            onChange={(next) => onChange({ ...draft, part: next, name: '' })}
           />
-          {part === 'path' ? (
-            <Select
-              aria-label={`${label}, variable`}
-              value={name}
-              options={variables.map((text, index) => ({
-                value: String(index + 1),
-                label: `${index + 1}. ${text}`,
-              }))}
-              placeholder="Not in the path"
-              disabled={disabled}
-              onChange={(next) => onChange({ ...draft, name: next })}
-            />
-          ) : (
-            <Input
-              aria-label={`${label}, name`}
-              value={name}
-              disabled={disabled}
-              placeholder={NAME_EXAMPLES[part]}
-              autoComplete="off"
-              spellCheck={false}
-              className="font-mono text-xs"
-              onChange={(event) => onChange({ ...draft, name: event.target.value.trim() })}
-            />
-          )}
+          <Input
+            aria-label={`${label}, name`}
+            value={name}
+            disabled={disabled}
+            placeholder={NAME_EXAMPLES[part]}
+            autoComplete="off"
+            spellCheck={false}
+            className="font-mono text-xs"
+            onChange={(event) => onChange({ ...draft, name: event.target.value.trim() })}
+          />
           <Select
             aria-label={`${label}, comparison`}
             value={test}
-            options={testsFor(part).map((it) => ({ value: it, label: REQUEST_TEST_LABELS[it] }))}
+            options={TEST_OPTIONS}
             disabled={disabled}
             onChange={(next) => onChange({ ...draft, test: next })}
           />
@@ -194,20 +171,12 @@ function ConditionRow({
   );
 }
 
-function problemText(condition: RequestCondition, variableCount: number): string | null {
-  const { part, name } = condition;
-  if (part === 'path' && Number(name) > variableCount) {
-    return variableCount === 0
-      ? 'Write {} in the path for the part that changes.'
-      : `The path has no variable ${name}.`;
-  }
+function problemText(condition: RequestCondition): string | null {
   switch (conditionProblem(condition)) {
     case 'name':
-      return NAME_PROBLEMS[part];
+      return NAME_PROBLEMS[condition.part];
     case 'value':
-      return part === 'path' && condition.value !== ''
-        ? 'A path variable cannot contain a slash.'
-        : 'Enter a value.';
+      return 'Enter a value.';
     case 'pattern':
       return 'This is not a pattern Guardian can read.';
     case null:

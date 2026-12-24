@@ -1,13 +1,14 @@
 import {
-  ANY_SEGMENT,
   escapePattern,
-  pathPattern,
-  pathVariables,
+  LITERAL_PATTERN,
+  quote,
+  splitClauses,
+  TOKENS,
   unescapePattern,
-} from './path-pattern';
-import { LITERAL_PATTERN, quote, splitClauses, TOKENS, unquote } from './syntax';
+  unquote,
+} from './syntax';
 
-export const REQUEST_PARTS = ['query', 'header', 'cookie', 'body', 'path'] as const;
+export const REQUEST_PARTS = ['query', 'header', 'cookie', 'body'] as const;
 export type RequestPart = (typeof REQUEST_PARTS)[number];
 
 export const REQUEST_TESTS = ['equals', 'differs', 'matches', 'present', 'missing'] as const;
@@ -16,7 +17,7 @@ export type RequestTest = (typeof REQUEST_TESTS)[number];
 /** Something else a request must have, next to its method and path. */
 export interface RequestCondition {
   part: RequestPart;
-  /** The key within that part. For the path it is the position of the variable, from 1. */
+  /** The key within that part. */
   name: string;
   test: RequestTest;
   /** What it is compared with. Not used by `present` and `missing`. */
@@ -42,7 +43,7 @@ export function conditionProblem(condition: RequestCondition): ConditionProblem 
   if (!needsValue(test)) {
     return null;
   }
-  if (value === '' || (part === 'path' && test !== 'matches' && value.includes('/'))) {
+  if (value === '') {
     return 'value';
   }
   return test === 'matches' && !isPattern(value) ? 'pattern' : null;
@@ -50,11 +51,6 @@ export function conditionProblem(condition: RequestCondition): ConditionProblem 
 
 export function needsValue(test: RequestTest): boolean {
   return test !== 'present' && test !== 'missing';
-}
-
-/** A path variable is always there, so only its value can be tested. */
-export function testsFor(part: RequestPart): readonly RequestTest[] {
-  return part === 'path' ? REQUEST_TESTS.filter(needsValue) : REQUEST_TESTS;
 }
 
 function isName(part: RequestPart, name: string): boolean {
@@ -66,8 +62,6 @@ function isName(part: RequestPart, name: string): boolean {
       return TOKEN_NAME.test(name);
     case 'body':
       return BODY_NAME.test(name) && !RESERVED.test(name);
-    case 'path':
-      return /^[1-9]\d*$/.test(name);
   }
 }
 
@@ -80,52 +74,24 @@ function isPattern(text: string): boolean {
   }
 }
 
-/**
- * What a path variable must be, as a part of the pattern of the whole path. The brackets tell the
- * form that this is a variable. Null for a condition that needs a test of its own.
- */
-export function writeVariablePattern({ part, test, value }: RequestCondition): string | null {
-  if (part !== 'path' || test === 'differs') {
-    return null;
-  }
-  return test === 'matches' ? `(?:${value})` : `(${escapePattern(value)})`;
-}
-
-export function readVariablePattern(position: number, pattern: string): RequestCondition {
-  const isMatch = pattern.startsWith('(?:');
-  return {
-    part: 'path',
-    name: String(position),
-    test: isMatch ? 'matches' : 'equals',
-    value: isMatch ? pattern.slice(3, -1) : unescapePattern(pattern.slice(1, -1)),
-  };
-}
-
-/** Null when the path does not have the variable that the condition is about. */
-export function writeCondition(condition: RequestCondition, path: string): string | null {
-  if (condition.part === 'path' && Number(condition.name) > pathVariables(path).length) {
-    return null;
-  }
+export function writeCondition(condition: RequestCondition): string {
   // The opposite covers a request without the value too, so two stages can share one path and
   // every request still belongs to exactly one of them.
   if (condition.test === 'differs') {
-    return `!(${writeClauses({ ...condition, test: 'equals' }, path)})`;
+    return `!(${writeClauses({ ...condition, test: 'equals' })})`;
   }
   if (condition.test === 'missing') {
-    return `!(${writeClauses({ ...condition, test: 'present' }, path)})`;
+    return `!(${writeClauses({ ...condition, test: 'present' })})`;
   }
-  return writeClauses(condition, path);
+  return writeClauses(condition);
 }
 
 /**
  * Reading a value that a request does not have is an error in CEL, and Guardian does not let a
  * request pass on an error. So every condition first asks whether the value is there.
  */
-function writeClauses({ part, name, test, value }: RequestCondition, path: string): string {
+function writeClauses({ part, name, test, value }: RequestCondition): string {
   const pattern = test === 'matches' ? `(?:${value})` : escapePattern(value);
-  if (part === 'path') {
-    return `request.path.matches(${quote(pathPattern(path, new Map([[Number(name), pattern]])))})`;
-  }
   if (part === 'cookie') {
     const end = test === 'present' ? '' : pattern + COOKIE_END;
     const cookie = quote(`${COOKIE_START}${escapePattern(name)}=${end}`);
@@ -171,10 +137,7 @@ function bodyValue(literal: string): string {
 }
 
 /** Returns null when a clause is not one that the form writes. */
-export function parseConditions(
-  clauses: readonly string[],
-  path: string,
-): RequestCondition[] | null {
+export function parseConditions(clauses: readonly string[]): RequestCondition[] | null {
   const conditions: RequestCondition[] = [];
   let start = 0;
   while (start < clauses.length) {
@@ -182,7 +145,7 @@ export function parseConditions(
     let condition: RequestCondition | null = null;
     // Asking whether a value is there is a condition of its own or the start of a longer one.
     while (condition === null && end > start) {
-      condition = parseCondition(clauses.slice(start, end), path);
+      condition = parseCondition(clauses.slice(start, end));
       end -= condition === null ? 1 : 0;
     }
     if (condition === null) {
@@ -194,11 +157,11 @@ export function parseConditions(
   return conditions;
 }
 
-function parseCondition(clauses: readonly string[], path: string): RequestCondition | null {
+function parseCondition(clauses: readonly string[]): RequestCondition | null {
   const source = clauses.join(' && ');
   const isOpposite = source.startsWith('!(') && source.endsWith(')') && clauses.length === 1;
   const inner = isOpposite ? splitClauses(source.slice(2, -1)) : clauses;
-  const read = readClause(inner.at(-1) ?? '', path);
+  const read = readClause(inner.at(-1) ?? '');
   if (read === null) {
     return null;
   }
@@ -206,7 +169,7 @@ function parseCondition(clauses: readonly string[], path: string): RequestCondit
   const isSame =
     condition !== null &&
     conditionProblem(condition) === null &&
-    writeCondition(condition, path) === source;
+    writeCondition(condition) === source;
   return isSame ? condition : null;
 }
 
@@ -227,11 +190,10 @@ const CLAUSES = {
   bodyHas: new RegExp(String.raw`^has\(${FIELD}\)$`),
   bodyIsEqual: new RegExp(`^${FIELD} == (${STRING}|${NUMBER}|true|false|null)$`),
   bodyIsMatching: new RegExp(String.raw`^string\(${FIELD}\)\.matches\((${STRING})\)$`),
-  pathIsMatching: new RegExp(String.raw`^request\.path\.matches\((${STRING})\)$`),
 };
 
 /** Reads the last clause of a condition, which has all of it. The clauses before only guard it. */
-function readClause(clause: string, path: string): RequestCondition | null {
+function readClause(clause: string): RequestCondition | null {
   const read = <T>(pattern: RegExp, build: (a: string, b: string, c: string) => T) => {
     const match = pattern.exec(clause);
     return match ? build(match[1] ?? '', match[2] ?? '', match[3] ?? '') : null;
@@ -262,8 +224,7 @@ function readClause(clause: string, path: string): RequestCondition | null {
       part: 'body',
       name,
       ...readPattern(unquote(literal).slice(1, -1)),
-    })) ??
-    read(CLAUSES.pathIsMatching, (literal) => readVariable(unquote(literal), path))
+    }))
   );
 }
 
@@ -286,32 +247,11 @@ function readCookie(pattern: string): RequestCondition {
     : { part: 'cookie', name, ...readPattern(rest.slice(0, -COOKIE_END.length)) };
 }
 
-/** Finds the variable that a pattern fills, by the text around it. */
-function readVariable(pattern: string, path: string): RequestCondition | null {
-  // It cannot be part of a path, so it shows where the variable is.
-  const hole = '\n';
-  for (let position = 1; position <= pathVariables(path).length; position += 1) {
-    const [before = '', after = ''] = pathPattern(path, new Map([[position, hole]])).split(hole);
-    if (
-      pattern.length > before.length + after.length &&
-      pattern.startsWith(before) &&
-      pattern.endsWith(after)
-    ) {
-      const inner = pattern.slice(before.length, pattern.length - after.length);
-      if (inner !== ANY_SEGMENT) {
-        return { part: 'path', name: String(position), ...readPattern(inner) };
-      }
-    }
-  }
-  return null;
-}
-
 export const REQUEST_PART_LABELS: Record<RequestPart, string> = {
   query: 'Query parameter',
   header: 'Header',
   cookie: 'Cookie',
   body: 'Body field',
-  path: 'Path variable',
 };
 
 export const REQUEST_TEST_LABELS: Record<RequestTest, string> = {

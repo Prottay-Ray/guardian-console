@@ -74,6 +74,8 @@ describe('request matcher', () => {
     'request.method == "POST" && request.path == "/a" || true',
     'request.method == "POST" && request.path.matches("/payments")',
     'request.method == "POST" && request.path.matches("^/(a|b)$")',
+    'request.method == "POST" && request.path.matches("^/payment/(1234)/[^/]+$")',
+    'request.method == "POST" && request.path.matches("/payment/[^/]+")',
     "request.method == 'POST' && request.path == '/payments'",
   ])('leaves %s to the expression editor', (source) => {
     expect(parseMatcher(source)).toBeNull();

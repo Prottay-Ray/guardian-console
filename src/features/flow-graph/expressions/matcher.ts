@@ -1,14 +1,14 @@
 import { plural } from '@/lib/format';
-import { pathPattern, pathVariables, readPathPattern } from './path-pattern';
+import { parseConditions, writeCondition, type RequestCondition } from './request-conditions';
 import {
-  conditionProblem,
-  parseConditions,
-  readVariablePattern,
-  writeCondition,
-  writeVariablePattern,
-  type RequestCondition,
-} from './request-conditions';
-import { exactly, quote, splitClauses, TOKENS, unquote } from './syntax';
+  escapePattern,
+  exactly,
+  quote,
+  splitClauses,
+  TOKENS,
+  unescapePattern,
+  unquote,
+} from './syntax';
 
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 
@@ -23,72 +23,47 @@ export interface RequestMatch {
 const { STRING } = TOKENS;
 const METHOD = new RegExp(`^request\\.method == (${STRING})$`);
 const PATH = new RegExp(String.raw`^request\.path(?: == (${STRING})|\.matches\((${STRING})\))$`);
+const VARIABLE = /\{[^{}/]*\}/g;
+const ANY_SEGMENT = '[^/]+';
 
-/** The path is tested once: what a variable must be is part of the pattern of the path. */
 export function writeMatcher({ method, path, conditions }: RequestMatch): string {
-  const variables = new Map<number, string>();
-  const others: RequestCondition[] = [];
-  for (const condition of conditions) {
-    const position = Number(condition.name);
-    const pattern = writeVariablePattern(condition);
-    if (pattern === null || variables.has(position)) {
-      others.push(condition);
-    } else {
-      variables.set(position, pattern);
-    }
+  return [
+    `request.method == ${quote(method)}`,
+    writePath(path),
+    ...conditions.map(writeCondition),
+  ].join(' && ');
+}
+
+function writePath(path: string): string {
+  const literals = path.split(VARIABLE);
+  if (literals.length === 1) {
+    return `request.path == ${quote(path)}`;
   }
-  return join(method, writePath(path, variables), path, others);
-}
-
-/** How the form wrote it before: with a second test of the path for every variable. */
-function writeMatcherApart({ method, path, conditions }: RequestMatch): string {
-  return join(method, writePath(path), path, conditions);
-}
-
-function writePath(path: string, variables?: ReadonlyMap<number, string>): string {
-  return pathVariables(path).length === 0
-    ? `request.path == ${quote(path)}`
-    : `request.path.matches(${quote(pathPattern(path, variables))})`;
-}
-
-function join(
-  method: string,
-  pathRule: string,
-  path: string,
-  conditions: readonly RequestCondition[],
-): string {
-  const rest = conditions
-    .map((condition) => writeCondition(condition, path))
-    .filter((written) => written !== null);
-  return [`request.method == ${quote(method)}`, pathRule, ...rest].join(' && ');
+  // CEL's matches() looks for the pattern anywhere, so it is anchored to cover the whole path.
+  return `request.path.matches(${quote(`^${literals.map(escapePattern).join(ANY_SEGMENT)}$`)})`;
 }
 
 /** Returns null for an expression that the form cannot show. */
 export function parseMatcher(source: string): RequestMatch | null {
-  const clauses = splitClauses(source);
-  const request = parseRequest(clauses);
-  const others = request && parseConditions(clauses.slice(2), request.path);
-  const match = others && { ...request, conditions: [...request.conditions, ...others] };
-  // Both ways of writing mean the same, so a form may show either. It writes the shorter one.
-  return exactly(source, match, writeMatcher) ?? exactly(source, match, writeMatcherApart);
-}
-
-/** Reads the method and path at the start. Names of variables are not part of an expression. */
-function parseRequest([first = '', second = '']: readonly string[]): RequestMatch | null {
+  const [first = '', second = '', ...others] = splitClauses(source);
   const method = METHOD.exec(first)?.[1];
-  const [, exact, pattern] = PATH.exec(second) ?? [];
-  const read =
-    exact === undefined
-      ? readPathPattern(unquote(pattern ?? '""'))
-      : { path: unquote(exact), variables: new Map<number, string>() };
-  if (method === undefined || read === null) {
+  const path = readPath(second);
+  const conditions = parseConditions(others);
+  if (method === undefined || path === null || conditions === null) {
     return null;
   }
-  const conditions = [...read.variables].map(([position, text]) =>
-    readVariablePattern(position, text),
-  );
-  const isComplete = conditions.every((condition) => conditionProblem(condition) === null);
-  return isComplete ? { method: unquote(method), path: read.path, conditions } : null;
+  return exactly(source, { method: unquote(method), path, conditions }, writeMatcher);
+}
+
+/** The names of variables are not part of an expression, so they come back as {}. */
+function readPath(clause: string): string | null {
+  const [, exact, pattern] = PATH.exec(clause) ?? [];
+  if (exact !== undefined) {
+    return unquote(exact);
+  }
+  return pattern === undefined
+    ? null
+    : unquote(pattern).slice(1, -1).split(ANY_SEGMENT).map(unescapePattern).join('{}');
 }
 
 export interface RequestSummary {

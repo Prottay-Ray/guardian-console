@@ -1,17 +1,16 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseMatcher, summarizeMatcher, writeMatcher } from './matcher';
-import { pathVariables } from './path-pattern';
 import {
   conditionProblem,
   REQUEST_PARTS,
-  testsFor,
+  REQUEST_TESTS,
   type RequestCondition,
 } from './request-conditions';
 
-const PATH = '/api/v1/payment/{}/details/{}';
+const PATH = '/api/v1/payment/{}/details';
 
-function write(condition: Partial<RequestCondition>, path = '/a'): string {
+function write(condition: Partial<RequestCondition>): string {
   const full: RequestCondition = {
     part: 'query',
     name: 'type',
@@ -19,17 +18,16 @@ function write(condition: Partial<RequestCondition>, path = '/a'): string {
     value: 'card',
     ...condition,
   };
-  const source = writeMatcher({ method: 'GET', path, conditions: [full] });
+  const source = writeMatcher({ method: 'GET', path: '/a', conditions: [full] });
   return source.split(' && ').slice(2).join(' && ');
 }
 
 const anyCondition = fc
   .record({
     part: fc.constantFrom(...REQUEST_PARTS),
-    test: fc.nat(),
+    test: fc.constantFrom(...REQUEST_TESTS),
     text: fc.string({ minLength: 1, maxLength: 12 }),
     name: fc.stringMatching(/^[a-z_][a-z0-9_]{0,6}(\.[a-z_][a-z0-9_]{0,6})?$/),
-    position: fc.constantFrom('1', '2'),
     value: fc.oneof(
       fc.string({ maxLength: 12 }),
       fc.constantFrom(
@@ -48,16 +46,12 @@ const anyCondition = fc
       ),
     ),
   })
-  .map(({ part, test, text, name, position, value }): RequestCondition => {
-    const tests = testsFor(part);
-    const names = { query: text, header: name, cookie: name, body: name, path: position };
-    return {
-      part,
-      name: names[part],
-      test: tests[test % tests.length] ?? 'equals',
-      value,
-    };
-  })
+  .map(({ part, test, text, name, value }): RequestCondition => ({
+    part,
+    name: part === 'query' ? text : name,
+    test,
+    value,
+  }))
   .filter((condition) => conditionProblem(condition) === null);
 
 describe('conditions of a request', () => {
@@ -82,41 +76,6 @@ describe('conditions of a request', () => {
     expect(pattern.test('plan=axb')).toBe(false);
   });
 
-  it('tests the path only once', () => {
-    const request = (...conditions: RequestCondition[]) =>
-      writeMatcher({ method: 'GET', path: PATH, conditions }).split(' && ').slice(1);
-    const first: RequestCondition = { part: 'path', name: '1', test: 'equals', value: '4.2' };
-    const second: RequestCondition = { part: 'path', name: '2', test: 'matches', value: '[0-9]+' };
-    expect(request(second, first)).toEqual([
-      String.raw`request.path.matches("^/api/v1/payment/(4\\.2)/details/(?:[0-9]+)$")`,
-    ]);
-    expect(pathVariables(PATH)).toEqual(['payment/{}', 'details/{}']);
-  });
-
-  it('gives a path variable a test of its own when one pattern cannot say it', () => {
-    expect(write({ part: 'path', name: '1', test: 'differs', value: '42' }, PATH)).toBe(
-      '!(request.path.matches("^/api/v1/payment/42/details/[^/]+$"))',
-    );
-  });
-
-  it('still shows what the form wrote with a second test of the path', () => {
-    const start = 'request.method == "POST" && request.path.matches("^/payment/[^/]+/details$")';
-    const old = `${start} && request.path.matches("^/payment/1234/details$")`;
-    const match = parseMatcher(old);
-    expect(match).toEqual({
-      method: 'POST',
-      path: '/payment/{}/details',
-      conditions: [{ part: 'path', name: '1', test: 'equals', value: '1234' }],
-    });
-    expect(match && writeMatcher(match)).toBe(
-      'request.method == "POST" && request.path.matches("^/payment/(1234)/details$")',
-    );
-  });
-
-  it('leaves out a variable that the path does not have', () => {
-    expect(write({ part: 'path', name: '3', value: '42' }, PATH)).toBe('');
-  });
-
   it('makes "is not" the exact opposite of "equals"', () => {
     expect(write({ test: 'differs' })).toBe(`!(${write({ test: 'equals' })})`);
     expect(write({ test: 'missing' })).toBe(`!(${write({ test: 'present' })})`);
@@ -133,7 +92,6 @@ describe('conditions of a request', () => {
     ['a field with dots', { part: 'body', name: 'a-b' }],
     ['a field that CEL can read', { part: 'body', name: 'a.in' }],
     ['a value', { value: '' }],
-    ['a value within one segment', { part: 'path', name: '1', value: 'a/b' }],
     ['a pattern that closes', { test: 'matches', value: 'a)|(b' }],
     ['a pattern that RE2 has', { test: 'matches', value: '(?=a)' }],
   ])('needs %s', (_, change) => {
@@ -158,7 +116,6 @@ describe('conditions of a request', () => {
     const conditions: RequestCondition[] = [
       { part: 'body', name: 'a', test: 'present', value: '' },
       { part: 'body', name: 'a', test: 'equals', value: '5' },
-      { part: 'path', name: '2', test: 'differs', value: 'x' },
       { part: 'cookie', name: 'plan', test: 'present', value: '' },
       { part: 'cookie', name: 'plan', test: 'matches', value: 'a|b' },
       { part: 'header', name: 'x-a', test: 'missing', value: '' },
@@ -166,7 +123,7 @@ describe('conditions of a request', () => {
     ];
     const source = writeMatcher({ method: 'POST', path: PATH, conditions });
     expect(parseMatcher(source)?.conditions).toEqual(conditions);
-    expect(summarizeMatcher(source)).toBe(`POST ${PATH} + 7 conditions`);
+    expect(summarizeMatcher(source)).toBe(`POST ${PATH} + 6 conditions`);
   });
 
   it.each([

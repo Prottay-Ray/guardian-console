@@ -74,3 +74,12 @@ export function splitClauses(source: string): string[] {
   }
   return [...clauses, source.slice(start)];
 }
+
+/** Makes a text match only itself within a pattern. */
+export function escapePattern(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function unescapePattern(text: string): string {
+  return text.replace(/\\([.*+?^${}()|[\]\\])/g, '$1');
+}

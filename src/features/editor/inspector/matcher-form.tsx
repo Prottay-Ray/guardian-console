@@ -59,7 +59,6 @@ export function MatcherForm({ value, onChange, disabled }: MatcherFormProps) {
       </div>
       <RequestConditions
         conditions={match.conditions}
-        path={match.path}
         disabled={disabled}
         onChange={(conditions) => update({ ...match, conditions })}
       />

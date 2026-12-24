@@ -93,9 +93,9 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 | **Carry context forward** | storage, TTL, whitelist, `indexParams`                   | Cookie or Redis, duration, keep everything / only these / nothing                                 |
 
 - Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code. The expression takes up the place of the form, so nothing below it moves.
-- **Conditions of a request** tell apart requests that share a method and path, by a query parameter, header, cookie, body field or path variable. Path variables are known by their position, because the expression does not keep names.
+- **Conditions of a request** tell apart requests that share a method and path, by a query parameter, header, cookie or body field.
   - Reading a value that a request does not have is an error in CEL, and Guardian does not let a request pass on an error. So the form first asks whether the value is there. `request.query["type"] == "card"` alone would fail for every request without `type`, instead of saying that it is not this stage.
-  - The path is tested once. A variable that must have a value is in brackets in the pattern, such as `^/payment/(1234)/details$`, which is how the form finds it again. Only "is not" needs a second test, because RE2 cannot say it within one pattern. Earlier versions of the form wrote a second test for every variable. It still opens those, and writes the shorter form with the next change.
+  - The path has no conditions of its own. A fixed value is simply written into the path, and `{}` stands for a part that changes. A rule for that part, such as "only digits", needs an expression: `request.path.matches("^/payments/[0-9]+$")`.
   - "Is not" is the exact opposite of "equals", and also covers a request without the value. Two stages can then share one path without a gap between them.
   - The server has no field for cookies, so a cookie is found in `request.headers["cookie"]`. This relies on the SDK passing header names in lower case and the `Cookie` header as text.
 - The expression editor completes only the variables allowed for that field (for example, no `response` in a request check) and enforces the 4,096-character limit.

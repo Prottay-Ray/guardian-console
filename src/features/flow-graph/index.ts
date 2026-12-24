@@ -12,14 +12,13 @@ export {
 } from './canvas/types';
 export * from './expressions/groups';
 export * from './expressions/matcher';
-export { pathVariables } from './expressions/path-pattern';
 export {
   conditionProblem,
   REQUEST_PART_LABELS,
   REQUEST_PARTS,
   REQUEST_TEST_LABELS,
+  REQUEST_TESTS,
   needsValue,
-  testsFor,
   type RequestCondition,
 } from './expressions/request-conditions';
 export * from './expressions/rules';
