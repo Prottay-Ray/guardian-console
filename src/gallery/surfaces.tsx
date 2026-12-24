@@ -11,7 +11,7 @@ import { Notice } from '@/components/ui/notice';
 import { OneTimeDialog } from '@/components/ui/one-time-dialog';
 import { Panel, SettingsSection } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { SortableTh, Table, Td, Th, Tr } from '@/components/ui/table';
 import { Tabs } from '@/components/ui/tabs';
 import type { PartGroup } from './part';
 
@@ -144,13 +144,19 @@ function SettingsDemo() {
 }
 
 function TableDemo() {
+  const [direction, setDirection] = useState<'ASC' | 'DESC'>('ASC');
   return (
     <Panel>
       <Table
         label="Example services"
         head={
           <>
-            <Th>Name</Th>
+            <SortableTh
+              direction={direction}
+              onSort={() => setDirection(direction === 'ASC' ? 'DESC' : 'ASC')}
+            >
+              Name
+            </SortableTh>
             <Th>Status</Th>
           </>
         }

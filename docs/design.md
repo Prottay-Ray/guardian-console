@@ -32,18 +32,18 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 Left sidebar: Flows, Services, Users (administrators only), account menu with the theme. The Guardian sign above it leads to the first page after signing in. The editor is full screen without the sidebar.
 
-| Route                                | Screen                                         | Who                                     |
-| ------------------------------------ | ---------------------------------------------- | --------------------------------------- |
-| `/sign-in`                           | Email and password                             | Public                                  |
-| `/set-password`                      | Set or reset a password from a link            | Public                                  |
-| `/flows`                             | Flow list, filter by name and status, New flow | All                                     |
-| `/flows/$flowId`                     | Tabs: Versions, Publish history, Settings      | All; changes need Editor                |
-| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details             | All                                     |
-| `/flows/$flowId/compare?from=&to=`   | Differences between two versions               | All                                     |
-| `/editor/$sessionId`                 | Flow builder                                   | Editor, Admin                           |
-| `/services`, `/services/$serviceId`  | Service list; details and credentials          | All; changes and credentials need Admin |
-| `/users`                             | User list with a detail drawer                 | Admin                                   |
-| `/account`                           | Profile, theme, change password                | All                                     |
+| Route                                | Screen                                                                 | Who                                     |
+| ------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------- |
+| `/sign-in`                           | Email and password                                                     | Public                                  |
+| `/set-password`                      | Set or reset a password from a link                                    | Public                                  |
+| `/flows`                             | Flow list: search, filters and order are kept in the address. New flow | All                                     |
+| `/flows/$flowId`                     | Tabs: Versions, Publish history, Settings                              | All; changes need Editor                |
+| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details                                     | All                                     |
+| `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                       | All                                     |
+| `/editor/$sessionId`                 | Flow builder                                                           | Editor, Admin                           |
+| `/services`, `/services/$serviceId`  | Service list; details and credentials                                  | All; changes and credentials need Admin |
+| `/users`                             | User list with a detail drawer                                         | Admin                                   |
+| `/account`                           | Profile, theme, change password                                        | All                                     |
 
 Main journey: **New flow → name it → builder → Save draft → Finalize → Compare and publish → version is live.** Going back to an older version uses the same publish screen, worded "Go back to version 2".
 
@@ -51,7 +51,12 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 
 ### Screen details that matter
 
-- **Flow list:** name, live version, newest version (with a Draft badge), status, all from one list request. The empty state offers New flow, or "Add a service first" when no service exists.
+- **Flow list:** name, live version, newest version (with a Draft badge and when it was last edited), status, all from one list request.
+  - The server searches, filters and sorts, because a page of the list does not hold every flow. "Load more" adds the next page. A change of the search, a filter or the order starts at the first page again.
+  - The most recently edited flows come first, because people mostly return to what they were working on. The headers of Name, Live and Newest change the order.
+  - The search waits until the typing pauses. The current rows stay, dimmed, until the new ones arrive.
+  - The empty state offers New flow, or "Add a service first" when no service exists. It only appears without any filter. With one, the list says "No flow matches" and offers to clear the filters.
+  - Changes to a flow are only called changes to a deleted flow after the server has answered that this flow does not exist. That it is missing from the list proves nothing.
 - **Flow page:** one primary action that depends on state: "Edit version 4" for a draft, "New version" when the newest is finalized, "Continue editing" when the user has an editing session with changes that are not in a draft. The server lists these sessions, so they can be continued from any browser. With several, the button opens the most recently changed one that can still be saved, and each of them has a notice where it can be opened or discarded. The notice of a stale session says that it can no longer be saved. When the flow was deleted, the notice is on the flow list.
 - **Settings tab:** name, description, status. The server cannot say what happens to runs in progress when a flow is deactivated (spec section 12), so the text does not promise anything about them.
 - **Compare:** a summary sentence, then changes per stage with old and new values, plus a canvas with added, removed and changed stages marked. Stages that only moved are folded into one line.
@@ -201,6 +206,8 @@ The first version of the console worked around five gaps in the server. All five
 | 3   | `GET /editor-sessions` lists the caller's open sessions                     | "Continue editing" works from any browser. Only sessions with `hasUnsavedChanges` are shown |
 | 4   | Response fields are marked as required and nullable in the OpenAPI document | `api/types.ts` only gives the generated types their names                                   |
 | 5   | The `SERVICE_IN_USE` error names the flows                                  | The dialog links to them                                                                    |
+
+Since then the server also searches, filters and sorts the list of flows, and says when the newest version of each was last saved.
 
 `hasUnsavedChanges` counts edits and does not compare content, so it stays true after an edit is undone. Inside the editor the console therefore still compares the flow with its draft.
 

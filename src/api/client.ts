@@ -7,7 +7,7 @@ type Path = keyof paths | '/api/v1/auth/logout';
 
 export interface RequestOptions {
   path?: Record<string, string | number>;
-  query?: Record<string, string | number | null | undefined>;
+  query?: Record<string, string | number | boolean | null | undefined>;
   json?: unknown;
   form?: Record<string, string>;
   signal?: AbortSignal;

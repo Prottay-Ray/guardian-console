@@ -1,14 +1,25 @@
-import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { editorApi, flowsApi, loadAll } from '@/api/endpoints';
+import type { FlowListRequest } from '@/api/types';
 
 const FLOWS_KEY = ['flows'] as const;
 /** Everything about one flow is cached below this key, so a change can refresh all of it. */
 export const flowKey = (flowId: number) => [...FLOWS_KEY, 'one', flowId] as const;
 
-export const flowsQuery = queryOptions({
-  queryKey: [...FLOWS_KEY, 'list'],
-  queryFn: () => loadAll(flowsApi.list),
-});
+/** Each combination of filters and order is a list of its own, so it starts at the first page. */
+export const flowsQuery = (request: FlowListRequest) =>
+  infiniteQueryOptions({
+    queryKey: [...FLOWS_KEY, 'list', request],
+    queryFn: ({ pageParam }) => flowsApi.list({ ...request, cursor: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    placeholderData: keepPreviousData,
+  });
 
 export const flowQuery = (flowId: number) =>
   queryOptions({

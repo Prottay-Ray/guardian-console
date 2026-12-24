@@ -1798,6 +1798,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "modifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "DRAFT",
@@ -1812,6 +1816,7 @@
         },
         "required": [
           "id",
+          "modifiedAt",
           "status",
           "version"
         ],
@@ -2258,6 +2263,94 @@
       "get": {
         "operationId": "list_4",
         "parameters": [
+          {
+            "description": "Part of the flow name, ignoring case",
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "description": "Part of the flow name, ignoring case",
+              "maxLength": 128,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ACTIVE",
+                "INACTIVE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Whether the flow has a published version",
+            "in": "query",
+            "name": "published",
+            "required": false,
+            "schema": {
+              "description": "Whether the flow has a published version",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newestVersionStatus",
+            "required": false,
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "FINALIZED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "A service with a stage in the newest or the published version",
+            "in": "query",
+            "name": "serviceId",
+            "required": false,
+            "schema": {
+              "description": "A service with a stage in the newest or the published version",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Flows without the sorted value come last in both directions",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "CREATED_AT",
+              "description": "Flows without the sorted value come last in both directions",
+              "enum": [
+                "NAME",
+                "CREATED_AT",
+                "MODIFIED_AT",
+                "PUBLISHED_AT",
+                "NEWEST_VERSION_MODIFIED_AT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "ASC",
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "cursor",

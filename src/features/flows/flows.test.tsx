@@ -88,7 +88,12 @@ describe('flow list', () => {
             publishedVersionId: 7,
             publishedVersion: 4,
             publishedAt: '2026-01-01T00:00:00Z',
-            newestVersion: { id: 8, version: 5, status: 'DRAFT' },
+            newestVersion: {
+              id: 8,
+              version: 5,
+              status: 'DRAFT',
+              modifiedAt: '2026-01-02T00:00:00Z',
+            },
           }),
           flow({ id: 4, name: 'Never live' }),
         ]),
@@ -119,10 +124,13 @@ describe('flow list', () => {
   });
 });
 
-describe('changes to a flow that is not in the list', () => {
+describe('changes to a flow that has no page', () => {
   const deleted = () => screen.findByText(/was deleted, so your changes to it/);
+  const flowIsGone = (flowId: number) =>
+    http.get(api(`/flows/${flowId}`), () => problem(404, 'NOT_FOUND'));
 
   it('are shown when the flow was deleted, and can be opened or discarded', async () => {
+    server.use(flowIsGone(9));
     sessions = [openSession({ id: 'left', flowId: 9, flowName: 'Refunds', stale: true })];
     openPage('/flows');
     expect(await deleted()).toHaveTextContent('Refunds was deleted');
@@ -140,30 +148,46 @@ describe('changes to a flow that is not in the list', () => {
   });
 
   it('are shown when it was the only flow', async () => {
-    server.use(get('/flows', page([])));
+    server.use(get('/flows', page([])), flowIsGone(3));
     sessions = [openSession({ stale: true })];
     openPage('/flows');
     expect(await deleted()).toBeInTheDocument();
   });
 
-  it('are not called deleted when the flow exists or the session is not stale', async () => {
+  it('are not called deleted when a filter hides the flow', async () => {
+    server.use(get('/flows', page([])));
     sessions = [
-      openSession({ id: 'listed', flowId: 3, stale: true }),
-      openSession({ id: 'just-created', flowId: 9 }),
+      openSession({ id: 'hidden', flowId: 3, stale: true }),
       openSession({ id: 'new', flowId: null, flowName: 'Refunds' }),
     ];
-    openPage('/flows');
-    expect(await screen.findByRole('table', { name: 'Flows' })).toBeInTheDocument();
+    openPage('/flows?status=INACTIVE');
+    expect(await screen.findByText('No flow matches')).toBeInTheDocument();
     expect(await screen.findByText('Refunds')).toBeInTheDocument();
+    await waitFor(() => expect(requests).toContain('/flows/3'));
     expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument();
   });
 
-  it('are not called deleted before the flows are known', async () => {
+  it('are only looked up for stale sessions, once for each flow', async () => {
+    server.use(flowIsGone(9));
+    sessions = [
+      openSession({ id: 'one', flowId: 9, stale: true }),
+      openSession({ id: 'two', flowId: 9, stale: true }),
+      openSession({ id: 'fine', flowId: 4 }),
+      openSession({ id: 'new', flowId: null }),
+    ];
+    openPage('/flows');
+    expect(await screen.findAllByText(/was deleted/)).toHaveLength(2);
+    expect(requests.filter((path) => path.startsWith('/flows/'))).toEqual(['/flows/9']);
+  });
+
+  it('are not called deleted before the answer, or when the request fails', async () => {
     let answer: () => void = () => undefined;
     const isKnown = new Promise<void>((resolve) => (answer = resolve));
+    let isAnswered = false;
     server.use(
-      http.get(api('/flows'), async () => {
+      http.get(api('/flows/3'), async () => {
         await isKnown;
+        isAnswered = true;
         return problem(409, 'CONFLICT');
       }),
     );
@@ -175,7 +199,8 @@ describe('changes to a flow that is not in the list', () => {
     expect(await screen.findByText('Refunds')).toBeInTheDocument();
     expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument();
     answer();
-    expect(await screen.findByText('This could not be loaded')).toBeInTheDocument();
+    await waitFor(() => expect(isAnswered).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument();
   });
 });

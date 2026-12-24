@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
@@ -31,6 +32,34 @@ export function Th({ className, ...props }: ComponentProps<'th'>) {
       )}
       {...props}
     />
+  );
+}
+
+interface SortableThProps {
+  /** `null` while the table is sorted by another column. */
+  direction: 'ASC' | 'DESC' | null;
+  onSort: () => void;
+  children: ReactNode;
+}
+
+const SORT_ICONS = { ASC: ArrowUp, DESC: ArrowDown };
+
+export function SortableTh({ direction, onSort, children }: SortableThProps) {
+  const Icon = direction ? SORT_ICONS[direction] : ChevronsUpDown;
+  return (
+    <Th aria-sort={direction ? (direction === 'ASC' ? 'ascending' : 'descending') : 'none'}>
+      <button
+        type="button"
+        onClick={onSort}
+        className={cn(
+          '-mx-1.5 flex h-6 items-center gap-1 rounded px-1.5 transition-colors hover:bg-hover hover:text-ink',
+          direction && 'text-ink',
+        )}
+      >
+        {children}
+        <Icon className="size-3.5 shrink-0" aria-hidden />
+      </button>
+    </Th>
   );
 }
 

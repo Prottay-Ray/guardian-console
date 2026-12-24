@@ -961,6 +961,8 @@ export interface components {
         VersionSummaryResponse: {
             /** Format: int64 */
             id: number;
+            /** Format: date-time */
+            modifiedAt: string;
             /** @enum {string} */
             status: "DRAFT" | "FINALIZED";
             /** Format: int32 */
@@ -1294,6 +1296,17 @@ export interface operations {
     list_4: {
         parameters: {
             query?: {
+                /** @description Part of the flow name, ignoring case */
+                name?: string;
+                status?: "ACTIVE" | "INACTIVE";
+                /** @description Whether the flow has a published version */
+                published?: boolean;
+                newestVersionStatus?: "DRAFT" | "FINALIZED";
+                /** @description A service with a stage in the newest or the published version */
+                serviceId?: number;
+                /** @description Flows without the sorted value come last in both directions */
+                sort?: "NAME" | "CREATED_AT" | "MODIFIED_AT" | "PUBLISHED_AT" | "NEWEST_VERSION_MODIFIED_AT";
+                direction?: "ASC" | "DESC";
                 cursor?: string;
                 limit?: number;
             };

@@ -1,4 +1,4 @@
-import type { components } from './schema.gen';
+import type { components, paths } from './schema.gen';
 
 /*
  * Names for the generated types, so that the rest of the console does not depend on how the server
@@ -19,6 +19,11 @@ export type IssuedCredential = Schemas['IssuedCredentialResponse'];
 export type PasswordLink = Schemas['PasswordLinkResponse'];
 
 export type Flow = Schemas['FlowResponse'];
+type FlowListParameters = NonNullable<paths['/api/v1/flows']['get']['parameters']['query']>;
+/** What the list of flows can be filtered and sorted by. */
+export type FlowListRequest = Omit<FlowListParameters, 'cursor' | 'limit'>;
+export type FlowSort = NonNullable<FlowListRequest['sort']>;
+export type SortDirection = NonNullable<FlowListRequest['direction']>;
 export type FlowVersion = Schemas['VersionResponse'];
 export type FlowVersionStatus = FlowVersion['status'];
 export type Publication = Schemas['PublicationResponse'];

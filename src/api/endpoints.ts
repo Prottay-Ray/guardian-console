@@ -6,6 +6,7 @@ import type {
   EntityStatus,
   Flow,
   FlowGraph,
+  FlowListRequest,
   FlowVersion,
   IssuedCredential,
   Page,
@@ -27,7 +28,7 @@ export interface PageRequest {
   limit?: number;
 }
 
-/** The lists have no server-side search, so screens that filter need every row. */
+/** For lists that a screen needs as a whole, such as the services to choose from. */
 export async function loadAll<T>(loadPage: (page: PageRequest) => Promise<Page<T>>): Promise<T[]> {
   const items: T[] = [];
   let cursor: string | null = null;
@@ -122,7 +123,9 @@ export interface FlowChanges {
 }
 
 export const flowsApi = {
-  list: (page: PageRequest) => request<Page<Flow>>('GET', '/api/v1/flows', { query: { ...page } }),
+  /** A cursor only works with the `sort` and `direction` it came from. */
+  list: (list: FlowListRequest & PageRequest) =>
+    request<Page<Flow>>('GET', '/api/v1/flows', { query: { ...list } }),
   get: (flowId: number) => request<Flow>('GET', '/api/v1/flows/{flowId}', { path: { flowId } }),
   update: (flowId: number, changes: FlowChanges) =>
     request<Flow>('PATCH', '/api/v1/flows/{flowId}', { path: { flowId }, json: changes }),

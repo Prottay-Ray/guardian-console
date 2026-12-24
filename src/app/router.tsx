@@ -21,6 +21,7 @@ import {
 import { FlowPage, FlowsPage, parseFlowSearch, parseFlowsSearch } from '@/features/flows';
 import { ServicePage, ServicesPage } from '@/features/services';
 import { UsersPage } from '@/features/users';
+import { parseId } from '@/lib/ids';
 import { AppLayout } from './app-layout';
 import { ForbiddenPage, NotFoundPage, RouteErrorPage } from './status-pages';
 
@@ -139,8 +140,8 @@ const compareRoute = createRoute({
   path: '/flows/$flowId/compare',
   params: numericParam('flowId'),
   validateSearch: (search: Record<string, unknown>): { from?: number; to?: number } => ({
-    from: optionalId(search.from),
-    to: optionalId(search.to),
+    from: parseId(search.from),
+    to: parseId(search.to),
   }),
   component: lazyRouteComponent(() => import('@/features/versions'), 'ComparePage'),
 });
@@ -228,10 +229,5 @@ function numericParam<const Name extends string>(name: Name) {
 
 /** An ID that is not a number becomes one that no record has, which shows the not-found page. */
 function toId(value: string): number {
-  return optionalId(value) ?? 0;
-}
-
-function optionalId(value: unknown): number | undefined {
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+  return parseId(value) ?? 0;
 }

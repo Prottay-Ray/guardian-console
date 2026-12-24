@@ -39,7 +39,7 @@ export function flow(changes: Partial<Flow> = {}): Flow {
     publishedBy: null,
     publishedByName: null,
     publishedAt: null,
-    newestVersion: { id: 7, version: 1, status: 'FINALIZED' },
+    newestVersion: { id: 7, version: 1, status: 'FINALIZED', modifiedAt: CREATED },
     createdAt: CREATED,
     modifiedAt: CREATED,
     ...changes,
