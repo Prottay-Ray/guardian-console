@@ -132,6 +132,7 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
   async function openFlow(): Promise<void> {
     await page.getByRole('main').getByRole('link', { name: flowName }).first().click();
     await expect(page.getByRole('heading', { level: 1, name: flowName })).toBeVisible();
+    await page.getByRole('tab', { name: 'Environments' }).click();
   }
 
   async function finalize(version: number): Promise<void> {

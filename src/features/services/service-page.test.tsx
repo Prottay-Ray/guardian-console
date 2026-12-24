@@ -35,7 +35,7 @@ describe('deactivating a service that flows use', () => {
     expect(alert.getByText(/^A flow runs with this service/)).toBeInTheDocument();
     expect(alert.getByRole('link', { name: 'Booking checkout' })).toHaveAttribute(
       'href',
-      '/flows/3',
+      '/flows/3?tab=environments',
     );
     expect(alert.queryByText(/more$/)).not.toBeInTheDocument();
   });

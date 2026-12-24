@@ -31,7 +31,7 @@ beforeEach(() => {
   );
 });
 
-function show(changes: Partial<Flow>, search = '') {
+function show(changes: Partial<Flow>, search = '?tab=environments') {
   server.use(get('/flows/3', flow({ settings: everywhere, ...changes })));
   return openPage(`/flows/3${search}`);
 }
@@ -43,6 +43,15 @@ const publishButtons = () =>
   screen.queryAllByRole('button', { name: /^Publish to/ }).map((it) => it.ariaLabel);
 
 describe('what someone sees of a flow', () => {
+  it('starts with the versions', async () => {
+    const router = show({ accessLevel: 'MANAGER' }, '');
+    expect(await screen.findByRole('table', { name: 'Versions' })).toBeInTheDocument();
+    expect(await tabs()).toEqual(['Versions', 'History', 'People', 'Environments', 'Settings']);
+    await userEvent.click(screen.getByRole('tab', { name: 'Environments' }));
+    expect(await screen.findByRole('heading', { name: 'Staging' })).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ tab: 'environments' });
+  });
+
   it('as a viewer: everything that runs, and nothing to change it', async () => {
     show({ accessLevel: 'VIEWER' });
     const development = await settingsIn('Development');
@@ -50,7 +59,7 @@ describe('what someone sees of a flow', () => {
     expect(development.getByRole('row', { name: /team-a.*Enforce/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Staging' })).toBeInTheDocument();
     expect(screen.getByText('This flow does not run here yet.')).toBeInTheDocument();
-    expect(await tabs()).toEqual(['Environments', 'Versions', 'History', 'Settings']);
+    expect(await tabs()).toEqual(['Versions', 'History', 'Environments', 'Settings']);
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(publishButtons()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'New version' })).not.toBeInTheDocument();
@@ -181,6 +190,8 @@ describe('the settings of a flow', () => {
     show({ accessLevel: 'MANAGER' }, '?tab=settings');
     expect(await screen.findByText(/still runs in Development, Production/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Switch it off everywhere' }));
+    expect((await settingsIn('Development')).getAllByRole('switch')).not.toHaveLength(0);
   });
 
   it('name the services that the other project lacks', async () => {

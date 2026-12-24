@@ -32,17 +32,17 @@ async function prepare(api: TestApi) {
 const EXPECTED: Record<AccessLevel, { publish: string[]; tabs: string[]; canEdit: boolean }> = {
   VIEWER: {
     publish: [],
-    tabs: ['Environments', 'Versions', 'History', 'Settings'],
+    tabs: ['Versions', 'History', 'Environments', 'Settings'],
     canEdit: false,
   },
   EDITOR: {
     publish: ['Publish to Development', 'Publish to Staging'],
-    tabs: ['Environments', 'Versions', 'History', 'Settings'],
+    tabs: ['Versions', 'History', 'Environments', 'Settings'],
     canEdit: true,
   },
   MANAGER: {
     publish: ['Publish to Development', 'Publish to Staging', 'Publish to Production'],
-    tabs: ['Environments', 'Versions', 'History', 'People', 'Settings'],
+    tabs: ['Versions', 'History', 'People', 'Environments', 'Settings'],
     canEdit: true,
   },
 };
@@ -59,8 +59,10 @@ test('each access level sees what it can do', async ({ page, browser }) => {
       await expect(guest.getByRole('link', { name: project })).toBeVisible();
       await expect(guest.getByRole('button', { name: 'New flow' })).toHaveCount(canEdit ? 1 : 0);
       await guest.getByRole('link', { name: flow }).click();
-      await expect(guest.getByRole('table', { name: 'Settings in Development' })).toBeVisible();
+      await expect(guest.getByRole('table', { name: 'Versions' })).toBeVisible();
       await expect(guest).toHaveURL(new RegExp(`/flows/${flowId}$`));
+      await guest.getByRole('tab', { name: 'Environments' }).click();
+      await expect(guest.getByRole('table', { name: 'Settings in Development' })).toBeVisible();
       const publishButtons = guest.getByRole('button', { name: /^Publish to/ });
       await expect(publishButtons).toHaveCount(publish.length);
       const names = await publishButtons.evaluateAll((all) => all.map((it) => it.ariaLabel));

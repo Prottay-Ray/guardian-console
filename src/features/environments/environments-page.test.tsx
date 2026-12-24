@@ -43,6 +43,6 @@ it('names the flows that still run in an environment', async () => {
   await userEvent.click(drawer.getByRole('button', { name: 'Switch off' }));
   expect(await drawer.findByRole('link', { name: 'Booking checkout' })).toHaveAttribute(
     'href',
-    '/flows/3',
+    '/flows/3?tab=environments',
   );
 });

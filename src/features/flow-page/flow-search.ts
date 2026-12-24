@@ -1,6 +1,6 @@
 import { parseId } from '@/lib/ids';
 
-const TABS = ['environments', 'versions', 'history', 'people', 'settings'] as const;
+const TABS = ['versions', 'history', 'people', 'environments', 'settings'] as const;
 export type FlowTab = (typeof TABS)[number];
 
 export interface FlowSearch {
@@ -12,7 +12,7 @@ export interface FlowSearch {
 export function parseFlowSearch(search: Record<string, unknown>): FlowSearch {
   const tab = TABS.find((it) => it === search.tab);
   return {
-    tab: tab === 'environments' ? undefined : tab,
+    tab: tab === 'versions' ? undefined : tab,
     environment:
       tab === 'history' && typeof search.environment === 'number'
         ? parseId(search.environment)

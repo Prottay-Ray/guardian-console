@@ -138,6 +138,7 @@ test('a service that is in use names the flows to change first', async ({ page }
   await dialog.getByRole('button', { name: 'Deactivate' }).click();
   await dialog.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Settings in Staging' })).toBeVisible();
 });
 
 test('the arrow before a link to the page above follows that link', async ({ page }) => {

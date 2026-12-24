@@ -63,7 +63,7 @@ beforeEach(() => {
 
 /** Opens the dialog from the area of an environment. */
 async function publishTo(environment: string) {
-  openPage('/flows/3');
+  openPage('/flows/3?tab=environments');
   await userEvent.click(await screen.findByRole('button', { name: `Publish to ${environment}` }));
   return dialog();
 }

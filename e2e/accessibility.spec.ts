@@ -70,7 +70,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const pages: [path: string, heading: string | RegExp][] = [
         ['/flows', 'Flows'],
         [`/flows/${flowId}`, /^Accessible/],
-        [`/flows/${flowId}?tab=versions`, /^Accessible/],
+        [`/flows/${flowId}?tab=environments`, /^Accessible/],
         [`/flows/${flowId}?tab=history`, /^Accessible/],
         [`/flows/${flowId}?tab=people`, /^Accessible/],
         [`/flows/${flowId}?tab=settings`, /^Accessible/],
@@ -97,7 +97,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test('publishing meets WCAG 2.2 AA', async ({ page }) => {
       const { flowId } = await prepare(page);
-      await page.goto(`/flows/${flowId}`);
+      await page.goto(`/flows/${flowId}?tab=environments`);
       await page.getByRole('button', { name: 'Publish to Development' }).click();
       const dialog = page.getByRole('dialog', { name: 'Publish a version' });
       await dialog.getByRole('radio', { name: /Only some audiences/ }).check();

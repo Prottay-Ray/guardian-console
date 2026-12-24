@@ -22,6 +22,8 @@ export function FlowsInUseList({
               <Link
                 to="/flows/$flowId"
                 params={{ flowId: flow.id }}
+                // Whatever the change was, switching the flow off happens there.
+                search={{ tab: 'environments' }}
                 className={cn(textLink(), 'break-words')}
               >
                 {flow.name}

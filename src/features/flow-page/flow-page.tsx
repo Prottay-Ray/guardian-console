@@ -122,11 +122,6 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
   const show = (search: FlowSearch) => void navigate({ search, replace: true });
   const tabs: { value: FlowTab; label: string; content: ReactNode }[] = [
     {
-      value: 'environments',
-      label: 'Environments',
-      content: <EnvironmentList flow={flow} versions={versions} />,
-    },
-    {
       value: 'versions',
       label: 'Versions',
       content: <VersionTable flow={flow} versions={versions} />,
@@ -146,6 +141,11 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
       ? [{ value: 'people', label: 'People', content: <FlowPeople flow={flow} /> } as const]
       : []),
     {
+      value: 'environments',
+      label: 'Environments',
+      content: <EnvironmentList flow={flow} versions={versions} />,
+    },
+    {
       value: 'settings',
       label: 'Settings',
       content: <FlowSettings key={flow.id} flow={flow} />,
@@ -154,7 +154,7 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
   return (
     <Tabs
       label="Flow"
-      value={tabs.find((it) => it.value === tab)?.value ?? 'environments'}
+      value={tabs.find((it) => it.value === tab)?.value ?? 'versions'}
       onChange={(next) => show({ tab: next })}
       tabs={tabs}
     />

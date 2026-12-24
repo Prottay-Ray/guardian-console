@@ -65,7 +65,12 @@ function ArchiveSection({ flow }: { flow: Flow }) {
       {running.length > 0 ? (
         <p>
           The flow still runs in {running.join(', ')}.{' '}
-          <Link to="/flows/$flowId" params={{ flowId: flow.id }} className={textLink()}>
+          <Link
+            to="/flows/$flowId"
+            params={{ flowId: flow.id }}
+            search={{ tab: 'environments' }}
+            className={textLink()}
+          >
             Switch it off everywhere
           </Link>{' '}
           before you archive it.
