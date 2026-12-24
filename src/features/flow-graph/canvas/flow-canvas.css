@@ -5,11 +5,6 @@
   --xy-connectionline-stroke-width: 2;
   --xy-minimap-background-color: var(--surface);
   --xy-minimap-mask-background-color: color-mix(in srgb, var(--canvas) 70%, transparent);
-  --xy-controls-button-background-color: var(--surface);
-  --xy-controls-button-background-color-hover: var(--hover);
-  --xy-controls-button-color: var(--ink);
-  --xy-controls-button-color-hover: var(--ink);
-  --xy-controls-button-border-color: var(--line);
   --xy-attribution-background-color: transparent;
 }
 
@@ -18,11 +13,22 @@
 }
 
 .react-flow__handle {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--surface);
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--line-strong);
   border-radius: 50%;
-  background: var(--line-strong);
+  background: var(--surface);
+  transition:
+    background-color 120ms,
+    border-color 120ms;
+}
+
+/* Easier to hit than it looks. */
+.react-flow__handle.connectable::after {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  content: '';
 }
 
 .react-flow__handle:not(.connectable) {
@@ -31,6 +37,7 @@
 
 .react-flow__handle.connectable:hover,
 .react-flow__handle.connectingto {
+  border-color: var(--accent);
   background: var(--accent);
 }
 
@@ -39,6 +46,22 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 6px;
+  box-shadow: var(--raised);
+}
+
+.react-flow__controls-button {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.react-flow__controls-button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.react-flow__controls-button svg {
+  max-width: 10px;
+  max-height: 10px;
 }
 
 .react-flow__attribution a {

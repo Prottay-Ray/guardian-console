@@ -1,3 +1,4 @@
+import { Filter } from 'lucide-react';
 import type { Stage } from '@/api/types';
 import { parseMatcher, withIdentifier } from '@/features/flow-graph';
 import { ExpressionField } from '../expression-field';
@@ -12,7 +13,7 @@ export function MatchSection({ stage }: { stage: Stage }) {
   const change = (requestMatcher: string | null) =>
     edit((it) => withIdentifier(graph, it, { requestMatcher }), 'requestMatcher');
   return (
-    <Section title="Match the request" hint="Which request belongs to this stage?">
+    <Section icon={Filter} title="Match the request" hint="Which request belongs to this stage?">
       <FieldBlock stageKey={stage.stageKey} fields={['identifier']}>
         <ExpressionField
           kind="requestMatcher"

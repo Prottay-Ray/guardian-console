@@ -37,7 +37,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
   const matcher = identifier?.requestMatcher ?? null;
   return (
     <div>
-      <h2 className="text-base font-medium break-words">{nameOf(stage)}</h2>
+      <h2 className="text-base break-words">{nameOf(stage)}</h2>
       <p className="text-muted">{serviceName}</p>
       <Question title="Match the request">
         <Fact label="Request">
@@ -105,7 +105,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
 function Question({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-4 border-t border-line pt-3">
-      <h3 className="mb-2 font-medium">{title}</h3>
+      <h3 className="mb-2">{title}</h3>
       <div className="flex flex-col gap-2">{children}</div>
     </section>
   );

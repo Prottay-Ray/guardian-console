@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { GripVertical, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/field';
+import { SearchInput } from '@/components/ui/search-input';
 import { LoadingRows } from '@/components/ui/states';
 import { TextButton } from '@/components/ui/text-link';
 import { SERVICE_DRAG_TYPE } from '@/features/flow-graph';
@@ -37,10 +37,10 @@ export function ServicePalette() {
   return (
     <aside
       aria-label="Services"
-      className="flex w-56 shrink-0 flex-col border-r border-line bg-surface"
+      className="flex w-60 shrink-0 flex-col border-r border-line bg-surface"
     >
       <div className="flex items-center gap-2 py-1.5 pr-1.5 pl-4">
-        <h2 className="flex-1 font-medium">Add a stage</h2>
+        <h2 className="flex-1">Add a stage</h2>
         <Button
           variant="ghost"
           size="icon"
@@ -54,13 +54,11 @@ export function ServicePalette() {
         Drag a service onto the canvas, or select it to add a stage after the selected one.
       </p>
       {active.length > FILTER_FROM && (
-        <Input
-          type="search"
-          aria-label="Filter services"
-          placeholder="Filter services"
+        <SearchInput
+          label="Filter services"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
-          className="mx-4 mb-2 w-auto shrink-0"
+          className="mx-3 mb-3 shrink-0"
         />
       )}
       {services.isPending && <LoadingRows rows={3} />}
@@ -80,7 +78,7 @@ export function ServicePalette() {
           No service has this name.
         </p>
       )}
-      <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3">
+      <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pt-0.5 pb-3">
         {shown.map((service) => (
           <li key={service.id}>
             <button
@@ -92,10 +90,18 @@ export function ServicePalette() {
               }}
               onClick={() => editor.addForService(service.id)}
               title={service.description ?? undefined}
-              className="flex w-full cursor-grab items-center gap-1.5 rounded-md px-2 py-1.5 text-left hover:bg-hover"
+              className="group flex w-full cursor-grab items-center gap-2 rounded-md border border-line-medium bg-surface py-2 pr-2 pl-3 text-left shadow-raised transition-colors hover:border-line-strong hover:bg-hover active:cursor-grabbing"
             >
-              <GripVertical className="size-4 shrink-0 text-muted" aria-hidden />
-              <span className="min-w-0 truncate">{service.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{service.name}</span>
+                {service.description && (
+                  <span className="block truncate text-xs text-muted">{service.description}</span>
+                )}
+              </span>
+              <GripVertical
+                className="size-4 shrink-0 text-line-strong group-hover:text-ink"
+                aria-hidden
+              />
             </button>
           </li>
         ))}

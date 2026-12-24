@@ -1,3 +1,4 @@
+import { ListChecks } from 'lucide-react';
 import type { Stage } from '@/api/types';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field } from '@/components/ui/field';
@@ -16,7 +17,7 @@ export function CheckSection({ stage }: { stage: Stage }) {
   const isStart = role === 'start';
   const hasDelays = validator.delayMinMs > 0 || validator.delayMaxMs !== null;
   return (
-    <Section title="Check it" hint="Is the request allowed now?">
+    <Section icon={ListChecks} title="Check it" hint="Is the request allowed now?">
       {isStart && !hasDelays ? (
         <p className="text-xs text-muted">
           Time limits count from the previous stage, so the first stage has none.

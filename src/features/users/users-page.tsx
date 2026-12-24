@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { UserStatus } from '@/api/types';
+import { Avatar } from '@/components/ui/avatar';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Page, Panel } from '@/components/ui/page';
@@ -57,11 +58,16 @@ export function UsersPage() {
             {users.data.map((user) => (
               <Tr key={user.id}>
                 <Td>
-                  <TextButton variant="title" onClick={() => setOpenId(user.id)}>
-                    {user.displayName}
-                  </TextButton>
-                  {user.id === me.id && <span className="text-muted"> (you)</span>}
-                  <div className="min-w-44 break-all text-muted">{user.email}</div>
+                  <div className="flex items-center gap-3">
+                    <Avatar name={user.displayName} />
+                    <div>
+                      <TextButton variant="title" onClick={() => setOpenId(user.id)}>
+                        {user.displayName}
+                      </TextButton>
+                      {user.id === me.id && <span className="text-muted"> (you)</span>}
+                      <div className="min-w-44 break-all text-muted">{user.email}</div>
+                    </div>
+                  </div>
                 </Td>
                 <Td>{ROLES[user.role].label}</Td>
                 <Td>

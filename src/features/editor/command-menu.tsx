@@ -22,10 +22,10 @@ export function CommandMenu(props: CommandMenuProps) {
   return (
     <Primitive.Root open={props.open} onOpenChange={props.onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-50 bg-overlay" />
+        <Primitive.Overlay className="fixed inset-0 z-50 animate-appear bg-overlay" />
         <Primitive.Content
           aria-describedby={undefined}
-          className="fixed top-24 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
+          className="fixed top-24 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 animate-pop overflow-hidden rounded-xl border border-line bg-surface shadow-floating"
         >
           <Primitive.Title className="sr-only">Commands</Primitive.Title>
           <Commands {...props} />

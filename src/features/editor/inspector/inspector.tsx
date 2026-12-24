@@ -27,7 +27,7 @@ export function Inspector() {
     <aside
       ref={root}
       aria-label="Settings"
-      className="max-h-[45dvh] shrink-0 overflow-y-auto border-t border-line bg-surface lg:max-h-none lg:w-90 lg:border-t-0 lg:border-l"
+      className="max-h-[45dvh] shrink-0 scroll-pt-16 overflow-y-auto border-t border-line bg-surface lg:max-h-none lg:w-90 lg:border-t-0 lg:border-l"
     >
       {isReadOnly && (
         <Notice className="m-4 mb-0">
@@ -86,7 +86,7 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
   if (stage) {
     return (
       <>
-        <Header title="Stage">
+        <Header title={nameOf(stage)}>
           <Button
             variant="ghost"
             size="icon"
@@ -127,8 +127,8 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
 
 function Header({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="flex min-h-12 items-center py-2 pr-2 pl-4">
-      <h2 className="flex-1 text-base font-medium">{title}</h2>
+    <header className="sticky top-0 z-10 mb-4 flex min-h-12 items-center border-b border-line bg-surface py-2 pr-2 pl-4">
+      <h2 className="min-w-0 flex-1 truncate text-base">{title}</h2>
       {children}
     </header>
   );

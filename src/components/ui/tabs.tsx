@@ -16,7 +16,7 @@ export function Tabs<T extends string>({ label, value, onChange, tabs }: TabsPro
           <Primitive.Trigger
             key={tab.value}
             value={tab.value}
-            className="-mb-px border-b-2 border-transparent pb-2 font-medium text-muted hover:text-ink data-[state=active]:border-ink data-[state=active]:text-ink"
+            className="-mb-px border-b-2 border-transparent pb-2 font-medium text-muted transition-colors hover:text-ink data-[state=active]:border-ink data-[state=active]:text-ink"
           >
             {tab.label}
           </Primitive.Trigger>

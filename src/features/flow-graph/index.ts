@@ -27,4 +27,5 @@ export * from './model/lookup';
 export * from './model/stage';
 export * from './model/timing';
 export * from './model/topology';
+export { RequestLine } from './request-line';
 export { POLICY_LABELS, StageDetails, STORAGE_LABELS, whitelistLabel } from './stage-details';

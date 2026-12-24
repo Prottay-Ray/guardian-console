@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
+import { Plus, SearchX, Server, Workflow } from 'lucide-react';
 import { useDeferredValue, useState, type ReactNode } from 'react';
 import type { EditorSessionSummary, EntityStatus, Flow } from '@/api/types';
 import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/field';
 import { Page, Panel } from '@/components/ui/page';
+import { SearchInput } from '@/components/ui/search-input';
 import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
@@ -79,6 +79,7 @@ function NoFlows({ newButton }: { newButton: ReactNode }) {
     return (
       <EmptyState
         title="Add a service first"
+        icon={Server}
         action={
           isAdmin && (
             <Button variant="primary" asChild>
@@ -94,7 +95,7 @@ function NoFlows({ newButton }: { newButton: ReactNode }) {
     );
   }
   return (
-    <EmptyState title="No flows yet" action={newButton}>
+    <EmptyState title="No flows yet" icon={Workflow} action={newButton}>
       Describe a sequence such as booking, payment and confirmation, and Guardian checks that
       requests follow it.
     </EmptyState>
@@ -117,10 +118,8 @@ function FlowList({ flows }: { flows: Flow[] }) {
   return (
     <>
       <div className="flex flex-wrap gap-3">
-        <Input
-          type="search"
-          aria-label="Filter by name"
-          placeholder="Filter by name"
+        <SearchInput
+          label="Filter by name"
           className="w-full sm:w-64"
           value={search.q ?? ''}
           onChange={(event) => change({ q: event.target.value || undefined })}
@@ -140,6 +139,7 @@ function FlowList({ flows }: { flows: Flow[] }) {
         {matches.length === 0 ? (
           <EmptyState
             title="No flow matches"
+            icon={SearchX}
             action={
               <Button onClick={() => change({ q: undefined, status: undefined })}>
                 Clear filters
@@ -172,7 +172,7 @@ function FlowRow({ flow }: { flow: Flow }) {
   const newest = flow.newestVersion;
   return (
     <Tr>
-      <Td className="max-w-md">
+      <Td className="max-w-md min-w-44">
         <Link
           to="/flows/$flowId"
           params={{ flowId: flow.id }}

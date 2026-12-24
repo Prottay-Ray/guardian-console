@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { authApi } from '@/api/endpoints';
@@ -9,7 +8,7 @@ import { hasCode, messageOf } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
-import { Page, Panel } from '@/components/ui/page';
+import { Page, SettingsSection } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
 import { MIN_PASSWORD_LENGTH, newPasswordSchema, REPEAT_MISMATCH, useMe } from '@/features/auth';
 import { useTheme, type ThemeChoice } from '@/lib/theme';
@@ -26,21 +25,12 @@ const THEMES: readonly { value: ThemeChoice; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Panel className="p-5">
-      <h2 className="mb-4 text-base font-medium">{title}</h2>
-      {children}
-    </Panel>
-  );
-}
-
 export function AccountPage() {
   const me = useMe();
   const theme = useTheme();
   return (
     <Page title="Your account">
-      <Section title="Profile">
+      <SettingsSection title="Profile" hint="An administrator can change these.">
         <dl className="grid max-w-md grid-cols-[6rem_1fr] gap-y-2">
           <dt className="text-muted">Name</dt>
           <dd>{me.displayName}</dd>
@@ -49,14 +39,13 @@ export function AccountPage() {
           <dt className="text-muted">Role</dt>
           <dd>{ROLES[me.role]}</dd>
         </dl>
-        <p className="mt-4 text-xs text-muted">An administrator can change these.</p>
-      </Section>
-      <Section title="Appearance">
+      </SettingsSection>
+      <SettingsSection title="Appearance" hint="Applies to this browser only.">
         <Segmented label="Theme" value={theme.choice} options={THEMES} onChange={theme.choose} />
-      </Section>
-      <Section title="Change password">
+      </SettingsSection>
+      <SettingsSection title="Change password" hint="You will be signed out everywhere.">
         <ChangePasswordForm />
-      </Section>
+      </SettingsSection>
     </Page>
   );
 }
@@ -140,12 +129,9 @@ function ChangePasswordForm() {
           />
         )}
       </Field>
-      <div className="flex items-center gap-3">
-        <Button type="submit" variant="primary" pending={change.isPending}>
-          Change password
-        </Button>
-        <span className="text-xs text-muted">You will be signed out everywhere.</span>
-      </div>
+      <Button type="submit" variant="primary" className="self-start" pending={change.isPending}>
+        Change password
+      </Button>
     </form>
   );
 }

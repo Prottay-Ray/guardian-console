@@ -49,23 +49,23 @@ export function Dialog({
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-50 bg-overlay" />
+        <Primitive.Overlay className="fixed inset-0 z-50 animate-appear bg-overlay" />
         <Primitive.Content
           onOpenAutoFocus={placement === 'center' ? focusFirstField : undefined}
           onEscapeKeyDown={keepOpen}
           onInteractOutside={keepOpen}
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
-            'fixed z-50 flex flex-col border border-line bg-surface shadow-lg',
+            'fixed z-50 flex flex-col border border-line bg-surface shadow-floating',
             placement === 'center'
-              ? 'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg'
-              : 'inset-y-0 right-0 w-full max-w-md',
+              ? 'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 animate-pop rounded-xl'
+              : 'inset-y-0 right-0 w-full max-w-md animate-slide',
             className,
           )}
         >
           <header className="flex items-start gap-3 px-5 pt-4 pb-3">
             <div className="min-w-0 flex-1">
-              <Primitive.Title className="text-lg font-medium break-words">{title}</Primitive.Title>
+              <Primitive.Title className="text-lg break-words">{title}</Primitive.Title>
               {description && (
                 <Primitive.Description asChild>
                   <div className="mt-1 text-muted">{description}</div>

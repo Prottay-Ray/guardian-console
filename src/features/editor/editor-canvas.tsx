@@ -1,3 +1,4 @@
+import { MousePointerClick } from 'lucide-react';
 import { useMemo } from 'react';
 import {
   FlowCanvas,
@@ -63,8 +64,9 @@ export function EditorCanvas({ issues }: { issues: ReadonlyMap<string, IssueCoun
 function EmptyCanvas() {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-      <div className="max-w-sm text-center">
-        <h2 className="text-base font-medium">Start with the first request</h2>
+      <div className="max-w-md rounded-xl border-2 border-dashed border-line-medium bg-surface px-10 py-9 text-center">
+        <MousePointerClick className="mx-auto mb-3 size-6 text-muted" aria-hidden />
+        <h2 className="text-base">Start with the first request</h2>
         <p className="mt-1 text-muted">
           Drag the service that receives it onto the canvas. Then add the requests that may follow,
           each connected to the one before.

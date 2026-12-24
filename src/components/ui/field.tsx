@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 
 /** The look that all controls share that hold a value. */
 export const controlStyles =
-  'border-line-strong bg-surface text-ink placeholder:text-muted aria-invalid:border-danger w-full rounded-md border px-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60';
+  'border-line-strong bg-surface text-ink placeholder:text-muted aria-invalid:border-danger w-full rounded-md border px-2.5 text-sm transition-colors enabled:hover:border-ink focus-visible:border-accent focus-visible:-outline-offset-1 aria-invalid:enabled:hover:border-danger disabled:cursor-not-allowed disabled:opacity-60';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(controlStyles, 'h-8', className)} {...props} />;

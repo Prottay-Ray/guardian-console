@@ -6,6 +6,7 @@ import { CopyField } from '@/components/ui/copy-field';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Menu, MenuItem } from '@/components/ui/menu';
+import { SearchInput } from '@/components/ui/search-input';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { SuggestInput } from '@/components/ui/suggest-input';
@@ -259,6 +260,12 @@ export const CONTROLS: readonly PartGroup[] = [
         Demo: Fields,
       },
       { name: 'Select', file: 'select', use: 'One of a list.', Demo: Selects },
+      {
+        name: 'SearchInput',
+        file: 'search-input',
+        use: 'Filters the list below it.',
+        Demo: () => <SearchInput label="Filter by name" />,
+      },
       {
         name: 'SuggestInput',
         file: 'suggest-input',

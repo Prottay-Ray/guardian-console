@@ -9,13 +9,18 @@ const buttonStyles = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-ink text-surface hover:bg-ink/85',
-        secondary: 'border border-line-strong bg-surface text-ink hover:bg-hover',
+        primary: 'bg-ink text-surface shadow-raised hover:bg-ink/85',
+        secondary:
+          'border border-line-medium bg-surface text-ink shadow-raised hover:border-line-strong hover:bg-hover',
         ghost: 'text-ink hover:bg-hover',
-        danger: 'bg-danger text-surface hover:bg-danger/85',
+        danger: 'bg-danger text-surface shadow-raised hover:bg-danger/85',
       },
       size: { md: 'h-8 px-3 text-sm', sm: 'h-7 px-2 text-xs', icon: 'size-8', iconSm: 'size-6' },
     },
+    // An icon alone is as dark as a heading, so it steps back until it is needed.
+    compoundVariants: [
+      { variant: 'ghost', size: ['icon', 'iconSm'], className: 'text-muted hover:text-ink' },
+    ],
     defaultVariants: { variant: 'secondary', size: 'md' },
   },
 );

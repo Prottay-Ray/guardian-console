@@ -51,7 +51,7 @@ export function GroupsForm({ value, onChange, disabled, variable, sources }: Gro
   return (
     <div className="flex flex-col gap-2">
       {rows.map(({ id, draft: group, stored }, index) => (
-        <div key={id} className="flex flex-col gap-1.5 rounded-md border border-line p-2">
+        <div key={id} className="flex flex-col gap-1.5 rounded-md bg-hover p-2">
           <div className="flex gap-1.5">
             <Input
               aria-label={`Group ${index + 1}, name`}

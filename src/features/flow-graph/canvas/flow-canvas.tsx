@@ -199,7 +199,7 @@ function Canvas({
         panOnScroll
         onlyRenderVisibleElements={graph.stages.length > 60}
       >
-        <Background gap={20} size={1} color="var(--line)" />
+        <Background gap={20} size={1.5} color="var(--line-medium)" />
         <Controls showInteractive={false} fitViewOptions={FIT_VIEW} position="bottom-right" />
         {graph.stages.length >= MINIMAP_FROM_STAGES && (
           <MiniMap pannable zoomable position="top-right" nodeColor="var(--line-strong)" />
@@ -274,7 +274,7 @@ function StorageLegend({ graph }: { graph: FlowGraph }) {
       .map((stage) => stage.contextStoragePolicy ?? 'NONE'),
   );
   return (
-    <ul className="flex flex-col gap-x-4 gap-y-0.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap text-muted sm:flex-row">
+    <ul className="flex flex-col gap-x-4 gap-y-0.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs whitespace-nowrap text-muted shadow-raised sm:flex-row">
       {LEGEND.filter((it) => used.has(it.key)).map((it) => (
         <li key={it.key} className="flex items-center gap-1.5">
           <svg width="22" height="4" aria-hidden>

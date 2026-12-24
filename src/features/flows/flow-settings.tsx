@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
-import { Panel } from '@/components/ui/page';
+import { SettingsSection } from '@/components/ui/page';
 import { useHasRole } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
 import { flowSchema } from './flow-form';
@@ -47,7 +47,7 @@ function DetailsForm({ flow, canEdit }: { flow: Flow; canEdit: boolean }) {
   });
   const { errors, isDirty } = form.formState;
   return (
-    <Panel className="p-5">
+    <SettingsSection title="Details" hint="People see these in the list of flows.">
       <form
         noValidate
         className="flex max-w-lg flex-col gap-4"
@@ -76,7 +76,7 @@ function DetailsForm({ flow, canEdit }: { flow: Flow; canEdit: boolean }) {
           </Button>
         )}
       </form>
-    </Panel>
+    </SettingsSection>
   );
 }
 
@@ -95,25 +95,20 @@ function StatusSection({ flow }: { flow: Flow }) {
   // Activating checks the live version again, because its services may have changed since.
   const issues = change.error instanceof ApiError ? change.error.flowIssues?.errors : undefined;
   return (
-    <Panel className="p-5">
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-0 flex-1 basis-64">
-          <h2 className="text-base font-medium">
-            {isActive ? 'Deactivate this flow' : 'Activate this flow'}
-          </h2>
-          <p className="text-muted">
-            {isActive
-              ? 'Services are told that it is inactive, and no version can be published until it is active again.'
-              : 'Services are told that it is active again, and versions can be published.'}
-          </p>
-        </div>
-        <Button
-          pending={change.isPending && !isConfirming}
-          onClick={() => (isActive ? setConfirming(true) : change.mutate())}
-        >
-          {isActive ? 'Deactivate' : 'Activate'}
-        </Button>
-      </div>
+    <SettingsSection
+      title={isActive ? 'Deactivate this flow' : 'Activate this flow'}
+      hint={
+        isActive
+          ? 'Services are told that it is inactive, and no version can be published until it is active again.'
+          : 'Services are told that it is active again, and versions can be published.'
+      }
+    >
+      <Button
+        pending={change.isPending && !isConfirming}
+        onClick={() => (isActive ? setConfirming(true) : change.mutate())}
+      >
+        {isActive ? 'Deactivate' : 'Activate'}
+      </Button>
       {!isConfirming && change.isError && (
         <Notice tone="danger" className="mt-4">
           {failureText(change.error)}
@@ -144,6 +139,6 @@ function StatusSection({ flow }: { flow: Flow }) {
           publish history stay, and you can activate the flow again later.
         </p>
       </ConfirmDialog>
-    </Panel>
+    </SettingsSection>
   );
 }

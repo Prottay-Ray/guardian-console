@@ -1,13 +1,13 @@
-import { CircleAlert, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowDown, CircleAlert, Plus, Repeat, Trash2, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/states';
 import { TextButton } from '@/components/ui/text-link';
 import {
   nameOf,
   repetitionLabel,
+  RequestLine,
   serviceNameOf,
   stagesInOrder,
-  summarizeMatcher,
   timeWindowLabel,
   topologyOf,
   type IssueCounts,
@@ -56,7 +56,7 @@ export function OutlineView({ issues }: { issues: ReadonlyMap<string, IssueCount
             <li
               key={stageKey}
               className={cn(
-                'flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3',
+                'flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-raised',
                 isSelected && 'border-accent ring-1 ring-accent',
               )}
             >
@@ -69,25 +69,33 @@ export function OutlineView({ issues }: { issues: ReadonlyMap<string, IssueCount
                 >
                   {name}
                 </TextButton>
-                <div className="truncate font-mono text-xs">
-                  {summarizeMatcher(stage.identifier?.requestMatcher ?? null) ?? 'Request not set'}
-                </div>
-                <div className="text-xs text-muted">
+                <RequestLine
+                  matcher={stage.identifier?.requestMatcher ?? null}
+                  className="mt-0.5"
+                />
+                <div className="mt-0.5 text-xs text-muted">
                   {[role, serviceNameOf({ serviceNames }, stage.serviceId)]
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
                 {(next.length > 0 || topology.repeats(stageKey)) && (
-                  <ul className="mt-2 text-xs">
-                    {topology.repeats(stageKey) && <li>Repeats {repetitionLabel(stage)}</li>}
+                  <ul className="mt-2 flex flex-col gap-0.5 text-xs [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted">
+                    {topology.repeats(stageKey) && (
+                      <li className="flex items-center gap-1.5">
+                        <Repeat aria-hidden /> Repeats {repetitionLabel(stage)}
+                      </li>
+                    )}
                     {next.map((key) => {
                       const target = byKey.get(key);
                       const window = target && timeWindowLabel(stage, target);
                       return (
                         target && (
-                          <li key={key}>
-                            Then {nameOf(target)}
-                            {window && <span className="text-muted"> {window}</span>}
+                          <li key={key} className="flex items-center gap-1.5">
+                            <ArrowDown aria-hidden />
+                            <span className="min-w-0 truncate">
+                              Then {nameOf(target)}
+                              {window && <span className="text-muted"> {window}</span>}
+                            </span>
                           </li>
                         )
                       );

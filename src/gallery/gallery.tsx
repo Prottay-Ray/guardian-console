@@ -58,7 +58,7 @@ export function Gallery() {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section id={title} className="flex flex-col gap-4 pt-4">
-      <h2 className="border-b border-line pb-2 text-lg font-medium">{title}</h2>
+      <h2 className="border-b border-line pb-2 text-lg">{title}</h2>
       {children}
     </section>
   );
@@ -71,7 +71,7 @@ function PartRow({ name, file, use, Demo }: Part) {
       className="grid gap-x-8 gap-y-3 border-b border-line pb-6 last:border-0 md:grid-cols-2"
     >
       <div>
-        <h3 className="text-base font-medium">{name}</h3>
+        <h3 className="text-base">{name}</h3>
         <p className="mt-1 max-w-md text-muted">{use}</p>
         <code className="mt-1 block font-mono text-xs text-muted">components/ui/{file}.tsx</code>
       </div>

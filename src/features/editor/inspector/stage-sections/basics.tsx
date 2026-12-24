@@ -29,7 +29,7 @@ export function Basics({ stage }: { stage: Stage }) {
     (service) => service.status === 'ACTIVE' || service.id === stage.serviceId,
   );
   return (
-    <section className="flex flex-col gap-3 px-4 pb-4">
+    <section className="flex flex-col gap-4 px-4 pb-5">
       <FieldBlock stageKey={stageKey} fields={['name']}>
         <Field label="Name">
           {(control) => (
@@ -69,10 +69,7 @@ export function Basics({ stage }: { stage: Stage }) {
         {next.length > 0 && (
           <ul className="flex flex-col gap-1">
             {next.map((key) => (
-              <li
-                key={key}
-                className="flex items-center gap-1 rounded-md border border-line pl-2.5"
-              >
+              <li key={key} className="flex items-center gap-1 rounded-md bg-hover pl-2.5">
                 <TextButton
                   variant="plain"
                   className="min-w-0 flex-1 truncate"

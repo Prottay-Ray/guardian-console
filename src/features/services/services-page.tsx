@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
+import { Plus, Server } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { servicesApi } from '@/api/endpoints';
@@ -44,7 +44,7 @@ export function ServicesPage() {
         ) : services.isLoadingError ? (
           <ErrorState error={services.error} onRetry={() => void services.refetch()} />
         ) : services.data.length === 0 ? (
-          <EmptyState title="No services yet" action={addButton}>
+          <EmptyState title="No services yet" icon={Server} action={addButton}>
             {isAdmin
               ? 'Add the backend whose requests you want to protect. Every stage of a flow belongs to one.'
               : 'An administrator has to add a service before flows can use it.'}
@@ -72,7 +72,7 @@ function ServiceTable({ services }: { services: Service[] }) {
     >
       {services.map((service) => (
         <Tr key={service.id}>
-          <Td className="max-w-md">
+          <Td className="max-w-md min-w-44">
             <Link
               to="/services/$serviceId"
               params={{ serviceId: service.id }}

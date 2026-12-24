@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -8,7 +9,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Logo } from '@/components/ui/logo';
 import { Notice } from '@/components/ui/notice';
 import { OneTimeDialog } from '@/components/ui/one-time-dialog';
-import { Panel } from '@/components/ui/page';
+import { Panel, SettingsSection } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Tabs } from '@/components/ui/tabs';
@@ -134,6 +135,14 @@ function PanelDemo() {
   );
 }
 
+function SettingsDemo() {
+  return (
+    <SettingsSection title="Appearance" hint="Applies to this browser only.">
+      The settings
+    </SettingsSection>
+  );
+}
+
 function TableDemo() {
   return (
     <Panel>
@@ -224,13 +233,24 @@ export const SURFACES: readonly PartGroup[] = [
     title: 'Structure',
     parts: [
       {
-        name: 'Page and Panel',
+        name: 'Page, Panel and SettingsSection',
         file: 'page',
-        use: 'Page gives a screen its title, actions and width. Panel is a box on it.',
-        Demo: PanelDemo,
+        use: 'Page gives a screen its title, actions and width. Panel is a box on it. SettingsSection is one with an explanation beside its fields.',
+        Demo: () => (
+          <>
+            <PanelDemo />
+            <SettingsDemo />
+          </>
+        ),
       },
       { name: 'Table', file: 'table', use: 'Rows with the same columns.', Demo: TableDemo },
       { name: 'Tabs', file: 'tabs', use: 'Different views of the same thing.', Demo: TabsDemo },
+      {
+        name: 'Avatar',
+        file: 'avatar',
+        use: 'Beside the name of a person.',
+        Demo: () => <Avatar name="Mira Sen" />,
+      },
       { name: 'Logo', file: 'logo', use: 'The name of the product.', Demo: () => <Logo /> },
     ],
   },

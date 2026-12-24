@@ -119,7 +119,7 @@ function Entry({ title, badge, isSelected = false, onSelect, children }: EntryPr
   return (
     <section className="mt-3 border-t border-line pt-3">
       <div className="flex items-start gap-2">
-        <h3 className="min-w-0 flex-1 font-medium break-words">
+        <h3 className="min-w-0 flex-1 break-words">
           {onSelect ? (
             <TextButton
               variant="title"
@@ -140,6 +140,10 @@ function Entry({ title, badge, isSelected = false, onSelect, children }: EntryPr
   );
 }
 
+// The sign sits in its own column, so a long value wraps beside it.
+const changeStyles =
+  'relative rounded py-0.5 pr-1.5 pl-5 break-all no-underline before:absolute before:left-1.5 before:font-mono';
+
 function Fields({ changes }: { changes: FieldChange[] }) {
   return (
     <dl className="mt-2 flex flex-col gap-2">
@@ -147,11 +151,18 @@ function Fields({ changes }: { changes: FieldChange[] }) {
         <div key={change.label}>
           <dt className="text-xs text-muted">{change.label}</dt>
           <dd className={cn('mt-0.5 flex flex-col gap-0.5', change.isCode && 'font-mono text-xs')}>
-            <del className="rounded bg-danger-soft px-1.5 py-0.5 break-all no-underline">
+            <del
+              className={cn(changeStyles, 'bg-danger-soft before:text-danger before:content-["−"]')}
+            >
               <span className="sr-only">Before: </span>
               {change.from}
             </del>
-            <ins className="rounded bg-success-soft px-1.5 py-0.5 break-all no-underline">
+            <ins
+              className={cn(
+                changeStyles,
+                'bg-success-soft before:text-success before:content-["+"]',
+              )}
+            >
               <span className="sr-only">After: </span>
               {change.to}
             </ins>

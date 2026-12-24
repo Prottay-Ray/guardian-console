@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field, Textarea } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
-import { Page, Panel } from '@/components/ui/page';
+import { Page, Panel, SettingsSection } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { textLink } from '@/components/ui/text-link';
 import { useHasRole } from '@/features/auth';
@@ -105,8 +105,10 @@ function SettingsPanel({ service }: { service: Service }) {
   });
   const { errors, isDirty } = form.formState;
   return (
-    <Panel className="p-5">
-      <h2 className="mb-4 text-base font-medium">Settings</h2>
+    <SettingsSection
+      title="Settings"
+      hint="The name cannot be changed, because the SDK signs in with it."
+    >
       <form
         noValidate
         className="flex max-w-lg flex-col gap-4"
@@ -146,7 +148,7 @@ function SettingsPanel({ service }: { service: Service }) {
           Save changes
         </Button>
       </form>
-    </Panel>
+    </SettingsSection>
   );
 }
 
@@ -175,17 +177,14 @@ function StatusPanel({ service }: { service: Service }) {
       failureText(error)
     );
   return (
-    <Panel className="flex flex-wrap items-center gap-4 p-5">
-      <div className="min-w-0 flex-1 basis-64">
-        <h2 className="text-base font-medium">
-          {isActive ? 'Deactivate this service' : 'Activate this service'}
-        </h2>
-        <p className="text-muted">
-          {isActive
-            ? 'Its SDK can no longer connect to Guardian, and new stages cannot use it.'
-            : 'Its SDK can connect to Guardian again, and stages can use it.'}
-        </p>
-      </div>
+    <SettingsSection
+      title={isActive ? 'Deactivate this service' : 'Activate this service'}
+      hint={
+        isActive
+          ? 'Its SDK can no longer connect to Guardian, and new stages cannot use it.'
+          : 'Its SDK can connect to Guardian again, and stages can use it.'
+      }
+    >
       <Button
         pending={change.isPending}
         onClick={() => (isActive ? setConfirming(true) : change.mutate())}
@@ -210,7 +209,7 @@ function StatusPanel({ service }: { service: Service }) {
           again later.
         </p>
       </ConfirmDialog>
-    </Panel>
+    </SettingsSection>
   );
 }
 

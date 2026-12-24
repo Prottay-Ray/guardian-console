@@ -135,7 +135,7 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6 border-t border-line pt-4">
-      <h3 className="mb-1 text-base font-medium">{title}</h3>
+      <h3 className="mb-1 text-base">{title}</h3>
       {children}
     </section>
   );

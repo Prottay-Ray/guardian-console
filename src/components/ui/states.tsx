@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ApiError, messageOf } from '@/api/errors';
 import { cn } from '@/lib/cn';
@@ -5,14 +6,20 @@ import { Button } from './button';
 
 interface EmptyStateProps {
   title: string;
+  icon?: LucideIcon;
   children?: ReactNode;
   action?: ReactNode;
 }
 
-export function EmptyState({ title, children, action }: EmptyStateProps) {
+export function EmptyState({ title, icon: Icon, children, action }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center gap-1 px-6 py-14 text-center">
-      <h2 className="text-base font-medium">{title}</h2>
+      {Icon && (
+        <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-hover text-muted">
+          <Icon className="size-5" aria-hidden />
+        </span>
+      )}
+      <h2 className="text-base">{title}</h2>
       {children && <p className="max-w-sm text-muted">{children}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>

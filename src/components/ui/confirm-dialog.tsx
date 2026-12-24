@@ -28,10 +28,10 @@ export function ConfirmDialog({
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-50 bg-overlay" />
-        <Primitive.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line bg-surface shadow-lg">
+        <Primitive.Overlay className="fixed inset-0 z-50 animate-appear bg-overlay" />
+        <Primitive.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 animate-pop rounded-xl border border-line bg-surface shadow-floating">
           <div className="px-5 py-4">
-            <Primitive.Title className="text-lg font-medium">{title}</Primitive.Title>
+            <Primitive.Title className="text-lg">{title}</Primitive.Title>
             <Primitive.Description asChild>
               <div className="mt-1.5 flex flex-col gap-2 text-muted">{children}</div>
             </Primitive.Description>

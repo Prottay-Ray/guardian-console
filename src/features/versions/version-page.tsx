@@ -14,7 +14,7 @@ import {
   compareSearch,
   flowQuery,
   MODE_EFFECTS,
-  MODE_LABELS,
+  ModeLabel,
   publishLabel,
   useOpenEditor,
   VersionActions,
@@ -129,11 +129,13 @@ export function VersionPage() {
 function VersionSummary({ version, stageCount }: { version: FlowVersion; stageCount: number }) {
   return (
     <>
-      <h2 className="text-base font-medium">{plural(stageCount, 'stage')}</h2>
+      <h2 className="text-base">{plural(stageCount, 'stage')}</h2>
       <p className="mt-1 text-muted">Select a stage to see its settings.</p>
       <dl className="mt-4 flex flex-col gap-3 border-t border-line pt-3">
         <div>
-          <dt className="font-medium">Mode: {MODE_LABELS[version.enforcementMode]}</dt>
+          <dt className="font-medium">
+            Mode: <ModeLabel mode={version.enforcementMode} />
+          </dt>
           <dd className="text-muted">{MODE_EFFECTS[version.enforcementMode]}</dd>
         </div>
         <div>

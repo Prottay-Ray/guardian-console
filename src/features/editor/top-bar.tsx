@@ -3,18 +3,20 @@ import {
   ArrowLeft,
   CircleAlert,
   CircleCheck,
+  CircleDashed,
   Command,
   LoaderCircle,
   Redo2,
   TriangleAlert,
   Undo2,
+  type LucideIcon,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { TextButton } from '@/components/ui/text-link';
 import { Tooltip } from '@/components/ui/tooltip';
-import { MODE_LABELS } from '@/features/flows';
+import { ModeLabel } from '@/features/flows';
 import { cn } from '@/lib/cn';
 import { formatDateTime, plural } from '@/lib/format';
 import { useNow } from '@/lib/use-now';
@@ -68,19 +70,23 @@ export function TopBar({
         )}
       </Button>
       <div className="min-w-0">
-        <h1 className="max-w-72 truncate font-medium" title={flowName}>
+        <h1 className="max-w-72 truncate" title={flowName}>
           {flowName}
         </h1>
-        <div className="flex gap-2 text-xs text-muted">
+        <div className="flex items-center gap-1.5 text-xs text-muted">
           <span className="whitespace-nowrap">{versionText}</span>
+          <span aria-hidden>·</span>
           <TextButton
-            className="whitespace-nowrap hover:text-ink"
+            variant="muted"
+            className="flex"
             onClick={() => editor.goTo(null, 'enforcementMode')}
           >
-            Mode: {MODE_LABELS[mode]}
+            <span className="sr-only">Mode: </span>
+            <ModeLabel mode={mode} />
           </TextButton>
         </div>
       </div>
+      <Divider />
       <SaveStatus />
       <div className="flex-1" />
       <ProblemsButton isOpen={showsProblems} onToggle={onToggleProblems} />
@@ -124,6 +130,7 @@ export function TopBar({
               </Button>
             </Tooltip>
           </div>
+          <Divider />
           <Button
             pending={saving.isSavingDraft}
             disabled={saving.isBusy}
@@ -140,12 +147,17 @@ export function TopBar({
   );
 }
 
+function Divider() {
+  return <div className="h-5 w-px bg-line max-lg:hidden" aria-hidden />;
+}
+
 const HOUR = 3_600_000;
 
 interface StatusText {
   text: string;
   detail: string;
   isProblem: boolean;
+  Icon?: LucideIcon;
 }
 
 /** Tells the autosaved working copy apart from the draft that the user saves. */
@@ -153,7 +165,12 @@ function describeSave(state: EditorState, now: number): StatusText {
   const { save, expiresAt, draftVersion } = state;
   switch (save.kind) {
     case 'saving':
-      return { text: 'Saving…', detail: 'Your changes are being saved.', isProblem: false };
+      return {
+        text: 'Saving…',
+        Icon: LoaderCircle,
+        detail: 'Your changes are being saved.',
+        isProblem: false,
+      };
     case 'retrying':
       return {
         text: 'Not saved, retrying',
@@ -172,6 +189,7 @@ function describeSave(state: EditorState, now: number): StatusText {
       ? { text: 'No changes yet', detail: 'There is nothing to save.', isProblem: false }
       : {
           text: 'Draft saved',
+          Icon: CircleCheck,
           detail: 'The draft contains all your changes.',
           isProblem: false,
         };
@@ -185,6 +203,7 @@ function describeSave(state: EditorState, now: number): StatusText {
       }
     : {
         text: 'Changes kept, not in a draft yet',
+        Icon: CircleDashed,
         detail: `You can continue with them until ${until}. Save a draft to keep them for good.`,
         isProblem: false,
       };
@@ -193,21 +212,35 @@ function describeSave(state: EditorState, now: number): StatusText {
 function SaveStatus() {
   const now = useNow();
   const status = useEditorState(useShallow((state) => describeSave(state, now)));
+  const Icon = status.isProblem ? CircleAlert : status.Icon;
   return (
     <Tooltip label={status.detail}>
       {/* A button, so the explanation is available without a mouse. */}
       <button
         type="button"
         className={cn(
-          'cursor-default rounded px-1 text-xs',
+          'flex cursor-default items-center gap-1.5 rounded px-1 text-xs',
           status.isProblem ? 'font-medium text-danger' : 'text-muted',
         )}
       >
+        {Icon && (
+          <Icon className={cn('size-3.5', Icon === LoaderCircle && 'animate-spin')} aria-hidden />
+        )}
         <span role="status">{status.text}</span>
       </button>
     </Tooltip>
   );
 }
+
+const LOOKS = {
+  error: {
+    Icon: CircleAlert,
+    color: 'text-danger',
+    button: 'bg-danger-soft text-danger hover:bg-danger-soft hover:underline',
+  },
+  warning: { Icon: TriangleAlert, color: 'text-warning', button: '' },
+  good: { Icon: CircleCheck, color: 'text-success', button: '' },
+} as const;
 
 function ProblemsButton({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
   const { kind, report } = useEditorState((state) => state.validation);
@@ -224,20 +257,19 @@ function ProblemsButton({ isOpen, onToggle }: { isOpen: boolean; onToggle: () =>
     .filter(Boolean)
     .join(', ');
   const isUnknown = report === null || kind === 'failed';
-  const Icon = errors > 0 ? CircleAlert : warnings > 0 ? TriangleAlert : CircleCheck;
+  const { Icon, color, button } = LOOKS[errors > 0 ? 'error' : warnings > 0 ? 'warning' : 'good'];
   return (
-    <Button variant="ghost" aria-expanded={isOpen} aria-controls="problems" onClick={onToggle}>
+    <Button
+      variant="ghost"
+      aria-expanded={isOpen}
+      aria-controls="problems"
+      onClick={onToggle}
+      className={button}
+    >
       {kind === 'checking' ? (
         <LoaderCircle className="animate-spin text-muted" aria-hidden />
       ) : (
-        !isUnknown && (
-          <Icon
-            className={cn(
-              errors > 0 ? 'text-danger' : warnings > 0 ? 'text-warning' : 'text-success',
-            )}
-            aria-hidden
-          />
-        )
+        !isUnknown && <Icon className={color} aria-hidden />
       )}
       <span aria-live="polite">
         {kind === 'failed' ? 'Not checked' : report === null ? 'Checking' : text || 'No problems'}

@@ -1,3 +1,4 @@
+import { Forward } from 'lucide-react';
 import type { ContextStoragePolicy, Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { DurationInput } from '@/components/ui/duration-input';
@@ -27,6 +28,7 @@ export function ContextSection({ stage }: { stage: Stage }) {
   if (topologyOf(graph).roleOf(stageKey) === 'end') {
     return (
       <Section
+        icon={Forward}
         title="Carry context forward"
         hint="The run ends here, so nothing is kept. Add a next stage to carry context to it."
       >
@@ -64,7 +66,11 @@ export function ContextSection({ stage }: { stage: Stage }) {
   const changeIndex = (indexParams: string | null) =>
     edit((it) => withIdentifier(graph, it, { indexParams }), 'indexParams');
   return (
-    <Section title="Carry context forward" hint="What does the next stage get, and for how long?">
+    <Section
+      icon={Forward}
+      title="Carry context forward"
+      hint="What does the next stage get, and for how long?"
+    >
       <FieldBlock stageKey={stageKey} fields={['contextStoragePolicy']}>
         <span className="font-medium">Keep it in</span>
         <Segmented

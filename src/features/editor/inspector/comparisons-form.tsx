@@ -89,7 +89,7 @@ export function ComparisonsForm({ kind, comparisons, onChange, disabled }: Compa
           );
         };
         return (
-          <div key={id} className="rounded-md border border-line p-2">
+          <div key={id} className="rounded-md bg-hover p-2">
             <div className="flex gap-1.5">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 {operand('left', 'first value', 'request.body.amount')}

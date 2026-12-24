@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { History } from 'lucide-react';
 import { toast } from 'sonner';
 import { failureText, hasCode } from '@/api/errors';
 import type { EditorSessionSummary, Flow, FlowVersion } from '@/api/types';
@@ -14,7 +15,7 @@ import { useActorName, useHasRole } from '@/features/auth';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import { FlowSettings } from './flow-settings';
-import { MODE_LABELS } from './modes';
+import { ModeLabel } from './mode-label';
 import { OpenSessionsError, useOpenSessions } from './open-sessions';
 import { flowQuery, publicationsQuery, versionsQuery } from './queries';
 import { SessionNotice } from './session-notice';
@@ -225,7 +226,9 @@ function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVersion[] 
               </Link>
               <VersionBadges flow={flow} version={version} />
             </Td>
-            <Td>{MODE_LABELS[version.enforcementMode]}</Td>
+            <Td>
+              <ModeLabel mode={version.enforcementMode} />
+            </Td>
             <Td className="whitespace-nowrap">
               {formatDateTime(version.modifiedAt)}
               <div className="text-xs text-muted">
@@ -266,7 +269,7 @@ function PublishHistory({ flow, versions }: { flow: Flow; versions: FlowVersion[
   if (publications.data.length === 0) {
     return (
       <Panel>
-        <EmptyState title="Never published">
+        <EmptyState title="Never published" icon={History}>
           Finalize a version, then publish it to start checking requests.
         </EmptyState>
       </Panel>

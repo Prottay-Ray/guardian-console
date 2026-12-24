@@ -11,7 +11,7 @@ export function Tooltip({ label, children }: { label: ReactNode; children: React
         <Primitive.Content
           sideOffset={6}
           collisionPadding={8}
-          className="z-50 max-w-64 rounded bg-ink px-2 py-1 text-xs text-surface"
+          className="z-50 max-w-64 animate-appear rounded bg-ink px-2 py-1 text-xs text-surface"
         >
           {label}
         </Primitive.Content>

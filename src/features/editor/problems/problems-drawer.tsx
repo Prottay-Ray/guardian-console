@@ -22,7 +22,7 @@ export function ProblemsDrawer({ onClose }: { onClose: () => void }) {
       className="flex h-60 shrink-0 flex-col border-t border-line bg-surface"
     >
       <header className="flex items-center gap-2 border-b border-line py-1 pr-2 pl-4">
-        <h2 className="flex-1 font-medium">Problems</h2>
+        <h2 className="flex-1">Problems</h2>
         <Button variant="ghost" size="icon" aria-label="Close problems" onClick={onClose}>
           <X aria-hidden />
         </Button>

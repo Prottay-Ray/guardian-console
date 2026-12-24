@@ -52,7 +52,7 @@ before.
   `<textarea>`, `<datalist>` or `<table>`. Which one to use:
   - `Select` to pick one of a list. It adds a search box when the list is long.
   - `RadioGroup` when each choice needs an explanation, `Segmented` for two to four short ones.
-  - `SuggestInput` for free text with suggestions, `Menu` for actions.
+  - `SuggestInput` for free text with suggestions, `SearchInput` to filter a list, `Menu` for actions.
   - `Switch` for a setting, `Checkbox` for a condition within a form.
   - `textLink` and `TextButton` for text that opens something.
 - ✔ **Colours** come from the tokens in `src/styles.css`, so that both themes work. Tailwind's own

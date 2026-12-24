@@ -53,6 +53,7 @@ export const ConnectorEdge = memo(function ConnectorEdge(props: EdgeProps<Connec
   }
   const { connector, storage, label, mark, labelAt } = data;
   const isLoop = connector.fromStageKey === connector.toStageKey;
+  const canInsert = editing !== null && !isLoop;
   const { path, x, y } = isLoop
     ? loopPath(props)
     : stepPath(props, labelAt, editing ? HANDLE_CLEARANCE : 0);
@@ -74,24 +75,16 @@ export const ConnectorEdge = memo(function ConnectorEdge(props: EdgeProps<Connec
       <EdgeLabelRenderer>
         <div
           className={cn(
-            'group pointer-events-auto absolute flex items-center gap-1 text-xs',
-            isLoop && 'origin-left',
+            'pointer-events-auto absolute flex h-6 items-center rounded-full text-xs whitespace-nowrap',
+            (label ?? canInsert) && 'border border-line-medium bg-surface shadow-raised',
+            selected ? 'border-accent text-ink' : 'text-muted',
           )}
           style={{
             transform: `translate(${isLoop ? '0' : '-50%'}, -50%) translate(${x}px, ${y}px)`,
           }}
         >
-          {label && (
-            <span
-              className={cn(
-                'rounded bg-canvas px-1 whitespace-nowrap',
-                selected ? 'text-ink' : 'text-muted',
-              )}
-            >
-              {label}
-            </span>
-          )}
-          {editing && !isLoop && (
+          {label && <span className={cn('pl-2.5', canInsert ? 'pr-1' : 'pr-2.5')}>{label}</span>}
+          {canInsert && (
             <button
               type="button"
               aria-label="Add a stage on this connector"
@@ -100,9 +93,7 @@ export const ConnectorEdge = memo(function ConnectorEdge(props: EdgeProps<Connec
                 event.stopPropagation();
                 editing.onInsert(connector);
               }}
-              className={cn(
-                'nodrag nopan flex size-5 items-center justify-center rounded-full border border-line-strong bg-surface text-muted hover:border-ink hover:text-ink',
-              )}
+              className="nodrag nopan flex size-5.5 items-center justify-center rounded-full text-muted transition-colors hover:bg-ink hover:text-surface"
             >
               <Plus className="size-3" aria-hidden />
             </button>

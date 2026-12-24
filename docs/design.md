@@ -133,7 +133,11 @@ The server returns only the basic problems while any exist, so the drawer then s
 
 ## 4. Visual system
 
-- **Look:** calm and dense, neutral surfaces, 1 px borders, almost no shadows, 13 px interface text on a 4 px grid. IBM Plex Sans, with IBM Plex Mono for paths and expressions, both self-hosted.
+- **Look:** calm and dense, neutral surfaces, 1 px borders, 13 px interface text on a 4 px grid. IBM Plex Sans, with IBM Plex Mono for paths and expressions, both self-hosted.
+- **Depth:** two shadows. `shadow-raised` marks what can be pressed or dragged and separates cards from the page. `shadow-floating` is for what lies above the page, such as a list, a dialog or the selected stage.
+- **Borders:** three strengths. `line` only separates, `line-medium` surrounds buttons and cards, and `line-strong` surrounds fields, which nothing else would show. A group inside a form gets a `hover` background instead of another border.
+- **Headings** are semibold through the base style, so they need no class for it. Labels are medium.
+- **Motion:** what opens appears within 200 ms, and nothing else moves by itself.
 - **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for context storage. All as tokens, in light and dark themes. Lint rejects any other colour, and the gallery page shows them all.
 - **Wording:** plain labels on screen ("By lookup"), with the technical name (`IDENTIFIER_ONLY`) in the field help so it can be matched with SDK logs.
 - **Accessibility:** WCAG 2.2 AA, visible focus, full keyboard use, announced save and validation results, reduced motion respected.

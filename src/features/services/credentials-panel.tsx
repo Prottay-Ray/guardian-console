@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { servicesApi } from '@/api/endpoints';
@@ -87,7 +88,7 @@ export function CredentialsPanel({ service }: { service: Service }) {
     <Panel>
       <div className="flex flex-wrap items-center gap-4 p-5">
         <div className="min-w-0 flex-1 basis-64">
-          <h2 className="text-base font-medium">Credentials</h2>
+          <h2 className="text-base">Credentials</h2>
           <p className="text-muted">
             {isInactive
               ? 'Activate the service to generate or rotate credentials.'
@@ -107,7 +108,7 @@ export function CredentialsPanel({ service }: { service: Service }) {
         ) : credentials.isLoadingError ? (
           <ErrorState error={credentials.error} onRetry={() => void credentials.refetch()} />
         ) : credentials.data.length === 0 ? (
-          <EmptyState title="No credentials yet">
+          <EmptyState title="No credentials yet" icon={KeyRound}>
             Generate one and add it to the configuration of the service.
           </EmptyState>
         ) : (

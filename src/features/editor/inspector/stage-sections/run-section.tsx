@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import type { ResolutionPolicy, Stage } from '@/api/types';
 import { Radio, RadioGroup } from '@/components/ui/choice';
 import { TextButton } from '@/components/ui/text-link';
@@ -53,7 +54,7 @@ export function RunSection({ stage }: { stage: Stage }) {
     }
   };
   return (
-    <Section title="Find the run" hint="Which run does the request continue?">
+    <Section icon={Search} title="Find the run" hint="Which run does the request continue?">
       <FieldBlock stageKey={stageKey} fields={['identifier.resolutionPolicy']}>
         <RadioGroup legend="Find the run" hideLegend disabled={disabled}>
           {choices.map((policy) => (
