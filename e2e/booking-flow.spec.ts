@@ -8,9 +8,11 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
   const payments = await api.createService(unique('payments'));
   const flowName = unique('Booking checkout');
   const builder = new Builder(page);
+  const dialog = page.getByRole('dialog');
 
   await test.step('build five stages from an empty canvas', async () => {
-    await page.goto('/flows');
+    // The filter also chooses the project of the new flow.
+    await page.goto(`/flows?project=${await api.mainProject()}`);
     await page.getByRole('button', { name: 'New flow' }).click();
     await page.getByRole('dialog').getByLabel('Name').fill(flowName);
     await page.getByRole('button', { name: 'Start building' }).click();
@@ -57,17 +59,26 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
     await builder.expectNoProblems();
   });
 
-  await test.step('save a draft, finalize and publish it', async () => {
+  await test.step('save a draft, finalize it, and publish it up to Production', async () => {
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
-    await page.getByRole('button', { name: 'Finalize' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click();
-    await expect(page.getByRole('heading', { name: /Version 1/ })).toBeVisible();
-    await page.getByRole('link', { name: 'Publish version 1' }).click();
-    await publish(1);
+    await finalize(1);
+    await page.getByRole('button', { name: 'Publish version 1' }).click();
+    await expect(dialog.getByRole('combobox', { name: 'Environment' })).toHaveText('Development');
+    await press('Publish to Development');
+    await press('Continue with Staging');
+    await press('Publish to Staging');
+    await press('Continue with Production');
+    await press('Review changes');
+    await press('Publish to Production');
+    await expect(dialog).toBeHidden();
+    await openFlow();
+    for (const environment of ['Development', 'Staging', 'Production']) {
+      await expect(settingsIn(environment)).toHaveText(/Version 1.*Monitor/);
+    }
   });
 
-  await test.step('change a time limit and publish that too', async () => {
+  await test.step('change a time limit, and enforce that in Production', async () => {
     await page.getByRole('button', { name: 'New version' }).click();
     await builder.select('Process payment');
     await builder.setDuration(
@@ -78,28 +89,69 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
     );
     await expect(builder.canvas.getByText('after 45 s, within 15 min')).toBeVisible();
     await builder.expectNoProblems();
+    await finalize(2);
+    await page.getByRole('button', { name: 'Actions for version 2' }).click();
+    await page.getByRole('menuitem', { name: 'Compare' }).click();
+    await expect(page.getByText('45 s').first()).toBeVisible();
+    await openFlow();
+    await publishToProduction('Version 2', /Enforce/, 'Ready');
+    await expect(settingsIn('Production')).toHaveText(/Version 2.*Enforce/);
+    await expect(settingsIn('Staging')).toHaveText(/Version 1.*Monitor/);
+  });
+
+  await test.step('go back to the first version, then switch it off', async () => {
+    await publishToProduction('Version 1', /Monitor/, 'Too many blocked');
+    await expect(settingsIn('Production')).toHaveText(/Version 1.*Monitor/);
+    const toggle = page
+      .getByRole('table', { name: 'Settings in Production' })
+      .getByRole('switch', { name: 'On for Whole environment' });
+    await toggle.click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Switch off' }).click();
+    await expect(toggle).not.toBeChecked();
+    await page.getByRole('tab', { name: 'History' }).click();
+    await page.getByRole('combobox', { name: 'Environment' }).click();
+    await page.getByRole('option', { name: 'Production' }).click();
+    const history = page.getByRole('table', { name: 'History' });
+    await expect(history.getByRole('row')).toHaveCount(5);
+    await expect(history.getByRole('row').filter({ hasText: 'Ready' })).toHaveText(
+      /Version 1.*Monitor.*Version 2.*Enforce/,
+    );
+  });
+
+  function press(name: string): Promise<void> {
+    return dialog.getByRole('button', { name }).click();
+  }
+
+  function settingsIn(environment: string) {
+    return page
+      .getByRole('table', { name: `Settings in ${environment}` })
+      .getByRole('row')
+      .filter({ hasText: 'Whole environment' });
+  }
+
+  async function openFlow(): Promise<void> {
+    await page.getByRole('main').getByRole('link', { name: flowName }).first().click();
+    await expect(page.getByRole('heading', { level: 1, name: flowName })).toBeVisible();
+  }
+
+  async function finalize(version: number): Promise<void> {
     await page.getByRole('button', { name: 'Finalize' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click();
-    await expect(page.getByRole('heading', { name: /Version 2/ })).toBeVisible();
-    await page.getByRole('link', { name: 'Publish version 2' }).click();
-    await expect(page.getByText('45 s').first()).toBeVisible();
-    await publish(2);
-  });
+    await expect(
+      page.getByRole('heading', { name: new RegExp(`Version ${version}`) }),
+    ).toBeVisible();
+  }
 
-  await test.step('go back to the first version', async () => {
-    await page.getByRole('button', { name: 'Actions for version 1' }).click();
-    await page.getByRole('menuitem', { name: 'Go back to version 1' }).click();
-    await page.getByRole('button', { name: 'Go back to version 1' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Go back to version 1' }).click();
-    await expect(page.getByText('Version 1 is live')).toBeVisible();
-    await page.getByRole('tab', { name: 'Publish history' }).click();
-    await expect(page.getByRole('table').getByRole('row')).toHaveCount(4);
-  });
-
-  async function publish(version: number): Promise<void> {
-    const label = `Publish version ${version}`;
-    await page.getByRole('button', { name: label }).click();
-    await page.getByRole('dialog').getByRole('button', { name: label }).click();
-    await expect(page.getByText(`Version ${version} is live`)).toBeVisible();
+  async function publishToProduction(version: string, mode: RegExp, comment: string) {
+    await page.getByRole('button', { name: 'Publish to Production' }).click();
+    await dialog.getByRole('combobox', { name: 'Version' }).click();
+    await page.getByRole('option', { name: version }).click();
+    await dialog.getByRole('radio', { name: mode }).check();
+    await dialog.getByRole('textbox', { name: /Comment/ }).fill(comment);
+    await press('Review changes');
+    await expect(dialog.getByText('Version 1', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Version 2', { exact: true })).toBeVisible();
+    await press('Publish to Production');
+    await expect(dialog).toBeHidden();
   }
 });

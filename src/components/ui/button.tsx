@@ -14,6 +14,8 @@ const buttonStyles = cva(
           'border border-line-medium bg-surface text-ink shadow-raised hover:border-line-strong hover:bg-hover',
         ghost: 'text-ink hover:bg-hover',
         danger: 'bg-danger text-surface shadow-raised hover:bg-danger/85',
+        /** For what is meant to happen, but reaches real users. */
+        warning: 'bg-warning text-surface shadow-raised hover:bg-warning/85',
       },
       size: { md: 'h-8 px-3 text-sm', sm: 'h-7 px-2 text-xs', icon: 'size-8', iconSm: 'size-6' },
     },

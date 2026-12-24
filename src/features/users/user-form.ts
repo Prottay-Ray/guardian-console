@@ -11,13 +11,15 @@ export const userSchema = z.object({
   email: z
     .email('Enter a valid email address')
     .max(EMAIL_LENGTH, `Use at most ${EMAIL_LENGTH} characters`),
-  role: z.enum(['VIEWER', 'EDITOR', 'ADMIN']),
+  role: z.enum(['MEMBER', 'ADMIN']),
 });
 
 export type UserValues = z.infer<typeof userSchema>;
 
 export const ROLES: Record<UserRole, { label: string; can: string }> = {
-  VIEWER: { label: 'Viewer', can: 'Sees flows, versions and services.' },
-  EDITOR: { label: 'Editor', can: 'Also builds, finalizes and publishes flows.' },
-  ADMIN: { label: 'Administrator', can: 'Also manages services, credentials and users.' },
+  MEMBER: { label: 'Member', can: 'Sees only the projects and flows that they are added to.' },
+  ADMIN: {
+    label: 'Administrator',
+    can: 'Has full access to every project, and manages users, services, credentials and environments.',
+  },
 };

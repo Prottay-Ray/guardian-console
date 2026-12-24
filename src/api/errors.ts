@@ -1,4 +1,5 @@
-import type { ValidationIssue } from './types';
+import { ACCESS_LABELS } from './access';
+import type { AccessLevel, ValidationIssue } from './types';
 
 export type ErrorCode =
   | 'INVALID_REQUEST'
@@ -12,9 +13,18 @@ export type ErrorCode =
   | 'CONFLICT'
   | 'LAST_ADMIN'
   | 'SERVICE_IN_USE'
+  | 'ENVIRONMENT_FIXED'
+  | 'ENVIRONMENT_IN_USE'
+  | 'PROJECT_IN_USE'
+  | 'LAST_PROJECT'
+  | 'SERVICE_NOT_IN_PROJECT'
+  | 'FLOW_ARCHIVED'
+  | 'FLOW_PUBLISHED'
+  | 'SETTING_EXISTS'
   | 'STALE_EDIT'
   | 'VERSION_NOT_DRAFT'
   | 'VERSION_NOT_FINALIZED'
+  | 'NOTHING_ENABLED'
   | 'FLOW_INVALID'
   | 'RATE_LIMITED'
   | 'DEPENDENCY_UNAVAILABLE'
@@ -32,7 +42,7 @@ export interface FlowIssues {
   warnings: ValidationIssue[];
 }
 
-/** The active flows whose live version uses a service. */
+/** The flows that are on and use a service, or run in an environment. */
 export interface FlowsInUse {
   /** At most 20 of them. */
   flows: { id: number; name: string }[];
@@ -48,6 +58,9 @@ interface ApiErrorDetails {
   fieldErrors?: FieldError[];
   flowIssues?: FlowIssues | null;
   flowsInUse?: FlowsInUse | null;
+  requiredLevel?: AccessLevel | null;
+  audienceIds?: string[];
+  services?: string[];
 }
 
 export class ApiError extends Error {
@@ -57,6 +70,12 @@ export class ApiError extends Error {
   readonly fieldErrors: FieldError[];
   readonly flowIssues: FlowIssues | null;
   readonly flowsInUse: FlowsInUse | null;
+  /** The access level that is missing. */
+  readonly requiredLevel: AccessLevel | null;
+  /** Audiences that have a setting already. Empty when the whole environment has one. */
+  readonly audienceIds: string[];
+  /** Names of the services that the other project does not have. */
+  readonly services: string[];
 
   constructor(details: ApiErrorDetails) {
     super(details.message);
@@ -67,6 +86,9 @@ export class ApiError extends Error {
     this.fieldErrors = details.fieldErrors ?? [];
     this.flowIssues = details.flowIssues ?? null;
     this.flowsInUse = details.flowsInUse ?? null;
+    this.requiredLevel = details.requiredLevel ?? null;
+    this.audienceIds = details.audienceIds ?? [];
+    this.services = details.services ?? [];
   }
 
   /** True when trying the same request again later can succeed. */
@@ -89,7 +111,9 @@ export function hasCode(error: unknown, ...codes: ErrorCode[]): error is ApiErro
 
 export function messageOf(error: unknown): string {
   if (error instanceof ApiError) {
-    return error.message;
+    return error.requiredLevel
+      ? `You need ${ACCESS_LABELS[error.requiredLevel]} access for this. Your access may have changed.`
+      : error.message;
   }
   return 'Something went wrong. Try again.';
 }
@@ -106,6 +130,9 @@ interface ProblemDocument {
   warnings?: unknown[];
   flows?: FlowsInUse['flows'];
   flowCount?: number;
+  requiredLevel?: AccessLevel;
+  audienceIds?: string[];
+  services?: string[];
 }
 
 export async function toApiError(response: Response): Promise<ApiError> {
@@ -125,10 +152,12 @@ export async function toApiError(response: Response): Promise<ApiError> {
           warnings: (problem.warnings ?? []) as ValidationIssue[],
         }
       : null,
-    flowsInUse:
-      code === 'SERVICE_IN_USE'
-        ? { flows: problem.flows ?? [], flowCount: problem.flowCount ?? 0 }
-        : null,
+    flowsInUse: problem.flows
+      ? { flows: problem.flows, flowCount: problem.flowCount ?? problem.flows.length }
+      : null,
+    requiredLevel: problem.requiredLevel ?? null,
+    audienceIds: problem.audienceIds ?? [],
+    services: problem.services ?? [],
   });
 }
 

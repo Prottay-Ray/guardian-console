@@ -140,7 +140,6 @@ export function sameGraph(a: FlowGraph, b: FlowGraph): boolean {
 function canonical(graph: FlowGraph): string {
   return JSON.stringify([
     graph.contextPropagationEnabled,
-    graph.enforcementMode,
     graph.stages.map(canonicalStage).sort(),
     [...new Set(graph.connectors.map((it) => `${it.fromStageKey}>${it.toStageKey}`))].sort(),
   ]);
@@ -166,4 +165,14 @@ function canonicalStage(stage: Stage): string {
     ],
     (Object.keys(DEFAULT_VALIDATOR) as (keyof Validator)[]).map((field) => validator[field]),
   ]);
+}
+
+/** A name for a new stage that no other one has. */
+export function freeStageName(graph: FlowGraph): string {
+  const names = new Set(graph.stages.map((stage) => stage.name));
+  let name = 'New stage';
+  for (let number = 2; names.has(name); number += 1) {
+    name = `New stage ${number}`;
+  }
+  return name;
 }

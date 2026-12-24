@@ -1,19 +1,18 @@
 import { expect, test } from '@playwright/test';
-import type { FlowVersion } from '../src/api/types';
 import { flowFor, TestApi, unique } from './support/api';
 
 test('generates, rotates and revokes a credential', async ({ page }) => {
   const service = await new TestApi(page).createService(unique('sdk'));
   await page.goto(`/services/${service.id}`);
-  await page.getByRole('button', { name: 'Generate credential' }).click();
+  await page.getByRole('button', { name: 'Generate credential for Staging' }).click();
 
   const secrets = [await storeSecret()];
-  await page.getByRole('button', { name: 'Rotate' }).click();
+  await page.getByRole('button', { name: 'Rotate credential for Staging' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Rotate' }).click();
   secrets.push(await storeSecret());
   expect(new Set(secrets).size).toBe(2);
 
-  const table = page.getByRole('table', { name: 'Credentials' });
+  const table = page.getByRole('table', { name: 'Credentials for Staging' });
   await expect(table.getByText('Retiring')).toBeVisible();
   await table
     .getByRole('row')
@@ -44,7 +43,7 @@ test('a failed refresh does not take the new secret away', async ({ page }) => {
   const service = await new TestApi(page).createService(unique('sdk'));
   await page.clock.install();
   await page.goto(`/services/${service.id}`);
-  await page.getByRole('button', { name: 'Generate credential' }).click();
+  await page.getByRole('button', { name: 'Generate credential for Staging' }).click();
   const dialog = page.getByRole('dialog', { name: 'Store the new secret' });
   await expect(dialog).toBeVisible();
 
@@ -78,8 +77,11 @@ test('clearing the grace period of a new service is an error, not a crash', asyn
   );
 });
 
-test('an invited viewer sets a password, signs in and can only look', async ({ page, browser }) => {
-  const id = unique('viewer');
+test('an invited member sets a password, signs in and sees nothing yet', async ({
+  page,
+  browser,
+}) => {
+  const id = unique('member');
   const password = `${unique('password')}-${unique('more')}`;
   await page.goto('/users');
   await page.getByRole('button', { name: 'Add user' }).click();
@@ -87,6 +89,7 @@ test('an invited viewer sets a password, signs in and can only look', async ({ p
   await dialog.getByLabel('Name').fill(id);
   await dialog.getByLabel('Email').fill(`${id}@example.test`);
   await dialog.getByRole('button', { name: 'Add user' }).click();
+  await expect(dialog.getByText(/sees nothing until someone adds them/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Create setup link' }).click();
   const pass = page.getByRole('dialog', { name: 'Pass on the setup link' });
   const link = new URL(await pass.getByLabel('Setup link', { exact: true }).inputValue());
@@ -110,6 +113,7 @@ test('an invited viewer sets a password, signs in and can only look', async ({ p
   await guest.getByLabel('Password').fill(password);
   await guest.getByRole('button', { name: 'Sign in' }).click();
   await expect(guest.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+  await expect(guest.getByText('You have no access to a flow yet')).toBeVisible();
   await expect(guest.getByRole('button', { name: 'New flow' })).toHaveCount(0);
   await expect(guest.getByRole('link', { name: 'Users' })).toHaveCount(0);
   await guest.goto('/users');
@@ -124,11 +128,7 @@ test('a service that is in use names the flows to change first', async ({ page }
   const api = new TestApi(page);
   const service = await api.createService(unique('in-use'));
   const name = unique('Uses the service');
-  const { session } = await api.createDraft(name, flowFor(service.id));
-  const version = await api.send<FlowVersion>('POST', `/editor-sessions/${session.id}/finalize`, {
-    editRevision: 1,
-  });
-  await api.send('POST', `/flows/${version.flowId}/versions/${version.id}/publish`);
+  await api.publish(await api.createFinalized(name, flowFor(service.id)), 'Staging');
 
   await page.goto(`/services/${service.id}`);
   await page.getByRole('button', { name: 'Deactivate' }).click();

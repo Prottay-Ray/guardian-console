@@ -26,6 +26,7 @@ class FakeServer {
 
   session = (): EditorSession => ({
     id: 'session',
+    projectId: 1,
     flowId: 1,
     flowName: 'Booking',
     flowDescription: null,
@@ -242,6 +243,21 @@ describe('autosave', () => {
     edit('A');
     await settle();
     expect(now()).toBe('gone');
+  });
+
+  it('stops when the user may only view the flow, and goes on once they can edit it again', async () => {
+    const { server, edit, autosave, now } = setUp();
+    server.script = [failure('ACCESS_DENIED', 403)];
+    edit('A');
+    await settle();
+    expect(now()).toBe('denied');
+    edit('B');
+    await settle();
+    expect(server.sent).toEqual(['A']);
+    autosave.resume();
+    await settle();
+    expect(now()).toBe('saved');
+    expect(server.sent).toEqual(['A', 'B']);
   });
 
   it('tries again with the next change after the server refused a graph', async () => {

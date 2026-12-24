@@ -1,19 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import type { Service } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuLabel } from '@/components/ui/menu';
-import { servicesQuery } from '@/features/services';
 import { useEditor } from './editor-context';
-
-const NONE: Service[] = [];
-const onlyActive = (services: Service[]) => services.filter((it) => it.status === 'ACTIVE');
-
-/** The services that new stages can belong to. The same list as long as they do not change. */
-export function useActiveServices(): Service[] {
-  return useQuery({ ...servicesQuery, select: onlyActive }).data ?? NONE;
-}
+import { NO_SERVICE_HINT, useActiveServices } from './project-services';
 
 interface ServiceMenuProps {
   trigger: ReactNode;
@@ -38,9 +29,7 @@ function ServiceMenu({ services, onPick, ...menu }: ServiceMenuProps) {
       }}
     >
       <MenuLabel>
-        {services.length > 0
-          ? 'Which service receives the request?'
-          : 'There is no active service. An administrator can add one.'}
+        {services.length > 0 ? 'Which service receives the request?' : NO_SERVICE_HINT}
       </MenuLabel>
       {services.map((service) => (
         <MenuItem

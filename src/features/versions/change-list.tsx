@@ -3,7 +3,6 @@ import type { Connector, FlowGraph, FlowVersion, VersionDiff } from '@/api/types
 import { Badge } from '@/components/ui/badge';
 import { TextButton } from '@/components/ui/text-link';
 import { nameOf } from '@/features/flow-graph';
-import { MODE_LABELS } from '@/features/flows';
 import { useServiceNames } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
@@ -175,14 +174,6 @@ function Fields({ changes }: { changes: FieldChange[] }) {
 
 function settingChanges(fields: string[], from: FlowVersion, to: FlowVersion): FieldChange[] {
   return fields.map((field) => {
-    if (field === 'enforcementMode') {
-      return {
-        label: 'Mode',
-        isCode: false,
-        from: MODE_LABELS[from.enforcementMode],
-        to: MODE_LABELS[to.enforcementMode],
-      };
-    }
     const label = field === 'contextPropagationEnabled' ? 'Pass context between stages' : field;
     const show = (version: FlowVersion) => (version.contextPropagationEnabled ? 'On' : 'Off');
     return { label, isCode: false, from: show(from), to: show(to) };

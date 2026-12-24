@@ -5,6 +5,7 @@ import { TextButton } from '@/components/ui/text-link';
 import { nameOf } from '@/features/flow-graph';
 import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
+import { AssignServiceFix } from './assign-service-fix';
 import { isBasic } from './basic-problems';
 import { quickFix } from './quick-fixes';
 
@@ -113,6 +114,9 @@ function IssueRow({ issue, isError }: { issue: ValidationIssue; isError: boolean
         <Button size="sm" onClick={() => editor.edit(fix.apply)}>
           {fix.label}
         </Button>
+      )}
+      {issue.code === 'SERVICE_NOT_IN_PROJECT' && stage?.serviceId && !isReadOnly && (
+        <AssignServiceFix serviceId={stage.serviceId} />
       )}
     </li>
   );

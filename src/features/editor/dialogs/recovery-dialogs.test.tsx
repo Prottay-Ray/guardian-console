@@ -10,8 +10,8 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { flowQuery } from '@/features/flows';
 import { bookingFlow } from '@/test/booking-flow';
-import { flow } from '@/test/records';
-import { api, problem, startMockServer } from '@/test/server';
+import { editorSession, flow } from '@/test/records';
+import { api, csrfTokens, problem, startMockServer } from '@/test/server';
 import { EditorContext } from '../editor-context';
 import { Editor } from '../store/editor';
 import { RecoveryDialogs } from './recovery-dialogs';
@@ -23,19 +23,7 @@ let queryClient: QueryClient;
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   editor = new Editor({
-    session: {
-      id: 'session-1',
-      flowId: 3,
-      flowName: 'Booking checkout',
-      flowDescription: null,
-      baseVersionId: 7,
-      baseRevision: 0,
-      editRevision: 1,
-      stale: true,
-      graph: bookingFlow(),
-      createdAt: '2026-01-01T00:00:00Z',
-      expiresAt: '2026-01-02T00:00:00Z',
-    },
+    session: { ...editorSession(bookingFlow()), stale: true },
     base: null,
   });
   editor.start();
@@ -92,4 +80,21 @@ it('does not call the flow deleted when that could not be checked', async () => 
   await waitFor(() => expect(edit).toBeEnabled());
   expect(screen.getByRole('dialog', { name: /has changed since/ })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Download my copy' })).toBeEnabled();
+});
+
+it('says that the access is gone when the session and the flow are', async () => {
+  editor.stop();
+  server.use(
+    csrfTokens(),
+    http.put(api('/editor-sessions/session-1/graph'), () => problem(404, 'NOT_FOUND')),
+    http.get(api('/flows/3'), () => problem(404, 'NOT_FOUND')),
+  );
+  editor = new Editor({ session: editorSession(bookingFlow()), base: null });
+  editor.start();
+  editor.edit((graph) => ({ ...graph, contextPropagationEnabled: false }));
+  showDialogs();
+  expect(
+    await screen.findByRole('dialog', { name: 'You no longer have access to this flow' }),
+  ).toBeInTheDocument();
+  expect(buttons()).toEqual(['Download my copy', 'Go to flows']);
 });

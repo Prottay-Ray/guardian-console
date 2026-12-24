@@ -1,16 +1,25 @@
 import { refreshCsrfToken, request } from './client';
 import type {
+  AccessLevel,
   Credential,
   EditorSession,
   EditorSessionSummary,
+  EnforcementMode,
   EntityStatus,
+  Environment,
   Flow,
   FlowGraph,
   FlowListRequest,
+  FlowSetting,
+  FlowStatus,
   FlowVersion,
   IssuedCredential,
+  Member,
+  MemberCandidate,
   Page,
   PasswordLink,
+  Project,
+  ProjectService,
   Publication,
   Service,
   User,
@@ -87,7 +96,8 @@ export interface ServiceChanges {
 }
 
 export const servicesApi = {
-  list: (page: PageRequest) =>
+  /** With a project, only the services that its flows may use. */
+  list: (page: PageRequest & { projectId?: number }) =>
     request<Page<Service>>('GET', '/api/v1/services', { query: { ...page } }),
   get: (id: number) => request<Service>('GET', '/api/v1/services/{id}', { path: { id } }),
   create: (service: {
@@ -102,13 +112,15 @@ export const servicesApi = {
       path: { serviceId },
       query: { ...page },
     }),
-  generateCredential: (serviceId: number) =>
+  generateCredential: (serviceId: number, environmentId: number) =>
     request<IssuedCredential>('POST', '/api/v1/services/{serviceId}/credentials', {
       path: { serviceId },
+      json: { environmentId },
     }),
-  rotateCredential: (serviceId: number) =>
+  rotateCredential: (serviceId: number, environmentId: number) =>
     request<IssuedCredential>('POST', '/api/v1/services/{serviceId}/credentials/rotate', {
       path: { serviceId },
+      json: { environmentId },
     }),
   revokeCredential: (serviceId: number, credentialId: number) =>
     request<Credential>('POST', '/api/v1/services/{serviceId}/credentials/{credentialId}/revoke', {
@@ -116,11 +128,97 @@ export const servicesApi = {
     }),
 };
 
+export interface NamedThing {
+  name: string;
+  description: string;
+}
+
+export const environmentsApi = {
+  list: () => request<{ items: Environment[] }>('GET', '/api/v1/environments'),
+  /** The IDs that were used before, to choose from. */
+  listAudiences: (id: number) =>
+    request<{ audienceIds: string[] }>('GET', '/api/v1/environments/{id}/audiences', {
+      path: { id },
+    }),
+  create: (environment: NamedThing) =>
+    request<Environment>('POST', '/api/v1/environments', { json: environment }),
+  update: (id: number, changes: Partial<NamedThing> & { status?: EntityStatus }) =>
+    request<Environment>('PATCH', '/api/v1/environments/{id}', { path: { id }, json: changes }),
+  remove: (id: number) => request<unknown>('DELETE', '/api/v1/environments/{id}', { path: { id } }),
+};
+
+export const projectsApi = {
+  list: () => request<{ items: Project[] }>('GET', '/api/v1/projects'),
+  get: (projectId: number) =>
+    request<Project>('GET', '/api/v1/projects/{projectId}', { path: { projectId } }),
+  create: (project: NamedThing) => request<Project>('POST', '/api/v1/projects', { json: project }),
+  update: (projectId: number, changes: Partial<NamedThing>) =>
+    request<Project>('PATCH', '/api/v1/projects/{projectId}', {
+      path: { projectId },
+      json: changes,
+    }),
+  remove: (projectId: number) =>
+    request<unknown>('DELETE', '/api/v1/projects/{projectId}', { path: { projectId } }),
+  listServices: (projectId: number) =>
+    request<{ items: ProjectService[] }>('GET', '/api/v1/projects/{projectId}/services', {
+      path: { projectId },
+    }),
+  assignService: (projectId: number, serviceId: number) =>
+    request<unknown>('PUT', '/api/v1/projects/{projectId}/services/{serviceId}', {
+      path: { projectId, serviceId },
+    }),
+  removeService: (projectId: number, serviceId: number) =>
+    request<unknown>('DELETE', '/api/v1/projects/{projectId}/services/{serviceId}', {
+      path: { projectId, serviceId },
+    }),
+};
+
+/** People are added to a project, or to a single flow. */
+export type MemberTarget = { projectId: number } | { flowId: number };
+
+/** Projects and flows have the same requests for their people. */
+export function membersApi(target: MemberTarget) {
+  const isProject = 'projectId' in target;
+  const path = { ...target };
+  const members = isProject
+    ? '/api/v1/projects/{projectId}/members'
+    : '/api/v1/flows/{flowId}/members';
+  const member = isProject
+    ? '/api/v1/projects/{projectId}/members/{userId}'
+    : '/api/v1/flows/{flowId}/members/{userId}';
+  const candidates = isProject
+    ? '/api/v1/projects/{projectId}/member-candidates'
+    : '/api/v1/flows/{flowId}/member-candidates';
+  return {
+    list: () => request<{ items: Member[] }>('GET', members, { path }),
+    /** At most 20 accounts. Administrators are left out, because they have access anyway. */
+    findCandidates: (query: string) =>
+      request<{ items: MemberCandidate[] }>('GET', candidates, { path, query: { query } }),
+    /** Adds a person or changes their level. */
+    set: (userId: number, accessLevel: AccessLevel) =>
+      request<unknown>('PUT', member, { path: { ...path, userId }, json: { accessLevel } }),
+    remove: (userId: number) => request<unknown>('DELETE', member, { path: { ...path, userId } }),
+  };
+}
+
 export interface FlowChanges {
   name?: string;
   description?: string;
-  status?: EntityStatus;
+  status?: FlowStatus;
+  /** Moves the flow. */
+  projectId?: number;
 }
+
+/** What a flow does in an environment. No `audienceIds` means the whole environment. */
+export interface SettingRequest {
+  versionId: number;
+  audienceIds: string[];
+  enforcementMode: EnforcementMode;
+  enabled: boolean;
+  comment?: string;
+}
+
+type SettingReference = Pick<FlowSetting, 'id' | 'environmentId' | 'revision'>;
 
 export const flowsApi = {
   /** A cursor only works with the `sort` and `direction` it came from. */
@@ -129,7 +227,7 @@ export const flowsApi = {
   get: (flowId: number) => request<Flow>('GET', '/api/v1/flows/{flowId}', { path: { flowId } }),
   update: (flowId: number, changes: FlowChanges) =>
     request<Flow>('PATCH', '/api/v1/flows/{flowId}', { path: { flowId }, json: changes }),
-  listPublications: (flowId: number, page: PageRequest) =>
+  listPublications: (flowId: number, page: PageRequest & { environmentId?: number }) =>
     request<Page<Publication>>('GET', '/api/v1/flows/{flowId}/publications', {
       path: { flowId },
       query: { ...page },
@@ -152,14 +250,37 @@ export const flowsApi = {
     request<unknown>('DELETE', '/api/v1/flows/{flowId}/versions/{versionId}', {
       path: { flowId, versionId },
     }),
-  publish: (flowId: number, versionId: number) =>
-    request<Flow>('POST', '/api/v1/flows/{flowId}/versions/{versionId}/publish', {
-      path: { flowId, versionId },
+};
+
+/** Every request answers with the updated flow. */
+export const settingsApi = {
+  add: (flowId: number, environmentId: number, setting: SettingRequest) =>
+    request<Flow>('POST', '/api/v1/flows/{flowId}/environments/{environmentId}/settings', {
+      path: { flowId, environmentId },
+      json: setting,
     }),
+  /** Replaces all of it, if nobody changed it since that revision. */
+  replace: (
+    flowId: number,
+    { id, environmentId, revision }: SettingReference,
+    setting: SettingRequest,
+  ) =>
+    request<Flow>(
+      'PUT',
+      '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}',
+      { path: { flowId, environmentId, settingId: id }, json: { revision, ...setting } },
+    ),
+  remove: (flowId: number, { id, environmentId, revision }: SettingReference) =>
+    request<Flow>(
+      'DELETE',
+      '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}',
+      { path: { flowId, environmentId, settingId: id }, query: { revision } },
+    ),
 };
 
 export type OpenSessionRequest =
-  { name: string; description: string } | { flowId: number; baseVersionId?: number };
+  | { name: string; description: string; projectId: number }
+  | { flowId: number; baseVersionId?: number };
 
 export const editorApi = {
   /** The caller's own sessions, most recently changed first. */

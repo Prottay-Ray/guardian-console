@@ -4,7 +4,7 @@
 
 This document was written before the first line of code and is kept up to date with what was built. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
 
-This design is based on the implementation spec and on `guardian-server` branch `main` at commit `5ba7320`. Where they differ, the server wins, because that is what the console will call.
+This design is based on the implementation spec and on `guardian-server` branch `main` at commit `ae99c1f`. Where they differ, the server wins, because that is what the console will call.
 
 The hard part is the builder. A Guardian flow is not a list of actions like a payment workflow. It is a state machine, where each stage must recognise a request, find the right run, check it, and pass context on. The design makes those four things visible instead of exposing a form of 14 database fields.
 
@@ -12,7 +12,7 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 | Server behaviour                                                  | Effect on the console                                                                       |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Publication history is stored (`flow_publication`) and listed     | A flow has a "Publish history" tab                                                          |
+| Publication history is stored and listed                          | A flow has a "History" tab                                                                  |
 | Password links use a URL fragment: `/set-password#user=…&token=…` | The page reads the fragment, then removes it from the address bar                           |
 | Secrets are encrypted with a master key held by the server        | No secret-manager settings in the UI                                                        |
 | Every graph update extends the editing session by 24 h            | The expiry countdown stays quiet until under 1 h is left                                    |
@@ -26,52 +26,74 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 2. **The server decides what is valid.** The console never re-implements the validation rules, so the two cannot drift apart.
 3. **Nothing is lost silently.** Autosave, conflicts, sign-out and expiry each have a designed recovery.
 4. **Simple first, expression always available.** Common conditions are forms. The CEL expression is the only stored value, and the form is a view of it.
-5. **Publishing is deliberate.** People see what changes for live traffic before they confirm.
+5. **Publishing is deliberate.** People see what changes before they publish, and Production asks once more.
+6. **It is obvious what runs where.** Version, mode and state are always shown per environment, never as one state of the flow.
 
 ## 2. Screens and navigation
 
-Left sidebar: Flows, Services, Users (administrators only), account menu with the theme. The Guardian sign above it leads to the first page after signing in. The editor is full screen without the sidebar.
+Left sidebar: Flows, Projects, Services, and for administrators Environments and Users. Below it is the account menu with the theme. The Guardian sign above it leads to the first page after signing in. The editor is full screen without the sidebar.
 
-| Route                                | Screen                                                                 | Who                                     |
-| ------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------- |
-| `/sign-in`                           | Email and password                                                     | Public                                  |
-| `/set-password`                      | Set or reset a password from a link                                    | Public                                  |
-| `/flows`                             | Flow list: search, filters and order are kept in the address. New flow | All                                     |
-| `/flows/$flowId`                     | Tabs: Versions, Publish history, Settings                              | All; changes need Editor                |
-| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details                                     | All                                     |
-| `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                       | All                                     |
-| `/editor/$sessionId`                 | Flow builder                                                           | Editor, Admin                           |
-| `/services`, `/services/$serviceId`  | Service list; details and credentials                                  | All; changes and credentials need Admin |
-| `/users`                             | User list with a detail drawer                                         | Admin                                   |
-| `/account`                           | Profile, theme, change password                                        | All                                     |
+| Route                                | Screen                                                                 | Who                                                      |
+| ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------- |
+| `/sign-in`                           | Email and password                                                     | Public                                                   |
+| `/set-password`                      | Set or reset a password from a link                                    | Public                                                   |
+| `/flows`                             | Flow list: search, filters and order are kept in the address. New flow | Everyone, with the flows they may see                    |
+| `/flows/$flowId`                     | Tabs: Environments, Versions, History, People, Settings                | Viewer; People needs Manager                             |
+| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details                                     | Viewer                                                   |
+| `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                       | Viewer                                                   |
+| `/editor/$sessionId`                 | Flow builder                                                           | Editor                                                   |
+| `/projects`                          | The projects someone is in. New project                                | Everyone; creating needs Manager of any project          |
+| `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                | Viewer; People and Settings need Manager                 |
+| `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                 | Everyone; changes and credentials are for administrators |
+| `/environments`                      | Environments with a detail drawer                                      | Administrators                                           |
+| `/users`                             | User list with a detail drawer                                         | Administrators                                           |
+| `/account`                           | Profile, theme, change password                                        | Everyone                                                 |
 
-Main journey: **New flow → name it → builder → Save draft → Finalize → Compare and publish → version is live.** Going back to an older version uses the same publish screen, worded "Go back to version 2".
+Main journey: **New flow → choose the project and name it → builder → Save draft → Finalize → publish to Development → Staging → Production.** Going back to an older version uses the same publish dialog.
 
-Actions a role cannot perform are hidden. A direct link to a forbidden page explains which role is needed. Every screen has designed loading, empty, error, forbidden and not-found states.
+### Who can do what
+
+An account is an administrator or a member. What a member can do depends on their access level on a project or on a single flow: Viewer, Editor or Manager. The server puts the caller's own level on every flow and project, and the console decides by that alone. Administrators are managers everywhere.
+
+- Actions that someone cannot perform are hidden. Where people would look for one, a short text says who can: "Only managers can publish here."
+- The server answers "not found" both for what does not exist and for what someone may not see. The page then names both reasons.
+- Someone can have access to a flow but not to its project. They see the name of the project, without a link, and find the flow under "Shared with me".
+- Someone without any access is told whom to ask, and which address to give them.
+
+Every screen has designed loading, empty, error, forbidden and not-found states.
 
 ### Screen details that matter
 
-- **Flow list:** name, live version, newest version (with a Draft badge and when it was last edited), status, all from one list request.
+- **Flow list:** name, project, what runs in each environment, and the newest version (with a Draft badge and when it was last edited), all from one list request.
   - The server searches, filters and sorts, because a page of the list does not hold every flow. "Load more" adds the next page. A change of the search, a filter or the order starts at the first page again.
-  - The most recently edited flows come first, because people mostly return to what they were working on. The headers of Name, Live and Newest change the order.
+  - The most recently edited flows come first, because people mostly return to what they were working on. The headers of Name, Runs in and Newest change the order.
   - The search waits until the typing pauses. The current rows stay, dimmed, until the new ones arrive.
-  - The empty state offers New flow, or "Add a service first" when no service exists. It only appears without any filter. With one, the list says "No flow matches" and offers to clear the filters.
+  - One filter picks a project or "Shared with me". Another asks whether a flow runs, anywhere or in one environment.
+  - The empty state offers New flow, "Add a service first" when no service exists, or says whom to ask for access. It only appears without any filter. With one, the list says "No flow matches" and offers to clear the filters.
   - Changes to a flow are only called changes to a deleted flow after the server has answered that this flow does not exist. That it is missing from the list proves nothing.
+- **Environments tab:** one card per environment, in the order the server gives, with a row for each setting: whom it applies to, version, mode, on or off, and who changed it last. The columns line up between the cards. Switching a setting in Production asks first.
 - **Flow page:** one primary action that depends on state: "Edit version 4" for a draft, "New version" when the newest is finalized, "Continue editing" when the user has an editing session with changes that are not in a draft. The server lists these sessions, so they can be continued from any browser. With several, the button opens the most recently changed one that can still be saved, and each of them has a notice where it can be opened or discarded. The notice of a stale session says that it can no longer be saved. When the flow was deleted, the notice is on the flow list.
-- **Settings tab:** name, description, status. The server cannot say what happens to runs in progress when a flow is deactivated (spec section 12), so the text does not promise anything about them.
+- **Settings tab:** name and description, moving to another project, archiving. A flow has to be off everywhere before it can be archived, so the page says where it still runs instead of offering a button that fails.
 - **Compare:** a summary sentence, then changes per stage with old and new values, plus a canvas with added, removed and changed stages marked. Stages that only moved are folded into one line.
-- **Publish dialog:** live version against the chosen one, the change of mode, and the services involved. Moving to Enforce gets a warning that requests can now be blocked. States that runs in progress stay on their version.
-- **Credentials:** generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
+- **Publish dialog:** version, environment, whole environment or some audiences, mode and comment, and what this changes compared with the current setting.
+  - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
+  - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
+  - Publishing to a target that already has a setting changes that setting. People do not have to know whether one exists.
+  - When someone else was faster, the dialog stays open with everything that was entered, and says who changed what. An audience that belongs to another setting is named, with a button to change that setting instead.
+- **People:** a manager finds accounts by name or email and gives them a level, which applies at once. The page of a flow lists only the people added to that flow, and says that those of the project have access too.
+- **Projects:** a project assigns the services that its flows may use. When flows still use one that should be removed, the dialog links to them.
+- **Environments:** only staging environments can be added, renamed, switched off and deleted. Development and Production always exist.
+- **Credentials:** grouped by environment, because each has its own. Generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.
-- **Users:** adding a user leads straight to "Create setup link". Changing your own email, role or status warns that it signs you out. The last-administrator error is explained in place.
+- **Users:** adding a user leads straight to "Create setup link", and says that a member sees nothing until someone adds them to a project or flow. Changing your own email, role or status warns that it signs you out. The last-administrator error is explained in place.
 
 ## 3. Flow builder
 
 ### Layout
 
-- **Top bar:** the Guardian sign, which leads home, the flow name, which leads to the page of the flow, version and state, mode (Off, Monitor, Enforce), save state, problem count, Save draft, Finalize.
-- **Left panel (collapsible):** active services, with a filter once there are many. Dragging one onto the canvas creates a stage that already has its service, which the server requires before a draft can be saved. The account menu is below, as on every other screen.
+- **Top bar:** the Guardian sign, which leads home, the flow name, which leads to the page of the flow, version and state, save state, problem count, Save draft, Finalize.
+- **Left panel (collapsible):** the active services of the project, with a filter once there are many. Dragging one onto the canvas creates a stage that already has its service, which the server requires before a draft can be saved. The account menu is below, as on every other screen.
 - **Canvas:** top to bottom, so branches spread sideways and time labels fit on the connectors.
 - **Right panel (collapsible):** settings of the selected stage, or of the flow when nothing is selected. While it is hidden, adding a stage leaves it hidden, and a problem that points at a setting brings it back.
 - **Problems drawer (bottom):** each entry selects the stage and focuses the exact field. The problem marker on a stage opens it with the problems of that stage alone, and "Show all" leads back to the whole flow.
@@ -124,6 +146,8 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 | Lost response, then `STALE_EDIT`     | Fetch the session. If it holds exactly what was sent, adopt its revision and carry on                                                                                                  |
 | `STALE_EDIT` from another tab        | Choose "Load the other copy" or "Keep this copy"                                                                                                                                       |
 | `stale: true` (the flow was changed) | Editing stops. Choose "Edit the newest version" or "Download my copy" as JSON. No automatic merge. If the flow was deleted, only the download is left                                  |
+| Access lowered to Viewer             | Editing stops. Choose "Download my copy", "Try again" once a manager has given access back, or leave                                                                                   |
+| Access removed                       | Says that the access was removed or the flow deleted, because the server cannot say which, and offers the download                                                                     |
 | Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the flow list                                                                          |
 | Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                     |
 | Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept), "Discard changes and leave" (deletes the working copy) or "Stay". Signing out asks the same first            |
@@ -133,7 +157,7 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 
 After each successful autosave the console calls `/validate` and drops results that belong to an older revision. Issues map to fields through `stageKey` and `field`. Issues without a stage appear in the flow settings.
 
-The server returns only the basic problems while any exist, so the drawer then says "More checks run after these are fixed". One-click fixes are keyed on issue code and field, never on message text.
+The server returns only the basic problems while any exist, so the drawer then says "More checks run after these are fixed". One-click fixes are keyed on issue code and field, never on message text. A service that the project may not use can be assigned right there by a manager of the project; everyone else reads whom to ask.
 
 ### Payload rules that are easy to get wrong
 
@@ -179,15 +203,20 @@ src/
   features/
     flow-graph/   model/ and expressions/ (pure functions), canvas/ (React Flow)
     editor/       sync/ store/ inspector/ outline/ problems/ dialogs/
-    flows/ versions/ services/ users/ auth/ account/
+    flows/        the list, and what other features need to know about a flow
+    flow-page/    the page of one flow
+    publishing/   the publish dialog and the actions of a version
+    versions/     version page and comparison
+    projects/ project-page/ people/ environments/
+    services/ users/ auth/ account/
 ```
 
-The flow model is its own feature because the version page and the comparison draw the same canvas as the builder. Features do not import each other's internals, and the model, the expressions and the autosave engine import no React. dependency-cruiser enforces both. [CONTRIBUTING.md](../CONTRIBUTING.md) lists all rules for the code.
+The flow model is its own feature because the version page and the comparison draw the same canvas as the builder. Publishing is one because it starts from the page of a flow and from that of a version. The pages of a flow and of a project are separate from the lists, because each combines several features that need the lists themselves. Features do not import each other's internals, and the model, the expressions and the autosave engine import no React. dependency-cruiser enforces both. [CONTRIBUTING.md](../CONTRIBUTING.md) lists all rules for the code.
 
 ### API and security rules
 
 - **Same origin.** The server has no CORS setup and uses a `SameSite=Lax` session cookie. Vite proxies `/api` in development. In production an nginx image serves the app and proxies `/api`.
-- **CSRF.** Call `/auth/csrf` at start and again after sign-in; send `X-XSRF-TOKEN` on writes. On a 403 `ACCESS_DENIED` for a write, refresh the token and retry once.
+- **CSRF.** Call `/auth/csrf` at start and again after sign-in; send `X-XSRF-TOKEN` on writes. On a 403 `ACCESS_DENIED` for a write, refresh the token and retry once, unless it names a `requiredLevel`: then the access is missing, not the token.
 - **Sign-in** is form-encoded, unlike every other endpoint.
 - **401 has two meanings.** `UNAUTHENTICATED` opens sign-in. `INVALID_CREDENTIALS` is a wrong password and stays on the field.
 - **`errors` has two shapes.** `FLOW_INVALID` carries validation issues, `INVALID_REQUEST` carries field messages. The client separates them by `code`.
@@ -202,12 +231,14 @@ The first version of the console worked around five gaps in the server. All five
 | #   | Change                                                                      | How the console uses it                                                                     |
 | --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | 1   | Display names are returned with actor IDs, for all roles                    | Everyone sees names, with "You" for the signed-in user and "System" when nobody did it      |
-| 2   | Flows include the live version number and the newest version                | The flow list needs no request per row                                                      |
+| 2   | Flows include what runs and the newest version                              | The flow list needs no request per row                                                      |
 | 3   | `GET /editor-sessions` lists the caller's open sessions                     | "Continue editing" works from any browser. Only sessions with `hasUnsavedChanges` are shown |
 | 4   | Response fields are marked as required and nullable in the OpenAPI document | `api/types.ts` only gives the generated types their names                                   |
 | 5   | The `SERVICE_IN_USE` error names the flows                                  | The dialog links to them                                                                    |
 
-Since then the server also searches, filters and sorts the list of flows, and says when the newest version of each was last saved.
+Since then the server also searches, filters and sorts the list of flows, and says when the newest version of each was last saved. Commit `ae99c1f` added environments, audiences, projects and access levels.
+
+The additional fields of errors, such as `requiredLevel`, `audienceIds` and `flows`, are not in the OpenAPI document. `api/errors.ts` therefore describes them by hand.
 
 `hasUnsavedChanges` counts edits and does not compare content, so it stays true after an edit is undone. Inside the editor the console therefore still compares the flow with its draft.
 
@@ -228,8 +259,8 @@ Each step ends in something usable, with its tests.
 ## 8. Verification
 
 - **Unit:** graph edits, time windows, payload rules. Property tests that form → CEL → form gives the same result and that foreign expressions are never rewritten.
-- **Component (MSW):** every row of the saving and recovery table, both `errors` shapes, both 401 meanings, role visibility.
-- **End to end:** Playwright against the real `guardian-server` with its `compose.yaml`. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish again, and go back. Also a two-tab conflict, credential rotation, and the invite-to-first-sign-in journey.
+- **Component (MSW):** every row of the saving and recovery table, both `errors` shapes, both 401 meanings, what each access level sees, and conflicts while publishing.
+- **End to end:** Playwright against the real `guardian-server` with its `compose.yaml`. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey, and what a viewer, an editor, a manager and someone with a single flow can do.
 - **Accessibility:** axe on every screen, and the booking flow built with the keyboard only.
 - **Performance:** dragging stays smooth and typing does not lag with 200 stages.
 - **Visual:** I check each screen in the browser in light and dark themes before calling a step done.

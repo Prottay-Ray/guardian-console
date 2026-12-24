@@ -1,6 +1,17 @@
 import type { Page } from '@playwright/test';
 import type { components } from '../../src/api/schema.gen';
-import type { EditorSession, FlowGraph, FlowVersion, Service } from '../../src/api/types';
+import type {
+  AccessLevel,
+  EditorSession,
+  Environment,
+  Flow,
+  FlowGraph,
+  FlowVersion,
+  PasswordLink,
+  Project,
+  Service,
+  User,
+} from '../../src/api/types';
 import { bookingFlow } from '../../src/test/booking-flow';
 
 export type Schemas = components['schemas'];
@@ -28,15 +39,30 @@ export class TestApi {
     return (response.status() === 204 ? undefined : await response.json()) as T;
   }
 
-  createService(name: string): Promise<Service> {
-    return this.send<Service>('POST', '/services', { name });
+  /** The project that the server starts with. Tests share it unless they are about projects. */
+  async mainProject(): Promise<number> {
+    const { items } = await this.send<{ items: Project[] }>('GET', '/projects');
+    const ids = items.map(({ id }) => id);
+    return Math.min(...ids);
+  }
+
+  /** A service that the flows of a project can use. */
+  async createService(name: string, projectId?: number): Promise<Service> {
+    const service = await this.send<Service>('POST', '/services', { name });
+    const id = projectId ?? (await this.mainProject());
+    await this.send('PUT', `/projects/${id}/services/${service.id}`);
+    return service;
   }
 
   async createDraft(
     name: string,
     graph: FlowGraph,
+    projectId?: number,
   ): Promise<{ session: EditorSession; version: FlowVersion }> {
-    const session = await this.send<EditorSession>('POST', '/editor-sessions', { name });
+    const session = await this.send<EditorSession>('POST', '/editor-sessions', {
+      name,
+      projectId: projectId ?? (await this.mainProject()),
+    });
     const { editRevision } = await this.send<EditorSession>(
       'PUT',
       `/editor-sessions/${session.id}/graph`,
@@ -46,6 +72,62 @@ export class TestApi {
       editRevision,
     });
     return { session, version };
+  }
+
+  /** A flow whose first version can be published. */
+  async createFinalized(name: string, graph: FlowGraph, projectId?: number): Promise<FlowVersion> {
+    const { session } = await this.createDraft(name, graph, projectId);
+    return this.send<FlowVersion>('POST', `/editor-sessions/${session.id}/finalize`, {
+      editRevision: session.editRevision + 1,
+    });
+  }
+
+  async environment(name: 'Development' | 'Staging' | 'Production'): Promise<Environment> {
+    const { items } = await this.send<{ items: Environment[] }>('GET', '/environments');
+    const found = items.find((it) => it.name === name);
+    if (!found) {
+      throw new Error(`The test server has no environment ${name}`);
+    }
+    return found;
+  }
+
+  async publish(
+    { flowId, id }: FlowVersion,
+    environment: 'Development' | 'Staging' | 'Production',
+    options: { audienceIds?: string[] } = {},
+  ): Promise<Flow> {
+    const { id: environmentId } = await this.environment(environment);
+    return this.send<Flow>('POST', `/flows/${flowId}/environments/${environmentId}/settings`, {
+      versionId: id,
+      ...options,
+    });
+  }
+
+  /** Creates an account that can sign in, but has no access to anything yet. */
+  async createMember(name: string): Promise<{ user: User; email: string; password: string }> {
+    const email = `${unique('member')}@example.test`;
+    const user = await this.send<User>('POST', '/users', {
+      displayName: name,
+      email,
+      role: 'MEMBER',
+    });
+    const link = await this.send<PasswordLink>('POST', `/users/${user.id}/password-link`);
+    const secret = new URLSearchParams(new URL(link.url).hash.slice(1));
+    const password = `${unique('password')}-${unique('more')}`;
+    await this.send('POST', '/auth/set-password', {
+      userId: user.id,
+      token: secret.get('token'),
+      password,
+    });
+    return { user, email, password };
+  }
+
+  async giveAccess(
+    target: `/projects/${number}` | `/flows/${number}`,
+    user: User,
+    accessLevel: AccessLevel,
+  ): Promise<void> {
+    await this.send('PUT', `${target}/members/${user.id}`, { accessLevel });
   }
 }
 

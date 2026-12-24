@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import type { Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
@@ -7,14 +6,16 @@ import { Menu, MenuItem } from '@/components/ui/menu';
 import { Select } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-link';
 import { LIMITS, nameOf, topologyOf } from '@/features/flow-graph';
-import { servicesQuery } from '@/features/services';
+import { useServiceNames } from '@/features/services';
+import { useProjectServices } from '../../project-services';
 import { serviceOptions } from '../../service-options';
 import { FieldBlock } from '../field-issues';
 import { useStageEditing } from './use-stage-editing';
 
 export function Basics({ stage }: { stage: Stage }) {
   const { editor, graph, disabled, edit } = useStageEditing(stage);
-  const services = useQuery(servicesQuery).data ?? [];
+  const services = useProjectServices().data;
+  const serviceNames = useServiceNames();
   const { stageKey } = stage;
   const next = topologyOf(graph)
     .successorsOf(stageKey)
@@ -50,7 +51,7 @@ export function Basics({ stage }: { stage: Stage }) {
             <Select
               {...control}
               value={stage.serviceId}
-              options={serviceOptions(services, stage.serviceId)}
+              options={serviceOptions(services, stage.serviceId, serviceNames)}
               placeholder="Choose a service"
               disabled={disabled}
               onChange={(serviceId) => edit((it) => ({ ...it, serviceId }))}

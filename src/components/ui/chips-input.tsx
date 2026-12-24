@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/cn';
 import { CopyButton } from './copy-button';
 import { controlGroupStyles } from './field';
+import { SuggestionList, useSuggestions } from './suggestions';
 
 interface ChipsInputProps {
   id?: string;
@@ -11,6 +12,8 @@ interface ChipsInputProps {
   /** Says what one entry is, such as "field". */
   itemName: string;
   placeholder?: string;
+  /** Entries to pick from. Any other text is fine too. */
+  suggestions?: readonly string[];
   disabled?: boolean;
   className?: string;
   'aria-label'?: string;
@@ -18,6 +21,7 @@ interface ChipsInputProps {
   'aria-invalid'?: true | undefined;
 }
 
+const NO_SUGGESTIONS: readonly string[] = [];
 const SEPARATOR = /[,\n]/;
 
 /** A list of short texts. Enter, a comma or leaving the field turns what was typed into a chip. */
@@ -26,11 +30,11 @@ export function ChipsInput({
   onChange,
   itemName,
   placeholder,
+  suggestions = NO_SUGGESTIONS,
   disabled = false,
   className,
   ...control
 }: ChipsInputProps) {
-  const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState('');
 
   const add = (texts: readonly string[]) => {
@@ -41,10 +45,19 @@ export function ChipsInput({
       onChange(next);
     }
   };
+  const { field, list, show, handleKey } = useSuggestions({
+    text: draft,
+    suggestions: suggestions.filter((suggestion) => !values.includes(suggestion)),
+    onChoose: (suggestion) => {
+      add([suggestion]);
+      setDraft('');
+    },
+  });
   const type = (text: string) => {
     const parts = text.split(SEPARATOR);
     setDraft(parts.pop() ?? '');
     add(parts);
+    show(true);
   };
   const finish = () => {
     add([draft]);
@@ -52,10 +65,10 @@ export function ChipsInput({
   };
   const remove = (value: string) => {
     onChange(values.filter((it) => it !== value));
-    input.current?.focus();
+    field.ref.current?.focus();
   };
-  const handleKey = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) {
+  const press = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing || handleKey(event)) {
       return;
     }
     const isSaving = event.key === 's' && (event.metaKey || event.ctrlKey);
@@ -69,13 +82,13 @@ export function ChipsInput({
     }
   };
 
-  return (
+  const box = (
     <div
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           event.preventDefault();
-          input.current?.focus();
+          field.ref.current?.focus();
         }
       }}
       className={cn(
@@ -109,11 +122,10 @@ export function ChipsInput({
         </ul>
       )}
       <input
-        ref={input}
+        {...(suggestions.length > 0 ? field : { ref: field.ref, autoComplete: 'off' })}
         value={draft}
         disabled={disabled}
-        placeholder={values.length === 0 ? placeholder : `Add a ${itemName}`}
-        autoComplete="off"
+        placeholder={values.length === 0 ? placeholder : `Add another ${itemName}`}
         spellCheck={false}
         onChange={(event) => type(event.target.value)}
         onPaste={(event) => {
@@ -125,8 +137,11 @@ export function ChipsInput({
             setDraft('');
           }
         }}
-        onKeyDown={handleKey}
-        onBlur={finish}
+        onKeyDown={press}
+        onBlur={() => {
+          finish();
+          show(false);
+        }}
         className="h-6 min-w-24 flex-1 bg-transparent px-1.5 font-mono text-xs outline-none placeholder:text-muted disabled:cursor-not-allowed"
         {...control}
       />
@@ -139,4 +154,5 @@ export function ChipsInput({
       )}
     </div>
   );
+  return suggestions.length > 0 ? <SuggestionList list={list}>{box}</SuggestionList> : box;
 }

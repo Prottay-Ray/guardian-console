@@ -8,6 +8,7 @@ import {
   connectorId,
   copyStages,
   createStage,
+  freeStageName,
   disconnect,
   insertStage,
   moveStages,
@@ -65,6 +66,7 @@ export class Editor {
       sessionId: session.id,
       flowId: session.flowId,
       flowName: session.flowName,
+      projectId: session.projectId,
       draftVersion: base?.version.status === 'DRAFT' ? base.version.version : null,
       expiresAt: session.expiresAt,
       graph: withVisiblePositions(session.graph),
@@ -92,12 +94,13 @@ export class Editor {
           this.validation.request();
         }
       },
-      onStored: ({ expiresAt }) => this.store.setState({ expiresAt }),
+      onStored: ({ expiresAt, projectId }) => this.store.setState({ expiresAt, projectId }),
     });
     this.validation = new ValidationRunner({
       validate: () => editorApi.validate(session.id),
       getLast: () => this.store.getState().validation.report,
       onResult: (validation) => this.store.setState({ validation }),
+      onRefused: () => void this.autosave.investigate(),
     });
   }
 
@@ -172,7 +175,7 @@ export class Editor {
         return version;
       });
     } catch (error) {
-      if (hasCode(error, 'STALE_EDIT', 'NOT_FOUND')) {
+      if (hasCode(error, 'STALE_EDIT', 'NOT_FOUND', 'ACCESS_DENIED')) {
         await this.autosave.investigate();
       }
       if (error instanceof ApiError && error.flowIssues) {
@@ -233,7 +236,7 @@ export class Editor {
     if (source) {
       const stage = createStage({
         serviceId: serviceId ?? source.serviceId,
-        name: freeName(graph),
+        name: freeStageName(graph),
         position: position ?? positionBelow(graph, source),
       });
       this.put(stage, (current) => addStageAfter(current, sourceKey, stage));
@@ -254,7 +257,7 @@ export class Editor {
     if (source && target) {
       const stage = createStage({
         serviceId: source.serviceId,
-        name: freeName(graph),
+        name: freeStageName(graph),
         position: { x: target.positionX, y: target.positionY },
       });
       this.put(stage, (current) => insertStage(current, connector, stage));
@@ -326,7 +329,7 @@ export class Editor {
 
   private add(serviceId: number, position: Point): void {
     const { graph } = this.store.getState();
-    const stage = createStage({ serviceId, name: freeName(graph), position });
+    const stage = createStage({ serviceId, name: freeStageName(graph), position });
     this.put(stage, (current) => addStage(current, stage));
   }
 
@@ -335,13 +338,4 @@ export class Editor {
     // Someone who hid the settings to have room for the canvas wants to go on adding stages.
     this.goTo(stage.stageKey, 'name', { opensSettings: false });
   }
-}
-
-function freeName(graph: FlowGraph): string {
-  const names = new Set(graph.stages.map((stage) => stage.name));
-  let name = 'New stage';
-  for (let number = 2; names.has(name); number += 1) {
-    name = `New stage ${number}`;
-  }
-  return name;
 }

@@ -4,7 +4,6 @@ import { hasCode } from '@/api/errors';
 import type { EditorSessionSummary } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
-import { useHasRole } from '@/features/auth';
 import { useNow } from '@/lib/use-now';
 import { openSessionsQuery } from './queries';
 
@@ -17,14 +16,13 @@ interface OpenSessions {
 }
 
 export function useOpenSessions(): OpenSessions {
-  const canEdit = useHasRole('EDITOR');
   const now = useNow();
-  const query = useQuery({ ...openSessionsQuery, enabled: canEdit });
+  const query = useQuery(openSessionsQuery);
   return {
     sessions: (query.data ?? []).filter(
       (it) => it.hasUnsavedChanges && Date.parse(it.expiresAt) > now,
     ),
-    isLoading: canEdit && query.isPending,
+    isLoading: query.isPending,
     hasFailed: query.isLoadingError,
     retry: () => void query.refetch(),
   };

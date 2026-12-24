@@ -1,40 +1,35 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { Plus, SearchX, Server, Workflow } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { failureText } from '@/api/errors';
-import type { Flow } from '@/api/types';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Plus, SearchX } from 'lucide-react';
+import { useState } from 'react';
+import { hasAccess } from '@/api/access';
 import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
-import { Page, Panel } from '@/components/ui/page';
-import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
-import { useHasRole } from '@/features/auth';
-import { servicesQuery } from '@/features/services';
-import { cn } from '@/lib/cn';
+import { Page } from '@/components/ui/page';
+import { EmptyState } from '@/components/ui/states';
+import { projectsQuery } from '@/features/projects';
 import { useSettled } from '@/lib/use-settled';
 import { FlowFilters } from './flow-filters';
-import { FlowTable } from './flow-table';
+import { FlowResults, hasNothing } from './flow-results';
 import {
   hasFilters,
   NO_FILTERS,
   orderOf,
+  SHARED,
   sortBy,
   toRequest,
   type FlowsSearch,
 } from './flows-search';
 import { NewFlowDialog } from './new-flow-dialog';
+import { NoFlows } from './no-flows';
 import { flowsQuery } from './queries';
 import { UnsavedFlows } from './unsaved-flows';
 
 export function FlowsPage() {
-  const canEdit = useHasRole('EDITOR');
+  const canCreate = useQuery(projectsQuery).data?.some((it) => hasAccess(it, 'EDITOR')) ?? false;
   const [isCreating, setCreating] = useState(false);
-  const { search, change, flows, list } = useFlowList();
-  const isFiltered = hasFilters(search);
-  // Rows of the previous filters say nothing about these ones.
-  const isEmpty = flows?.length === 0 && !list.isPlaceholderData;
-  const hasNoFlows = isEmpty && !isFiltered;
-  const newButton = canEdit && (
+  const { search, change, list } = useFlowList();
+  const hasNoFlows = hasNothing(list) && !hasFilters(search);
+  const newButton = canCreate && (
     <Button variant="primary" onClick={() => setCreating(true)}>
       <Plus aria-hidden /> New flow
     </Button>
@@ -45,47 +40,30 @@ export function FlowsPage() {
       description="The request sequences that Guardian checks."
       actions={!hasNoFlows && newButton}
     >
-      {canEdit && <UnsavedFlows />}
+      <UnsavedFlows />
       {!hasNoFlows && <FlowFilters search={search} onChange={change} />}
-      <Panel>
-        {list.isLoadingError ? (
-          <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-        ) : hasNoFlows ? (
-          <NoFlows newButton={newButton} />
-        ) : isEmpty ? (
-          <EmptyState
-            title="No flow matches"
-            icon={SearchX}
-            action={<Button onClick={() => change(NO_FILTERS)}>Clear filters</Button>}
-          />
-        ) : !flows?.length ? (
-          <LoadingRows />
-        ) : (
-          <div
-            className={cn('transition-opacity', list.isPlaceholderData && 'opacity-60')}
-            aria-busy={list.isPlaceholderData}
-          >
-            <FlowTable
-              flows={flows}
-              order={orderOf(search)}
-              onSort={(column) => change(sortBy(column, orderOf(search)))}
+      <FlowResults
+        list={list}
+        order={orderOf(search)}
+        onSort={(column) => change(sortBy(column, orderOf(search)))}
+        empty={
+          hasNoFlows ? (
+            <NoFlows newButton={newButton} />
+          ) : (
+            <EmptyState
+              title="No flow matches"
+              icon={SearchX}
+              action={<Button onClick={() => change(NO_FILTERS)}>Clear filters</Button>}
             />
-          </div>
-        )}
-      </Panel>
-      {list.isFetchNextPageError && (
-        <Notice tone="danger">More flows could not be loaded. {failureText(list.error)}</Notice>
+          )
+        }
+      />
+      {isCreating && (
+        <NewFlowDialog
+          projectId={search.project === SHARED ? undefined : search.project}
+          onClose={() => setCreating(false)}
+        />
       )}
-      {list.hasNextPage && !list.isPlaceholderData && (
-        <Button
-          className="self-center"
-          pending={list.isFetchingNextPage}
-          onClick={() => void list.fetchNextPage()}
-        >
-          Load more
-        </Button>
-      )}
-      {isCreating && <NewFlowDialog onClose={() => setCreating(false)} />}
     </Page>
   );
 }
@@ -102,40 +80,5 @@ function useFlowList() {
       search: (current) => ({ ...current, ...changes }),
       replace: true,
     });
-  return { search, change, list, flows: list.data && withoutRepeats(list.data.pages) };
-}
-
-/** A flow that changed since the first page was loaded can be on a later one again. */
-function withoutRepeats(pages: { items: Flow[] }[]): Flow[] {
-  return [...new Map(pages.flatMap(({ items }) => items).map((flow) => [flow.id, flow])).values()];
-}
-
-function NoFlows({ newButton }: { newButton: ReactNode }) {
-  const isAdmin = useHasRole('ADMIN');
-  const services = useQuery(servicesQuery);
-  if (services.data?.length === 0) {
-    return (
-      <EmptyState
-        title="Add a service first"
-        icon={Server}
-        action={
-          isAdmin && (
-            <Button variant="primary" asChild>
-              <Link to="/services">Go to services</Link>
-            </Button>
-          )
-        }
-      >
-        {isAdmin
-          ? 'Every stage of a flow belongs to a service, so Guardian needs at least one.'
-          : 'Every stage of a flow belongs to a service. Ask an administrator to add one.'}
-      </EmptyState>
-    );
-  }
-  return (
-    <EmptyState title="No flows yet" icon={Workflow} action={newButton}>
-      Describe a sequence such as booking, payment and confirmation, and Guardian checks that
-      requests follow it.
-    </EmptyState>
-  );
+  return { search, change, list };
 }

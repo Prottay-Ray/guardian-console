@@ -39,16 +39,13 @@ interface Data {
 async function prepare(page: Page): Promise<Data> {
   const api = new TestApi(page);
   const service = await api.createService(unique('service'));
-  await api.send('POST', `/services/${service.id}/credentials`);
+  const { id: environmentId } = await api.environment('Development');
+  await api.send('POST', `/services/${service.id}/credentials`, { environmentId });
   const graph = bookingFlow();
   const stages = graph.stages.map((stage) => ({ ...stage, serviceId: service.id }));
-  const first = await api.createDraft(unique('Accessible'), { ...graph, stages });
-  const live = await api.send<FlowVersion>(
-    'POST',
-    `/editor-sessions/${first.session.id}/finalize`,
-    { editRevision: 1 },
-  );
-  await api.send('POST', `/flows/${live.flowId}/versions/${live.id}/publish`);
+  const live = await api.createFinalized(unique('Accessible'), { ...graph, stages });
+  await api.publish(live, 'Development');
+  await api.publish(live, 'Development', { audienceIds: ['team-a'] });
   const session = await api.send<EditorSession>('POST', '/editor-sessions', {
     flowId: live.flowId,
   });
@@ -69,15 +66,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test('pages meet WCAG 2.2 AA', async ({ page }) => {
       const { service, flowId, live, draft } = await prepare(page);
+      const projectId = await new TestApi(page).mainProject();
       const pages: [path: string, heading: string | RegExp][] = [
         ['/flows', 'Flows'],
         [`/flows/${flowId}`, /^Accessible/],
+        [`/flows/${flowId}?tab=versions`, /^Accessible/],
         [`/flows/${flowId}?tab=history`, /^Accessible/],
+        [`/flows/${flowId}?tab=people`, /^Accessible/],
         [`/flows/${flowId}?tab=settings`, /^Accessible/],
         [`/flows/${flowId}/versions/${live.id}`, /Version 1/],
         [`/flows/${flowId}/compare?from=${live.id}&to=${draft.id}`, 'Compare versions'],
+        ['/projects', 'Projects'],
+        [`/projects/${projectId}`, 'Main'],
+        [`/projects/${projectId}?tab=services`, 'Main'],
+        [`/projects/${projectId}?tab=people`, 'Main'],
+        [`/projects/${projectId}?tab=settings`, 'Main'],
         ['/services', 'Services'],
         [`/services/${service.id}`, service.name],
+        ['/environments', 'Environments'],
         ['/users', 'Users'],
         ['/account', /account/i],
       ];
@@ -87,6 +93,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
         await expectAccessible(page, path);
       }
+    });
+
+    test('publishing meets WCAG 2.2 AA', async ({ page }) => {
+      const { flowId } = await prepare(page);
+      await page.goto(`/flows/${flowId}`);
+      await page.getByRole('button', { name: 'Publish to Development' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Publish a version' });
+      await dialog.getByRole('radio', { name: /Only some audiences/ }).check();
+      await dialog.getByRole('combobox', { name: /Audiences/ }).fill('team-b,not possible,');
+      await expect(dialog.getByText(/is not possible/)).toBeVisible();
+      await expectAccessible(page, 'publish dialog');
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await page.getByRole('button', { name: 'Publish to Production' }).click();
+      await dialog.getByRole('radio', { name: /Enforce/ }).check();
+      await expectAccessible(page, 'publish dialog for Production');
+      await dialog.getByRole('button', { name: 'Review changes' }).click();
+      await expect(page.getByRole('dialog', { name: 'Publish to Production?' })).toBeVisible();
+      await expectAccessible(page, 'review for Production');
     });
 
     test('the flow builder meets WCAG 2.2 AA', async ({ page }) => {

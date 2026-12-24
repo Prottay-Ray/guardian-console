@@ -1,7 +1,7 @@
 import type {
-  EntityStatus,
   FlowListRequest,
   FlowSort,
+  FlowStatus,
   FlowVersionStatus,
   SortDirection,
 } from '@/api/types';
@@ -10,11 +10,17 @@ import { parseId } from '@/lib/ids';
 /** The server refuses longer ones. */
 export const MAX_NAME_FILTER = 128;
 
+export const SHARED = 'shared';
+
 /** What the address of the flow list keeps. Only what differs from the start is in it. */
 export interface FlowsSearch {
   q?: string | undefined;
-  status?: EntityStatus | undefined;
-  published?: boolean | undefined;
+  /** `shared` finds the flows that the user has without their project. */
+  project?: number | typeof SHARED | undefined;
+  status?: FlowStatus | undefined;
+  /** Whether the flow is on: in `environment`, or in any of them without one. */
+  running?: boolean | undefined;
+  environment?: number | undefined;
   newest?: FlowVersionStatus | undefined;
   service?: number | undefined;
   sort?: SortableColumn | undefined;
@@ -34,8 +40,10 @@ const DEFAULT_SORT: SortableColumn = 'NEWEST_VERSION_MODIFIED_AT';
 
 export const NO_FILTERS = {
   q: undefined,
+  project: undefined,
   status: undefined,
-  published: undefined,
+  running: undefined,
+  environment: undefined,
   newest: undefined,
   service: undefined,
 } satisfies FlowsSearch;
@@ -43,12 +51,16 @@ export const NO_FILTERS = {
 /** Names what it ignores as `undefined`, because the router keeps values that are left out. */
 export function parseFlowsSearch(search: Record<string, unknown>): FlowsSearch {
   const { q } = search;
+  const running = typeof search.running === 'boolean' ? search.running : undefined;
   return {
     q: typeof q === 'string' && q !== '' && q.length <= MAX_NAME_FILTER ? q : undefined,
-    status: oneOf(search.status, 'ACTIVE', 'INACTIVE'),
-    published: typeof search.published === 'boolean' ? search.published : undefined,
+    project: search.project === SHARED ? SHARED : numericId(search.project),
+    status: oneOf(search.status, 'ACTIVE', 'ARCHIVED'),
+    running,
+    // It only says where to look, so it means nothing on its own.
+    environment: running === undefined ? undefined : numericId(search.environment),
     newest: oneOf(search.newest, 'DRAFT', 'FINALIZED'),
-    service: typeof search.service === 'number' ? parseId(search.service) : undefined,
+    service: numericId(search.service),
     sort: oneOf(search.sort, 'NAME', 'PUBLISHED_AT', 'NEWEST_VERSION_MODIFIED_AT'),
     direction: oneOf(search.direction, 'ASC', 'DESC'),
   };
@@ -57,7 +69,7 @@ export function parseFlowsSearch(search: Record<string, unknown>): FlowsSearch {
 export function hasFilters(search: FlowsSearch): boolean {
   return (
     Boolean(search.q?.trim()) ||
-    [search.status, search.published, search.newest, search.service].some(
+    [search.project, search.status, search.running, search.newest, search.service].some(
       (filter) => filter !== undefined,
     )
   );
@@ -87,7 +99,10 @@ export function toRequest(search: FlowsSearch, name: string): FlowListRequest {
     ...withoutMissing({
       name: name || undefined,
       status: search.status,
-      published: search.published,
+      projectId: search.project === SHARED ? undefined : search.project,
+      sharedWithMe: search.project === SHARED ? true : undefined,
+      published: search.running,
+      environmentId: search.environment,
       newestVersionStatus: search.newest,
       serviceId: search.service,
     }),
@@ -97,6 +112,10 @@ export function toRequest(search: FlowsSearch, name: string): FlowListRequest {
 
 function opposite(direction: SortDirection): SortDirection {
   return direction === 'ASC' ? 'DESC' : 'ASC';
+}
+
+function numericId(value: unknown): number | undefined {
+  return typeof value === 'number' ? parseId(value) : undefined;
 }
 
 function oneOf<const T extends string>(value: unknown, ...allowed: T[]): T | undefined {

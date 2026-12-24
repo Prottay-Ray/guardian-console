@@ -97,7 +97,7 @@ function ConfirmDemo() {
         onOpenChange={setIsOpen}
         title="Delete the draft?"
         confirmLabel="Delete"
-        destructive
+        tone="danger"
         onConfirm={() => setIsOpen(false)}
       >
         This cannot be undone.

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, csrfTokens, problem, startMockServer } from '@/test/server';
 import { configureClient } from './client';
 import { authApi, flowsApi, loadAll } from './endpoints';
-import { ActionCancelledError, ApiError, hasCode } from './errors';
+import { ActionCancelledError, ApiError, hasCode, messageOf } from './errors';
 
 const server = startMockServer();
 const onUnauthenticated = vi.fn();
@@ -22,14 +22,14 @@ const failureOf = async (action: Promise<unknown>): Promise<unknown> =>
     () => null,
     (error: unknown) => error,
   );
-const write = () => flowsApi.publish(1, 2);
-const publish = api('/flows/1/versions/2/publish');
+const write = () => flowsApi.update(1, { name: 'Refunds' });
+const flow = api('/flows/1');
 
 describe('CSRF', () => {
   it('fetches a token before the first write and repeats once when it is outdated', async () => {
     const tokens: (string | null)[] = [];
     server.use(
-      http.post(publish, ({ request: sent }) => {
+      http.patch(flow, ({ request: sent }) => {
         const token = sent.headers.get('X-XSRF-TOKEN');
         tokens.push(token);
         return token === 'token-2' ? HttpResponse.json({}) : problem(403, 'ACCESS_DENIED');
@@ -42,7 +42,7 @@ describe('CSRF', () => {
   it('gives up after one repetition, because the role may be missing', async () => {
     let calls = 0;
     server.use(
-      http.post(publish, () => {
+      http.patch(flow, () => {
         calls += 1;
         return problem(403, 'ACCESS_DENIED');
       }),
@@ -54,7 +54,7 @@ describe('CSRF', () => {
 
 describe('401', () => {
   it('reports a session that ended', async () => {
-    server.use(http.post(publish, () => problem(401, 'UNAUTHENTICATED')));
+    server.use(http.patch(flow, () => problem(401, 'UNAUTHENTICATED')));
     await failureOf(write());
     expect(onUnauthenticated).toHaveBeenCalledOnce();
   });
@@ -75,7 +75,7 @@ describe('sensitive actions', () => {
       return Promise.resolve(true);
     });
     server.use(
-      http.post(publish, () =>
+      http.patch(flow, () =>
         isConfirmed ? HttpResponse.json({ done: true }) : problem(403, 'REAUTHENTICATION_REQUIRED'),
       ),
     );
@@ -96,7 +96,7 @@ describe('sensitive actions', () => {
 
 describe('error bodies', () => {
   const failWith = async (response: () => Response) => {
-    server.use(http.post(publish, response));
+    server.use(http.patch(flow, response));
     const error = await failureOf(write());
     expect(error).toBeInstanceOf(ApiError);
     return error as ApiError;
@@ -122,6 +122,24 @@ describe('error bodies', () => {
     const error = await failWith(() => problem(409, 'SERVICE_IN_USE', inUse));
     expect(error.flowsInUse).toEqual(inUse);
     expect((await failWith(() => problem(409, 'CONFLICT'))).flowsInUse).toBeNull();
+  });
+
+  it('says which access is missing, and what else is in the way', async () => {
+    let requests = 0;
+    const denied = await failWith(() => {
+      requests += 1;
+      return problem(403, 'ACCESS_DENIED', { requiredLevel: 'MANAGER' });
+    });
+    // A new token would not help.
+    expect(requests).toBe(1);
+    expect(denied.requiredLevel).toBe('MANAGER');
+    expect(messageOf(denied)).toContain('Manager');
+    const taken = await failWith(() => problem(409, 'SETTING_EXISTS', { audienceIds: ['team-a'] }));
+    expect(taken.audienceIds).toEqual(['team-a']);
+    const missing = await failWith(() =>
+      problem(409, 'SERVICE_NOT_IN_PROJECT', { services: ['payments'] }),
+    );
+    expect(missing.services).toEqual(['payments']);
   });
 
   it('copes with an answer that did not come from Guardian', async () => {

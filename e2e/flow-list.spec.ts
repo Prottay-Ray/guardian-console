@@ -18,7 +18,7 @@ test('finds, filters and sorts more flows than fit on one page', async ({ page }
   await create(PAGE_SIZE);
 
   await page.goto('/flows');
-  const links = page.getByRole('table', { name: 'Flows' }).getByRole('link');
+  const links = page.getByRole('table', { name: 'Flows' }).getByRole('link', { name });
   // Until the search starts, the rows and "Load more" belong to the whole list.
   const search = page.waitForResponse((response) => response.url().includes('name='));
   await page.getByRole('searchbox', { name: 'Filter by name' }).fill(name.toUpperCase());
@@ -33,11 +33,11 @@ test('finds, filters and sorts more flows than fit on one page', async ({ page }
   await expect(links.first()).toHaveText(`${name} 00`);
   await expect(links).toHaveCount(PAGE_SIZE);
 
-  await page.getByRole('combobox', { name: 'Live version' }).click();
-  await page.getByRole('option', { name: 'Not published' }).click();
+  await page.getByRole('combobox', { name: 'Where it runs' }).click();
+  await page.getByRole('option', { name: 'Not running in Production' }).click();
   await page.getByRole('combobox', { name: 'Newest version' }).click();
   await page.getByRole('option', { name: 'Newest is a draft' }).click();
-  await expect(page).toHaveURL(/published=false/);
+  await expect(page).toHaveURL(/running=false/);
   await expect(links).toHaveCount(PAGE_SIZE);
   await page.reload();
   await expect(links.first()).toHaveText(`${name} 00`);
@@ -46,6 +46,6 @@ test('finds, filters and sorts more flows than fit on one page', async ({ page }
   await expect(page.getByText('No flow matches')).toBeVisible();
   await expect(page.getByRole('button', { name: 'New flow' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(links.first()).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Flows' })).toBeVisible();
   await expect(page).toHaveURL(/\/flows$/);
 });

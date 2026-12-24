@@ -1,22 +1,14 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useTheme } from '@/lib/theme';
-import { get, openPage, page } from '@/test/app';
-import { user } from '@/test/records';
-import { api, csrfTokens, startMockServer } from '@/test/server';
+import { background, get, openPage, page } from '@/test/app';
+import { startMockServer } from '@/test/server';
 
 const server = startMockServer();
 
 beforeEach(() => {
-  server.use(
-    csrfTokens(),
-    get('/auth/me', user({ role: 'EDITOR' })),
-    get('/flows', page([])),
-    get('/services', page([])),
-    http.get(api('/editor-sessions'), () => HttpResponse.json({ items: [] })),
-  );
+  server.use(...background(), get('/flows', page([])));
 });
 
 afterEach(() => useTheme.getState().choose('light'));

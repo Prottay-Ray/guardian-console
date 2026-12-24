@@ -27,6 +27,8 @@ export interface EditorState {
   sessionId: string;
   flowId: number | null;
   flowName: string;
+  /** The flow can move while it is edited. */
+  projectId: number;
   /** The version that Save draft writes to, or null before the first save. */
   draftVersion: number | null;
   expiresAt: string;
@@ -57,7 +59,14 @@ export interface EditOptions {
 
 type InitialState = Pick<
   EditorState,
-  'sessionId' | 'flowId' | 'flowName' | 'draftVersion' | 'expiresAt' | 'graph' | 'draftGraph'
+  | 'sessionId'
+  | 'flowId'
+  | 'flowName'
+  | 'projectId'
+  | 'draftVersion'
+  | 'expiresAt'
+  | 'graph'
+  | 'draftGraph'
 >;
 
 export function createEditorStore(initial: InitialState): EditorStore {

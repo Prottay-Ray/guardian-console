@@ -1,16 +1,16 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { get, openPage, page } from '@/test/app';
+import { background, get, openPage, page } from '@/test/app';
 import { credential, service, user } from '@/test/records';
-import { api, csrfTokens, problem, startMockServer } from '@/test/server';
+import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
 
 beforeEach(() => {
+  server.use(...background());
   server.use(
-    csrfTokens(),
     get('/auth/me', user({ role: 'ADMIN', displayName: 'Asha Admin' })),
     get('/services/5', service()),
     get('/services/5/credentials', page([])),
@@ -32,7 +32,7 @@ describe('deactivating a service that flows use', () => {
 
   it('links to the flow', async () => {
     const alert = await tryIt([{ id: 3, name: 'Booking checkout' }], 1);
-    expect(alert.getByText(/^The live version of an active flow/)).toBeInTheDocument();
+    expect(alert.getByText(/^A flow runs with this service/)).toBeInTheDocument();
     expect(alert.getByRole('link', { name: 'Booking checkout' })).toHaveAttribute(
       'href',
       '/flows/3',
@@ -46,7 +46,7 @@ describe('deactivating a service that flows use', () => {
       name: `Flow ${index + 1}`,
     }));
     const alert = await tryIt(flows, 25);
-    expect(alert.getByText(/^The live versions of 25 active flows/)).toBeInTheDocument();
+    expect(alert.getByText(/^25 flows run with this service/)).toBeInTheDocument();
     expect(alert.getAllByRole('link')).toHaveLength(20);
     expect(alert.getByText('and 5 more')).toBeInTheDocument();
   });
@@ -71,4 +71,47 @@ it('names who created and revoked a credential', async () => {
   openPage('/services/5');
   expect(await screen.findByText('Revoked by Omar Operator')).toBeInTheDocument();
   expect(screen.getByText('System')).toBeInTheDocument();
+});
+
+describe('credentials', () => {
+  const inEnvironment = async (name: string) => within(await screen.findByRole('region', { name }));
+
+  it('are listed in their environment', async () => {
+    server.use(get('/services/5/credentials', page([credential({ id: 8, environmentId: 2 })])));
+    openPage('/services/5');
+    const staging = await inEnvironment('Staging');
+    expect(staging.getByRole('cell', { name: '8' })).toBeInTheDocument();
+    expect(staging.getByRole('button', { name: /^Rotate/ })).toBeEnabled();
+    const production = await inEnvironment('Production');
+    expect(production.getByText(/No credential yet/)).toBeInTheDocument();
+  });
+
+  it('are generated for one environment, and the secret names it', async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.post(api('/services/5/credentials'), async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({
+          credentialId: 9,
+          serviceName: 'booking-service',
+          secret: 'only-once',
+        });
+      }),
+    );
+    openPage('/services/5');
+    const production = await inEnvironment('Production');
+    await userEvent.click(production.getByRole('button', { name: /^Generate/ }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Store the new secret for Production',
+    });
+    expect(within(dialog).getByDisplayValue('only-once')).toBeInTheDocument();
+    expect(sent).toEqual([{ environmentId: 3 }]);
+  });
+
+  it('are not shown to members', async () => {
+    server.use(get('/auth/me', user()));
+    openPage('/services/5');
+    expect(await screen.findByText(/Only administrators can see credentials/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Credentials' })).not.toBeInTheDocument();
+  });
 });

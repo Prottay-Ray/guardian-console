@@ -16,8 +16,7 @@ import { THEMES } from './themes';
 
 const ROLES = {
   ADMIN: 'Administrator',
-  EDITOR: 'Editor',
-  VIEWER: 'Viewer',
+  MEMBER: 'Member',
 } as const;
 
 const THEME_OPTIONS = THEMES.map(({ value, label, Icon }) => ({

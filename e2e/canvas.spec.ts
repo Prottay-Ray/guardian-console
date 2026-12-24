@@ -65,7 +65,8 @@ test('adds, renames and deletes stages on the board itself', async ({ page }) =>
   const service = await api.createService(unique('board'));
   await api.createService(unique('board'));
   const builder = new Builder(page);
-  await page.goto('/flows');
+  // The filter also chooses the project of the new flow.
+  await page.goto(`/flows?project=${await api.mainProject()}`);
   await page.getByRole('button', { name: 'New flow' }).first().click();
   await page.getByRole('dialog').getByLabel('Name').fill(unique('Board'));
   await page.getByRole('button', { name: 'Start building' }).click();

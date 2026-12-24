@@ -1,7 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { MousePointerClick } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import type { Service } from '@/api/types';
 import {
   FlowCanvas,
   type CanvasEditing,
@@ -9,15 +7,13 @@ import {
   type Point,
   type Selection,
 } from '@/features/flow-graph';
-import { servicesQuery, useServiceNames } from '@/features/services';
-import { AddStageButton, AddStageHere, useActiveServices } from './add-stage-menu';
+import { useServiceNames } from '@/features/services';
+import { AddStageButton, AddStageHere } from './add-stage-menu';
 import { useEditor, useEditorState } from './editor-context';
 import { offerUndo } from './offer-undo';
+import { useActiveServices, useProjectServices } from './project-services';
 import { serviceOptions } from './service-options';
 import { useRemoveSelection } from './use-remove-selection';
-
-/** The same list every time, so that the canvas is not drawn again. */
-const NO_SERVICES: Service[] = [];
 
 interface EditorCanvasProps {
   issues: ReadonlyMap<string, IssueCounts>;
@@ -33,7 +29,7 @@ export function EditorCanvas({ issues, onShowIssues }: EditorCanvasProps) {
   const serviceNames = useServiceNames();
   const removeSelection = useRemoveSelection();
   const services = useActiveServices();
-  const allServices = useQuery(servicesQuery).data ?? NO_SERVICES;
+  const allServices = useProjectServices().data;
   const board = useRef<HTMLDivElement>(null);
   /** Where a stage goes once its service is chosen: on the canvas, and on the screen. */
   const [place, setPlace] = useState<{ position: Point; at: Point } | null>(null);
@@ -56,14 +52,14 @@ export function EditorCanvas({ issues, onShowIssues }: EditorCanvasProps) {
         editor.remove([stageKey], []);
         offerUndo(editor, '1 stage deleted');
       },
-      serviceOptions: (current) => serviceOptions(allServices, current),
+      serviceOptions: (current) => serviceOptions(allServices, current, serviceNames),
       onChangeService: (stageKey, serviceId) =>
         editor.editStage(stageKey, (stage) => ({ ...stage, serviceId })),
       onShowIssues,
       onInsert: (connector) => editor.insert(connector),
       onDropService: (serviceId, position) => editor.drop(serviceId, position),
     }),
-    [editor, services, allServices, onShowIssues],
+    [editor, services, allServices, serviceNames, onShowIssues],
   );
   return (
     <div

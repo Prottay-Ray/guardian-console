@@ -34,14 +34,26 @@ export const versionsQuery = (flowId: number) =>
     queryFn: () => loadAll((page) => flowsApi.listVersions(flowId, page)),
   });
 
-/** Newest first. */
-export const publicationsQuery = (flowId: number) =>
+export const versionQuery = (flowId: number, versionId: number) =>
   queryOptions({
-    queryKey: [...flowKey(flowId), 'publications'],
-    queryFn: () => loadAll((page) => flowsApi.listPublications(flowId, page)),
+    queryKey: [...flowKey(flowId), 'version', versionId],
+    queryFn: () => flowsApi.getVersion(flowId, versionId),
   });
 
-/** The user's own editing sessions, most recently changed first. Viewers may not ask for them. */
+/** Newest first, of all environments or of one. */
+export const publicationsQuery = (flowId: number, environmentId?: number) =>
+  queryOptions({
+    queryKey: [...flowKey(flowId), 'publications', environmentId ?? 'all'],
+    queryFn: () =>
+      loadAll((page) =>
+        flowsApi.listPublications(flowId, {
+          ...page,
+          ...(environmentId !== undefined && { environmentId }),
+        }),
+      ),
+  });
+
+/** The user's own editing sessions of flows they may edit, most recently changed first. */
 export const openSessionsQuery = queryOptions({
   // Below the flows, because a new or deleted version decides whether a session is stale.
   queryKey: [...FLOWS_KEY, 'open-sessions'],

@@ -2,15 +2,17 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { hasAccess } from '@/api/access';
 import { hasCode } from '@/api/errors';
 import type { Flow, FlowGraph, FlowVersion, VersionDetail, VersionDiff } from '@/api/types';
+import { MissingState } from '@/components/query-panel';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { Select, type SelectOption } from '@/components/ui/select';
-import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
-import { useHasRole } from '@/features/auth';
+import { ErrorState, LoadingRows } from '@/components/ui/states';
+import { environmentsQuery } from '@/features/environments';
 import {
   FlowCanvas,
   NO_SELECTION,
@@ -18,12 +20,12 @@ import {
   type FocusRequest,
   type Selection,
 } from '@/features/flow-graph';
-import { BackToFlowsLink, flowQuery, publishLabel, versionsQuery } from '@/features/flows';
+import { BackToFlowsLink, environmentsRunning, flowQuery, versionsQuery } from '@/features/flows';
+import { PublishDialog } from '@/features/publishing';
 import { useServiceNames } from '@/features/services';
 import { ChangeList } from './change-list';
 import { changeMarks, mergedGraph } from './merged-graph';
-import { PublishDialog } from './publish-dialog';
-import { comparisonQuery, versionQuery } from './queries';
+import { comparisonQuery, drawnVersionQuery } from './queries';
 import { BackToFlowLink } from './version-page';
 
 export function ComparePage() {
@@ -37,7 +39,7 @@ export function ComparePage() {
       <Page title="Compare versions" back={<BackToFlowsLink />}>
         <Panel>
           {hasCode(failed.error, 'NOT_FOUND') ? (
-            <EmptyState title="This flow does not exist">The link may be wrong.</EmptyState>
+            <MissingState what="flow" />
           ) : (
             <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />
           )}
@@ -72,13 +74,20 @@ interface ComparisonProps {
 }
 
 function Comparison({ flow, versions, from, to }: ComparisonProps) {
-  const canEdit = useHasRole('EDITOR');
+  const canEdit = hasAccess(flow, 'EDITOR') && flow.status === 'ACTIVE';
   const navigate = useNavigate({ from: '/flows/$flowId/compare' });
   const [isPublishing, setPublishing] = useState(false);
-  const live = versions.find((it) => it.id === flow.publishedVersionId);
-  const detail = useQuery({ ...versionQuery(flow.id, to?.id ?? 0), enabled: to !== undefined });
-  const canPublish =
-    canEdit && to?.status === 'FINALIZED' && to.id !== live?.id && flow.status === 'ACTIVE';
+  const environments = useQuery(environmentsQuery).data ?? [];
+  const noteOf = (version: FlowVersion) =>
+    version.status === 'DRAFT'
+      ? 'draft'
+      : environmentsRunning(flow, environments, version.id)
+          .map((environment) => environment.name)
+          .join(', ') || undefined;
+  const detail = useQuery({
+    ...drawnVersionQuery(flow.id, to?.id ?? 0),
+    enabled: to !== undefined,
+  });
   const choose = (search: { from?: number; to?: number }) =>
     void navigate({ search: { from: from?.id, to: to?.id, ...search }, replace: true });
   return (
@@ -88,9 +97,10 @@ function Comparison({ flow, versions, from, to }: ComparisonProps) {
       documentTitle={`Compare versions of ${flow.name}`}
       back={<BackToFlowLink flow={flow} />}
       actions={
-        canPublish && (
-          <Button variant="primary" disabled={!detail.data} onClick={() => setPublishing(true)}>
-            {publishLabel(to, live)}
+        canEdit &&
+        to?.status === 'FINALIZED' && (
+          <Button variant="primary" onClick={() => setPublishing(true)}>
+            Publish version {to.version}
           </Button>
         )
       }
@@ -99,7 +109,7 @@ function Comparison({ flow, versions, from, to }: ComparisonProps) {
         <VersionPicker
           label="From"
           versions={versions}
-          live={live}
+          noteOf={noteOf}
           value={from}
           emptyLabel="Nothing"
           onChange={(id) => choose({ from: id })}
@@ -108,7 +118,7 @@ function Comparison({ flow, versions, from, to }: ComparisonProps) {
         <VersionPicker
           label="To"
           versions={versions}
-          live={live}
+          noteOf={noteOf}
           value={to}
           onChange={(id) => choose({ to: id })}
         />
@@ -125,15 +135,15 @@ function Comparison({ flow, versions, from, to }: ComparisonProps) {
           <LoadingRows />
         </Panel>
       ) : from === undefined ? (
-        <WholeVersion detail={detail.data} isFirstPublish={live === undefined} />
+        <WholeVersion detail={detail.data} />
       ) : (
         <Differences flow={flow} from={from} detail={detail.data} />
       )}
-      {isPublishing && detail.data && (
+      {isPublishing && to && (
         <PublishDialog
           flow={flow}
-          live={live}
-          detail={detail.data}
+          versions={versions}
+          start={{ versionId: to.id }}
           onClose={() => setPublishing(false)}
         />
       )}
@@ -144,15 +154,15 @@ function Comparison({ flow, versions, from, to }: ComparisonProps) {
 interface VersionPickerProps {
   label: string;
   versions: FlowVersion[];
-  live: FlowVersion | undefined;
+  /** Says more about a version, such as where it runs. */
+  noteOf: (version: FlowVersion) => string | undefined;
   value: FlowVersion | undefined;
   emptyLabel?: string;
   onChange: (id: number | undefined) => void;
 }
 
-function VersionPicker({ label, versions, live, value, emptyLabel, onChange }: VersionPickerProps) {
-  const noteOf = (version: FlowVersion) =>
-    version.id === live?.id ? 'live' : version.status === 'DRAFT' ? 'draft' : undefined;
+function VersionPicker(props: VersionPickerProps) {
+  const { label, versions, noteOf, value, emptyLabel, onChange } = props;
   const options: SelectOption<number | undefined>[] = versions.map((version) => ({
     value: version.id,
     label: `Version ${version.version}`,
@@ -162,26 +172,18 @@ function VersionPicker({ label, versions, live, value, emptyLabel, onChange }: V
     options.unshift({ value: undefined, label: emptyLabel });
   }
   return (
-    <Field label={label} className="w-44">
+    <Field label={label} className="w-60">
       {(control) => <Select {...control} value={value?.id} options={options} onChange={onChange} />}
     </Field>
   );
 }
 
-function WholeVersion({
-  detail,
-  isFirstPublish,
-}: {
-  detail: VersionDetail;
-  isFirstPublish: boolean;
-}) {
+function WholeVersion({ detail }: { detail: VersionDetail }) {
   return (
     <>
-      {isFirstPublish && (
-        <p className="text-muted">
-          No version is live yet, so everything in version {detail.version.version} is new.
-        </p>
-      )}
+      <p className="text-muted">
+        Compared with nothing, everything in version {detail.version.version} is new.
+      </p>
       <Panel>
         <div className="h-[70dvh] min-h-120">
           <ChangeCanvas graph={detail.graph} />

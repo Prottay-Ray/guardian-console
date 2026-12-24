@@ -2,10 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { EditorSessionSummary, UserRole } from '@/api/types';
-import { get, openPage, page } from '@/test/app';
-import { flow, flowVersion, openSession, publication, user } from '@/test/records';
-import { api, csrfTokens, problem, startMockServer } from '@/test/server';
+import type { AccessLevel, EditorSessionSummary } from '@/api/types';
+import { background, get, openPage, page } from '@/test/app';
+import { flow, flowVersion, openSession, publication, setting } from '@/test/records';
+import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
 let requests: string[];
@@ -18,24 +18,22 @@ server.events.on('request:start', ({ request }) => {
 beforeEach(() => {
   requests = [];
   sessions = [];
+  server.use(...background());
   server.use(
-    csrfTokens(),
     get('/flows', page([flow()])),
     get('/flows/3', flow()),
     get('/flows/3/versions', page([flowVersion()])),
     get('/flows/3/publications', page([])),
-    get('/services', page([])),
     http.get(api('/editor-sessions'), () => HttpResponse.json({ items: sessions })),
     http.delete(api('/editor-sessions/:id'), ({ params }) => {
       sessions = sessions.filter((it) => it.id !== params.id);
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  signInAs('EDITOR');
 });
 
-function signInAs(role: UserRole) {
-  server.use(get('/auth/me', user({ role })));
+function haveAccess(accessLevel: AccessLevel) {
+  server.use(get('/flows/3', flow({ accessLevel })));
 }
 
 const editButton = () => screen.findByRole('button', { name: 'New version' });
@@ -47,7 +45,7 @@ const continueLink = async () => {
 
 describe('names of the people behind a change', () => {
   beforeEach(() => {
-    signInAs('VIEWER');
+    haveAccess('VIEWER');
     server.use(
       get(
         '/flows/3/versions',
@@ -62,7 +60,7 @@ describe('names of the people behind a change', () => {
   });
 
   it('are shown to a viewer, with "You" and "System", without loading the users', async () => {
-    openPage('/flows/3');
+    openPage('/flows/3?tab=versions');
     const row = async (name: RegExp) => within(await screen.findByRole('row', { name }));
     expect((await row(/^Version 3/)).getByText('Asha Admin')).toBeInTheDocument();
     expect((await row(/^Version 2/)).getByText('You')).toBeInTheDocument();
@@ -72,7 +70,7 @@ describe('names of the people behind a change', () => {
 
   it('are shown in the publish history', async () => {
     openPage('/flows/3?tab=history');
-    const table = await screen.findByRole('table', { name: 'Publish history' });
+    const table = await screen.findByRole('table', { name: 'History' });
     expect(within(table).getByText('Asha Admin')).toBeInTheDocument();
   });
 });
@@ -85,9 +83,12 @@ describe('flow list', () => {
         page([
           flow({
             name: 'Live',
-            publishedVersionId: 7,
-            publishedVersion: 4,
-            publishedAt: '2026-01-01T00:00:00Z',
+            settings: [
+              setting({ version: 5, enforcementMode: 'DISABLED' }),
+              setting({ id: 12, audienceIds: ['team-a'], version: 5 }),
+              setting({ id: 13, environmentId: 2, enabled: false }),
+              setting({ id: 14, environmentId: 3, version: 4, enforcementMode: 'ENFORCE' }),
+            ],
             newestVersion: {
               id: 8,
               version: 5,
@@ -101,7 +102,11 @@ describe('flow list', () => {
     );
     openPage('/flows');
     const live = within(await screen.findByRole('row', { name: /^Live/ }));
-    expect(live.getByText(/Version 4/)).toBeInTheDocument();
+    expect(live.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Developmentv5No checks+1 setting for audiences',
+      'StagingOff',
+      'Productionv4Enforce',
+    ]);
     expect(live.getByText(/Version 5/)).toBeInTheDocument();
     expect(live.getByText('Draft')).toBeInTheDocument();
     const neverLive = within(screen.getByRole('row', { name: /^Never live/ }));
@@ -160,7 +165,7 @@ describe('changes to a flow that has no page', () => {
       openSession({ id: 'hidden', flowId: 3, stale: true }),
       openSession({ id: 'new', flowId: null, flowName: 'Refunds' }),
     ];
-    openPage('/flows?status=INACTIVE');
+    openPage('/flows?status=ARCHIVED');
     expect(await screen.findByText('No flow matches')).toBeInTheDocument();
     expect(await screen.findByText('Refunds')).toBeInTheDocument();
     await waitFor(() => expect(requests).toContain('/flows/3'));
@@ -206,11 +211,10 @@ describe('changes to a flow that has no page', () => {
 });
 
 describe('open editing sessions', () => {
-  it('are not requested for a viewer', async () => {
-    signInAs('VIEWER');
-    openPage('/flows/3');
+  it('do not give a viewer a way to start one', async () => {
+    haveAccess('VIEWER');
+    openPage('/flows/3?tab=versions');
     expect(await screen.findByRole('table', { name: 'Versions' })).toBeInTheDocument();
-    expect(requests).not.toContain('/editor-sessions');
     expect(screen.queryByRole('button', { name: 'New version' })).not.toBeInTheDocument();
   });
 

@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { GripVertical, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -7,9 +6,9 @@ import { LoadingRows } from '@/components/ui/states';
 import { TextButton } from '@/components/ui/text-link';
 import { AccountMenu } from '@/features/account';
 import { SERVICE_DRAG_TYPE } from '@/features/flow-graph';
-import { servicesQuery } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { useEditor } from './editor-context';
+import { NO_SERVICE_HINT, useProjectServices } from './project-services';
 
 /** Stages are added from a service, because the server needs one before it can store a draft. */
 const FILTER_FROM = 8;
@@ -55,7 +54,7 @@ export function ServicePalette({ askToLeave }: ServicePaletteProps) {
 
 function ServiceList({ onHide }: { onHide: () => void }) {
   const editor = useEditor();
-  const services = useQuery(servicesQuery);
+  const services = useProjectServices();
   const [filter, setFilter] = useState('');
   const active = services.data?.filter((service) => service.status === 'ACTIVE') ?? [];
   const text = filter.trim().toLowerCase();
@@ -87,9 +86,7 @@ function ServiceList({ onHide }: { onHide: () => void }) {
         </p>
       )}
       {services.data && active.length === 0 && (
-        <p className="px-4 text-xs text-muted">
-          There is no active service. An administrator can add one.
-        </p>
+        <p className="px-4 text-xs text-muted">{NO_SERVICE_HINT}</p>
       )}
       {active.length > 0 && shown.length === 0 && (
         <p role="status" className="px-4 pb-2 text-xs text-muted">

@@ -1,7 +1,7 @@
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { authApi } from '@/api/endpoints';
-import type { User, UserRole } from '@/api/types';
+import type { User } from '@/api/types';
 
 export const meQuery = queryOptions({
   queryKey: ['me'],
@@ -14,14 +14,9 @@ export function useMe(): User {
   return useSuspenseQuery(meQuery).data;
 }
 
-const RANK: Record<UserRole, number> = { VIEWER: 0, EDITOR: 1, ADMIN: 2 };
-
-export function hasRole(user: User, required: UserRole): boolean {
-  return RANK[user.role] >= RANK[required];
-}
-
-export function useHasRole(required: UserRole): boolean {
-  return hasRole(useMe(), required);
+/** What someone may do in a project or a flow depends on its access level, not on this. */
+export function useIsAdmin(): boolean {
+  return useMe().role === 'ADMIN';
 }
 
 /** How to show who did something. The server sends no name when nobody did, and then no ID either. */

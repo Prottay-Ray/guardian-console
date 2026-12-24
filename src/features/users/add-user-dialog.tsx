@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { usersApi } from '@/api/endpoints';
@@ -7,6 +8,7 @@ import type { User } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
+import { textLink } from '@/components/ui/text-link';
 import { showFieldErrors } from '@/lib/form-errors';
 import { PasswordLinkSection } from './password-link';
 import { usersQuery } from './queries';
@@ -19,7 +21,7 @@ export function AddUserDialog({ onClose }: { onClose: () => void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<UserValues, unknown, UserValues>({
     resolver: zodResolver(userSchema),
-    defaultValues: { displayName: '', email: '', role: 'VIEWER' },
+    defaultValues: { displayName: '', email: '', role: 'MEMBER' },
   });
   const create = useMutation({
     mutationFn: usersApi.create,
@@ -38,7 +40,18 @@ export function AddUserDialog({ onClose }: { onClose: () => void }) {
         title={`${added.displayName} was added`}
         footer={<Button onClick={onClose}>Done</Button>}
       >
-        <PasswordLinkSection user={added} />
+        <div className="flex flex-col gap-4">
+          {added.role === 'MEMBER' && (
+            <Notice>
+              {added.displayName} sees nothing until someone adds them to a project or a flow.{' '}
+              <Link to="/projects" className={textLink()}>
+                Go to projects
+              </Link>{' '}
+              once you have passed on the link.
+            </Notice>
+          )}
+          <PasswordLinkSection user={added} />
+        </div>
       </Dialog>
     );
   }

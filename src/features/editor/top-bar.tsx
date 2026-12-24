@@ -13,9 +13,8 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { Segmented } from '@/components/ui/segmented';
-import { TextButton, textLink } from '@/components/ui/text-link';
+import { textLink } from '@/components/ui/text-link';
 import { Tooltip } from '@/components/ui/tooltip';
-import { ModeLabel } from '@/features/flows';
 import { plural } from '@/lib/format';
 import { useEditor, useEditorState } from './editor-context';
 import type { EditorView } from './editor-view';
@@ -43,7 +42,6 @@ export function TopBar({
   const flowId = useEditorState((state) => state.flowId);
   const flowName = useEditorState((state) => state.flowName);
   const draftVersion = useEditorState((state) => state.draftVersion);
-  const mode = useEditorState((state) => state.graph.enforcementMode);
   const canUndo = useEditorState((state) => state.past.length > 0);
   const canRedo = useEditorState((state) => state.future.length > 0);
   const isReadOnly = useEditorState((state) => state.isReadOnly);
@@ -73,18 +71,7 @@ export function TopBar({
         <h1 className="max-w-72 truncate" title={flowName}>
           <FlowLink className={textLink({ variant: 'title' })}>{flowName}</FlowLink>
         </h1>
-        <div className="flex items-center gap-1.5 text-xs text-muted">
-          <span className="whitespace-nowrap">{versionText}</span>
-          <span aria-hidden>·</span>
-          <TextButton
-            variant="muted"
-            className="flex py-0.5"
-            onClick={() => editor.goTo(null, 'enforcementMode')}
-          >
-            <span className="sr-only">Mode: </span>
-            <ModeLabel mode={mode} />
-          </TextButton>
-        </div>
+        <span className="text-xs whitespace-nowrap text-muted">{versionText}</span>
       </div>
       <Divider />
       <SaveStatus />

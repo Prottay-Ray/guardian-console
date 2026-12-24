@@ -1,14 +1,14 @@
 import { Link, Outlet } from '@tanstack/react-router';
-import { Server, Users, Workflow } from 'lucide-react';
+import { FolderOpen, Layers, Server, Users, Workflow } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
 import { AccountMenu } from '@/features/account';
-import { useHasRole } from '@/features/auth';
+import { useIsAdmin } from '@/features/auth';
 
 const navLink =
   'text-muted transition-colors hover:bg-hover hover:text-ink data-[status=active]:bg-accent-soft data-[status=active]:text-accent flex h-8 items-center gap-2 rounded-md px-2 font-medium [&_svg]:size-4';
 
 export function AppLayout() {
-  const isAdmin = useHasRole('ADMIN');
+  const isAdmin = useIsAdmin();
   return (
     <div className="flex min-h-full flex-col md:flex-row">
       <a
@@ -29,13 +29,21 @@ export function AppLayout() {
           <Link to="/flows" className={navLink}>
             <Workflow aria-hidden /> Flows
           </Link>
+          <Link to="/projects" className={navLink}>
+            <FolderOpen aria-hidden /> Projects
+          </Link>
           <Link to="/services" className={navLink}>
             <Server aria-hidden /> Services
           </Link>
           {isAdmin && (
-            <Link to="/users" className={navLink}>
-              <Users aria-hidden /> Users
-            </Link>
+            <>
+              <Link to="/environments" className={navLink}>
+                <Layers aria-hidden /> Environments
+              </Link>
+              <Link to="/users" className={navLink}>
+                <Users aria-hidden /> Users
+              </Link>
+            </>
           )}
         </nav>
         <AccountMenu />

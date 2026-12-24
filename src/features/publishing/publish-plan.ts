@@ -1,0 +1,167 @@
+import { hasAccess } from '@/api/access';
+import type {
+  EnforcementMode,
+  Environment,
+  Flow,
+  FlowSetting,
+  FlowVersion,
+  PublicationState,
+} from '@/api/types';
+import { audienceText, MODE_LABELS, settingsIn } from '@/features/flows';
+
+export function canPublishTo(flow: Flow, environment: Environment): boolean {
+  return (
+    flow.status === 'ACTIVE' &&
+    environment.status === 'ACTIVE' &&
+    hasAccess(flow, environment.type === 'PRODUCTION' ? 'MANAGER' : 'EDITOR')
+  );
+}
+
+/** Whether a version can run in this mode. Without context there is nothing left to do then. */
+export function canSkipChecks(version: FlowVersion): boolean {
+  return version.contextPropagationEnabled;
+}
+
+/** Where a version goes next: the first environment that does not run it for everyone yet. */
+export function nextEnvironment(
+  flow: Flow,
+  environments: readonly Environment[],
+  versionId: number,
+  after?: Environment,
+): Environment | undefined {
+  const start = after ? environments.findIndex((it) => it.id === after.id) + 1 : 0;
+  return environments
+    .slice(start)
+    .find(
+      (environment) =>
+        canPublishTo(flow, environment) &&
+        !settingsIn(flow, environment.id).some(
+          (setting) =>
+            setting.enabled && setting.audienceIds.length === 0 && setting.versionId === versionId,
+        ),
+    );
+}
+
+export interface PublishInput {
+  /** `null` suggests the newest one. */
+  versionId: number | null;
+  /** `null` suggests the next one that does not run the version yet. */
+  environmentId: number | null;
+  isForAudiences: boolean;
+  audienceIds: string[];
+  /** `null` until the user chooses one. */
+  mode: EnforcementMode | null;
+  comment: string;
+  /** The setting that the user opened to change it, whatever audiences it gets now. */
+  editingId: number | null;
+}
+
+interface PublishContext {
+  flow: Flow;
+  /** Only finalized ones, newest first. */
+  versions: readonly FlowVersion[];
+  /** Only those that the user can publish to. */
+  environments: readonly Environment[];
+}
+
+/** What publishing would do with this input. */
+export function planPublish(input: PublishInput, context: PublishContext) {
+  const { flow, versions, environments } = context;
+  const version =
+    input.versionId === null ? versions[0] : versions.find((it) => it.id === input.versionId);
+  // Never another one than chosen, not even when the chosen one is gone.
+  const environment =
+    input.environmentId === null
+      ? ((version && nextEnvironment(flow, environments, version.id)) ?? environments[0])
+      : environments.find((it) => it.id === input.environmentId);
+  const isForAudiences = input.isForAudiences && environment?.type !== 'PRODUCTION';
+  const audienceIds = isForAudiences ? input.audienceIds : [];
+  const replaced =
+    environment &&
+    settingToReplace(settingsIn(flow, environment.id), { ...input, isForAudiences, audienceIds });
+  const mode = possibleMode(version, input.mode ?? replaced?.enforcementMode ?? 'MONITOR');
+  const after: PublicationState | undefined = version && {
+    versionId: version.id,
+    version: version.version,
+    audienceIds,
+    enforcementMode: mode,
+    enabled: true,
+  };
+  return { version, environment, isForAudiences, replaced, mode, after };
+}
+
+function possibleMode(version: FlowVersion | undefined, mode: EnforcementMode): EnforcementMode {
+  return mode === 'DISABLED' && version && !canSkipChecks(version) ? 'MONITOR' : mode;
+}
+
+type Target = Pick<PublishInput, 'isForAudiences' | 'audienceIds' | 'editingId'>;
+
+/** The setting that publishing replaces, or `undefined` when it adds one. */
+function settingToReplace(
+  settings: readonly FlowSetting[],
+  { isForAudiences, audienceIds, editingId }: Target,
+): FlowSetting | undefined {
+  const opened = settings.find((setting) => setting.id === editingId);
+  if (opened || (isForAudiences && audienceIds.length === 0)) {
+    return opened;
+  }
+  const key = (ids: readonly string[]) => ids.toSorted().join();
+  return settings.find((setting) => key(setting.audienceIds) === key(audienceIds));
+}
+
+/** The settings that already cover these audiences, or the whole environment without any. */
+export function settingsTaken(
+  flow: Flow,
+  environmentId: number,
+  audienceIds: readonly string[],
+): FlowSetting[] {
+  return settingsIn(flow, environmentId).filter((setting) =>
+    audienceIds.length === 0
+      ? setting.audienceIds.length === 0
+      : setting.audienceIds.some((id) => audienceIds.includes(id)),
+  );
+}
+
+export interface SettingChange {
+  label: string;
+  /** `null` when there was nothing before. */
+  from: string | null;
+  to: string;
+}
+
+const ASPECTS: readonly { label: string; show: (state: PublicationState) => string }[] = [
+  { label: 'Version', show: (state) => `Version ${state.version}` },
+  { label: 'Mode', show: (state) => MODE_LABELS[state.enforcementMode] },
+  { label: 'Applies to', show: audienceText },
+  { label: 'State', show: (state) => (state.enabled ? 'On' : 'Off') },
+];
+
+/** What differs between two states of a setting. */
+export function settingChanges(
+  before: PublicationState | null,
+  after: PublicationState,
+): SettingChange[] {
+  return ASPECTS.map(({ label, show }) => ({
+    label,
+    from: before && show(before),
+    to: show(after),
+  })).filter(({ from, to }) => from !== to);
+}
+
+const isBlocking = (state: PublicationState | null) =>
+  state !== null && state.enabled && state.enforcementMode === 'ENFORCE';
+
+/** Tells what the change means for requests, when it is something to think about first. */
+export function effectOnRequests(
+  before: PublicationState | null,
+  after: PublicationState,
+): string | null {
+  if (isBlocking(after) && !isBlocking(before)) {
+    return before?.enabled
+      ? 'Guardian will block requests that break this flow. Until now it lets them through.'
+      : 'Guardian will block requests that break this flow. Consider Monitor first, to see what would be blocked.';
+  }
+  return isBlocking(before) && !isBlocking(after)
+    ? 'Guardian will stop blocking requests that break this flow.'
+    : null;
+}

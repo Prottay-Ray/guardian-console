@@ -1,7 +1,8 @@
 # guardian-console
 
 The web console for [Guardian](https://github.com/Prottay-Ray/guardian-server). People use it to
-build flows visually, manage and publish versions, and administer services, credentials and users.
+build flows visually, publish versions to environments, and administer projects, services, credentials
+and users.
 
 It is a static single-page app that talks only to `guardian-server`. Why it looks and works the way
 it does is written down in [docs/design.md](docs/design.md).
@@ -85,7 +86,12 @@ src/
       sync/            autosave, conflicts and recovery
       store/           state, undo and the actions of the builder
       inspector/ outline/ problems/ dialogs/
-    flows/ versions/ services/ users/ auth/ account/
+    flows/             the list, and what other features need to know about a flow
+    flow-page/         the page of one flow
+    publishing/        the publish dialog and the actions of a version
+    versions/          version page and comparison
+    projects/ project-page/ people/ environments/
+    services/ users/ auth/ account/
 e2e/                   end-to-end tests
 ```
 

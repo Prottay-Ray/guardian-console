@@ -1,0 +1,210 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Flow } from '@/api/types';
+import { background, get, openPage, page } from '@/test/app';
+import {
+  flow,
+  flowVersion,
+  member,
+  project,
+  publication,
+  publicationState,
+  setting,
+} from '@/test/records';
+import { api, problem, startMockServer } from '@/test/server';
+
+const server = startMockServer();
+const everywhere = [
+  setting(),
+  setting({ id: 12, audienceIds: ['team-a'], enforcementMode: 'ENFORCE' }),
+  setting({ id: 13, environmentId: 3, enforcementMode: 'ENFORCE' }),
+];
+
+beforeEach(() => {
+  server.use(...background());
+  server.use(
+    get('/flows/3/versions', page([flowVersion()])),
+    get('/flows/3/publications', page([])),
+    get('/flows/3/members', { items: [member()] }),
+  );
+});
+
+function show(changes: Partial<Flow>, search = '') {
+  server.use(get('/flows/3', flow({ settings: everywhere, ...changes })));
+  return openPage(`/flows/3${search}`);
+}
+
+const tabs = async () => (await screen.findAllByRole('tab')).map((tab) => tab.textContent);
+const settingsIn = async (environment: string) =>
+  within(await screen.findByRole('table', { name: `Settings in ${environment}` }));
+const publishButtons = () =>
+  screen.queryAllByRole('button', { name: /^Publish to/ }).map((it) => it.ariaLabel);
+
+describe('what someone sees of a flow', () => {
+  it('as a viewer: everything that runs, and nothing to change it', async () => {
+    show({ accessLevel: 'VIEWER' });
+    const development = await settingsIn('Development');
+    expect(development.getByRole('row', { name: /Whole environment Version 1 Monitor On/ }));
+    expect(development.getByRole('row', { name: /team-a.*Enforce/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Staging' })).toBeInTheDocument();
+    expect(screen.getByText('This flow does not run here yet.')).toBeInTheDocument();
+    expect(await tabs()).toEqual(['Environments', 'Versions', 'History', 'Settings']);
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(publishButtons()).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'New version' })).not.toBeInTheDocument();
+  });
+
+  it('as an editor: can publish, except to Production', async () => {
+    show({ accessLevel: 'EDITOR' });
+    expect((await settingsIn('Development')).getAllByRole('switch')).toHaveLength(2);
+    expect((await settingsIn('Production')).queryByRole('switch')).not.toBeInTheDocument();
+    expect(publishButtons()).toEqual(['Publish to Development', 'Publish to Staging']);
+    expect(screen.getByText('Only managers can publish here.')).toBeInTheDocument();
+    expect(await tabs()).not.toContain('People');
+    expect(await screen.findByRole('button', { name: 'New version' })).toBeInTheDocument();
+  });
+
+  it('as a manager: also Production and the people', async () => {
+    show({ accessLevel: 'MANAGER' });
+    expect((await settingsIn('Production')).getByRole('switch')).toBeChecked();
+    expect(publishButtons()).toContain('Publish to Production');
+    await userEvent.click(screen.getByRole('tab', { name: 'People' }));
+    expect(await screen.findByRole('row', { name: /Vera Viewer/ })).toBeInTheDocument();
+  });
+
+  it('when it is archived: nothing to change, except restoring it', async () => {
+    show({ accessLevel: 'MANAGER', status: 'ARCHIVED', settings: [] }, '?tab=settings');
+    expect(await screen.findByRole('button', { name: 'Restore' })).toBeInTheDocument();
+    expect(screen.getByText(/This flow is archived/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New version' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+  });
+
+  it('when it does not exist, or is not theirs: the same answer', async () => {
+    server.use(http.get(api('/flows/3'), () => problem(404, 'NOT_FOUND')));
+    openPage('/flows/3');
+    expect(
+      await screen.findByText('This flow does not exist, or you have no access to it'),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('switching a setting', () => {
+  let sent: unknown[];
+  beforeEach(() => {
+    sent = [];
+  });
+  const answerWith = (environmentId: number, settingId: number, answer: () => Response) =>
+    server.use(
+      http.put(
+        api(`/flows/3/environments/${environmentId}/settings/${settingId}`),
+        async ({ request }) => {
+          sent.push(await request.json());
+          return answer();
+        },
+      ),
+    );
+
+  it('works at once outside Production, and sends everything else unchanged', async () => {
+    show({});
+    const off = flow({ settings: [setting({ enabled: false, revision: 1 })] });
+    answerWith(1, 11, () => {
+      server.use(get('/flows/3', off));
+      return HttpResponse.json(off);
+    });
+    const table = await settingsIn('Development');
+    await userEvent.click(table.getByRole('switch', { name: 'On for Whole environment' }));
+    await waitFor(() =>
+      expect(screen.getByRole('switch', { name: 'On for Whole environment' })).not.toBeChecked(),
+    );
+    expect(sent).toEqual([
+      { revision: 0, versionId: 7, audienceIds: [], enforcementMode: 'MONITOR', enabled: false },
+    ]);
+  });
+
+  it('asks first in Production', async () => {
+    show({ accessLevel: 'MANAGER' });
+    answerWith(3, 13, () => HttpResponse.json(flow()));
+    await userEvent.click((await settingsIn('Production')).getByRole('switch'));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(sent).toEqual([]);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Switch off' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+  });
+
+  it('shows the current state when someone else was faster', async () => {
+    show({});
+    answerWith(1, 11, () => {
+      const changed = setting({ revision: 1, enforcementMode: 'ENFORCE' });
+      server.use(get('/flows/3', flow({ settings: [changed] })));
+      return problem(409, 'STALE_EDIT');
+    });
+    const table = await settingsIn('Development');
+    await userEvent.click(table.getByRole('switch', { name: 'On for Whole environment' }));
+    expect(await screen.findByText(/Someone else changed this setting/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('row', { name: /Whole environment Version 1 Enforce/ }),
+    ).toBeInTheDocument();
+  });
+});
+
+it('shows the history of one environment, with what was there before', async () => {
+  const requested: string[] = [];
+  show({}, '?tab=history');
+  server.use(
+    http.get(api('/flows/3/publications'), ({ request }) => {
+      requested.push(new URL(request.url).searchParams.get('environmentId') ?? 'all');
+      return HttpResponse.json(
+        page([
+          publication({
+            environmentId: 3,
+            before: publicationState({ enforcementMode: 'MONITOR' }),
+            after: null,
+            comment: 'Too many false alarms',
+          }),
+        ]),
+      );
+    }),
+  );
+  const row = within(await screen.findByRole('row', { name: /Too many false alarms/ }));
+  expect(row.getByText('Removed')).toBeInTheDocument();
+  expect(row.getByText('Monitor')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('combobox', { name: 'Environment' }));
+  await userEvent.click(await screen.findByRole('option', { name: 'Production' }));
+  await waitFor(() => expect(requested).toEqual(['all', '3']));
+});
+
+describe('the settings of a flow', () => {
+  it('ask to switch the flow off before it is archived', async () => {
+    show({ accessLevel: 'MANAGER' }, '?tab=settings');
+    expect(await screen.findByText(/still runs in Development, Production/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
+  });
+
+  it('name the services that the other project lacks', async () => {
+    server.use(
+      get('/projects', {
+        items: [
+          project({ accessLevel: 'MANAGER' }),
+          project({ id: 2, name: 'Payments', accessLevel: 'MANAGER' }),
+        ],
+      }),
+      http.patch(api('/flows/3'), () =>
+        problem(409, 'SERVICE_NOT_IN_PROJECT', { services: ['booking-service'] }),
+      ),
+    );
+    show({ accessLevel: 'MANAGER' }, '?tab=settings');
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Other project' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Payments' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    await userEvent.click(dialog.getByRole('button', { name: 'Move' }));
+    expect(await dialog.findByText(/booking-service/)).toBeInTheDocument();
+    expect(dialog.getByRole('link', { name: 'Assign them first' })).toHaveAttribute(
+      'href',
+      '/projects/2?tab=services',
+    );
+  });
+});

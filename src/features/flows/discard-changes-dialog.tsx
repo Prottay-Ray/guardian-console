@@ -27,7 +27,7 @@ export function DiscardChangesDialog({
       onOpenChange={onClose}
       title="Discard your changes?"
       confirmLabel="Discard changes"
-      destructive
+      tone="danger"
       pending={discard.isPending}
       error={failureText(discard.error)}
       onConfirm={() => discard.mutate()}

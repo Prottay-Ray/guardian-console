@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
 import { Dialog as Primitive } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { nameOf, stagesInOrder } from '@/features/flow-graph';
-import { servicesQuery } from '@/features/services';
 import { useEditor, useEditorState } from './editor-context';
 import type { EditorView } from './editor-view';
+import { useActiveServices } from './project-services';
 import type { Saving } from './use-saving';
 import { useRemoveSelection } from './use-remove-selection';
 
@@ -42,7 +41,7 @@ function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: 
   const hasSelection = useEditorState(
     ({ selection }) => selection.stageKeys.length + selection.connectorIds.length > 0,
   );
-  const services = useQuery(servicesQuery).data ?? [];
+  const services = useActiveServices();
   const removeSelection = useRemoveSelection();
   const run = (action: () => void) => () => {
     onOpenChange(false);
@@ -59,17 +58,15 @@ function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: 
         <Command.Empty className="px-3 py-6 text-center text-muted">Nothing found</Command.Empty>
         {!isReadOnly && (
           <Group heading="Add a stage">
-            {services
-              .filter((service) => service.status === 'ACTIVE')
-              .map((service) => (
-                <Item
-                  key={service.id}
-                  value={`add ${service.name}`}
-                  onSelect={run(() => editor.addForService(service.id))}
-                >
-                  Add a stage for {service.name}
-                </Item>
-              ))}
+            {services.map((service) => (
+              <Item
+                key={service.id}
+                value={`add ${service.name}`}
+                onSelect={run(() => editor.addForService(service.id))}
+              >
+                Add a stage for {service.name}
+              </Item>
+            ))}
           </Group>
         )}
         <Group heading="Go to a stage">
@@ -112,8 +109,8 @@ function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: 
             Show problems
           </Item>
           <Item
-            value="flow settings mode"
-            onSelect={run(() => editor.goTo(null, 'enforcementMode'))}
+            value="flow settings context"
+            onSelect={run(() => editor.goTo(null, 'contextPropagationEnabled'))}
           >
             Flow settings
           </Item>

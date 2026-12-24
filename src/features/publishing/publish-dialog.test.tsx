@@ -1,0 +1,291 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Flow, FlowSetting } from '@/api/types';
+import { background, get, openPage, page } from '@/test/app';
+import { bookingFlow, KEYS } from '@/test/booking-flow';
+import { flow, flowVersion, setting } from '@/test/records';
+import { api, problem, startMockServer } from '@/test/server';
+
+const server = startMockServer();
+let current: Flow;
+let sent: { method: string; path: string; body: unknown }[];
+/** Answers the next request instead of publishing. */
+let refuse: (() => Response) | null;
+
+beforeEach(() => {
+  current = flow({ accessLevel: 'MANAGER' });
+  sent = [];
+  refuse = null;
+  const publish = async ({ request }: { request: Request }) => {
+    const body = (await request.json()) as Omit<FlowSetting, 'id'>;
+    const path = new URL(request.url).pathname.replace('/api/v1/flows/3/environments', '');
+    sent.push({ method: request.method, path, body });
+    const refused = refuse?.();
+    refuse = null;
+    if (refused) {
+      return refused;
+    }
+    const environmentId = Number(path.split('/')[1]);
+    const { versionId, audienceIds, enforcementMode } = body;
+    const version = versionId === 8 ? 2 : 1;
+    const published = setting({
+      id: 100 + sent.length,
+      environmentId,
+      versionId,
+      version,
+      audienceIds,
+      enforcementMode,
+    });
+    current = { ...current, settings: [...current.settings, published] };
+    return HttpResponse.json(current);
+  };
+  server.use(...background());
+  server.use(
+    http.get(api('/flows/3'), () => HttpResponse.json(current)),
+    get(
+      '/flows/3/versions',
+      page([
+        flowVersion({ id: 9, version: 3, status: 'DRAFT' }),
+        flowVersion({ id: 8, version: 2 }),
+        flowVersion({ contextPropagationEnabled: false }),
+      ]),
+    ),
+    get('/flows/3/versions/8', { version: flowVersion({ id: 8 }), graph: bookingFlow() }),
+    http.get(api('/environments/:id/audiences'), () =>
+      HttpResponse.json({ audienceIds: ['team-a', 'team-b'] }),
+    ),
+    http.post(api('/flows/3/environments/:id/settings'), publish),
+    http.put(api('/flows/3/environments/:id/settings/:settingId'), publish),
+  );
+});
+
+/** Opens the dialog from the area of an environment. */
+async function publishTo(environment: string) {
+  openPage('/flows/3');
+  await userEvent.click(await screen.findByRole('button', { name: `Publish to ${environment}` }));
+  return dialog();
+}
+
+const dialog = () => within(screen.getByRole('dialog'));
+const click = (name: string | RegExp) => userEvent.click(dialog().getByRole('button', { name }));
+const pick = (name: string | RegExp) => userEvent.click(dialog().getByRole('radio', { name }));
+
+async function choose(field: string, option: string) {
+  await userEvent.click(dialog().getByRole('combobox', { name: field }));
+  await userEvent.click(await screen.findByRole('option', { name: option }));
+}
+
+/** Leaves nothing to chance: the audience is only added when the text is confirmed. */
+const addAudience = (id: string) =>
+  userEvent.type(dialog().getByRole('combobox', { name: /Audiences/ }), `${id}{Enter}`);
+
+describe('publishing a version', () => {
+  it('suggests the newest finalized version for everyone, in Monitor mode', async () => {
+    const form = await publishTo('Development');
+    expect(form.getByRole('combobox', { name: 'Version' })).toHaveTextContent('Version 2');
+    expect(form.getByRole('radio', { name: /Whole environment/ })).toBeChecked();
+    expect(form.getByRole('radio', { name: /Monitor/ })).toBeChecked();
+    await userEvent.type(form.getByRole('textbox', { name: /Comment/ }), ' First try ');
+    await click('Publish to Development');
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          method: 'POST',
+          path: '/1/settings',
+          body: {
+            versionId: 8,
+            audienceIds: [],
+            enforcementMode: 'MONITOR',
+            enabled: true,
+            comment: 'First try',
+          },
+        },
+      ]),
+    );
+  });
+
+  it('offers the same version for the next environment, up to Production', async () => {
+    await publishTo('Development');
+    await choose('Version', 'Version 1');
+    await click('Publish to Development');
+    expect(
+      await screen.findByRole('dialog', { name: 'Version 1 runs in Development' }),
+    ).toBeInTheDocument();
+    await click('Continue with Staging');
+    expect(dialog().getByRole('combobox', { name: 'Version' })).toHaveTextContent('Version 1');
+    await click('Publish to Staging');
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with Production' }));
+    expect(dialog().queryByRole('radio', { name: /audiences/ })).not.toBeInTheDocument();
+    expect(dialog().getByText(/Real users depend on Production/)).toBeInTheDocument();
+  });
+
+  it('shows what changes in Production before anything happens', async () => {
+    const live = setting({ id: 13, environmentId: 3, revision: 4 });
+    current = { ...current, settings: [live] };
+    await publishTo('Production');
+    await pick(/Enforce/);
+    await click('Review changes');
+    expect(sent).toEqual([]);
+    const review = within(screen.getByRole('dialog', { name: 'Publish to Production?' }));
+    expect(review.getByText('Version 1')).toBeInTheDocument();
+    expect(review.getByText('Version 2')).toBeInTheDocument();
+    expect(review.getByText(/Guardian will block requests/)).toBeInTheDocument();
+    await click('Publish to Production');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      method: 'PUT',
+      path: '/3/settings/13',
+      body: { revision: 4, versionId: 8, enforcementMode: 'ENFORCE' },
+    });
+  });
+
+  it('does not offer Production to an editor', async () => {
+    current = { ...current, accessLevel: 'EDITOR' };
+    const form = await publishTo('Staging');
+    expect(form.getByText('Only managers can publish to Production.')).toBeInTheDocument();
+    await userEvent.click(form.getByRole('combobox', { name: 'Environment' }));
+    const options = (await screen.findAllByRole('option')).map((it) => it.textContent);
+    expect(options).toEqual(['Development', 'Staging']);
+  });
+
+  it('reaches only some audiences, and checks their IDs', async () => {
+    current = { ...current, settings: [setting()] };
+    const form = await publishTo('Development');
+    await pick(/Only some audiences/);
+    expect(form.getByRole('button', { name: 'Publish to Development' })).toBeDisabled();
+    await addAudience('team c');
+    expect(await form.findByText(/“team c” is not possible/)).toBeInTheDocument();
+    await click('Remove team c');
+    await addAudience('team-c');
+    await click('Publish to Development');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    // It adds a setting instead of replacing the one for the whole environment.
+    expect(sent[0]).toMatchObject({ method: 'POST', body: { audienceIds: ['team-c'] } });
+  });
+
+  it('cannot turn off the checks of a version that passes no context', async () => {
+    await publishTo('Development');
+    expect(dialog().getByRole('radio', { name: /No checks/ })).toBeEnabled();
+    await pick(/No checks/);
+    await choose('Version', 'Version 1');
+    expect(dialog().getByRole('radio', { name: /No checks/ })).toBeDisabled();
+    expect(dialog().getByRole('radio', { name: /Monitor/ })).toBeChecked();
+  });
+
+  it('has nothing to do when the version already runs like that', async () => {
+    current = { ...current, settings: [setting({ versionId: 8, version: 2 })] };
+    const form = await publishTo('Development');
+    expect(form.getByText(/This is already how it runs there/)).toBeInTheDocument();
+    expect(form.getByRole('button', { name: 'Publish to Development' })).toBeDisabled();
+  });
+
+  it('names the stages of a version that cannot run', async () => {
+    refuse = () =>
+      problem(422, 'FLOW_INVALID', {
+        errors: [
+          {
+            code: 'SERVICE_NOT_IN_PROJECT',
+            message: 'uses a service that is not in the project',
+            stageKey: KEYS.create,
+            field: 'serviceId',
+          },
+        ],
+        warnings: [],
+      });
+    await publishTo('Development');
+    await click('Publish to Development');
+    expect(await dialog().findByText(/Create booking: uses a service/)).toBeInTheDocument();
+    expect(dialog().getByRole('link', { name: 'Services of Main' })).toBeInTheDocument();
+  });
+});
+
+describe('publishing while someone else does', () => {
+  const fill = async () => {
+    await pick(/Enforce/);
+    await userEvent.type(dialog().getByRole('textbox', { name: /Comment/ }), 'Mine');
+  };
+  const expectInputKept = () => {
+    expect(dialog().getByRole('radio', { name: /Enforce/ })).toBeChecked();
+    expect(dialog().getByRole('textbox', { name: /Comment/ })).toHaveValue('Mine');
+  };
+
+  it('shows what they changed, keeps the input, and replaces it only when asked again', async () => {
+    current = { ...current, settings: [setting()] };
+    await publishTo('Development');
+    await fill();
+    const theirs = setting({
+      revision: 1,
+      enforcementMode: 'DISABLED',
+      modifiedByName: 'Omar Operator',
+    });
+    refuse = () => {
+      current = { ...current, settings: [theirs] };
+      return problem(409, 'STALE_EDIT');
+    };
+    await click('Publish to Development');
+    const notice = within(await dialog().findByRole('alert'));
+    expect(notice.getByText(/Omar Operator changed this setting/)).toBeInTheDocument();
+    expect(notice.getByText('No checks')).toBeInTheDocument();
+    expectInputKept();
+    expect(sent).toHaveLength(1);
+    await click('Publish to Development');
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({
+      path: '/1/settings/11',
+      body: { revision: 1, versionId: 8, enforcementMode: 'ENFORCE', comment: 'Mine' },
+    });
+  });
+
+  it('replaces a setting that they added for the whole environment', async () => {
+    await publishTo('Development');
+    await fill();
+    refuse = () => {
+      current = { ...current, settings: [setting({ modifiedByName: 'Omar Operator' })] };
+      return problem(409, 'SETTING_EXISTS');
+    };
+    await click('Publish to Development');
+    expect(await dialog().findByText(/Omar Operator published here/)).toBeInTheDocument();
+    expectInputKept();
+    await click('Publish to Development');
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ method: 'PUT', path: '/1/settings/11' });
+  });
+
+  it('names the audiences that are taken, and offers to change that setting', async () => {
+    current = { ...current, settings: [setting({ id: 12, audienceIds: ['team-a', 'team-b'] })] };
+    await publishTo('Development');
+    await fill();
+    await pick(/Only some audiences/);
+    await addAudience('team-a');
+    refuse = () => problem(409, 'SETTING_EXISTS', { audienceIds: ['team-a'] });
+    await click('Publish to Development');
+    expect(
+      await dialog().findByText(/There is already a setting for team-a, team-b/),
+    ).toBeInTheDocument();
+    expectInputKept();
+    await click('Change the setting for team-a, team-b');
+    await click('Publish to Development');
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({
+      method: 'PUT',
+      path: '/1/settings/12',
+      body: { audienceIds: ['team-a', 'team-b'], comment: 'Mine' },
+    });
+  });
+
+  it('adds the setting again when they removed it', async () => {
+    current = { ...current, settings: [setting()] };
+    await publishTo('Development');
+    refuse = () => {
+      current = { ...current, settings: [] };
+      return problem(404, 'NOT_FOUND');
+    };
+    await click('Publish to Development');
+    expect(await dialog().findByText(/Someone removed this setting/)).toBeInTheDocument();
+    await click('Publish to Development');
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ method: 'POST', path: '/1/settings' });
+  });
+});

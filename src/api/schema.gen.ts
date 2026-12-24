@@ -154,7 +154,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_5"];
         put?: never;
         post: operations["open"];
         delete?: never;
@@ -170,7 +170,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete: operations["discard"];
@@ -243,7 +243,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/flows": {
+    "/api/v1/environments": {
         parameters: {
             query?: never;
             header?: never;
@@ -251,6 +251,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_4"];
+        put?: never;
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/environments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_4"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch: operations["update_5"];
+        trace?: never;
+    };
+    "/api/v1/environments/{id}/audiences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAudiences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -266,13 +314,93 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_2"];
+        patch: operations["update_4"];
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/environments/{environmentId}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/member-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findCandidates_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["grant_1"];
+        post?: never;
+        delete: operations["revoke_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/flows/{flowId}/publications": {
@@ -298,7 +426,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -330,7 +458,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete: operations["deleteDraft"];
@@ -339,7 +467,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/flows/{flowId}/versions/{versionId}/publish": {
+    "/api/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch: operations["update_3"];
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/member-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/members/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -347,9 +539,41 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put: operations["grant"];
+        post?: never;
+        delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listServices"];
         put?: never;
-        post: operations["publish"];
+        post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/services/{serviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["assignService"];
+        post?: never;
+        delete: operations["removeService"];
         options?: never;
         head?: never;
         patch?: never;
@@ -384,7 +608,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_1"];
+        patch: operations["update_2"];
         trace?: never;
     };
     "/api/v1/services/{serviceId}/credentials": {
@@ -428,7 +652,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["revoke"];
+        post: operations["revoke_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -464,7 +688,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update"];
+        patch: operations["update_1"];
         trace?: never;
     };
     "/api/v1/users/{id}/password-link": {
@@ -492,7 +716,7 @@ export interface paths {
         };
         /**
          * Pull the flow versions that involve the calling service
-         * @description Returns every version that was ever published and has a stage in the calling service. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.
+         * @description Returns every version that was ever published in the environment of the credential, for the whole environment or for the audience in X-Audience-ID, and has a stage in the calling service. flow.enabled, flow.enforcementMode and flow.publishedVersionId are the current setting for the caller. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.
          */
         get: operations["getPage"];
         put?: never;
@@ -507,12 +731,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AudienceListResponse: {
+            audienceIds: string[];
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
         };
         ConfigurationPageResponse: {
+            audienceId: string | null;
             contractVersion: string;
+            environment: components["schemas"]["SdkEnvironmentResponse"];
             items: components["schemas"]["FlowVersionConfigurationResponse"][];
             nextCursor: string | null;
             snapshotId: string;
@@ -535,6 +764,14 @@ export interface components {
             /** Format: uuid */
             toStageKey: string;
         };
+        CreateEnvironmentRequest: {
+            description?: string;
+            name: string;
+        };
+        CreateProjectRequest: {
+            description?: string;
+            name: string;
+        };
         CreateServiceRequest: {
             /** Format: int64 */
             credentialRotationGracePeriodMs?: number;
@@ -546,7 +783,7 @@ export interface components {
             /** Format: email */
             email: string;
             /** @enum {string} */
-            role: "ADMIN" | "EDITOR" | "VIEWER";
+            role: "ADMIN" | "MEMBER";
         };
         CredentialResponse: {
             /** Format: date-time */
@@ -554,6 +791,8 @@ export interface components {
             /** Format: int64 */
             createdBy: number | null;
             createdByName: string | null;
+            /** Format: int64 */
+            environmentId: number;
             /** Format: date-time */
             expiresAt: string | null;
             /** Format: int64 */
@@ -620,6 +859,8 @@ export interface components {
             graph: components["schemas"]["FlowGraph"];
             /** Format: uuid */
             id: string;
+            /** Format: int64 */
+            projectId: number;
             stale: boolean;
         };
         EditorSessionSummaryResponse: {
@@ -637,21 +878,36 @@ export interface components {
             id: string;
             stale: boolean;
         };
+        EnvironmentListResponse: {
+            items: components["schemas"]["EnvironmentResponse"][];
+        };
+        EnvironmentResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            modifiedAt: string;
+            name: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+            /** @enum {string} */
+            type: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
+        };
         FlowGraph: {
             connectors: components["schemas"]["Connector"][];
             contextPropagationEnabled: boolean;
-            /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
             stages: components["schemas"]["StageNode"][];
         };
         FlowGraphInput: {
             connectors?: components["schemas"]["ConnectorInput"][];
             contextPropagationEnabled?: boolean;
-            /** @enum {string} */
-            enforcementMode?: "DISABLED" | "MONITOR" | "ENFORCE";
             stages?: components["schemas"]["StageNodeInput"][];
         };
         FlowResponse: {
+            /** @enum {string} */
+            accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
             /** Format: date-time */
             createdAt: string;
             description: string | null;
@@ -661,38 +917,60 @@ export interface components {
             modifiedAt: string;
             name: string;
             newestVersion: components["schemas"]["VersionSummaryResponse"];
-            /** Format: date-time */
-            publishedAt: string | null;
-            /** Format: int64 */
-            publishedBy: number | null;
-            publishedByName: string | null;
-            /** Format: int32 */
-            publishedVersion: number | null;
-            /** Format: int64 */
-            publishedVersionId: number | null;
+            project: components["schemas"]["ProjectSummaryResponse"];
+            settings: components["schemas"]["FlowSettingResponse"][];
             /** @enum {string} */
-            status: "ACTIVE" | "INACTIVE";
+            status: "ACTIVE" | "ARCHIVED";
+        };
+        FlowSettingResponse: {
+            audienceIds: string[];
+            enabled: boolean;
+            /** @enum {string} */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            /** Format: int64 */
+            environmentId: number;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            modifiedAt: string;
+            /** Format: int64 */
+            modifiedBy: number;
+            modifiedByName: string | null;
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: int64 */
+            publishedBy: number;
+            publishedByName: string | null;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int32 */
+            version: number;
+            /** Format: int64 */
+            versionId: number;
         };
         FlowSummaryResponse: {
+            enabled: boolean;
+            /** @enum {string} */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             id: number;
             name: string;
             /** Format: int64 */
             publishedVersionId: number;
-            /** @enum {string} */
-            status: "ACTIVE" | "INACTIVE";
         };
         FlowVersionConfigurationResponse: {
             connectors: components["schemas"]["ConnectorConfigurationResponse"][];
             contextPropagationEnabled: boolean;
-            /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
             flow: components["schemas"]["FlowSummaryResponse"];
             /** Format: int64 */
             flowVersionId: number;
             stages: components["schemas"]["StageConfigurationResponse"][];
             /** Format: int32 */
             version: number;
+        };
+        GrantAccessRequest: {
+            /** @enum {string} */
+            accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
         };
         IdentifierSpec: {
             indexParams: string | null;
@@ -708,9 +986,15 @@ export interface components {
             /** @enum {string|null} */
             resolutionPolicy?: "INITIALIZE" | "COOKIE_ONLY" | "IDENTIFIER_ONLY" | "COOKIE_OR_IDENTIFIER" | null;
         };
+        IssueCredentialRequest: {
+            /** Format: int64 */
+            environmentId: number;
+        };
         IssuedCredentialResponse: {
             /** Format: int64 */
             credentialId: number;
+            /** Format: int64 */
+            environmentId: number;
             secret: string;
             serviceName: string;
         };
@@ -728,6 +1012,35 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "INACTIVE";
         };
+        MemberCandidateListResponse: {
+            items: components["schemas"]["MemberCandidateResponse"][];
+        };
+        MemberCandidateResponse: {
+            /** @enum {string|null} */
+            accessLevel: "VIEWER" | "EDITOR" | "MANAGER" | null;
+            displayName: string;
+            email: string;
+            /** Format: int64 */
+            userId: number;
+        };
+        MemberListResponse: {
+            items: components["schemas"]["MemberResponse"][];
+        };
+        MemberResponse: {
+            /** @enum {string} */
+            accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
+            displayName: string;
+            email: string;
+            /** Format: date-time */
+            modifiedAt: string;
+            /** Format: int64 */
+            modifiedBy: number | null;
+            modifiedByName: string | null;
+            /** @enum {string} */
+            status: "INVITED" | "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            userId: number;
+        };
         OpenSessionRequest: {
             /** Format: int64 */
             baseVersionId?: number;
@@ -735,24 +1048,87 @@ export interface components {
             /** Format: int64 */
             flowId?: number;
             name?: string;
+            /** Format: int64 */
+            projectId?: number;
         };
         PasswordLinkResponse: {
             /** Format: date-time */
             expiresAt: string;
             url: string;
         };
-        PublicationResponse: {
-            /** Format: int64 */
-            flowVersionId: number;
+        ProjectListResponse: {
+            items: components["schemas"]["ProjectResponse"][];
+        };
+        ProjectResponse: {
+            /** @enum {string} */
+            accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
             /** Format: int64 */
             id: number;
+            /** Format: date-time */
+            modifiedAt: string;
+            name: string;
+        };
+        ProjectServiceListResponse: {
+            items: components["schemas"]["ProjectServiceResponse"][];
+        };
+        ProjectServiceResponse: {
+            /** Format: date-time */
+            assignedAt: string;
             /** Format: int64 */
-            previousVersionId: number | null;
+            assignedBy: number | null;
+            assignedByName: string | null;
+            description: string | null;
+            name: string;
+            /** Format: int64 */
+            serviceId: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+        };
+        ProjectSummaryResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        PublicationResponse: {
+            after: components["schemas"]["PublicationStateResponse"] | null;
+            before: components["schemas"]["PublicationStateResponse"] | null;
+            comment: string | null;
+            /** Format: int64 */
+            environmentId: number;
+            /** Format: int64 */
+            id: number;
             /** Format: date-time */
             publishedAt: string;
             /** Format: int64 */
             publishedBy: number;
             publishedByName: string;
+        };
+        PublicationStateResponse: {
+            audienceIds: string[];
+            enabled: boolean;
+            /** @enum {string} */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            /** Format: int32 */
+            version: number;
+            /** Format: int64 */
+            versionId: number;
+        };
+        PublishRequest: {
+            /** @description Leave empty to publish to the whole environment */
+            audienceIds?: string[];
+            comment?: string;
+            /** @default true */
+            enabled: boolean;
+            /**
+             * @default MONITOR
+             * @enum {string}
+             */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            /** Format: int64 */
+            versionId: number;
         };
         ReauthenticateRequest: {
             password: string;
@@ -765,6 +1141,13 @@ export interface components {
         SaveRequest: {
             /** Format: int64 */
             editRevision: number;
+        };
+        SdkEnvironmentResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @enum {string} */
+            type: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
         };
         SetPasswordRequest: {
             password: string;
@@ -846,11 +1229,26 @@ export interface components {
         TokenCheckResponse: {
             usable: boolean;
         };
-        UpdateFlowRequest: {
+        UpdateEnvironmentRequest: {
             description?: string;
             name?: string;
             /** @enum {string} */
             status?: "ACTIVE" | "INACTIVE";
+        };
+        UpdateFlowRequest: {
+            description?: string;
+            name?: string;
+            /**
+             * Format: int64
+             * @description Moves the flow to another project
+             */
+            projectId?: number;
+            /** @enum {string} */
+            status?: "ACTIVE" | "ARCHIVED";
+        };
+        UpdateProjectRequest: {
+            description?: string;
+            name?: string;
         };
         UpdateServiceRequest: {
             /** Format: int64 */
@@ -859,12 +1257,23 @@ export interface components {
             /** @enum {string} */
             status?: "ACTIVE" | "INACTIVE";
         };
+        UpdateSettingRequest: {
+            audienceIds: string[];
+            comment?: string;
+            enabled: boolean;
+            /** @enum {string} */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            versionId: number;
+        };
         UpdateUserRequest: {
             displayName?: string;
             /** Format: email */
             email?: string;
             /** @enum {string} */
-            role?: "ADMIN" | "EDITOR" | "VIEWER";
+            role?: "ADMIN" | "MEMBER";
             /** @enum {string} */
             status?: "INVITED" | "ACTIVE" | "INACTIVE";
         };
@@ -880,13 +1289,13 @@ export interface components {
             /** Format: date-time */
             modifiedAt: string;
             /** @enum {string} */
-            role: "ADMIN" | "EDITOR" | "VIEWER";
+            role: "ADMIN" | "MEMBER";
             /** @enum {string} */
             status: "INVITED" | "ACTIVE" | "INACTIVE";
         };
         ValidationIssue: {
             /** @enum {string} */
-            code: "REQUIRED" | "INVALID_VALUE" | "UNKNOWN_SERVICE" | "INACTIVE_SERVICE" | "NOTHING_ENABLED" | "START_COUNT" | "NO_END" | "UNREACHABLE" | "NO_PATH_TO_END" | "INVALID_RESOLUTION" | "INVALID_STORAGE" | "INVALID_REPETITION" | "INVALID_TIMING" | "INVALID_EXPRESSION" | "UNRESOLVABLE_LOOKUP" | "UNVERIFIED_GROUPS" | "AMBIGUOUS_MATCHER";
+            code: "REQUIRED" | "INVALID_VALUE" | "UNKNOWN_SERVICE" | "INACTIVE_SERVICE" | "SERVICE_NOT_IN_PROJECT" | "START_COUNT" | "NO_END" | "UNREACHABLE" | "NO_PATH_TO_END" | "INVALID_RESOLUTION" | "INVALID_STORAGE" | "INVALID_REPETITION" | "INVALID_TIMING" | "INVALID_EXPRESSION" | "UNRESOLVABLE_LOOKUP" | "UNVERIFIED_GROUPS" | "AMBIGUOUS_MATCHER";
             field: string | null;
             message: string;
             /** Format: uuid */
@@ -940,8 +1349,6 @@ export interface components {
             /** Format: int64 */
             createdBy: number | null;
             createdByName: string | null;
-            /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             flowId: number;
             /** Format: int64 */
@@ -1107,7 +1514,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1151,7 +1558,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -1295,15 +1702,154 @@ export interface operations {
     };
     list_4: {
         parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnvironmentListResponse"];
+                };
+            };
+        };
+    };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEnvironmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnvironmentResponse"];
+                };
+            };
+        };
+    };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnvironmentResponse"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEnvironmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnvironmentResponse"];
+                };
+            };
+        };
+    };
+    listAudiences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AudienceListResponse"];
+                };
+            };
+        };
+    };
+    list_7: {
+        parameters: {
             query?: {
                 /** @description Part of the flow name, ignoring case */
                 name?: string;
-                status?: "ACTIVE" | "INACTIVE";
-                /** @description Whether the flow has a published version */
+                status?: "ACTIVE" | "ARCHIVED";
+                /** @description Whether the flow is switched on in an environment, or in the given one */
                 published?: boolean;
+                /** @description Used together with published, which is true unless given */
+                environmentId?: number;
                 newestVersionStatus?: "DRAFT" | "FINALIZED";
-                /** @description A service with a stage in the newest or the published version */
+                /** @description A service with a stage in the newest or a published version */
                 serviceId?: number;
+                projectId?: number;
+                /** @description Whether the caller has access to the flow, but not to its project */
+                sharedWithMe?: boolean;
                 /** @description Flows without the sorted value come last in both directions */
                 sort?: "NAME" | "CREATED_AT" | "MODIFIED_AT" | "PUBLISHED_AT" | "NEWEST_VERSION_MODIFIED_AT";
                 direction?: "ASC" | "DESC";
@@ -1327,7 +1873,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1349,7 +1895,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1375,9 +1921,183 @@ export interface operations {
             };
         };
     };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                environmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlowResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                environmentId: number;
+                settingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlowResponse"];
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                flowId: number;
+                environmentId: number;
+                settingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlowResponse"];
+                };
+            };
+        };
+    };
+    findCandidates_1: {
+        parameters: {
+            query: {
+                query: string;
+            };
+            header?: never;
+            path: {
+                flowId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberCandidateListResponse"];
+                };
+            };
+        };
+    };
+    list_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberListResponse"];
+                };
+            };
+        };
+    };
+    grant_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revoke_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listPublications: {
         parameters: {
             query?: {
+                environmentId?: number;
                 cursor?: string;
                 limit?: number;
             };
@@ -1400,7 +2120,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_8: {
         parameters: {
             query?: {
                 cursor?: string;
@@ -1450,7 +2170,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1494,13 +2214,56 @@ export interface operations {
             };
         };
     };
-    publish: {
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectListResponse"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectResponse"];
+                };
+            };
+        };
+    };
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                flowId: number;
-                versionId: number;
+                projectId: number;
             };
             cookie?: never;
         };
@@ -1512,14 +2275,217 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["FlowResponse"];
+                    "*/*": components["schemas"]["ProjectResponse"];
                 };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectResponse"];
+                };
+            };
+        };
+    };
+    findCandidates: {
+        parameters: {
+            query: {
+                query: string;
+            };
+            header?: never;
+            path: {
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberCandidateListResponse"];
+                };
+            };
+        };
+    };
+    list_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberListResponse"];
+                };
+            };
+        };
+    };
+    grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectServiceListResponse"];
+                };
+            };
+        };
+    };
+    assignService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+                serviceId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+                serviceId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
     list_1: {
         parameters: {
             query?: {
+                projectId?: number;
                 cursor?: string;
                 limit?: number;
             };
@@ -1586,7 +2552,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1615,6 +2581,7 @@ export interface operations {
     list_2: {
         parameters: {
             query?: {
+                environmentId?: number;
                 cursor?: string;
                 limit?: number;
             };
@@ -1646,7 +2613,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCredentialRequest"];
+            };
+        };
         responses: {
             /** @description Created */
             201: {
@@ -1668,7 +2639,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCredentialRequest"];
+            };
+        };
         responses: {
             /** @description Created */
             201: {
@@ -1681,7 +2656,7 @@ export interface operations {
             };
         };
     };
-    revoke: {
+    revoke_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1773,7 +2748,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;

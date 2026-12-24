@@ -5,52 +5,39 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { servicesApi } from '@/api/endpoints';
-import { ApiError, failureText, hasCode, type FlowsInUse } from '@/api/errors';
+import { ApiError, failureText } from '@/api/errors';
 import type { Service } from '@/api/types';
+import { FlowsInUseList } from '@/components/flows-in-use';
+import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field, Textarea } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
-import { Page, Panel, SettingsSection } from '@/components/ui/page';
-import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
+import { Page, SettingsSection } from '@/components/ui/page';
 import { textLink } from '@/components/ui/text-link';
-import { useHasRole } from '@/features/auth';
-import { cn } from '@/lib/cn';
+import { useIsAdmin } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
 import { CredentialsPanel } from './credentials-panel';
-import { SERVICES_KEY, serviceQuery } from './queries';
+import { refreshServices, serviceQuery } from './queries';
 import { GRACE_PERIOD_HINT, serviceSettingsSchema } from './service-form';
 
 export function ServicePage() {
   const { serviceId } = useParams({ from: '/signed-in/layout/services/$serviceId' });
-  const isAdmin = useHasRole('ADMIN');
+  const isAdmin = useIsAdmin();
   const service = useQuery(serviceQuery(serviceId));
   const back = (
     <Link to="/services" className={textLink({ variant: 'muted' })}>
       Services
     </Link>
   );
-  if (service.isPending) {
+  if (!service.data) {
     return (
       <Page title="Service" back={back}>
-        <Panel>
-          <LoadingRows />
-        </Panel>
-      </Page>
-    );
-  }
-  if (service.isLoadingError) {
-    return (
-      <Page title="Service" back={back}>
-        <Panel>
-          {hasCode(service.error, 'NOT_FOUND') ? (
-            <EmptyState title="This service does not exist">The link may be wrong.</EmptyState>
-          ) : (
-            <ErrorState error={service.error} onRetry={() => void service.refetch()} />
-          )}
-        </Panel>
+        <QueryPanel query={service} what="service">
+          {() => null}
+        </QueryPanel>
       </Page>
     );
   }
@@ -99,7 +86,7 @@ function SettingsPanel({ service }: { service: Service }) {
         description: saved.description ?? '',
         credentialRotationGracePeriodMs: saved.credentialRotationGracePeriodMs,
       });
-      await queryClient.invalidateQueries({ queryKey: SERVICES_KEY });
+      await refreshServices(queryClient);
       toast.success('Service saved');
     },
   });
@@ -160,7 +147,7 @@ function StatusPanel({ service }: { service: Service }) {
     mutationFn: () => servicesApi.update(service.id, { status: isActive ? 'INACTIVE' : 'ACTIVE' }),
     onSuccess: async () => {
       setConfirming(false);
-      await queryClient.invalidateQueries({ queryKey: SERVICES_KEY });
+      await refreshServices(queryClient);
       toast.success(isActive ? 'Service deactivated' : 'Service activated');
     },
     onError: (error) => {
@@ -172,7 +159,11 @@ function StatusPanel({ service }: { service: Service }) {
   const { error } = change;
   const failure =
     error instanceof ApiError && error.flowsInUse ? (
-      <FlowsUsingService {...error.flowsInUse} />
+      <FlowsInUseList {...error.flowsInUse}>
+        {error.flowsInUse.flowCount === 1
+          ? 'A flow runs with this service. Publish a version without it, or switch the flow off first.'
+          : `${error.flowsInUse.flowCount} flows run with this service. Publish versions without it, or switch the flows off first.`}
+      </FlowsInUseList>
     ) : (
       failureText(error)
     );
@@ -199,7 +190,7 @@ function StatusPanel({ service }: { service: Service }) {
         }}
         title={`Deactivate ${service.name}?`}
         confirmLabel="Deactivate"
-        destructive
+        tone="danger"
         pending={change.isPending}
         error={failure}
         onConfirm={() => change.mutate()}
@@ -210,35 +201,5 @@ function StatusPanel({ service }: { service: Service }) {
         </p>
       </ConfirmDialog>
     </SettingsSection>
-  );
-}
-
-function FlowsUsingService({ flows, flowCount }: FlowsInUse) {
-  const more = flowCount - flows.length;
-  return (
-    <>
-      <p>
-        {flowCount === 1
-          ? 'The live version of an active flow uses this service. Publish a version without it, or deactivate the flow first.'
-          : `The live versions of ${flowCount} active flows use this service. Publish versions without it, or deactivate the flows first.`}
-      </p>
-      {/* The height cuts a row in half, which shows that there is more to scroll to. */}
-      <div className="mt-2 max-h-43 overflow-y-auto">
-        <ul className="list-disc pl-5">
-          {flows.map((flow) => (
-            <li key={flow.id}>
-              <Link
-                to="/flows/$flowId"
-                params={{ flowId: flow.id }}
-                className={cn(textLink(), 'break-words')}
-              >
-                {flow.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {more > 0 && <p>and {more} more</p>}
-      </div>
-    </>
   );
 }

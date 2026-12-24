@@ -18,7 +18,26 @@ export type CredentialStatus = Credential['status'];
 export type IssuedCredential = Schemas['IssuedCredentialResponse'];
 export type PasswordLink = Schemas['PasswordLinkResponse'];
 
+/** What someone may do in a project or a flow. Administrators are MANAGER everywhere. */
+export type AccessLevel = Schemas['ProjectResponse']['accessLevel'];
+
+/** Sent by the server in order: Development, Staging, Production. */
+export type Environment = Schemas['EnvironmentResponse'];
+export type EnvironmentType = Environment['type'];
+
+export type Project = Schemas['ProjectResponse'];
+/** A service that the flows of a project may use. */
+export type ProjectService = Schemas['ProjectServiceResponse'];
+
+export type Member = Schemas['MemberResponse'];
+/** An `accessLevel` of `null` means that the person is not a member yet. */
+export type MemberCandidate = Schemas['MemberCandidateResponse'];
+
 export type Flow = Schemas['FlowResponse'];
+export type FlowStatus = Flow['status'];
+/** What a flow does in an environment. No `audienceIds` means the whole environment. */
+export type FlowSetting = Schemas['FlowSettingResponse'];
+export type EnforcementMode = FlowSetting['enforcementMode'];
 type FlowListParameters = NonNullable<paths['/api/v1/flows']['get']['parameters']['query']>;
 /** What the list of flows can be filtered and sorted by. */
 export type FlowListRequest = Omit<FlowListParameters, 'cursor' | 'limit'>;
@@ -26,13 +45,14 @@ export type FlowSort = NonNullable<FlowListRequest['sort']>;
 export type SortDirection = NonNullable<FlowListRequest['direction']>;
 export type FlowVersion = Schemas['VersionResponse'];
 export type FlowVersionStatus = FlowVersion['status'];
+/** `before` is `null` for a new setting, and `after` is `null` for a removed one. */
 export type Publication = Schemas['PublicationResponse'];
+export type PublicationState = NonNullable<Publication['after']>;
 export type VersionDetail = Schemas['VersionDetailResponse'];
 export type VersionDiff = Schemas['VersionDiffResponse'];
 export type StageChange = Schemas['StageChangeResponse'];
 
 export type FlowGraph = Schemas['FlowGraph'];
-export type EnforcementMode = FlowGraph['enforcementMode'];
 export type Connector = Schemas['Connector'];
 /** A `contextWhitelist` of `null` keeps all context, an empty list keeps none. */
 export type Stage = Schemas['StageNode'];

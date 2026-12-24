@@ -29,12 +29,7 @@ export interface QuickFix {
 export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | null {
   const { code, field, stageKey } = issue;
   if (stageKey === null) {
-    return code === 'NOTHING_ENABLED'
-      ? {
-          label: 'Use Monitor mode',
-          apply: (current) => ({ ...current, enforcementMode: 'MONITOR' }),
-        }
-      : null;
+    return null;
   }
   const stage = graph.stages.find((it) => it.stageKey === stageKey);
   if (!stage) {

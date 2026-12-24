@@ -1,0 +1,104 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { FolderOpen, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { ACCESS_LABELS, hasAccess } from '@/api/access';
+import { projectsApi } from '@/api/endpoints';
+import type { Project } from '@/api/types';
+import { CreateDialog } from '@/components/details-form';
+import { QueryPanel } from '@/components/query-panel';
+import { Button } from '@/components/ui/button';
+import { Page } from '@/components/ui/page';
+import { EmptyState } from '@/components/ui/states';
+import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { textLink } from '@/components/ui/text-link';
+import { useIsAdmin } from '@/features/auth';
+import { formatDateTime } from '@/lib/format';
+import { projectsQuery, refreshProjects } from './queries';
+
+export function ProjectsPage() {
+  const isAdmin = useIsAdmin();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const projects = useQuery(projectsQuery);
+  const [isCreating, setCreating] = useState(false);
+  const canCreate = isAdmin || projects.data?.some((project) => hasAccess(project, 'MANAGER'));
+  return (
+    <Page
+      title="Projects"
+      description="Flows that belong together, the services they use, and the people who work on them."
+      actions={
+        canCreate && (
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            <Plus aria-hidden /> New project
+          </Button>
+        )
+      }
+    >
+      <QueryPanel query={projects}>
+        {(items) =>
+          items.length === 0 ? (
+            <EmptyState title="You are not in a project yet" icon={FolderOpen}>
+              Ask a manager of a project, or an administrator, to add you. Flows that were shared
+              with you directly are in the list of flows.
+            </EmptyState>
+          ) : (
+            <ProjectTable projects={items} />
+          )
+        }
+      </QueryPanel>
+      {isCreating && (
+        <CreateDialog
+          title="New project"
+          description="You become its manager. Then assign the services that its flows may use, and add people."
+          submitLabel="Create project"
+          placeholder="Payments"
+          create={async (values) => {
+            const project = await projectsApi.create(values);
+            await refreshProjects(queryClient);
+            await navigate({
+              to: '/projects/$projectId',
+              params: { projectId: project.id },
+              search: { tab: 'services' },
+            });
+          }}
+          onClose={() => setCreating(false)}
+        />
+      )}
+    </Page>
+  );
+}
+
+function ProjectTable({ projects }: { projects: Project[] }) {
+  return (
+    <Table
+      label="Projects"
+      head={
+        <>
+          <Th>Name</Th>
+          <Th>Your access</Th>
+          <Th>Created</Th>
+        </>
+      }
+    >
+      {projects.map((project) => (
+        <Tr key={project.id}>
+          <Td className="max-w-md min-w-44">
+            <Link
+              to="/projects/$projectId"
+              params={{ projectId: project.id }}
+              className={textLink({ variant: 'title' })}
+            >
+              {project.name}
+            </Link>
+            {project.description && (
+              <p className="line-clamp-2 break-words text-muted">{project.description}</p>
+            )}
+          </Td>
+          <Td>{ACCESS_LABELS[project.accessLevel]}</Td>
+          <Td className="whitespace-nowrap text-muted">{formatDateTime(project.createdAt)}</Td>
+        </Tr>
+      ))}
+    </Table>
+  );
+}

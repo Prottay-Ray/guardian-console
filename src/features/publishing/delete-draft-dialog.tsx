@@ -5,7 +5,7 @@ import { flowsApi } from '@/api/endpoints';
 import { failureText, hasCode } from '@/api/errors';
 import type { FlowVersion } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { forgetFlow, refreshFlows } from './queries';
+import { forgetFlow, refreshFlows } from '@/features/flows';
 
 interface DeleteDraftDialogProps {
   version: FlowVersion;
@@ -38,7 +38,7 @@ export function DeleteDraftDialog({ version, isOnlyVersion, onClose }: DeleteDra
       onOpenChange={onClose}
       title={isOnlyVersion ? 'Delete this flow?' : `Delete draft version ${version.version}?`}
       confirmLabel={isOnlyVersion ? 'Delete flow' : 'Delete draft'}
-      destructive
+      tone="danger"
       pending={remove.isPending}
       error={
         hasCode(remove.error, 'VERSION_NOT_DRAFT')

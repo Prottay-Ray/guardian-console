@@ -36,6 +36,11 @@ export function EditorPage() {
         <title>Editor · Guardian</title>
         {hasCode(source.error, 'NOT_FOUND') ? (
           <SessionEnded />
+        ) : hasCode(source.error, 'ACCESS_DENIED') ? (
+          <EmptyState title="You can only view this flow now" action={<GoToFlows />}>
+            Someone changed your access. Ask a manager of the flow for the access level Editor to go
+            on with these changes.
+          </EmptyState>
         ) : (
           <ErrorState error={source.error} onRetry={() => void source.refetch()} />
         )}
@@ -47,16 +52,17 @@ export function EditorPage() {
 
 function SessionEnded() {
   return (
-    <EmptyState
-      title="This editing session has ended"
-      action={
-        <Button variant="primary" asChild>
-          <Link to="/flows">Go to flows</Link>
-        </Button>
-      }
-    >
-      It expired, was finalized, or belongs to someone else. Everything saved as a draft is still
-      there. Open the flow to continue from it.
+    <EmptyState title="This editing session has ended" action={<GoToFlows />}>
+      It expired, was finalized, or you no longer have access to the flow. Everything saved as a
+      draft is still there. Open the flow to continue from it.
     </EmptyState>
+  );
+}
+
+function GoToFlows() {
+  return (
+    <Button variant="primary" asChild>
+      <Link to="/flows">Go to flows</Link>
+    </Button>
   );
 }

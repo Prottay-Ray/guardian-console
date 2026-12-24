@@ -10,7 +10,8 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   onConfirm: () => void;
   pending?: boolean;
-  destructive?: boolean;
+  /** `danger` for what loses something, `warning` for what reaches real users. */
+  tone?: 'primary' | 'warning' | 'danger';
   error?: ReactNode;
 }
 
@@ -22,7 +23,7 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   pending = false,
-  destructive = false,
+  tone = 'primary',
   error,
 }: ConfirmDialogProps) {
   return (
@@ -46,11 +47,7 @@ export function ConfirmDialog({
               <Button disabled={pending}>Cancel</Button>
             </Primitive.Cancel>
             {/* Not Primitive.Action: that closes the dialog before the request has finished. */}
-            <Button
-              variant={destructive ? 'danger' : 'primary'}
-              pending={pending}
-              onClick={onConfirm}
-            >
+            <Button variant={tone} pending={pending} onClick={onConfirm}>
               {confirmLabel}
             </Button>
           </div>

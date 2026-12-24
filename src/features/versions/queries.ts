@@ -1,16 +1,19 @@
 import { queryOptions } from '@tanstack/react-query';
 import { flowsApi } from '@/api/endpoints';
+import type { VersionDetail } from '@/api/types';
 import { withVisiblePositions } from '@/features/flow-graph';
-import { flowKey } from '@/features/flows';
+import { flowKey, versionQuery } from '@/features/flows';
 
-export const versionQuery = (flowId: number, versionId: number) =>
-  queryOptions({
-    queryKey: [...flowKey(flowId), 'version', versionId],
-    queryFn: async () => {
-      const detail = await flowsApi.getVersion(flowId, versionId);
-      return { ...detail, graph: withVisiblePositions(detail.graph) };
-    },
-  });
+const placeStages = (detail: VersionDetail): VersionDetail => ({
+  ...detail,
+  graph: withVisiblePositions(detail.graph),
+});
+
+/** A version whose stages all have a place on the canvas. */
+export const drawnVersionQuery = (flowId: number, versionId: number) => ({
+  ...versionQuery(flowId, versionId),
+  select: placeStages,
+});
 
 export const comparisonQuery = (flowId: number, from: number, to: number) =>
   queryOptions({

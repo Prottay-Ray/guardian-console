@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow } from '@/api/types';
-import { get, openPage, page } from '@/test/app';
-import { flow, service, user } from '@/test/records';
-import { api, csrfTokens, problem, startMockServer } from '@/test/server';
+import { background, get, openPage, page } from '@/test/app';
+import { flow, project, service, user } from '@/test/records';
+import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
 const NEWEST_FIRST = 'sort=NEWEST_VERSION_MODIFIED_AT&direction=DESC';
@@ -17,11 +17,9 @@ let answer: (query: URLSearchParams) => { items: Flow[]; nextCursor: string | nu
 beforeEach(() => {
   queries = [];
   answer = () => ({ items: [flow()], nextCursor: null });
+  server.use(...background());
   server.use(
-    csrfTokens(),
-    get('/auth/me', user()),
     get('/services', page([service(), service({ id: 6, name: 'payment-service' })])),
-    http.get(api('/editor-sessions'), () => HttpResponse.json({ items: [] })),
     http.get(api('/flows'), ({ request }) => {
       const { searchParams } = new URL(request.url);
       queries.push(searchParams.toString());
@@ -71,7 +69,9 @@ describe('searching flows', () => {
     await table();
     await userEvent.click(screen.getByRole('radio', { name: 'Active' }));
     await waitFor(() => expect(lastQuery().get('status')).toBe('ACTIVE'));
-    await choose('Live version', 'Not published');
+    await choose('Project', 'Main');
+    await waitFor(() => expect(lastQuery().get('projectId')).toBe('1'));
+    await choose('Where it runs', 'Not running in Production');
     await waitFor(() => expect(lastQuery().get('published')).toBe('false'));
     await choose('Newest version', 'Newest is a draft');
     await waitFor(() => expect(lastQuery().get('newestVersionStatus')).toBe('DRAFT'));
@@ -82,7 +82,9 @@ describe('searching flows', () => {
     expect(Object.fromEntries(lastQuery())).toEqual({
       name: 'book',
       status: 'ACTIVE',
+      projectId: '1',
       published: 'false',
+      environmentId: '3',
       newestVersionStatus: 'DRAFT',
       serviceId: '6',
       sort: 'NAME',
@@ -110,7 +112,7 @@ describe('searching flows', () => {
         return HttpResponse.json(page([flow()]));
       }),
     );
-    openPage('/flows?status=INACTIVE');
+    openPage('/flows?status=ARCHIVED');
     await userEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
     expect(await screen.findByRole('status', { name: 'Loading' })).toBeInTheDocument();
     expect(screen.queryByText('No flows yet')).not.toBeInTheDocument();
@@ -128,6 +130,106 @@ describe('searching flows', () => {
   });
 });
 
+describe('flows that were shared without their project', () => {
+  beforeEach(() => {
+    answer = () => ({
+      items: [flow({ project: { id: 2, name: 'Payments' } })],
+      nextCursor: null,
+    });
+  });
+
+  it('can be found, and name the project without a link to it', async () => {
+    openPage('/flows');
+    await table();
+    await choose('Project', 'Shared with me');
+    await waitFor(() => expect(lastQuery().get('sharedWithMe')).toBe('true'));
+    expect(lastQuery().has('projectId')).toBe(false);
+    expect(await screen.findByRole('cell', { name: 'Payments' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Payments' })).not.toBeInTheDocument();
+  });
+
+  it('link to a project that can be opened', async () => {
+    server.use(get('/projects', { items: [project({ id: 2, name: 'Payments' })] }));
+    openPage('/flows');
+    expect(await screen.findByRole('link', { name: 'Payments' })).toHaveAttribute(
+      'href',
+      '/projects/2',
+    );
+  });
+});
+
+describe('an empty list', () => {
+  beforeEach(() => {
+    answer = () => ({ items: [], nextCursor: null });
+  });
+
+  it('tells someone without a project whom to ask', async () => {
+    server.use(get('/projects', { items: [] }));
+    openPage('/flows');
+    expect(await screen.findByText('You have no access to a flow yet')).toBeInTheDocument();
+    expect(screen.getByText(/add your account editor@example\.test/)).toBeInTheDocument();
+    expect(newFlowButton()).not.toBeInTheDocument();
+  });
+
+  it('offers no new flow to someone who can only view their projects', async () => {
+    server.use(get('/projects', { items: [project({ accessLevel: 'VIEWER' })] }));
+    openPage('/flows');
+    expect(await screen.findByText('No flows yet')).toBeInTheDocument();
+    expect(newFlowButton()).not.toBeInTheDocument();
+  });
+
+  it('sends an administrator to the services first', async () => {
+    server.use(get('/auth/me', user({ role: 'ADMIN' })), get('/services', page([])));
+    openPage('/flows');
+    expect(await screen.findByRole('link', { name: 'Go to services' })).toBeInTheDocument();
+  });
+});
+
+describe('a new flow', () => {
+  const start = async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.post(api('/editor-sessions'), async ({ request }) => {
+        sent.push(await request.json());
+        return problem(409, 'CONFLICT');
+      }),
+    );
+    await table();
+    await userEvent.click(screen.getByRole('button', { name: 'New flow' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'New flow' }));
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), 'Refunds');
+    return {
+      sent,
+      projects: dialog.getByRole('combobox', { name: 'Project' }),
+      submit: () => userEvent.click(dialog.getByRole('button', { name: 'Start building' })),
+    };
+  };
+
+  it('goes into the only project that the user can edit', async () => {
+    const viewed = project({ id: 2, name: 'Payments', accessLevel: 'VIEWER' });
+    server.use(get('/projects', { items: [project(), viewed] }));
+    openPage('/flows');
+    const { projects, submit, sent } = await start();
+    expect(projects).toHaveTextContent('Main');
+    await submit();
+    await waitFor(() => expect(sent).toEqual([{ name: 'Refunds', description: '', projectId: 1 }]));
+  });
+
+  it('asks for the project when there are several', async () => {
+    server.use(get('/projects', { items: [project(), project({ id: 2, name: 'Payments' })] }));
+    openPage('/flows');
+    const { projects, submit, sent } = await start();
+    await submit();
+    expect(await screen.findByText('Choose a project', { selector: '[id]' })).toBeInTheDocument();
+    expect(sent).toEqual([]);
+    await userEvent.click(projects);
+    await userEvent.click(await screen.findByRole('option', { name: 'Payments' }));
+    await submit();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ projectId: 2 });
+  });
+});
+
 describe('sorting flows', () => {
   it('starts with the most recently edited, and sorts by a column and back', async () => {
     const router = openPage('/flows');
@@ -136,7 +238,7 @@ describe('sorting flows', () => {
     const header = (name: string) => screen.getByRole('columnheader', { name });
     expect(header('Newest')).toHaveAttribute('aria-sort', 'descending');
     expect(header('Name')).toHaveAttribute('aria-sort', 'none');
-    expect(header('Status')).not.toHaveAttribute('aria-sort');
+    expect(header('Project')).not.toHaveAttribute('aria-sort');
 
     const sort = (name: string) =>
       userEvent.click(within(header(name)).getByRole('button', { name }));
@@ -147,7 +249,7 @@ describe('sorting flows', () => {
     await sort('Name');
     await waitFor(() => expect(queries.at(-1)).toBe('sort=NAME&direction=DESC'));
     expect(router.state.location.search).toEqual({ sort: 'NAME', direction: 'DESC' });
-    await sort('Live');
+    await sort('Runs in');
     await waitFor(() => expect(queries.at(-1)).toBe('sort=PUBLISHED_AT&direction=DESC'));
     await sort('Newest');
     await waitFor(() => expect(router.state.location.search).toEqual({}));
@@ -201,13 +303,17 @@ describe('loading more flows', () => {
 
 describe('the address of the flow list', () => {
   it('opens with its search, filters and order', async () => {
-    openPage('/flows?q=book&status=ACTIVE&published=true&newest=DRAFT&service=5&direction=ASC');
+    openPage(
+      '/flows?q=book&status=ACTIVE&project=1&running=true&environment=3&newest=DRAFT&service=5&direction=ASC',
+    );
     await table();
     expect(queries).toHaveLength(1);
     expect(Object.fromEntries(lastQuery())).toEqual({
       name: 'book',
       status: 'ACTIVE',
+      projectId: '1',
       published: 'true',
+      environmentId: '3',
       newestVersionStatus: 'DRAFT',
       serviceId: '5',
       sort: 'NEWEST_VERSION_MODIFIED_AT',
@@ -223,7 +329,7 @@ describe('the address of the flow list', () => {
 
   it('ignores values that are not valid', async () => {
     const invalid =
-      'status=GONE&published=maybe&newest=LIVE&service=-1&sort=CREATED_AT&direction=UP';
+      'status=GONE&project=mine&running=maybe&environment=3&newest=LIVE&service=-1&sort=CREATED_AT&direction=UP';
     openPage(`/flows?q=${'x'.repeat(129)}&${invalid}`);
     await table();
     expect(queries).toEqual([NEWEST_FIRST]);

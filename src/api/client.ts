@@ -68,9 +68,9 @@ async function sendWithCsrf<T>(method: Method, path: Path, options: RequestOptio
   try {
     return await send<T>(method, path, options);
   } catch (error) {
-    // An outdated token and a missing role look the same. Both are refused before anything happens,
-    // so repeating the request with a new token is safe.
-    if (!hasCode(error, 'ACCESS_DENIED')) {
+    // An outdated token is refused before anything happens, so repeating the request with a new one is
+    // safe. When a level is named, the access is missing and not the token.
+    if (!hasCode(error, 'ACCESS_DENIED') || error.requiredLevel !== null) {
       throw error;
     }
     await refreshCsrfToken();

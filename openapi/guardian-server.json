@@ -1,6 +1,20 @@
 {
   "components": {
     "schemas": {
+      "AudienceListResponse": {
+        "properties": {
+          "audienceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "audienceIds"
+        ],
+        "type": "object"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "currentPassword": {
@@ -22,8 +36,17 @@
       },
       "ConfigurationPageResponse": {
         "properties": {
+          "audienceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "contractVersion": {
             "type": "string"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/SdkEnvironmentResponse"
           },
           "items": {
             "items": {
@@ -42,7 +65,9 @@
           }
         },
         "required": [
+          "audienceId",
           "contractVersion",
+          "environment",
           "items",
           "nextCursor",
           "snapshotId"
@@ -100,6 +125,42 @@
         ],
         "type": "object"
       },
+      "CreateEnvironmentRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "CreateProjectRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "CreateServiceRequest": {
         "properties": {
           "credentialRotationGracePeriodMs": {
@@ -141,8 +202,7 @@
           "role": {
             "enum": [
               "ADMIN",
-              "EDITOR",
-              "VIEWER"
+              "MEMBER"
             ],
             "type": "string"
           }
@@ -172,6 +232,10 @@
               "string",
               "null"
             ]
+          },
+          "environmentId": {
+            "format": "int64",
+            "type": "integer"
           },
           "expiresAt": {
             "format": "date-time",
@@ -228,6 +292,7 @@
           "createdAt",
           "createdBy",
           "createdByName",
+          "environmentId",
           "expiresAt",
           "id",
           "revokedAt",
@@ -444,6 +509,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "projectId": {
+            "format": "int64",
+            "type": "integer"
+          },
           "stale": {
             "type": "boolean"
           }
@@ -459,6 +528,7 @@
           "flowName",
           "graph",
           "id",
+          "projectId",
           "stale"
         ],
         "type": "object"
@@ -513,6 +583,70 @@
         ],
         "type": "object"
       },
+      "EnvironmentListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EnvironmentResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "EnvironmentResponse": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "modifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "DEVELOPMENT",
+              "STAGING",
+              "PRODUCTION"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "description",
+          "id",
+          "modifiedAt",
+          "name",
+          "status",
+          "type"
+        ],
+        "type": "object"
+      },
       "FlowGraph": {
         "properties": {
           "connectors": {
@@ -526,14 +660,6 @@
           "contextPropagationEnabled": {
             "type": "boolean"
           },
-          "enforcementMode": {
-            "enum": [
-              "DISABLED",
-              "MONITOR",
-              "ENFORCE"
-            ],
-            "type": "string"
-          },
           "stages": {
             "items": {
               "$ref": "#/components/schemas/StageNode"
@@ -546,7 +672,6 @@
         "required": [
           "connectors",
           "contextPropagationEnabled",
-          "enforcementMode",
           "stages"
         ],
         "type": "object"
@@ -564,14 +689,6 @@
           "contextPropagationEnabled": {
             "type": "boolean"
           },
-          "enforcementMode": {
-            "enum": [
-              "DISABLED",
-              "MONITOR",
-              "ENFORCE"
-            ],
-            "type": "string"
-          },
           "stages": {
             "items": {
               "$ref": "#/components/schemas/StageNodeInput"
@@ -585,6 +702,14 @@
       },
       "FlowResponse": {
         "properties": {
+          "accessLevel": {
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER"
+            ],
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -609,19 +734,85 @@
           "newestVersion": {
             "$ref": "#/components/schemas/VersionSummaryResponse"
           },
-          "publishedAt": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectSummaryResponse"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/FlowSettingResponse"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessLevel",
+          "createdAt",
+          "description",
+          "id",
+          "modifiedAt",
+          "name",
+          "newestVersion",
+          "project",
+          "settings",
+          "status"
+        ],
+        "type": "object"
+      },
+      "FlowSettingResponse": {
+        "properties": {
+          "audienceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "enforcementMode": {
+            "enum": [
+              "DISABLED",
+              "MONITOR",
+              "ENFORCE"
+            ],
+            "type": "string"
+          },
+          "environmentId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "modifiedAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "modifiedBy": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "modifiedByName": {
             "type": [
               "string",
               "null"
             ]
           },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "publishedBy": {
             "format": "int64",
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": "integer"
           },
           "publishedByName": {
             "type": [
@@ -629,46 +820,50 @@
               "null"
             ]
           },
-          "publishedVersion": {
-            "format": "int32",
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "publishedVersionId": {
+          "revision": {
             "format": "int64",
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": "integer"
           },
-          "status": {
-            "enum": [
-              "ACTIVE",
-              "INACTIVE"
-            ],
-            "type": "string"
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "versionId": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
-          "createdAt",
-          "description",
+          "audienceIds",
+          "enabled",
+          "enforcementMode",
+          "environmentId",
           "id",
           "modifiedAt",
-          "name",
-          "newestVersion",
+          "modifiedBy",
+          "modifiedByName",
           "publishedAt",
           "publishedBy",
           "publishedByName",
-          "publishedVersion",
-          "publishedVersionId",
-          "status"
+          "revision",
+          "version",
+          "versionId"
         ],
         "type": "object"
       },
       "FlowSummaryResponse": {
         "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "enforcementMode": {
+            "enum": [
+              "DISABLED",
+              "MONITOR",
+              "ENFORCE"
+            ],
+            "type": "string"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -679,20 +874,14 @@
           "publishedVersionId": {
             "format": "int64",
             "type": "integer"
-          },
-          "status": {
-            "enum": [
-              "ACTIVE",
-              "INACTIVE"
-            ],
-            "type": "string"
           }
         },
         "required": [
+          "enabled",
+          "enforcementMode",
           "id",
           "name",
-          "publishedVersionId",
-          "status"
+          "publishedVersionId"
         ],
         "type": "object"
       },
@@ -706,14 +895,6 @@
           },
           "contextPropagationEnabled": {
             "type": "boolean"
-          },
-          "enforcementMode": {
-            "enum": [
-              "DISABLED",
-              "MONITOR",
-              "ENFORCE"
-            ],
-            "type": "string"
           },
           "flow": {
             "$ref": "#/components/schemas/FlowSummaryResponse"
@@ -736,11 +917,26 @@
         "required": [
           "connectors",
           "contextPropagationEnabled",
-          "enforcementMode",
           "flow",
           "flowVersionId",
           "stages",
           "version"
+        ],
+        "type": "object"
+      },
+      "GrantAccessRequest": {
+        "properties": {
+          "accessLevel": {
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessLevel"
         ],
         "type": "object"
       },
@@ -822,9 +1018,25 @@
         },
         "type": "object"
       },
+      "IssueCredentialRequest": {
+        "properties": {
+          "environmentId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environmentId"
+        ],
+        "type": "object"
+      },
       "IssuedCredentialResponse": {
         "properties": {
           "credentialId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "environmentId": {
             "format": "int64",
             "type": "integer"
           },
@@ -837,6 +1049,7 @@
         },
         "required": [
           "credentialId",
+          "environmentId",
           "secret",
           "serviceName"
         ],
@@ -888,6 +1101,125 @@
         ],
         "type": "object"
       },
+      "MemberCandidateListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberCandidateResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MemberCandidateResponse": {
+        "properties": {
+          "accessLevel": {
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "userId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accessLevel",
+          "displayName",
+          "email",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "MemberListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MemberResponse": {
+        "properties": {
+          "accessLevel": {
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER"
+            ],
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "modifiedBy": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modifiedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "INVITED",
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accessLevel",
+          "displayName",
+          "email",
+          "modifiedAt",
+          "modifiedBy",
+          "modifiedByName",
+          "status",
+          "userId"
+        ],
+        "type": "object"
+      },
       "OpenSessionRequest": {
         "properties": {
           "baseVersionId": {
@@ -908,6 +1240,10 @@
             "minLength": 0,
             "pattern": ".*\\S.*",
             "type": "string"
+          },
+          "projectId": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -928,22 +1264,178 @@
         ],
         "type": "object"
       },
+      "ProjectListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ProjectResponse": {
+        "properties": {
+          "accessLevel": {
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER"
+            ],
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "modifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessLevel",
+          "createdAt",
+          "description",
+          "id",
+          "modifiedAt",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ProjectServiceListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectServiceResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ProjectServiceResponse": {
+        "properties": {
+          "assignedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "assignedBy": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "assignedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "serviceId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignedAt",
+          "assignedBy",
+          "assignedByName",
+          "description",
+          "name",
+          "serviceId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ProjectSummaryResponse": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "PublicationResponse": {
         "properties": {
-          "flowVersionId": {
+          "after": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublicationStateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublicationStateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environmentId": {
             "format": "int64",
             "type": "integer"
           },
           "id": {
             "format": "int64",
             "type": "integer"
-          },
-          "previousVersionId": {
-            "format": "int64",
-            "type": [
-              "integer",
-              "null"
-            ]
           },
           "publishedAt": {
             "format": "date-time",
@@ -958,12 +1450,91 @@
           }
         },
         "required": [
-          "flowVersionId",
+          "after",
+          "before",
+          "comment",
+          "environmentId",
           "id",
-          "previousVersionId",
           "publishedAt",
           "publishedBy",
           "publishedByName"
+        ],
+        "type": "object"
+      },
+      "PublicationStateResponse": {
+        "properties": {
+          "audienceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "enforcementMode": {
+            "enum": [
+              "DISABLED",
+              "MONITOR",
+              "ENFORCE"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "versionId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "audienceIds",
+          "enabled",
+          "enforcementMode",
+          "version",
+          "versionId"
+        ],
+        "type": "object"
+      },
+      "PublishRequest": {
+        "properties": {
+          "audienceIds": {
+            "description": "Leave empty to publish to the whole environment",
+            "items": {
+              "pattern": "[A-Za-z0-9._:-]{1,128}",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          },
+          "comment": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "type": "boolean"
+          },
+          "enforcementMode": {
+            "default": "MONITOR",
+            "enum": [
+              "DISABLED",
+              "MONITOR",
+              "ENFORCE"
+            ],
+            "type": "string"
+          },
+          "versionId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "versionId"
         ],
         "type": "object"
       },
@@ -1005,6 +1576,31 @@
         },
         "required": [
           "editRevision"
+        ],
+        "type": "object"
+      },
+      "SdkEnvironmentResponse": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "DEVELOPMENT",
+              "STAGING",
+              "PRODUCTION"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
         ],
         "type": "object"
       },
@@ -1345,7 +1941,7 @@
         ],
         "type": "object"
       },
-      "UpdateFlowRequest": {
+      "UpdateEnvironmentRequest": {
         "properties": {
           "description": {
             "maxLength": 2000,
@@ -1363,6 +1959,50 @@
               "ACTIVE",
               "INACTIVE"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateFlowRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 0,
+            "pattern": ".*\\S.*",
+            "type": "string"
+          },
+          "projectId": {
+            "description": "Moves the flow to another project",
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateProjectRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 0,
+            "pattern": ".*\\S.*",
             "type": "string"
           }
         },
@@ -1391,6 +2031,51 @@
         },
         "type": "object"
       },
+      "UpdateSettingRequest": {
+        "properties": {
+          "audienceIds": {
+            "items": {
+              "pattern": "[A-Za-z0-9._:-]{1,128}",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          },
+          "comment": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "enforcementMode": {
+            "enum": [
+              "DISABLED",
+              "MONITOR",
+              "ENFORCE"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "versionId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "audienceIds",
+          "enabled",
+          "enforcementMode",
+          "revision",
+          "versionId"
+        ],
+        "type": "object"
+      },
       "UpdateUserRequest": {
         "properties": {
           "displayName": {
@@ -1408,8 +2093,7 @@
           "role": {
             "enum": [
               "ADMIN",
-              "EDITOR",
-              "VIEWER"
+              "MEMBER"
             ],
             "type": "string"
           },
@@ -1454,8 +2138,7 @@
           "role": {
             "enum": [
               "ADMIN",
-              "EDITOR",
-              "VIEWER"
+              "MEMBER"
             ],
             "type": "string"
           },
@@ -1488,7 +2171,7 @@
               "INVALID_VALUE",
               "UNKNOWN_SERVICE",
               "INACTIVE_SERVICE",
-              "NOTHING_ENABLED",
+              "SERVICE_NOT_IN_PROJECT",
               "START_COUNT",
               "NO_END",
               "UNREACHABLE",
@@ -1726,14 +2409,6 @@
               "null"
             ]
           },
-          "enforcementMode": {
-            "enum": [
-              "DISABLED",
-              "MONITOR",
-              "ENFORCE"
-            ],
-            "type": "string"
-          },
           "flowId": {
             "format": "int64",
             "type": "integer"
@@ -1780,7 +2455,6 @@
           "createdAt",
           "createdBy",
           "createdByName",
-          "enforcementMode",
           "flowId",
           "id",
           "modifiedAt",
@@ -2006,7 +2680,7 @@
     },
     "/api/v1/editor-sessions": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "list_5",
         "responses": {
           "200": {
             "content": {
@@ -2076,7 +2750,7 @@
         ]
       },
       "get": {
-        "operationId": "get_4",
+        "operationId": "get_6",
         "parameters": [
           {
             "in": "path",
@@ -2259,9 +2933,180 @@
         ]
       }
     },
-    "/api/v1/flows": {
+    "/api/v1/environments": {
       "get": {
         "operationId": "list_4",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "environment-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnvironmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentResponse"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "environment-controller"
+        ]
+      }
+    },
+    "/api/v1/environments/{id}": {
+      "delete": {
+        "operationId": "delete_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "environment-controller"
+        ]
+      },
+      "get": {
+        "operationId": "get_4",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "environment-controller"
+        ]
+      },
+      "patch": {
+        "operationId": "update_5",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEnvironmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "environment-controller"
+        ]
+      }
+    },
+    "/api/v1/environments/{id}/audiences": {
+      "get": {
+        "operationId": "listAudiences",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudienceListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "environment-controller"
+        ]
+      }
+    },
+    "/api/v1/flows": {
+      "get": {
+        "operationId": "list_7",
         "parameters": [
           {
             "description": "Part of the flow name, ignoring case",
@@ -2282,19 +3127,30 @@
             "schema": {
               "enum": [
                 "ACTIVE",
-                "INACTIVE"
+                "ARCHIVED"
               ],
               "type": "string"
             }
           },
           {
-            "description": "Whether the flow has a published version",
+            "description": "Whether the flow is switched on in an environment, or in the given one",
             "in": "query",
             "name": "published",
             "required": false,
             "schema": {
-              "description": "Whether the flow has a published version",
+              "description": "Whether the flow is switched on in an environment, or in the given one",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Used together with published, which is true unless given",
+            "in": "query",
+            "name": "environmentId",
+            "required": false,
+            "schema": {
+              "description": "Used together with published, which is true unless given",
+              "format": "int64",
+              "type": "integer"
             }
           },
           {
@@ -2310,14 +3166,33 @@
             }
           },
           {
-            "description": "A service with a stage in the newest or the published version",
+            "description": "A service with a stage in the newest or a published version",
             "in": "query",
             "name": "serviceId",
             "required": false,
             "schema": {
-              "description": "A service with a stage in the newest or the published version",
+              "description": "A service with a stage in the newest or a published version",
               "format": "int64",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Whether the caller has access to the flow, but not to its project",
+            "in": "query",
+            "name": "sharedWithMe",
+            "required": false,
+            "schema": {
+              "description": "Whether the caller has access to the flow, but not to its project",
+              "type": "boolean"
             }
           },
           {
@@ -2391,7 +3266,7 @@
     },
     "/api/v1/flows/{flowId}": {
       "get": {
-        "operationId": "get_2",
+        "operationId": "get_3",
         "parameters": [
           {
             "in": "path",
@@ -2420,7 +3295,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_2",
+        "operationId": "update_4",
         "parameters": [
           {
             "in": "path",
@@ -2459,6 +3334,317 @@
         ]
       }
     },
+    "/api/v1/flows/{flowId}/environments/{environmentId}/settings": {
+      "post": {
+        "operationId": "publish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "environmentId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponse"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "flow-setting-controller"
+        ]
+      }
+    },
+    "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}": {
+      "delete": {
+        "operationId": "remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "environmentId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "settingId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "flow-setting-controller"
+        ]
+      },
+      "put": {
+        "operationId": "update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "environmentId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "settingId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "flow-setting-controller"
+        ]
+      }
+    },
+    "/api/v1/flows/{flowId}/member-candidates": {
+      "get": {
+        "operationId": "findCandidates_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberCandidateListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "flow-member-controller"
+        ]
+      }
+    },
+    "/api/v1/flows/{flowId}/members": {
+      "get": {
+        "operationId": "list_9",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "flow-member-controller"
+        ]
+      }
+    },
+    "/api/v1/flows/{flowId}/members/{userId}": {
+      "delete": {
+        "operationId": "revoke_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "flow-member-controller"
+        ]
+      },
+      "put": {
+        "operationId": "grant_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantAccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "flow-member-controller"
+        ]
+      }
+    },
     "/api/v1/flows/{flowId}/publications": {
       "get": {
         "operationId": "listPublications",
@@ -2467,6 +3653,15 @@
             "in": "path",
             "name": "flowId",
             "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environmentId",
+            "required": false,
             "schema": {
               "format": "int64",
               "type": "integer"
@@ -2512,7 +3707,7 @@
     },
     "/api/v1/flows/{flowId}/versions": {
       "get": {
-        "operationId": "list_5",
+        "operationId": "list_8",
         "parameters": [
           {
             "in": "path",
@@ -2643,7 +3838,7 @@
         ]
       },
       "get": {
-        "operationId": "get_3",
+        "operationId": "get_5",
         "parameters": [
           {
             "in": "path",
@@ -2681,22 +3876,83 @@
         ]
       }
     },
-    "/api/v1/flows/{flowId}/versions/{versionId}/publish": {
+    "/api/v1/projects": {
+      "get": {
+        "operationId": "list_3",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "project-controller"
+        ]
+      },
       "post": {
-        "operationId": "publish",
+        "operationId": "create_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "project-controller"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}": {
+      "delete": {
+        "operationId": "delete",
         "parameters": [
           {
             "in": "path",
-            "name": "flowId",
+            "name": "projectId",
             "required": true,
             "schema": {
               "format": "int64",
               "type": "integer"
             }
-          },
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "project-controller"
+        ]
+      },
+      "get": {
+        "operationId": "get_2",
+        "parameters": [
           {
             "in": "path",
-            "name": "versionId",
+            "name": "projectId",
             "required": true,
             "schema": {
               "format": "int64",
@@ -2709,7 +3965,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/FlowResponse"
+                  "$ref": "#/components/schemas/ProjectResponse"
                 }
               }
             },
@@ -2717,7 +3973,287 @@
           }
         },
         "tags": [
-          "flow-version-controller"
+          "project-controller"
+        ]
+      },
+      "patch": {
+        "operationId": "update_3",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "project-controller"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/member-candidates": {
+      "get": {
+        "operationId": "findCandidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberCandidateListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "project-member-controller"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/members": {
+      "get": {
+        "operationId": "list_6",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "project-member-controller"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/members/{userId}": {
+      "delete": {
+        "operationId": "revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "project-member-controller"
+        ]
+      },
+      "put": {
+        "operationId": "grant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantAccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "project-member-controller"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/services": {
+      "get": {
+        "operationId": "listServices",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectServiceListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "project-controller"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/services/{serviceId}": {
+      "delete": {
+        "operationId": "removeService",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "serviceId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "project-controller"
+        ]
+      },
+      "put": {
+        "operationId": "assignService",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "serviceId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "project-controller"
         ]
       }
     },
@@ -2725,6 +4261,15 @@
       "get": {
         "operationId": "list_1",
         "parameters": [
+          {
+            "in": "query",
+            "name": "projectId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
           {
             "in": "query",
             "name": "cursor",
@@ -2822,7 +4367,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_1",
+        "operationId": "update_2",
         "parameters": [
           {
             "in": "path",
@@ -2869,6 +4414,15 @@
             "in": "path",
             "name": "serviceId",
             "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "environmentId",
+            "required": false,
             "schema": {
               "format": "int64",
               "type": "integer"
@@ -2924,6 +4478,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
@@ -2955,6 +4519,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
@@ -2974,7 +4548,7 @@
     },
     "/api/v1/services/{serviceId}/credentials/{credentialId}/revoke": {
       "post": {
-        "operationId": "revoke",
+        "operationId": "revoke_2",
         "parameters": [
           {
             "in": "path",
@@ -3113,7 +4687,7 @@
         ]
       },
       "patch": {
-        "operationId": "update",
+        "operationId": "update_1",
         "parameters": [
           {
             "in": "path",
@@ -3185,7 +4759,7 @@
     },
     "/sdk/v1/flow-versions": {
       "get": {
-        "description": "Returns every version that was ever published and has a stage in the calling service. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.",
+        "description": "Returns every version that was ever published in the environment of the credential, for the whole environment or for the audience in X-Audience-ID, and has a stage in the calling service. flow.enabled, flow.enforcementMode and flow.publishedVersionId are the current setting for the caller. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.",
         "operationId": "getPage",
         "parameters": [
           {

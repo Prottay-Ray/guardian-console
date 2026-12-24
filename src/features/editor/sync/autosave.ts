@@ -15,7 +15,9 @@ export type SaveState =
   | { kind: 'conflict'; theirs: EditorSession }
   /** The flow was changed or deleted somewhere else, so this session can never be saved again. */
   | { kind: 'stale' }
-  /** The session expired, was finalized or was discarded. */
+  /** The user may only view the flow now. */
+  | { kind: 'denied' }
+  /** The session expired, was finalized or discarded, or the user cannot see the flow any more. */
   | { kind: 'gone' };
 
 export interface AutosaveOptions {
@@ -103,7 +105,7 @@ export class Autosave {
 
   /** Tries again at once, for example after a new sign-in or when the network is back. */
   resume(): void {
-    if (this.state.kind === 'signed-out') {
+    if (this.state.kind === 'signed-out' || this.state.kind === 'denied') {
       this.setState({ kind: 'saving' });
     }
     this.schedule(0);
@@ -272,6 +274,8 @@ export class Autosave {
   private fail(error: unknown): void {
     if (hasCode(error, 'UNAUTHENTICATED')) {
       this.setState({ kind: 'signed-out' });
+    } else if (hasCode(error, 'ACCESS_DENIED')) {
+      this.setState({ kind: 'denied' });
     } else if (hasCode(error, 'NOT_FOUND')) {
       this.setState({ kind: 'gone' });
     } else if (error instanceof ApiError && error.isTransient) {

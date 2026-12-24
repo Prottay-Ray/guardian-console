@@ -1,10 +1,28 @@
-export { BackToFlowsLink, FlowPage, parseFlowSearch } from './flow-page';
+export { BackToFlowsLink } from './back-to-flows-link';
+export { FlowResults } from './flow-results';
 export { FlowsPage } from './flows-page';
-export { parseFlowsSearch } from './flows-search';
+export { orderOf, parseFlowsSearch, sortBy, type FlowOrder } from './flows-search';
 export { ModeLabel } from './mode-label';
 export { MODE_EFFECTS, MODE_LABELS } from './modes';
-export { discardSession, forgetOpenSessions, removeOpenSession } from './open-sessions';
-export { flowKey, flowQuery, publicationsQuery, refreshFlows, versionsQuery } from './queries';
+export { NewFlowDialog } from './new-flow-dialog';
+export {
+  discardSession,
+  forgetOpenSessions,
+  OpenSessionsError,
+  removeOpenSession,
+  useOpenSessions,
+} from './open-sessions';
+export { ProjectName } from './project-name';
+export {
+  flowKey,
+  flowQuery,
+  flowsQuery,
+  forgetFlow,
+  publicationsQuery,
+  refreshFlows,
+  versionQuery,
+  versionsQuery,
+} from './queries';
+export { SessionNotice } from './session-notice';
+export { audienceText, environmentsRunning, settingsIn } from './settings';
 export { useOpenEditor } from './use-open-editor';
-export { compareSearch, publishLabel, VersionActions } from './version-actions';
-export { VersionBadges } from './version-badges';

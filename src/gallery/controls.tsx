@@ -91,6 +91,23 @@ function Suggestions() {
   );
 }
 
+function Teams() {
+  const [values, setValues] = useState(['team-a']);
+  return (
+    <Field label="Teams">
+      {(control) => (
+        <ChipsInput
+          {...control}
+          values={values}
+          onChange={setValues}
+          itemName="team"
+          suggestions={['team-a', 'team-b', 'team-c']}
+        />
+      )}
+    </Field>
+  );
+}
+
 function Chips() {
   const [values, setValues] = useState(['bookingId', 'userId']);
   return (
@@ -218,6 +235,12 @@ export const CONTROLS: readonly PartGroup[] = [
         file: 'chips-input',
         use: 'A list of short texts, such as the names of fields.',
         Demo: Chips,
+      },
+      {
+        name: 'SuggestionList',
+        file: 'suggestions',
+        use: 'The list below a text field. SuggestInput has it, and ChipsInput when it gets suggestions.',
+        Demo: Teams,
       },
       {
         name: 'CopyButton',

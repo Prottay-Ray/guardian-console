@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorSession, FlowGraph, FlowVersion } from '@/api/types';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
+import { editorSession } from '@/test/records';
 import { api, csrfTokens, problem, startMockServer } from '@/test/server';
 import { Editor } from './editor';
 import { hasUnsavedDraft } from './editor-store';
@@ -17,7 +18,6 @@ const version: FlowVersion = {
   revision: 0,
   status: 'DRAFT',
   contextPropagationEnabled: true,
-  enforcementMode: 'ENFORCE',
   createdBy: 1,
   createdByName: 'Asha Admin',
   modifiedBy: 1,
@@ -28,17 +28,11 @@ const version: FlowVersion = {
 
 beforeEach(() => {
   session = {
-    id: 'session-1',
+    ...editorSession(bookingFlow()),
     flowId: null,
-    flowName: 'Booking checkout',
-    flowDescription: null,
     baseVersionId: null,
     baseRevision: null,
     editRevision: 0,
-    stale: false,
-    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-    createdAt: new Date().toISOString(),
-    graph: bookingFlow(),
   };
   server.use(
     csrfTokens(),
@@ -72,9 +66,9 @@ describe('undo', () => {
     rename('A');
     rename('AB');
     rename('ABC');
-    editor.edit((graph) => ({ ...graph, enforcementMode: 'MONITOR' }));
+    editor.edit((graph) => ({ ...graph, contextPropagationEnabled: false }));
     editor.history.undo();
-    expect(state().graph.enforcementMode).toBe('ENFORCE');
+    expect(state().graph.contextPropagationEnabled).toBe(true);
     expect(nameOfFirst()).toBe('ABC');
     editor.history.undo();
     expect(nameOfFirst()).toBe('Create booking');

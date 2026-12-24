@@ -14,6 +14,7 @@ function Buttons() {
         <Button>Cancel</Button>
         <Button variant="ghost">Skip</Button>
         <Button variant="danger">Delete</Button>
+        <Button variant="warning">Publish to Production</Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm">

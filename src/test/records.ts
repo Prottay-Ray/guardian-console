@@ -1,9 +1,15 @@
 import type {
   Credential,
+  EditorSession,
   EditorSessionSummary,
+  Environment,
   Flow,
+  FlowSetting,
   FlowVersion,
+  Member,
+  Project,
   Publication,
+  PublicationState,
   Service,
   User,
 } from '@/api/types';
@@ -19,7 +25,7 @@ export function user(changes: Partial<User> = {}): User {
     id: 1,
     email: 'editor@example.test',
     displayName: 'Eli Editor',
-    role: 'EDITOR',
+    role: 'MEMBER',
     status: 'ACTIVE',
     lastLoginAt: CREATED,
     createdAt: CREATED,
@@ -34,11 +40,9 @@ export function flow(changes: Partial<Flow> = {}): Flow {
     name: 'Booking checkout',
     description: null,
     status: 'ACTIVE',
-    publishedVersionId: null,
-    publishedVersion: null,
-    publishedBy: null,
-    publishedByName: null,
-    publishedAt: null,
+    project: { id: 1, name: 'Main' },
+    accessLevel: 'EDITOR',
+    settings: [],
     newestVersion: { id: 7, version: 1, status: 'FINALIZED', modifiedAt: CREATED },
     createdAt: CREATED,
     modifiedAt: CREATED,
@@ -54,7 +58,6 @@ export function flowVersion(changes: Partial<FlowVersion> = {}): FlowVersion {
     revision: 0,
     status: 'FINALIZED',
     contextPropagationEnabled: true,
-    enforcementMode: 'ENFORCE',
     createdBy: 2,
     createdByName: 'Asha Admin',
     modifiedBy: 2,
@@ -65,15 +68,111 @@ export function flowVersion(changes: Partial<FlowVersion> = {}): FlowVersion {
   };
 }
 
+export function publicationState(changes: Partial<PublicationState> = {}): PublicationState {
+  return {
+    versionId: 7,
+    version: 1,
+    audienceIds: [],
+    enforcementMode: 'MONITOR',
+    enabled: true,
+    ...changes,
+  };
+}
+
+export function setting(changes: Partial<FlowSetting> = {}): FlowSetting {
+  return {
+    id: 11,
+    environmentId: 1,
+    revision: 0,
+    versionId: 7,
+    version: 1,
+    audienceIds: [],
+    enforcementMode: 'MONITOR',
+    enabled: true,
+    publishedAt: CREATED,
+    publishedBy: 2,
+    publishedByName: 'Asha Admin',
+    modifiedAt: CREATED,
+    modifiedBy: 2,
+    modifiedByName: 'Asha Admin',
+    ...changes,
+  };
+}
+
+export function environment(changes: Partial<Environment> = {}): Environment {
+  return {
+    id: 1,
+    name: 'Development',
+    description: null,
+    type: 'DEVELOPMENT',
+    status: 'ACTIVE',
+    createdAt: CREATED,
+    modifiedAt: CREATED,
+    ...changes,
+  };
+}
+
+/** In the order in which the server sends them. */
+export const ENVIRONMENTS: Environment[] = [
+  environment(),
+  environment({ id: 2, name: 'Staging', type: 'STAGING' }),
+  environment({ id: 3, name: 'Production', type: 'PRODUCTION' }),
+];
+
+export function project(changes: Partial<Project> = {}): Project {
+  return {
+    id: 1,
+    name: 'Main',
+    description: null,
+    accessLevel: 'EDITOR',
+    createdAt: CREATED,
+    modifiedAt: CREATED,
+    ...changes,
+  };
+}
+
+export function member(changes: Partial<Member> = {}): Member {
+  return {
+    userId: 4,
+    email: 'vera@example.test',
+    displayName: 'Vera Viewer',
+    status: 'ACTIVE',
+    accessLevel: 'VIEWER',
+    modifiedAt: CREATED,
+    modifiedBy: 2,
+    modifiedByName: 'Asha Admin',
+    ...changes,
+  };
+}
+
 export function publication(changes: Partial<Publication> = {}): Publication {
   return {
     id: 1,
-    flowVersionId: 7,
-    previousVersionId: null,
+    environmentId: 1,
+    before: null,
+    after: publicationState(),
+    comment: null,
     publishedBy: 2,
     publishedByName: 'Asha Admin',
     publishedAt: CREATED,
     ...changes,
+  };
+}
+
+export function editorSession(graph: EditorSession['graph']): EditorSession {
+  return {
+    id: 'session-1',
+    projectId: 1,
+    flowId: 3,
+    flowName: 'Booking checkout',
+    flowDescription: null,
+    baseVersionId: 7,
+    baseRevision: 0,
+    editRevision: 1,
+    stale: false,
+    graph,
+    createdAt: CREATED,
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
   };
 }
 
@@ -108,6 +207,7 @@ export function service(changes: Partial<Service> = {}): Service {
 export function credential(changes: Partial<Credential> = {}): Credential {
   return {
     id: 1,
+    environmentId: 1,
     type: 'HMAC',
     status: 'ACTIVE',
     validFrom: CREATED,

@@ -42,7 +42,6 @@ export function bookingFlow(): FlowGraph {
     changes as NonNullable<Stage['identifier']>;
   return {
     contextPropagationEnabled: true,
-    enforcementMode: 'ENFORCE',
     stages: [
       stage(create, 'Create booking', '/bookings', {
         contextStoragePolicy: 'CLIENT',

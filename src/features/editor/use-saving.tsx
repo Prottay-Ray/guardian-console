@@ -30,7 +30,7 @@ export function useSaving({ onProblems }: { onProblems: () => void }): Saving {
       setFinalizing(false);
       onProblems();
       toast.error('Fix the problems first');
-    } else if (hasCode(error, 'STALE_EDIT', 'NOT_FOUND', 'UNAUTHENTICATED')) {
+    } else if (hasCode(error, 'STALE_EDIT', 'NOT_FOUND', 'ACCESS_DENIED', 'UNAUTHENTICATED')) {
       // A dialog explains these and offers the way out.
       setFinalizing(false);
     } else if (error instanceof NotSavedError) {

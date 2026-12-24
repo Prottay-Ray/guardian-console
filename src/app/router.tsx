@@ -8,17 +8,20 @@ import {
   redirect,
 } from '@tanstack/react-router';
 import { hasCode } from '@/api/errors';
-import type { User, UserRole } from '@/api/types';
+import type { User } from '@/api/types';
 import { AccountPage } from '@/features/account';
 import {
-  hasRole,
   meQuery,
   parseSignInSearch,
   SessionDialogs,
   SetPasswordPage,
   SignInPage,
 } from '@/features/auth';
-import { FlowPage, FlowsPage, parseFlowSearch, parseFlowsSearch } from '@/features/flows';
+import { EnvironmentsPage } from '@/features/environments';
+import { FlowPage, parseFlowSearch } from '@/features/flow-page';
+import { FlowsPage, parseFlowsSearch } from '@/features/flows';
+import { parseProjectSearch, ProjectPage } from '@/features/project-page';
+import { ProjectsPage } from '@/features/projects';
 import { ServicePage, ServicesPage } from '@/features/services';
 import { UsersPage } from '@/features/users';
 import { parseId } from '@/lib/ids';
@@ -29,11 +32,7 @@ interface RouterContext {
   queryClient: QueryClient;
 }
 
-class ForbiddenError extends Error {
-  constructor(readonly requiredRole: UserRole) {
-    super(`This page needs the ${requiredRole} role`);
-  }
-}
+class ForbiddenError extends Error {}
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => (
@@ -74,12 +73,7 @@ const signedInRoute = createRoute({
       throw error;
     }
   },
-  errorComponent: ({ error, reset }) =>
-    error instanceof ForbiddenError ? (
-      <ForbiddenPage requiredRole={error.requiredRole} />
-    ) : (
-      <RouteErrorPage error={error} reset={reset} />
-    ),
+  errorComponent: RouteErrorPage,
 });
 
 const layoutRoute = createRoute({
@@ -89,7 +83,7 @@ const layoutRoute = createRoute({
   notFoundComponent: NotFoundPage,
   errorComponent: ({ error, reset }) =>
     error instanceof ForbiddenError ? (
-      <ForbiddenPage requiredRole={error.requiredRole} />
+      <ForbiddenPage />
     ) : (
       <RouteErrorPage error={error} reset={reset} />
     ),
@@ -149,7 +143,6 @@ const compareRoute = createRoute({
 const editorRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/editor/$sessionId',
-  beforeLoad: ({ context }) => requireRole(context.me, 'EDITOR'),
   component: lazyRouteComponent(() => import('@/features/editor'), 'EditorPage'),
 });
 
@@ -166,10 +159,31 @@ const serviceRoute = createRoute({
   component: ServicePage,
 });
 
+const projectsRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/projects',
+  component: ProjectsPage,
+});
+
+const projectRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/projects/$projectId',
+  params: numericParam('projectId'),
+  validateSearch: parseProjectSearch,
+  component: ProjectPage,
+});
+
+const environmentsRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/environments',
+  beforeLoad: ({ context }) => requireAdmin(context.me),
+  component: EnvironmentsPage,
+});
+
 const usersRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: '/users',
-  beforeLoad: ({ context }) => requireRole(context.me, 'ADMIN'),
+  beforeLoad: ({ context }) => requireAdmin(context.me),
   component: UsersPage,
 });
 
@@ -190,8 +204,11 @@ const routeTree = rootRoute.addChildren([
       flowRoute,
       versionRoute,
       compareRoute,
+      projectsRoute,
+      projectRoute,
       servicesRoute,
       serviceRoute,
+      environmentsRoute,
       usersRoute,
       accountRoute,
     ]),
@@ -213,9 +230,10 @@ declare module '@tanstack/react-router' {
   }
 }
 
-function requireRole(user: User, required: UserRole): void {
-  if (!hasRole(user, required)) {
-    throw new ForbiddenError(required);
+/** What people may do elsewhere depends on their access to a project or a flow, not on their role. */
+function requireAdmin(user: User): void {
+  if (user.role !== 'ADMIN') {
+    throw new ForbiddenError('This page is only for administrators');
   }
 }
 

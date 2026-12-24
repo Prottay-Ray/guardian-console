@@ -5,7 +5,8 @@ import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { api } from './server';
+import { ENVIRONMENTS, project, service, user } from './records';
+import { api, csrfTokens } from './server';
 
 /** Opens a page of the console with its real routes. */
 export function openPage(path: string) {
@@ -20,6 +21,22 @@ export function openPage(path: string) {
     </QueryClientProvider>,
   );
   return router;
+}
+
+/**
+ * What almost every page loads besides its own data: a member with one project that they may edit.
+ * Pass these to `server.use` on their own. Handlers of a later call win over them, those of the same
+ * call do not.
+ */
+export function background() {
+  return [
+    csrfTokens(),
+    get('/auth/me', user()),
+    get('/projects', { items: [project()] }),
+    get('/environments', { items: ENVIRONMENTS }),
+    get('/services', page([service()])),
+    get('/editor-sessions', { items: [] }),
+  ];
 }
 
 /** Answers with this record or list. */

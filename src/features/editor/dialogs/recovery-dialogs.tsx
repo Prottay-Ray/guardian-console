@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { flowQuery, refreshFlows, useOpenEditor } from '@/features/flows';
+import { projectQuery } from '@/features/projects';
 import { useEditor, useEditorState } from '../editor-context';
 import { downloadGraph } from '../download-graph';
 import { differences } from './differences';
@@ -19,12 +20,9 @@ export function RecoveryDialogs() {
     case 'stale':
       return <StaleDialog />;
     case 'gone':
-      return (
-        <SessionOverDialog title="This editing session has ended">
-          It expired, or it was finalized or discarded in another tab. Changes that are not in a
-          draft can only be downloaded now.
-        </SessionOverDialog>
-      );
+      return <GoneDialog />;
+    case 'denied':
+      return <DeniedDialog />;
     default:
       return null;
   }
@@ -91,6 +89,69 @@ function DifferenceRow({ label, names }: { label: string; names: readonly string
   );
 }
 
+/** The server gives the same answer for a session that ended and for one the user may not see. */
+function GoneDialog() {
+  const flowId = useEditorState((state) => state.flowId);
+  const projectId = useEditorState((state) => state.projectId);
+  const options = { refetchOnMount: 'always', refetchOnWindowFocus: false } as const;
+  const flow = useQuery({ ...flowQuery(flowId ?? 0), ...options, enabled: flowId !== null });
+  const project = useQuery({ ...projectQuery(projectId), ...options, enabled: flowId === null });
+  const place = flowId === null ? project : flow;
+  if (hasCode(place.error, 'NOT_FOUND')) {
+    return (
+      <SessionOverDialog title="You no longer have access to this flow" canOpenFlow={false}>
+        Your access was removed, or the {flowId === null ? 'project' : 'flow'} was deleted. Changes
+        that are not in a draft can only be downloaded now.
+      </SessionOverDialog>
+    );
+  }
+  return (
+    <SessionOverDialog title="This editing session has ended" isChecking={place.isFetching}>
+      It expired, or it was finalized or discarded in another tab. Changes that are not in a draft
+      can only be downloaded now.
+    </SessionOverDialog>
+  );
+}
+
+function DeniedDialog() {
+  const editor = useEditor();
+  const leave = useLeave();
+  return (
+    <Dialog
+      open
+      onOpenChange={() => undefined}
+      dismissible={false}
+      className="max-w-lg"
+      title="You can only view this flow now"
+      description="Someone changed your access, so your latest changes cannot be saved. Ask a manager for Editor access and try again, or download your copy."
+      footer={
+        <>
+          <DownloadButton />
+          <Button onClick={() => void leave()}>Leave the editor</Button>
+          <Button variant="primary" onClick={() => editor.resume()}>
+            Try again
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+/** Leaves without asking, to the page of the flow when there is one to see. */
+function useLeave(canOpenFlow = true) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const sessionFlowId = useEditorState((state) => state.flowId);
+  const flowId = canOpenFlow ? sessionFlowId : null;
+  return async () => {
+    await (flowId === null
+      ? navigate({ to: '/flows', ignoreBlocker: true })
+      : navigate({ to: '/flows/$flowId', params: { flowId }, ignoreBlocker: true }));
+    // What was loaded before the change or the deletion is out of date.
+    await refreshFlows(queryClient);
+  };
+}
+
 function StaleDialog() {
   const flowId = useEditorState((state) => state.flowId);
   // The flow in the cache can be older than its deletion.
@@ -103,7 +164,7 @@ function StaleDialog() {
   });
   if (hasCode(flow.error, 'NOT_FOUND')) {
     return (
-      <SessionOverDialog title="This flow was deleted" isFlowDeleted>
+      <SessionOverDialog title="This flow was deleted" canOpenFlow={false}>
         These changes can no longer be saved. You can only download your copy to look things up.
       </SessionOverDialog>
     );
@@ -122,7 +183,8 @@ function StaleDialog() {
 interface SessionOverDialogProps {
   title: string;
   children: ReactNode;
-  isFlowDeleted?: boolean;
+  /** False when the flow was deleted, or the user cannot see it any more. */
+  canOpenFlow?: boolean;
   /** Whether the flow still exists is not known yet. */
   isChecking?: boolean;
 }
@@ -130,21 +192,13 @@ interface SessionOverDialogProps {
 function SessionOverDialog({
   title,
   children,
-  isFlowDeleted = false,
+  canOpenFlow = true,
   isChecking = false,
 }: SessionOverDialogProps) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const sessionFlowId = useEditorState((state) => state.flowId);
-  const flowId = isFlowDeleted ? null : sessionFlowId;
+  const flowId = canOpenFlow ? sessionFlowId : null;
   const openEditor = useOpenEditor({ ignoreBlocker: true });
-  const leave = async () => {
-    await (flowId === null
-      ? navigate({ to: '/flows', ignoreBlocker: true })
-      : navigate({ to: '/flows/$flowId', params: { flowId }, ignoreBlocker: true }));
-    // What was loaded before the change or the deletion is out of date.
-    await refreshFlows(queryClient);
-  };
+  const leave = useLeave(canOpenFlow);
   return (
     <Dialog
       open

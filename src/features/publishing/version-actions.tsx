@@ -1,51 +1,43 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Ellipsis, GitCompare, Pencil, Radio, Trash2 } from 'lucide-react';
+import { Ellipsis, GitCompare, Pencil, Rocket, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { hasAccess } from '@/api/access';
 import { failureText } from '@/api/errors';
 import type { Flow, FlowVersion } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem } from '@/components/ui/menu';
-import { useHasRole } from '@/features/auth';
+import { useOpenEditor } from '@/features/flows';
 import { DeleteDraftDialog } from './delete-draft-dialog';
-import { useOpenEditor } from './use-open-editor';
+import { PublishDialog } from './publish-dialog';
 
-export function publishLabel(version: FlowVersion, live: FlowVersion | undefined): string {
-  return live && live.version > version.version
-    ? `Go back to version ${version.version}`
-    : `Publish version ${version.version}`;
-}
-
-/** What is live, if it exists, against this version. Publishing starts from this comparison. */
+/** What to compare a version with: the newest other one that runs somewhere, or the one before. */
 export function compareSearch(version: FlowVersion, versions: readonly FlowVersion[], flow: Flow) {
-  const live = versions.find((it) => it.id === flow.publishedVersionId);
+  const running = new Set(flow.settings.filter((it) => it.enabled).map((it) => it.versionId));
   const other =
-    live && live.id !== version.id ? live : versions.find((it) => it.version < version.version);
+    versions.find((it) => running.has(it.id) && it.id !== version.id) ??
+    versions.find((it) => it.version < version.version);
   return { from: other?.id, to: version.id };
 }
 
 interface VersionActionsProps {
   flow: Flow;
   version: FlowVersion;
+  /** Newest first. */
   versions: readonly FlowVersion[];
 }
 
 export function VersionActions({ flow, version, versions }: VersionActionsProps) {
-  const canEdit = useHasRole('EDITOR');
+  const canEdit = hasAccess(flow, 'EDITOR') && flow.status === 'ACTIVE';
   const navigate = useNavigate();
   const openEditor = useOpenEditor({ onError: (error) => toast.error(failureText(error)) });
-  const [isDeleting, setDeleting] = useState(false);
-  const isLive = version.id === flow.publishedVersionId;
+  const [open, setOpen] = useState<'delete' | 'publish' | null>(null);
   const isDraft = version.status === 'DRAFT';
-  const live = versions.find((it) => it.id === flow.publishedVersionId);
   const search = compareSearch(version, versions, flow);
   const canCompare = search.from !== undefined;
-  const canPublish = canEdit && !isDraft && !isLive && flow.status === 'ACTIVE';
   if (!canCompare && !canEdit) {
     return null;
   }
-  const compare = (to: { from?: number; to?: number }) =>
-    void navigate({ to: '/flows/$flowId/compare', params: { flowId: flow.id }, search: to });
   return (
     <>
       <Menu
@@ -60,9 +52,9 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
           </Button>
         }
       >
-        {canPublish && (
-          <MenuItem onSelect={() => compare(live ? search : { to: version.id })}>
-            <Radio aria-hidden /> {publishLabel(version, live)}
+        {canEdit && !isDraft && (
+          <MenuItem onSelect={() => setOpen('publish')}>
+            <Rocket aria-hidden /> Publish version {version.version}
           </MenuItem>
         )}
         {canEdit && (
@@ -74,21 +66,33 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
           </MenuItem>
         )}
         {canCompare && (
-          <MenuItem onSelect={() => compare(search)}>
+          <MenuItem
+            onSelect={() =>
+              void navigate({ to: '/flows/$flowId/compare', params: { flowId: flow.id }, search })
+            }
+          >
             <GitCompare aria-hidden /> Compare
           </MenuItem>
         )}
         {canEdit && isDraft && (
-          <MenuItem destructive onSelect={() => setDeleting(true)}>
+          <MenuItem destructive onSelect={() => setOpen('delete')}>
             <Trash2 aria-hidden /> Delete draft
           </MenuItem>
         )}
       </Menu>
-      {isDeleting && (
+      {open === 'delete' && (
         <DeleteDraftDialog
           version={version}
           isOnlyVersion={versions.length === 1}
-          onClose={() => setDeleting(false)}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {open === 'publish' && (
+        <PublishDialog
+          flow={flow}
+          versions={versions}
+          start={{ versionId: version.id }}
+          onClose={() => setOpen(null)}
         />
       )}
     </>
