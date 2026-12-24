@@ -12,6 +12,7 @@ import { Page, SettingsSection } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
 import { MIN_PASSWORD_LENGTH, newPasswordSchema, REPEAT_MISMATCH, useMe } from '@/features/auth';
 import { useTheme } from '@/lib/theme';
+import { ResetPassword } from './reset-password';
 import { THEMES } from './themes';
 
 const ROLES = {
@@ -33,7 +34,10 @@ export function AccountPage() {
   const theme = useTheme();
   return (
     <Page title="Your account">
-      <SettingsSection title="Profile" hint="An administrator can change these.">
+      <SettingsSection
+        title="Profile"
+        hint="An administrator can change your name and role. The email address stays the same."
+      >
         <dl className="grid max-w-md grid-cols-[6rem_1fr] gap-y-2">
           <dt className="text-muted">Name</dt>
           <dd>{me.displayName}</dd>
@@ -53,6 +57,7 @@ export function AccountPage() {
       </SettingsSection>
       <SettingsSection title="Change password" hint="You will be signed out everywhere.">
         <ChangePasswordForm />
+        <ResetPassword />
       </SettingsSection>
     </Page>
   );

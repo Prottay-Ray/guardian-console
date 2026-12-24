@@ -112,6 +112,10 @@ export class TestApi {
       role: 'MEMBER',
     });
     const link = await this.send<PasswordLink>('POST', `/users/${user.id}/password-link`);
+    // Only a server without email hands it out.
+    if (link.url === null) {
+      throw new Error('Turn email off on the test server');
+    }
     const secret = new URLSearchParams(new URL(link.url).hash.slice(1));
     const password = `${unique('password')}-${unique('more')}`;
     await this.send('POST', '/auth/set-password', {

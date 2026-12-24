@@ -1,6 +1,7 @@
 import { refreshCsrfToken, request } from './client';
 import type {
   AccessLevel,
+  AuthOptions,
   Credential,
   EditorSession,
   EditorSessionSummary,
@@ -13,11 +14,13 @@ import type {
   FlowSetting,
   FlowStatus,
   FlowVersion,
+  InvitedUser,
   IssuedCredential,
   Member,
   MemberCandidate,
   Page,
   PasswordLink,
+  PasswordLinkCheck,
   Project,
   ProjectService,
   Publication,
@@ -49,6 +52,14 @@ export async function loadAll<T>(loadPage: (page: PageRequest) => Promise<Page<T
   return items;
 }
 
+interface NewPassword {
+  userId: number;
+  token: string;
+  /** Only for a link that was emailed. A text, because it can start with 0. */
+  code?: string;
+  password: string;
+}
+
 export const authApi = {
   me: () => request<User>('GET', '/api/v1/auth/me'),
   signIn: async (email: string, password: string) => {
@@ -64,15 +75,19 @@ export const authApi = {
       json: { currentPassword, newPassword },
     }),
   checkPasswordLink: (userId: number, token: string) =>
-    request<{ usable: boolean }>('POST', '/api/v1/auth/set-password/check', {
+    request<PasswordLinkCheck>('POST', '/api/v1/auth/set-password/check', {
       json: { userId, token },
     }),
-  setPassword: (userId: number, token: string, password: string) =>
-    request<unknown>('POST', '/api/v1/auth/set-password', { json: { userId, token, password } }),
+  setPassword: (values: NewPassword) =>
+    request<unknown>('POST', '/api/v1/auth/set-password', { json: values }),
+  /** What this server offers to people who are not signed in. */
+  options: () => request<AuthOptions>('GET', '/api/v1/auth/options'),
+  /** Answers the same whether or not the account exists. */
+  forgotPassword: (email: string) =>
+    request<unknown>('POST', '/api/v1/auth/forgot-password', { json: { email } }),
 };
 
 export interface UserChanges {
-  email?: string;
   displayName?: string;
   role?: UserRole;
   status?: UserStatus;
@@ -81,7 +96,7 @@ export interface UserChanges {
 export const usersApi = {
   list: (page: PageRequest) => request<Page<User>>('GET', '/api/v1/users', { query: { ...page } }),
   create: (user: { email: string; displayName: string; role: UserRole }) =>
-    request<User>('POST', '/api/v1/users', { json: user }),
+    request<InvitedUser>('POST', '/api/v1/users', { json: user }),
   update: (id: number, changes: UserChanges) =>
     request<User>('PATCH', '/api/v1/users/{id}', { path: { id }, json: changes }),
   createPasswordLink: (id: number) =>

@@ -24,7 +24,8 @@ export function openPage(path: string) {
 }
 
 /**
- * What almost every page loads besides its own data: a member with one project that they may edit.
+ * What almost every page loads besides its own data: a member with one project that they may edit, on
+ * a server without email.
  * Pass these to `server.use` on their own. Handlers of a later call win over them, those of the same
  * call do not.
  */
@@ -32,6 +33,7 @@ export function background() {
   return [
     csrfTokens(),
     get('/auth/me', user()),
+    get('/auth/options', { emailEnabled: false }),
     get('/projects', { items: [project()] }),
     get('/environments', { items: ENVIRONMENTS }),
     get('/services', page([service()])),

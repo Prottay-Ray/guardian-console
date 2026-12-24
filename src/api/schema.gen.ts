@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forgot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -91,6 +107,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options"];
         put?: never;
         post?: never;
         delete?: never;
@@ -734,6 +766,10 @@ export interface components {
         AudienceListResponse: {
             audienceIds: string[];
         };
+        AuthOptionsResponse: {
+            /** @description Whether the server sends password links by email */
+            emailEnabled: boolean;
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -968,6 +1004,10 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        ForgotPasswordRequest: {
+            /** Format: email */
+            email: string;
+        };
         GrantAccessRequest: {
             /** @enum {string} */
             accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
@@ -985,6 +1025,24 @@ export interface components {
             requestMatcher?: string | null;
             /** @enum {string|null} */
             resolutionPolicy?: "INITIALIZE" | "COOKIE_ONLY" | "IDENTIFIER_ONLY" | "COOKIE_OR_IDENTIFIER" | null;
+        };
+        InvitedUserResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            displayName: string;
+            email: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            lastLoginAt: string | null;
+            /** Format: date-time */
+            modifiedAt: string;
+            /** @description Null when email is off, because the administrator then creates the link separately */
+            passwordLink: components["schemas"]["PasswordLinkResponse"] | null;
+            /** @enum {string} */
+            role: "ADMIN" | "MEMBER";
+            /** @enum {string} */
+            status: "INVITED" | "ACTIVE" | "INACTIVE";
         };
         IssueCredentialRequest: {
             /** Format: int64 */
@@ -1052,9 +1110,12 @@ export interface components {
             projectId?: number;
         };
         PasswordLinkResponse: {
+            /** @enum {string} */
+            delivery: "EMAILED" | "EMAIL_DISABLED" | "EMAIL_FAILED";
             /** Format: date-time */
             expiresAt: string;
-            url: string;
+            /** @description Null when the link was emailed */
+            url: string | null;
         };
         ProjectListResponse: {
             items: components["schemas"]["ProjectResponse"][];
@@ -1150,6 +1211,8 @@ export interface components {
             type: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
         };
         SetPasswordRequest: {
+            /** @description Only needed for a link that was emailed */
+            code?: string;
             password: string;
             token: string;
             /** Format: int64 */
@@ -1227,6 +1290,8 @@ export interface components {
             userId: number;
         };
         TokenCheckResponse: {
+            /** @description Whether the link came by email together with a one-time code */
+            codeRequired: boolean;
             usable: boolean;
         };
         UpdateEnvironmentRequest: {
@@ -1270,8 +1335,6 @@ export interface components {
         };
         UpdateUserRequest: {
             displayName?: string;
-            /** Format: email */
-            email?: string;
             /** @enum {string} */
             role?: "ADMIN" | "MEMBER";
             /** @enum {string} */
@@ -1426,6 +1489,28 @@ export interface operations {
             };
         };
     };
+    forgot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -1442,6 +1527,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthOptionsResponse"];
                 };
             };
         };
@@ -2721,7 +2826,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["UserResponse"];
+                    "*/*": components["schemas"]["InvitedUserResponse"];
                 };
             };
         };

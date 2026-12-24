@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { AuthLayout } from './auth-layout';
 import { CredentialsForm } from './credentials-form';
+import { useEmailEnabled, useTypedEmail } from './password-email';
 import { meQuery, useSession } from './session';
 import { Notice } from '@/components/ui/notice';
+import { textLink } from '@/components/ui/text-link';
 
 const REASONS = {
   'password-set': 'Your password is set. Sign in with it now.',
@@ -46,19 +48,31 @@ export function SignInPage() {
   const { to, reason } = useSearch({ from: '/sign-in' });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const emailEnabled = useEmailEnabled();
+  const { email, remember } = useTypedEmail();
   return (
     <AuthLayout title="Sign in">
       {reason && <Notice className="mb-4">{REASONS[reason]}</Notice>}
       <CredentialsForm
+        defaultEmail={email}
+        onEmailChange={remember}
         onSignedIn={(user) => {
+          remember('');
           queryClient.clear();
           queryClient.setQueryData(meQuery.queryKey, user);
           useSession.getState().markSignedIn();
           void navigate({ to: to ?? '/flows', replace: true });
         }}
       />
-      <p className="mt-6 text-xs text-muted">
-        No account or forgot your password? Ask a Guardian administrator for a link.
+      {/* As high as either of them, so that the page does not jump once the server has answered. */}
+      <p className="mt-6 min-h-8 text-xs text-muted">
+        {emailEnabled === true && (
+          <Link to="/forgot-password" className={textLink({ variant: 'muted' })}>
+            Forgot password?
+          </Link>
+        )}
+        {emailEnabled === false &&
+          'No account or forgot your password? Ask a Guardian administrator for a link.'}
       </p>
     </AuthLayout>
   );

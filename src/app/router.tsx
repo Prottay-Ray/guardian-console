@@ -11,6 +11,7 @@ import { hasCode } from '@/api/errors';
 import type { User } from '@/api/types';
 import { AccountPage } from '@/features/account';
 import {
+  ForgotPasswordPage,
   meQuery,
   parseSignInSearch,
   SessionDialogs,
@@ -50,6 +51,12 @@ const signInRoute = createRoute({
   path: '/sign-in',
   validateSearch: parseSignInSearch,
   component: SignInPage,
+});
+
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/forgot-password',
+  component: ForgotPasswordPage,
 });
 
 const setPasswordRoute = createRoute({
@@ -195,6 +202,7 @@ const accountRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
+  forgotPasswordRoute,
   setPasswordRoute,
   signedInRoute.addChildren([
     editorRoute,

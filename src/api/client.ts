@@ -106,10 +106,8 @@ async function send<T>(method: Method, path: Path, options: RequestOptions): Pro
   if (!response.ok) {
     throw await toApiError(response);
   }
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return (await response.json()) as T;
+  const text = await response.text();
+  return (text === '' ? undefined : JSON.parse(text)) as T;
 }
 
 async function fetchOrFail(url: string, init: RequestInit): Promise<Response> {

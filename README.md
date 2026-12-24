@@ -46,6 +46,14 @@ users behind. They sign in with `GUARDIAN_BOOTSTRAP_ADMIN_EMAIL` and
 once, or set `E2E_CHANNEL=chrome` to use the installed Chrome. `E2E_BASE_URL` points them at a console
 that already runs somewhere else.
 
+Start the server without email for them, because they pass on the password links themselves. The
+journey with emails needs a server that sends them to [Mailpit](https://mailpit.axllent.org), and runs
+alone:
+
+```bash
+E2E_MAILPIT_URL=http://localhost:8025 pnpm test:e2e password-email
+```
+
 CI runs everything except the end-to-end tests.
 
 ## Deploy it

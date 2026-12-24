@@ -15,7 +15,7 @@ import { showFieldErrors } from '@/lib/form-errors';
 import { formatDateTime } from '@/lib/format';
 import { PasswordLinkSection } from './password-link';
 import { usersQuery } from './queries';
-import { UserFields } from './user-fields';
+import { NameField, RoleField } from './user-fields';
 import { userSchema, type UserValues } from './user-form';
 
 function changesOf(user: User, values: Partial<UserValues>): UserChanges {
@@ -23,18 +23,15 @@ function changesOf(user: User, values: Partial<UserValues>): UserChanges {
   if (values.displayName !== undefined && values.displayName !== user.displayName) {
     changes.displayName = values.displayName;
   }
-  if (values.email !== undefined && values.email !== user.email) {
-    changes.email = values.email;
-  }
   if (values.role !== undefined && values.role !== user.role) {
     changes.role = values.role;
   }
   return changes;
 }
 
-/** The server ends all sessions of a user whose email, role or status changes. */
-function changesAccess({ email, role, status }: UserChanges): boolean {
-  return email !== undefined || role !== undefined || status !== undefined;
+/** The server ends all sessions of a user whose role or status changes. */
+function changesAccess({ role, status }: UserChanges): boolean {
+  return role !== undefined || status !== undefined;
 }
 
 export function UserDrawer({ user, onClose }: { user: User; onClose: () => void }) {
@@ -45,7 +42,7 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<UserValues, unknown, UserValues>({
     resolver: zodResolver(userSchema),
-    values: { displayName: user.displayName, email: user.email, role: user.role },
+    values: { displayName: user.displayName, role: user.role },
   });
   const update = useMutation({
     mutationFn: (changes: UserChanges) => usersApi.update(user.id, changes),
@@ -90,11 +87,19 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
         onSubmit={form.handleSubmit((values) => update.mutate(changesOf(user, values)))}
       >
         {failure && <Notice tone="danger">{failure}</Notice>}
-        <UserFields form={form} />
+        <NameField
+          registration={form.register('displayName')}
+          error={form.formState.errors.displayName?.message}
+        />
+        <div className="flex flex-col gap-1">
+          <span className="font-medium">Email</span>
+          <span className="break-all">{user.email}</span>
+        </div>
+        <RoleField registration={form.register('role')} />
         {changesAccess(draft) && (
           <Notice tone={isSelf ? 'warning' : 'info'}>
             {isSelf
-              ? 'This signs you out everywhere. You then sign in again with your new details.'
+              ? 'This signs you out everywhere. You then sign in again.'
               : `This signs ${user.displayName} out everywhere.`}
           </Notice>
         )}

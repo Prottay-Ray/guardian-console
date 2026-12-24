@@ -4,7 +4,7 @@
 
 This document was written before the first line of code and is kept up to date with what was built. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
 
-This design is based on the implementation spec and on `guardian-server` branch `main` at commit `ae99c1f`. Where they differ, the server wins, because that is what the console will call.
+This design is based on the implementation spec and on `guardian-server` branch `main` at commit `653a82c`. Where they differ, the server wins, because that is what the console will call.
 
 The hard part is the builder. A Guardian flow is not a list of actions like a payment workflow. It is a state machine, where each stage must recognise a request, find the right run, check it, and pass context on. The design makes those four things visible instead of exposing a form of 14 database fields.
 
@@ -36,7 +36,8 @@ Left sidebar: Flows, Projects, Services, and for administrators Environments and
 | Route                                | Screen                                                                 | Who                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------- |
 | `/sign-in`                           | Email and password                                                     | Public                                                   |
-| `/set-password`                      | Set or reset a password from a link                                    | Public                                                   |
+| `/forgot-password`                   | Ask for an email with a link, when the server sends emails             | Public                                                   |
+| `/set-password`                      | Set or reset a password from a link, with a code if it was emailed     | Public                                                   |
 | `/flows`                             | Flow list: search, filters and order are kept in the address. New flow | Everyone, with the flows they may see                    |
 | `/flows/$flowId`                     | Tabs: Environments, Versions, History, People, Settings                | Viewer; People needs Manager                             |
 | `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details                                     | Viewer                                                   |
@@ -47,7 +48,7 @@ Left sidebar: Flows, Projects, Services, and for administrators Environments and
 | `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                 | Everyone; changes and credentials are for administrators |
 | `/environments`                      | Environments with a detail drawer                                      | Administrators                                           |
 | `/users`                             | User list with a detail drawer                                         | Administrators                                           |
-| `/account`                           | Profile, theme, change password                                        | Everyone                                                 |
+| `/account`                           | Profile, theme, change or reset password                               | Everyone                                                 |
 
 Main journey: **New flow → choose the project and name it → builder → Save draft → Finalize → publish to Development → Staging → Production.** Going back to an older version uses the same publish dialog.
 
@@ -86,7 +87,24 @@ Every screen has designed loading, empty, error, forbidden and not-found states.
 - **Credentials:** grouped by environment, because each has its own. Generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.
-- **Users:** adding a user leads straight to "Create setup link", and says that a member sees nothing until someone adds them to a project or flow. Changing your own email, role or status warns that it signs you out. The last-administrator error is explained in place.
+- **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. The email address is only chosen once, so the form says so and the drawer shows it as text. Changing your own role or status warns that it signs you out. The last-administrator error is explained in place.
+
+### Password links with and without email
+
+Email is optional on the server. `GET /auth/options` says whether it is on. Without it, or without an answer, the console works as if email did not exist, and signing in never waits for that answer.
+
+|                 | Email is off                                        | Email is on                                                                      |
+| --------------- | --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Forgot password | The sign-in page says to ask an administrator       | "Forgot password?" on the sign-in page, and "Reset password" on the account page |
+| Add a user      | "Create setup link" shows a link once, to pass on   | The server has emailed a link and a code already                                 |
+| User drawer     | "Create setup link" or "Create password reset link" | "Email setup link" or "Email reset link"                                         |
+| Set a password  | The link is enough                                  | Also asks for the one-time code of the email                                     |
+| Unusable link   | Says to ask an administrator                        | "Request a new link"                                                             |
+
+- When an email cannot be sent, the administrator gets a link to pass on after all, and reads that the log of the server has the reason. Such a link needs no code, so the page asks for one only when the server says so.
+- After asking for a link, the page says the same for every address. It must not reveal who has an account.
+- The address typed at sign-in is taken along in memory, not in the URL.
+- A wrong code keeps the passwords that were typed. After five of them the link is cancelled.
 
 ## 3. Flow builder
 
@@ -220,6 +238,7 @@ The flow model is its own feature because the version page and the comparison dr
 - **Sign-in** is form-encoded, unlike every other endpoint.
 - **401 has two meanings.** `UNAUTHENTICATED` opens sign-in. `INVALID_CREDENTIALS` is a wrong password and stays on the field.
 - **`errors` has two shapes.** `FLOW_INVALID` carries validation issues, `INVALID_REQUEST` carries field messages. The client separates them by `code`.
+- **The one-time code** is a secret like the token of the link. Both stay in component state, and are not even arguments of a mutation, because its cache would keep them.
 - **`REAUTHENTICATION_REQUIRED`** opens a password dialog and then repeats the original action.
 - Unexpected errors show the `X-Request-ID` for support.
 - Strict content security policy, no external requests, `no-referrer`, and no tokens or secrets in logs, storage or URLs.
@@ -236,7 +255,7 @@ The first version of the console worked around five gaps in the server. All five
 | 4   | Response fields are marked as required and nullable in the OpenAPI document | `api/types.ts` only gives the generated types their names                                   |
 | 5   | The `SERVICE_IN_USE` error names the flows                                  | The dialog links to them                                                                    |
 
-Since then the server also searches, filters and sorts the list of flows, and says when the newest version of each was last saved. Commit `ae99c1f` added environments, audiences, projects and access levels.
+Since then the server also searches, filters and sorts the list of flows, and says when the newest version of each was last saved. Commit `ae99c1f` added environments, audiences, projects and access levels. Commit `653a82c` added password links by email.
 
 The additional fields of errors, such as `requiredLevel`, `audienceIds` and `flows`, are not in the OpenAPI document. `api/errors.ts` therefore describes them by hand.
 
@@ -260,7 +279,7 @@ Each step ends in something usable, with its tests.
 
 - **Unit:** graph edits, time windows, payload rules. Property tests that form → CEL → form gives the same result and that foreign expressions are never rewritten.
 - **Component (MSW):** every row of the saving and recovery table, both `errors` shapes, both 401 meanings, what each access level sees, and conflicts while publishing.
-- **End to end:** Playwright against the real `guardian-server` with its `compose.yaml`. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey, and what a viewer, an editor, a manager and someone with a single flow can do.
+- **End to end:** Playwright against the real `guardian-server` with its `compose.yaml`. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, and what a viewer, an editor, a manager and someone with a single flow can do.
 - **Accessibility:** axe on every screen, and the booking flow built with the keyboard only.
 - **Performance:** dragging stays smooth and typing does not lag with 200 stages.
 - **Visual:** I check each screen in the browser in light and dark themes before calling a step done.

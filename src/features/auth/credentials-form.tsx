@@ -9,10 +9,15 @@ import { Notice } from '@/components/ui/notice';
 
 interface CredentialsFormProps {
   defaultEmail?: string;
+  onEmailChange?: (email: string) => void;
   onSignedIn: (user: User) => void;
 }
 
-export function CredentialsForm({ defaultEmail = '', onSignedIn }: CredentialsFormProps) {
+export function CredentialsForm({
+  defaultEmail = '',
+  onEmailChange,
+  onSignedIn,
+}: CredentialsFormProps) {
   const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState('');
   const signIn = useMutation({
@@ -42,7 +47,10 @@ export function CredentialsForm({ defaultEmail = '', onSignedIn }: CredentialsFo
             autoComplete="username"
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              onEmailChange?.(event.target.value);
+            }}
           />
         )}
       </Field>

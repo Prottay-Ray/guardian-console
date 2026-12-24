@@ -15,6 +15,18 @@
         ],
         "type": "object"
       },
+      "AuthOptionsResponse": {
+        "properties": {
+          "emailEnabled": {
+            "description": "Whether the server sends password links by email",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "emailEnabled"
+        ],
+        "type": "object"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "currentPassword": {
@@ -924,6 +936,20 @@
         ],
         "type": "object"
       },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 320,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
       "GrantAccessRequest": {
         "properties": {
           "accessLevel": {
@@ -1016,6 +1042,73 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "InvitedUserResponse": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastLoginAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "passwordLink": {
+            "description": "Null when email is off, because the administrator then creates the link separately",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PasswordLinkResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "enum": [
+              "ADMIN",
+              "MEMBER"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "INVITED",
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "displayName",
+          "email",
+          "id",
+          "lastLoginAt",
+          "modifiedAt",
+          "passwordLink",
+          "role",
+          "status"
+        ],
         "type": "object"
       },
       "IssueCredentialRequest": {
@@ -1250,15 +1343,28 @@
       },
       "PasswordLinkResponse": {
         "properties": {
+          "delivery": {
+            "enum": [
+              "EMAILED",
+              "EMAIL_DISABLED",
+              "EMAIL_FAILED"
+            ],
+            "type": "string"
+          },
           "expiresAt": {
             "format": "date-time",
             "type": "string"
           },
           "url": {
-            "type": "string"
+            "description": "Null when the link was emailed",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
+          "delivery",
           "expiresAt",
           "url"
         ],
@@ -1606,6 +1712,11 @@
       },
       "SetPasswordRequest": {
         "properties": {
+          "code": {
+            "description": "Only needed for a link that was emailed",
+            "pattern": "[0-9]{6}",
+            "type": "string"
+          },
           "password": {
             "maxLength": 128,
             "minLength": 12,
@@ -1932,11 +2043,16 @@
       },
       "TokenCheckResponse": {
         "properties": {
+          "codeRequired": {
+            "description": "Whether the link came by email together with a one-time code",
+            "type": "boolean"
+          },
           "usable": {
             "type": "boolean"
           }
         },
         "required": [
+          "codeRequired",
           "usable"
         ],
         "type": "object"
@@ -2082,12 +2198,6 @@
             "maxLength": 128,
             "minLength": 0,
             "pattern": ".*\\S.*",
-            "type": "string"
-          },
-          "email": {
-            "format": "email",
-            "maxLength": 320,
-            "minLength": 1,
             "type": "string"
           },
           "role": {
@@ -2550,6 +2660,29 @@
         ]
       }
     },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "operationId": "forgot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        },
+        "tags": [
+          "password-controller"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "requestBody": {
@@ -2591,6 +2724,26 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "auth-controller"
+        ]
+      }
+    },
+    "/api/v1/auth/options": {
+      "get": {
+        "operationId": "options",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthOptionsResponse"
                 }
               }
             },
@@ -4644,7 +4797,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
+                  "$ref": "#/components/schemas/InvitedUserResponse"
                 }
               }
             },
@@ -4804,7 +4957,8 @@
   },
   "servers": [
     {
-      "url": "/"
+      "description": "Generated server url",
+      "url": "http://localhost:8080"
     }
   ]
 }

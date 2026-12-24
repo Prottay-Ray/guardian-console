@@ -10,13 +10,18 @@ type Schemas = components['schemas'];
 export type User = Schemas['UserResponse'];
 export type UserRole = User['role'];
 export type UserStatus = User['status'];
+/** A `passwordLink` of `null` means that email is off, and that nobody created a link yet. */
+export type InvitedUser = Schemas['InvitedUserResponse'];
 
 export type Service = Schemas['ManagedServiceResponse'];
 export type EntityStatus = Service['status'];
 export type Credential = Schemas['CredentialResponse'];
 export type CredentialStatus = Credential['status'];
 export type IssuedCredential = Schemas['IssuedCredentialResponse'];
+/** The `url` is `null` once it was emailed. Otherwise the administrator passes it on. */
 export type PasswordLink = Schemas['PasswordLinkResponse'];
+export type PasswordLinkCheck = Schemas['TokenCheckResponse'];
+export type AuthOptions = Schemas['AuthOptionsResponse'];
 
 /** What someone may do in a project or a flow. Administrators are MANAGER everywhere. */
 export type AccessLevel = Schemas['ProjectResponse']['accessLevel'];

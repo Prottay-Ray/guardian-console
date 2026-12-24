@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { LoadingRows } from '@/components/ui/states';
 import { AuthLayout } from './auth-layout';
+import { useEmailEnabled } from './password-email';
 import { MIN_PASSWORD_LENGTH, newPasswordSchema, REPEAT_MISMATCH } from './password-rules';
 
 export interface PasswordLinkToken {
@@ -57,10 +58,20 @@ export function SetPasswordPage() {
 }
 
 function UnusableLink() {
+  const canRequest = useEmailEnabled() === true;
   return (
-    <Notice tone="warning">
-      This link is invalid, has expired or was already used. Ask a Guardian administrator for a new
-      one.
+    <Notice
+      tone="warning"
+      action={
+        canRequest && (
+          <Button size="sm" asChild>
+            <Link to="/forgot-password">Request a new link</Link>
+          </Button>
+        )
+      }
+    >
+      This link is invalid, has expired or was already used.
+      {!canRequest && ' Ask a Guardian administrator for a new one.'}
     </Notice>
   );
 }
@@ -78,39 +89,102 @@ function CheckedForm({ link, count }: { link: PasswordLinkToken; count: number }
     return <LoadingRows rows={2} />;
   }
   // When only the check failed, setting the password can still work and reports its own errors.
-  return check.data?.usable === false ? <UnusableLink /> : <PasswordForm link={link} />;
+  return check.data?.usable === false ? (
+    <UnusableLink />
+  ) : (
+    <PasswordForm link={link} codeRequired={check.data?.codeRequired ?? false} />
+  );
 }
 
-const schema = z
-  .object({ password: newPasswordSchema, repeat: z.string() })
-  .refine((values) => values.password === values.repeat, {
-    path: ['repeat'],
-    error: REPEAT_MISMATCH,
-  });
+const codeSchema = z.string().regex(/^[0-9]{6}$/, 'Enter the 6 digits from the email');
 
-function PasswordForm({ link }: { link: PasswordLinkToken }) {
+const schemaFor = (needsCode: boolean) =>
+  z
+    .object({
+      code: needsCode ? codeSchema : z.string(),
+      password: newPasswordSchema,
+      repeat: z.string(),
+    })
+    .refine((values) => values.password === values.repeat, {
+      path: ['repeat'],
+      error: REPEAT_MISMATCH,
+    });
+
+interface PasswordFormProps {
+  link: PasswordLinkToken;
+  codeRequired: boolean;
+}
+
+function PasswordForm({ link, codeRequired }: PasswordFormProps) {
   const navigate = useNavigate();
+  // Without an answer to the check, only the refusal says that the link needs a code.
+  const [wasRefused, setRefused] = useState(false);
+  const needsCode = codeRequired || wasRefused;
   const form = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: { password: '', repeat: '' },
+    resolver: zodResolver(schemaFor(needsCode)),
+    defaultValues: { code: '', password: '', repeat: '' },
   });
   const save = useMutation({
-    mutationFn: (password: string) => authApi.setPassword(link.userId, link.token, password),
+    // Takes the secrets from the form, because arguments would be kept in the cache of mutations.
+    mutationFn: () => {
+      const { code, password } = form.getValues();
+      return authApi.setPassword({ ...link, ...(needsCode && { code }), password });
+    },
     gcTime: 0,
+    onError: (error) => {
+      if (hasCode(error, 'INVALID_PASSWORD_CODE')) {
+        setRefused(true);
+        form.setError('code', {
+          message: needsCode ? error.message : 'Enter the 6 digits from the email',
+        });
+      }
+    },
     onSuccess: () =>
       navigate({ to: '/sign-in', search: { reason: 'password-set' }, replace: true }),
   });
-  if (hasCode(save.error, 'INVALID_PASSWORD_TOKEN')) {
+  const { setFocus } = form;
+  const { error } = save;
+  useEffect(() => {
+    // Not when the answer arrives, because the field may only appear with it.
+    if (hasCode(error, 'INVALID_PASSWORD_CODE')) {
+      setFocus('code');
+    }
+  }, [error, setFocus]);
+  if (hasCode(error, 'INVALID_PASSWORD_TOKEN')) {
     return <UnusableLink />;
   }
   const { errors } = form.formState;
+  const code = form.register('code', {
+    // People copy the code with the spaces around or within it.
+    onChange: () => form.setValue('code', form.getValues('code').replace(/\s/g, '')),
+  });
   return (
     <form
       noValidate
       className="flex flex-col gap-4"
-      onSubmit={form.handleSubmit((values) => save.mutate(values.password))}
+      onSubmit={form.handleSubmit(() => save.mutate())}
     >
-      {save.isError && <Notice tone="danger">{messageOf(save.error)}</Notice>}
+      {error && !hasCode(error, 'INVALID_PASSWORD_CODE') && (
+        <Notice tone="danger">{messageOf(error)}</Notice>
+      )}
+      {needsCode && (
+        <Field
+          label="One-time code"
+          hint="The 6 digits from the email with this link"
+          error={errors.code?.message}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              canCopy={false}
+              className="font-mono"
+              {...code}
+            />
+          )}
+        </Field>
+      )}
       <Field
         label="New password"
         hint={`At least ${MIN_PASSWORD_LENGTH} characters`}

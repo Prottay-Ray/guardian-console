@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { UserRole } from '@/api/types';
-import { EMAIL_LENGTH, NAME_LENGTH } from '@/api/limits';
+import { NAME_LENGTH } from '@/api/limits';
+import { emailSchema } from '@/features/auth';
 
 export const userSchema = z.object({
   displayName: z
@@ -8,13 +9,15 @@ export const userSchema = z.object({
     .trim()
     .min(1, 'Enter a name')
     .max(NAME_LENGTH, `Use at most ${NAME_LENGTH} characters`),
-  email: z
-    .email('Enter a valid email address')
-    .max(EMAIL_LENGTH, `Use at most ${EMAIL_LENGTH} characters`),
   role: z.enum(['MEMBER', 'ADMIN']),
 });
 
 export type UserValues = z.infer<typeof userSchema>;
+
+/** The email is only chosen once. Nobody can change it later. */
+export const newUserSchema = userSchema.extend({ email: emailSchema });
+
+export type NewUserValues = z.infer<typeof newUserSchema>;
 
 export const ROLES: Record<UserRole, { label: string; can: string }> = {
   MEMBER: { label: 'Member', can: 'Sees only the projects and flows that they are added to.' },

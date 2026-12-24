@@ -202,11 +202,37 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('public pages meet WCAG 2.2 AA', async ({ browser }) => {
       const context = await browser.newContext({ storageState: SIGNED_OUT, colorScheme });
       const page = await context.newPage();
-      for (const path of ['/sign-in', '/set-password']) {
+      for (const path of ['/sign-in', '/forgot-password', '/set-password']) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expectAccessible(page, path);
       }
+      await context.close();
+    });
+
+    test('public pages of a server with email meet WCAG 2.2 AA', async ({ browser }) => {
+      const context = await browser.newContext({ storageState: SIGNED_OUT, colorScheme });
+      const page = await context.newPage();
+      await page.route('**/api/v1/auth/options', (route) =>
+        route.fulfill({ json: { emailEnabled: true } }),
+      );
+      await page.route('**/api/v1/auth/forgot-password', (route) => route.fulfill({ status: 202 }));
+      await page.route('**/api/v1/auth/set-password/check', (route) =>
+        route.fulfill({ json: { usable: true, codeRequired: true } }),
+      );
+      await page.goto('/sign-in');
+      await page.getByRole('link', { name: 'Forgot password?' }).waitFor();
+      await expectAccessible(page, 'sign in');
+      await page.getByRole('link', { name: 'Forgot password?' }).click();
+      await page.getByLabel('Email').fill('someone@example.test');
+      await expectAccessible(page, 'forgotten password');
+      await page.getByRole('button', { name: 'Send link' }).click();
+      await page.getByRole('button', { name: 'Send again' }).waitFor();
+      await expectAccessible(page, 'link sent');
+      await page.goto('/set-password#user=1&token=none');
+      await page.getByLabel('One-time code').waitFor();
+      await page.getByRole('button', { name: 'Set password' }).click();
+      await expectAccessible(page, 'one-time code');
       await context.close();
     });
   });
