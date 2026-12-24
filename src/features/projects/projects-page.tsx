@@ -12,11 +12,12 @@ import { Page } from '@/components/ui/page';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { useIsAdmin } from '@/features/auth';
+import { useIsAdmin, useMe } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
 import { projectsQuery, refreshProjects } from './queries';
 
 export function ProjectsPage() {
+  const me = useMe();
   const isAdmin = useIsAdmin();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -38,9 +39,17 @@ export function ProjectsPage() {
       <QueryPanel query={projects}>
         {(items) =>
           items.length === 0 ? (
-            <EmptyState title="You are not in a project yet" icon={FolderOpen}>
-              Ask a manager of a project, or an administrator, to add you. Flows that were shared
-              with you directly are in the list of flows.
+            <EmptyState
+              title="You are not in a project yet"
+              icon={FolderOpen}
+              action={
+                <Button asChild>
+                  <Link to="/flows">Go to flows</Link>
+                </Button>
+              }
+            >
+              Ask a manager of a project, or an administrator, to add your account {me.email}. Flows
+              that were shared with you directly are in the list of flows.
             </EmptyState>
           ) : (
             <ProjectTable projects={items} />

@@ -168,6 +168,15 @@ describe('the list of projects', () => {
     expect(createButton()).not.toBeInTheDocument();
   });
 
+  it('leads someone without a project to the flows that were shared with them', async () => {
+    server.use(get('/projects', { items: [] }));
+    openPage('/projects');
+    expect(await screen.findByText('You are not in a project yet')).toBeInTheDocument();
+    expect(screen.getByText(/add your account editor@example.test/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Go to flows' }));
+    expect(await screen.findByRole('table', { name: 'Flows' })).toBeInTheDocument();
+  });
+
   it('shows the button to a manager of any project', async () => {
     server.use(get('/projects', { items: [project({ accessLevel: 'MANAGER' })] }));
     openPage('/projects');

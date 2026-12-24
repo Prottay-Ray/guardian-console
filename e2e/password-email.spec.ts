@@ -117,7 +117,7 @@ async function choosePassword(page: Page, password: string): Promise<void> {
   await page.getByRole('button', { name: 'Set password' }).click();
 }
 
-async function signIn(page: Page, email: string, password: string, heading = 'Flows') {
+async function signIn(page: Page, email: string, password: string, heading = 'Projects') {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();

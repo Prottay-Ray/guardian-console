@@ -61,7 +61,7 @@ export function SignInPage() {
           queryClient.clear();
           queryClient.setQueryData(meQuery.queryKey, user);
           useSession.getState().markSignedIn();
-          void navigate({ to: to ?? '/flows', replace: true });
+          void navigate({ to: to ?? '/', replace: true });
         }}
       />
       {/* As high as either of them, so that the page does not jump once the server has answered. */}

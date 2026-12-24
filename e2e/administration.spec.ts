@@ -112,7 +112,9 @@ test('an invited member sets a password, signs in and sees nothing yet', async (
   await guest.getByLabel('Email').fill(`${id}@example.test`);
   await guest.getByLabel('Password').fill(password);
   await guest.getByRole('button', { name: 'Sign in' }).click();
-  await expect(guest.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
+  await expect(guest.getByText('You are not in a project yet')).toBeVisible();
+  await guest.getByRole('link', { name: 'Go to flows' }).click();
   await expect(guest.getByText('You have no access to a flow yet')).toBeVisible();
   await expect(guest.getByRole('button', { name: 'New flow' })).toHaveCount(0);
   await expect(guest.getByRole('link', { name: 'Users' })).toHaveCount(0);

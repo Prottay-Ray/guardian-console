@@ -2,10 +2,10 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 
-function BackToFlows() {
+function BackHome() {
   return (
     <Button asChild>
-      <Link to="/flows">Go to flows</Link>
+      <Link to="/">Go to projects</Link>
     </Button>
   );
 }
@@ -14,7 +14,7 @@ export function NotFoundPage() {
   return (
     <main>
       <title>Not found · Guardian</title>
-      <EmptyState title="This page does not exist" action={<BackToFlows />}>
+      <EmptyState title="This page does not exist" action={<BackHome />}>
         The link may be wrong, or the item was deleted.
       </EmptyState>
     </main>
@@ -25,7 +25,7 @@ export function ForbiddenPage() {
   return (
     <main>
       <title>No access · Guardian</title>
-      <EmptyState title="You do not have access to this page" action={<BackToFlows />}>
+      <EmptyState title="You do not have access to this page" action={<BackHome />}>
         Only administrators of Guardian can open it.
       </EmptyState>
     </main>

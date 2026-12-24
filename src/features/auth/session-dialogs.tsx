@@ -123,7 +123,7 @@ function SignInAgainDialog() {
             void queryClient.invalidateQueries();
           } else {
             toast.info(`You are now signed in as ${user.displayName}`);
-            void navigate({ to: '/flows', ignoreBlocker: true });
+            void navigate({ to: '/', ignoreBlocker: true });
           }
         }}
       />

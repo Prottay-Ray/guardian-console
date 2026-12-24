@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useTheme } from '@/lib/theme';
@@ -36,11 +36,22 @@ describe('account menu', () => {
   });
 });
 
+describe('the navigation', () => {
+  it('starts with projects', async () => {
+    openPage('/services');
+    const main = await screen.findByRole('navigation', { name: 'Main' });
+    const names = within(main)
+      .getAllByRole('link')
+      .map((link) => link.textContent.trim());
+    expect(names).toEqual(['Projects', 'Flows', 'Services']);
+  });
+});
+
 describe('the name of the product', () => {
   it('leads to the first page after signing in', async () => {
     const router = openPage('/services');
     await userEvent.click(await screen.findByRole('link', { name: 'Guardian' }));
-    expect(await screen.findByRole('heading', { name: 'Flows' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/flows');
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/projects');
   });
 });

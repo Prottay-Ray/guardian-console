@@ -133,7 +133,7 @@ test.describe('when saving goes wrong', () => {
     const page = await context.newPage();
     await page.goto('/sign-in');
     await signIn(page);
-    await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
     const api = new TestApi(page);
     const service = await api.createService(unique('service'));
     const name = unique('Ways out');
@@ -169,13 +169,13 @@ test.describe('when saving goes wrong', () => {
 
     // Without changes nothing asks.
     await signIn(page);
-    await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
     await page.goto(`/editor/${session.id}`);
     await expect(builder.stage('Not in a draft')).toBeVisible();
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('button', { name: 'Edit version 1' })).toBeVisible();
     await page.getByRole('link', { name: 'Guardian' }).click();
-    await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
     await context.close();
   });
 

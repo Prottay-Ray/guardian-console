@@ -96,12 +96,13 @@ const layoutRoute = createRoute({
     ),
 });
 
+/** The home page. Whatever leads home links to "/", so that only this decides where that is. */
 const indexRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: '/',
   beforeLoad: () => {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's API.
-    throw redirect({ to: '/flows', replace: true });
+    throw redirect({ to: '/projects', replace: true });
   },
 });
 
@@ -208,12 +209,12 @@ const routeTree = rootRoute.addChildren([
     editorRoute,
     layoutRoute.addChildren([
       indexRoute,
+      projectsRoute,
+      projectRoute,
       flowsRoute,
       flowRoute,
       versionRoute,
       compareRoute,
-      projectsRoute,
-      projectRoute,
       servicesRoute,
       serviceRoute,
       environmentsRoute,

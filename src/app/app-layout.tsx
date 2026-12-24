@@ -26,11 +26,11 @@ export function AppLayout() {
           <Logo />
         </Link>
         <nav aria-label="Main" className="flex flex-1 gap-1 md:flex-col">
-          <Link to="/flows" className={navLink}>
-            <Workflow aria-hidden /> Flows
-          </Link>
           <Link to="/projects" className={navLink}>
             <FolderOpen aria-hidden /> Projects
+          </Link>
+          <Link to="/flows" className={navLink}>
+            <Workflow aria-hidden /> Flows
           </Link>
           <Link to="/services" className={navLink}>
             <Server aria-hidden /> Services

@@ -31,20 +31,20 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 ## 2. Screens and navigation
 
-Left sidebar: Flows, Projects, Services, and for administrators Environments and Users. Below it is the account menu with the theme. The Guardian sign above it leads to the first page after signing in. The editor is full screen without the sidebar.
+Left sidebar: Projects, Flows, Services, and for administrators Environments and Users. Below it is the account menu with the theme. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows finds a button to the list of flows there. The editor is full screen without the sidebar.
 
 | Route                                | Screen                                                                 | Who                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------- |
 | `/sign-in`                           | Email and password                                                     | Public                                                   |
 | `/forgot-password`                   | Ask for an email with a link, when the server sends emails             | Public                                                   |
 | `/set-password`                      | Set or reset a password from a link, with a code if it was emailed     | Public                                                   |
+| `/projects`                          | The projects someone is in. New project                                | Everyone; creating needs Manager of any project          |
+| `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                | Viewer; People and Settings need Manager                 |
 | `/flows`                             | Flow list: search, filters and order are kept in the address. New flow | Everyone, with the flows they may see                    |
 | `/flows/$flowId`                     | Tabs: Environments, Versions, History, People, Settings                | Viewer; People needs Manager                             |
 | `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details                                     | Viewer                                                   |
 | `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                       | Viewer                                                   |
 | `/editor/$sessionId`                 | Flow builder                                                           | Editor                                                   |
-| `/projects`                          | The projects someone is in. New project                                | Everyone; creating needs Manager of any project          |
-| `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                | Viewer; People and Settings need Manager                 |
 | `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                 | Everyone; changes and credentials are for administrators |
 | `/environments`                      | Environments with a detail drawer                                      | Administrators                                           |
 | `/users`                             | User list with a detail drawer                                         | Administrators                                           |
@@ -166,7 +166,7 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 | `stale: true` (the flow was changed) | Editing stops. Choose "Edit the newest version" or "Download my copy" as JSON. No automatic merge. If the flow was deleted, only the download is left                                  |
 | Access lowered to Viewer             | Editing stops. Choose "Download my copy", "Try again" once a manager has given access back, or leave                                                                                   |
 | Access removed                       | Says that the access was removed or the flow deleted, because the server cannot say which, and offers the download                                                                     |
-| Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the flow list                                                                          |
+| Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the home page                                                                          |
 | Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                     |
 | Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept), "Discard changes and leave" (deletes the working copy) or "Stay". Signing out asks the same first            |
 | Offline or 503                       | A persistent "Not saved, retrying" state with backoff                                                                                                                                  |
