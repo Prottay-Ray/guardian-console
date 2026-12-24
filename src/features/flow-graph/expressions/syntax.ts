@@ -23,6 +23,9 @@ export const PATH_PATTERN = new RegExp(`^${PATH}$`);
 export const LITERAL_PATTERN = new RegExp(`^(?:${STRING}|${NUMBER}|true|false|null)$`);
 export const TOKENS = { STRING, PATH, NUMBER } as const;
 
+const AND = ' && ';
+const CLAUSE_TOKEN = new RegExp(`${STRING}|[()]|${AND}`, 'g');
+
 const ESCAPES: Record<string, string> = {
   '\\': '\\\\',
   '"': '\\"',
@@ -52,4 +55,22 @@ export function exactly<T>(
   write: (value: T) => string,
 ): T | null {
   return parsed !== null && write(parsed) === source ? parsed : null;
+}
+
+/** The parts of an expression that must all be true. Looks past text and brackets. */
+export function splitClauses(source: string): string[] {
+  const clauses: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (const { 0: token, index } of source.matchAll(CLAUSE_TOKEN)) {
+    if (token === '(') {
+      depth += 1;
+    } else if (token === ')') {
+      depth -= 1;
+    } else if (token === AND && depth === 0) {
+      clauses.push(source.slice(start, index));
+      start = index + AND.length;
+    }
+  }
+  return [...clauses, source.slice(start)];
 }

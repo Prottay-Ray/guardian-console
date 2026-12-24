@@ -3,7 +3,7 @@ import { DEFAULT_VALIDATOR, LIMITS, validatorOf, withValidator } from './stage';
 
 /* Every edit returns a new graph and leaves the old one untouched, which makes undo trivial. */
 
-export const NODE_SIZE = { width: 236, height: 88 } as const;
+export const NODE_SIZE = { width: 248, height: 104 } as const;
 export const ROW_GAP = 76;
 export const COLUMN_GAP = 48;
 

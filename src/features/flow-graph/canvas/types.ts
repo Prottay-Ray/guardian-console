@@ -36,6 +36,8 @@ export interface CanvasEditing {
   onAddAt: (position: Point, screen: Point) => void;
   onRename: (stageKey: string, name: string) => void;
   onRemove: (stageKey: string) => void;
+  /** Someone wants to know what is wrong with one stage. */
+  onShowIssues: (stageKey: string) => void;
   onInsert: (connector: Connector) => void;
   onDropService: (serviceId: number, position: Point) => void;
 }

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { FlowGraph, ResolutionPolicy, Stage } from '@/api/types';
 import { formatDuration } from '@/lib/format';
-import { parseMatcher, summarizeMatcher } from './expressions/matcher';
+import { parseMatcher } from './expressions/matcher';
+import { describeCondition } from './expressions/request-conditions';
 import { nameOf, validatorOf } from './model/stage';
 import { repetitionLabel } from './model/timing';
 import { topologyOf } from './model/topology';
@@ -40,14 +41,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
       <h2 className="text-base break-words">{nameOf(stage)}</h2>
       <p className="text-muted">{serviceName}</p>
       <Question title="Match the request">
-        <Fact label="Request">
-          {/* The short text leaves out extra conditions, so it is only used when there are none. */}
-          {matcher ? (
-            <Code>{parseMatcher(matcher) ? summarizeMatcher(matcher) : matcher}</Code>
-          ) : (
-            'Not set'
-          )}
-        </Fact>
+        <Fact label="Request">{matcher ? <RequestMatcher source={matcher} /> : 'Not set'}</Fact>
       </Question>
       <Question title="Find the run">
         <Fact label="How">
@@ -122,4 +116,25 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function Code({ children }: { children: ReactNode }) {
   return <code className="font-mono text-xs break-all">{children}</code>;
+}
+
+function RequestMatcher({ source }: { source: string }) {
+  const match = parseMatcher(source);
+  if (!match) {
+    return <Code>{source}</Code>;
+  }
+  return (
+    <>
+      <Code>{`${match.method} ${match.path}`}</Code>
+      {match.conditions.length > 0 && (
+        <ul className="mt-1 flex flex-col gap-0.5">
+          {match.conditions.map((condition, index) => (
+            <li key={index} className="break-words">
+              {describeCondition(condition)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
 }

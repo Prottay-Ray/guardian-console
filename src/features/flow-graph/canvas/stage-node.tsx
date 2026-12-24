@@ -66,12 +66,11 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
   const { stage, role, serviceName, errors, mark } = data;
   const roleLabel = ROLE_LABELS[role];
   const issues = issueText(data);
-  const IssueIcon = errors > 0 ? CircleAlert : TriangleAlert;
   return (
     <div
       style={NODE_SIZE}
       className={cn(
-        'group flex flex-col justify-center gap-0.5 rounded-lg border border-line-medium bg-surface px-3 text-left shadow-raised transition-shadow hover:shadow-floating',
+        'group flex flex-col justify-center gap-1.5 rounded-lg border border-line-medium bg-surface px-3 text-left shadow-raised transition-shadow hover:shadow-floating',
         mark && MARKS[mark].className,
         errors > 0 && 'border-danger',
         selected && 'border-accent shadow-floating ring-1 ring-accent',
@@ -79,7 +78,7 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
       )}
     >
       <Handle type="target" position={Position.Top} isConnectable={editing !== null} />
-      <div className="flex items-center gap-1.5">
+      <div className="flex h-6 items-center gap-1">
         <StageName
           stage={stage}
           onRename={
@@ -87,14 +86,7 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
           }
         />
         {mark && <Badge tone={MARKS[mark].tone}>{MARKS[mark].label}</Badge>}
-        {issues && (
-          <span title={issues}>
-            <IssueIcon
-              className={cn('size-4', errors > 0 ? 'text-danger' : 'text-warning')}
-              aria-hidden
-            />
-          </span>
-        )}
+        {issues && <IssueMark stage={stage} text={issues} isError={errors > 0} />}
         {editing && (
           <button
             type="button"
@@ -104,14 +96,14 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
               event.stopPropagation();
               editing.onRemove(stage.stageKey);
             }}
-            className="nodrag nopan -my-0.5 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+            className="nodrag nopan -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-danger-soft hover:text-danger"
           >
             <Trash2 className="size-3.5" aria-hidden />
           </button>
         )}
       </div>
       <RequestLine matcher={stage.identifier?.requestMatcher ?? null} />
-      <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+      <div className="flex h-5 items-center gap-1.5 text-xs text-muted">
         <Server className="size-3 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{serviceName}</span>
         {roleLabel && !mark && <Badge>{roleLabel}</Badge>}
@@ -137,3 +129,39 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
     </div>
   );
 });
+
+interface IssueMarkProps {
+  stage: Stage;
+  /** Such as "2 problems, 1 warning". */
+  text: string;
+  isError: boolean;
+}
+
+function IssueMark({ stage, text, isError }: IssueMarkProps) {
+  const editing = useCanvasEditing();
+  const Icon = isError ? CircleAlert : TriangleAlert;
+  const icon = <Icon className="size-4" aria-hidden />;
+  const color = isError ? 'text-danger' : 'text-warning';
+  if (!editing) {
+    return (
+      <span title={text} className={color}>
+        {icon}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-label={`${text} in ${nameOf(stage)}`}
+      title={`Show ${text}`}
+      onClick={() => editing.onShowIssues(stage.stageKey)}
+      className={cn(
+        'nodrag nopan flex size-6 shrink-0 items-center justify-center rounded transition-colors',
+        color,
+        isError ? 'hover:bg-danger-soft' : 'hover:bg-warning-soft',
+      )}
+    >
+      {icon}
+    </button>
+  );
+}

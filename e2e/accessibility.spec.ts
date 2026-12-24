@@ -93,10 +93,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const { sessionId } = await prepare(page);
       const builder = new Builder(page);
       await page.goto(`/editor/${sessionId}`);
-      const problems = page.getByRole('button', { name: '1 problem' });
+      const problems = page.getByRole('button', { name: '1 problem', exact: true });
       await expect(problems).toBeVisible();
       await expectAccessible(page, 'canvas and flow settings');
       await builder.select('Process payment');
+      const request = builder.settings.locator('[data-field="identifier.requestMatcher"]');
+      await request.getByRole('button', { name: 'Add a condition' }).click();
+      await expect(request.getByRole('group', { name: 'Condition 1' })).toBeVisible();
       await expectAccessible(page, 'stage settings');
       await builder.canvas.getByRole('button', { name: 'Rename Process payment' }).click();
       await expect(builder.canvas.getByRole('textbox', { name: 'Stage name' })).toBeFocused();

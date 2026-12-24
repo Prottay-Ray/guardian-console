@@ -83,7 +83,7 @@ export function StageName({ stage, onRename }: StageNameProps) {
           finish(event.currentTarget, null);
         }
       }}
-      className="nodrag nopan -my-0.5 -ml-1.5 h-6 min-w-0 flex-1 px-1.5 font-semibold"
+      className="nodrag nopan -ml-1.5 h-6 min-w-0 flex-1 px-1.5 font-semibold"
     />
   );
 }

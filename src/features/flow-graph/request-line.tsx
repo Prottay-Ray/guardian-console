@@ -1,31 +1,46 @@
+import { Filter } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { summarizeMatcher } from './expressions/matcher';
+import { summarizeMatcher, summarizeRequest } from './expressions/matcher';
 
-const METHOD = /^([A-Z]+) (.+)$/s;
-
-/** The request of a stage on one line, with the method set apart from the path. */
-export function RequestLine({
-  matcher,
-  className,
-}: {
+interface RequestLineProps {
   matcher: string | null;
   className?: string;
-}) {
-  const text = summarizeMatcher(matcher);
-  if (text === null) {
+}
+
+/** The request of a stage on one line, with the method set apart from the path. */
+export function RequestLine({ matcher, className }: RequestLineProps) {
+  if (matcher === null) {
     return (
       <div className={cn('truncate text-xs text-muted italic', className)}>Request not set</div>
     );
   }
-  const [, method, path] = METHOD.exec(text) ?? [];
+  const request = summarizeRequest(matcher);
+  if (request === null) {
+    return (
+      <div className={cn('truncate font-mono text-xs', className)} title={matcher}>
+        {matcher}
+      </div>
+    );
+  }
   return (
-    <div className={cn('truncate font-mono text-xs', className)} title={text}>
-      {method && (
-        <>
-          <span className="rounded bg-hover px-1 py-0.5 font-medium text-muted">{method}</span>{' '}
-        </>
+    <div
+      className={cn('flex items-center gap-1.5 font-mono text-xs', className)}
+      title={summarizeMatcher(matcher) ?? undefined}
+    >
+      <span className="shrink-0 rounded bg-hover px-1 py-0.5 font-medium text-muted">
+        {request.method}
+      </span>{' '}
+      <span className="min-w-0 truncate">{request.path}</span>
+      {request.conditionCount !== 0 && (
+        <span className="flex shrink-0 items-center gap-0.5 font-sans text-muted">
+          <Filter className="size-3" aria-hidden />
+          {request.conditionCount}
+          <span className="sr-only">
+            {' '}
+            {request.conditionCount === 1 ? 'condition' : 'conditions'}
+          </span>
+        </span>
       )}
-      {path ?? text}
     </div>
   );
 }

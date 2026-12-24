@@ -45,13 +45,13 @@ describe('quoting', () => {
 
 describe('request matcher', () => {
   it('writes an exact path', () => {
-    expect(writeMatcher({ method: 'POST', path: '/payments' })).toBe(
+    expect(writeMatcher({ method: 'POST', path: '/payments', conditions: [] })).toBe(
       'request.method == "POST" && request.path == "/payments"',
     );
   });
 
   it('anchors a path with parameters and escapes its literal parts', () => {
-    expect(writeMatcher({ method: 'GET', path: '/v1.0/bookings/{id}' })).toBe(
+    expect(writeMatcher({ method: 'GET', path: '/v1.0/bookings/{id}', conditions: [] })).toBe(
       String.raw`request.method == "GET" && request.path.matches("^/v1\\.0/bookings/[^/]+$")`,
     );
   });
@@ -60,7 +60,7 @@ describe('request matcher', () => {
     const segment = fc.oneof(fc.stringMatching(/^[\w.~+*()$-]{1,8}$/), fc.constant('{id}'));
     await fc.assert(
       fc.property(fc.constantFrom(...METHODS), fc.array(segment), (method, segments) => {
-        const source = writeMatcher({ method, path: `/${segments.join('/')}` });
+        const source = writeMatcher({ method, path: `/${segments.join('/')}`, conditions: [] });
         const parsed = parseMatcher(source);
         expect(parsed).not.toBeNull();
         expect(parsed && writeMatcher(parsed)).toBe(source);
@@ -82,7 +82,7 @@ describe('request matcher', () => {
   it('summarizes for the canvas', () => {
     expect(summarizeMatcher('request.method == "POST" && request.path == "/a"')).toBe('POST /a');
     const post = 'request.method == "POST" && request.path == "/a"';
-    expect(summarizeMatcher(`${post} && request.body.amount > 5`)).toBe('POST /a + condition');
+    expect(summarizeMatcher(`${post} && request.body.amount > 5`)).toBe('POST /a + conditions');
     expect(summarizeMatcher(`${post} || true`)).toBe(`${post} || true`);
     expect(summarizeMatcher('request.path == "/a"')).toBe('request.path == "/a"');
     expect(summarizeMatcher(null)).toBeNull();

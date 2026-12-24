@@ -17,6 +17,12 @@ describe('RequestLine', () => {
     expect(textOf(source)).toBe(source);
   });
 
+  it('counts the conditions beside the path', () => {
+    const source =
+      'request.method == "GET" && request.path == "/a" && "type" in request.query && !("b" in request.query)';
+    expect(textOf(source)).toBe('GET /a2 conditions');
+  });
+
   it('says when no request is set', () => {
     expect(textOf(null)).toBe('Request not set');
   });

@@ -20,6 +20,15 @@ const ROLES = {
   VIEWER: 'Viewer',
 } as const;
 
+const THEME_OPTIONS = THEMES.map(({ value, label, Icon }) => ({
+  value,
+  label: (
+    <>
+      <Icon className="size-3.5" aria-hidden /> {label}
+    </>
+  ),
+}));
+
 export function AccountPage() {
   const me = useMe();
   const theme = useTheme();
@@ -35,8 +44,13 @@ export function AccountPage() {
           <dd>{ROLES[me.role]}</dd>
         </dl>
       </SettingsSection>
-      <SettingsSection title="Appearance" hint="Applies to this browser only.">
-        <Segmented label="Theme" value={theme.choice} options={THEMES} onChange={theme.choose} />
+      <SettingsSection title="Theme" hint="Applies to this browser only.">
+        <Segmented
+          label="Theme"
+          value={theme.choice}
+          options={THEME_OPTIONS}
+          onChange={theme.choose}
+        />
       </SettingsSection>
       <SettingsSection title="Change password" hint="You will be signed out everywhere.">
         <ChangePasswordForm />

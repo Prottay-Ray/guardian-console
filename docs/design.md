@@ -69,11 +69,11 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 - **Left panel (collapsible):** active services, with a filter once there are many. Dragging one onto the canvas creates a stage that already has its service, which the server requires before a draft can be saved. The account menu is below, as on every other screen.
 - **Canvas:** top to bottom, so branches spread sideways and time labels fit on the connectors.
 - **Right panel:** settings of the selected stage, or of the flow when nothing is selected.
-- **Problems drawer (bottom):** each entry selects the stage and focuses the exact field.
+- **Problems drawer (bottom):** each entry selects the stage and focuses the exact field. The problem marker on a stage opens it with the problems of that stage alone, and "Show all" leads back to the whole flow.
 
 ### Reading the canvas
 
-- **Stage card:** name, `POST /payments`, service, Start or End label, problem marker. Start and End are derived from the connectors, never set by hand.
+- **Stage card:** name, `POST /payments` with the number of further conditions, service, Start or End label, problem marker. Start and End are derived from the connectors, never set by hand.
 - **Connector label:** the time window, for example "after 10 s, within 30 min". It combines the next stage's delay with the previous stage's TTL, which is the limit that really applies.
 - **Connector style:** dashed teal when context travels in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal.
 - **Loop on a stage:** repetition, labelled "1 to 3 times".
@@ -82,12 +82,16 @@ Actions a role cannot perform are hidden. A direct link to a forbidden page expl
 
 | Section                   | Covers                                                   | Default form                                                                                      |
 | ------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Match the request**     | `requestMatcher`                                         | Method and path; `/bookings/{id}` becomes an anchored `matches()` pattern                         |
+| **Match the request**     | `requestMatcher`                                         | Method, path and further conditions; `/bookings/{}` becomes an anchored `matches()` pattern       |
 | **Find the run**          | `resolutionPolicy`, `lookupParams`                       | "From the cookie", "By lookup", or both. Lookup lists the index groups that previous stages offer |
 | **Check it**              | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, "Status is 2xx"                                            |
 | **Carry context forward** | storage, TTL, whitelist, `indexParams`                   | Cookie or Redis, duration, keep everything / only these / nothing                                 |
 
 - Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code.
+- **Conditions of a request** tell apart requests that share a method and path, by a query parameter, header, cookie, body field or path variable. Path variables are known by their position, because the expression does not keep names.
+  - Reading a value that a request does not have is an error in CEL, and Guardian does not let a request pass on an error. So the form first asks whether the value is there.
+  - "Is not" is the exact opposite of "equals", and also covers a request without the value. Two stages can then share one path without a gap between them.
+  - The server has no field for cookies, so a cookie is found in `request.headers["cookie"]`. This relies on the SDK passing header names in lower case and the `Cookie` header as text.
 - The expression editor completes only the variables allowed for that field (for example, no `response` in a request check) and enforces the 4,096-character limit.
 - **Lookup pairing** is the feature that should stand out. Lookups fail when group names or value counts differ between stages. The form offers the earlier stage's groups directly and shows "Matches the index set by Initiate payment".
 

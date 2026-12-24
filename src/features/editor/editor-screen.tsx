@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import type { IssueCounts } from '@/features/flow-graph';
 import { useSession } from '@/features/auth';
@@ -17,6 +17,8 @@ import { Editor, type EditorSource } from './store/editor';
 import { TopBar } from './top-bar';
 import { useShortcuts } from './use-shortcuts';
 import { useSaving } from './use-saving';
+
+const ALL_PROBLEMS = { stageKey: null };
 
 export function EditorScreen({ source }: { source: EditorSource }) {
   const [editor] = useState(() => new Editor(source));
@@ -48,13 +50,15 @@ export function EditorScreen({ source }: { source: EditorSource }) {
 function Workspace() {
   const editor = useEditor();
   const [view, setView] = useState<EditorView>('canvas');
-  const [showsProblems, setShowsProblems] = useState(false);
+  /** The problems that are open: of one stage, or of the whole flow. */
+  const [problems, setProblems] = useState<{ stageKey: string | null } | null>(null);
   const [showsCommands, setShowsCommands] = useState(false);
   const flowName = useEditorState((state) => state.flowName);
   const isWide = useMediaQuery('(min-width: 1024px)');
-  const saving = useSaving({ onProblems: () => setShowsProblems(true) });
+  const saving = useSaving({ onProblems: () => setProblems(ALL_PROBLEMS) });
   const leaving = useLeaveGuard(saving);
   const issues = useIssueCounts();
+  const showIssues = useCallback((stageKey: string) => setProblems({ stageKey }), []);
 
   useEffect(() => editor.store.setState({ isReadOnly: !isWide }), [editor, isWide]);
   useShortcuts({
@@ -68,8 +72,8 @@ function Workspace() {
       <TopBar
         view={view}
         onViewChange={setView}
-        showsProblems={showsProblems}
-        onToggleProblems={() => setShowsProblems(!showsProblems)}
+        showsProblems={problems !== null}
+        onToggleProblems={() => setProblems(problems?.stageKey === null ? null : ALL_PROBLEMS)}
         onCommands={() => setShowsCommands(true)}
         saving={saving}
       />
@@ -77,9 +81,19 @@ function Workspace() {
         {isWide && <ServicePalette askToLeave={leaving.askToLeave} />}
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1">
-            {view === 'canvas' ? <EditorCanvas issues={issues} /> : <OutlineView issues={issues} />}
+            {view === 'canvas' ? (
+              <EditorCanvas issues={issues} onShowIssues={showIssues} />
+            ) : (
+              <OutlineView issues={issues} onShowIssues={showIssues} />
+            )}
           </div>
-          {showsProblems && <ProblemsDrawer onClose={() => setShowsProblems(false)} />}
+          {problems && (
+            <ProblemsDrawer
+              stageKey={problems.stageKey}
+              onShowAll={() => setProblems(ALL_PROBLEMS)}
+              onClose={() => setProblems(null)}
+            />
+          )}
         </main>
         <Inspector />
       </div>
@@ -88,7 +102,7 @@ function Workspace() {
         onOpenChange={setShowsCommands}
         view={view}
         onViewChange={setView}
-        onShowProblems={() => setShowsProblems(true)}
+        onShowProblems={() => setProblems(ALL_PROBLEMS)}
         saving={saving}
       />
       {saving.dialog}

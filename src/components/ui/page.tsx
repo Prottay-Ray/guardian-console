@@ -6,6 +6,7 @@ interface PageProps {
   title: ReactNode;
   /** Set when the title is not plain text. */
   documentTitle?: string;
+  /** A link to the page above this one. */
   back?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -35,8 +36,12 @@ export function Page({
       <header className="flex flex-wrap items-start gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-64">
           {back && (
-            <div className="mb-1 -ml-1 flex items-center gap-0.5 text-xs text-muted">
-              <ChevronLeft className="size-4 shrink-0" aria-hidden />
+            // The arrow lies on the link, so that a click on it follows the link too.
+            <div className="relative mb-1 -ml-1 w-fit max-w-full text-xs text-muted has-[a:hover]:text-ink [&>a]:block [&>a]:py-0.5 [&>a]:pl-4.5">
+              <ChevronLeft
+                className="pointer-events-none absolute top-1/2 left-0 size-4 -translate-y-1/2"
+                aria-hidden
+              />
               {back}
             </div>
           )}

@@ -181,3 +181,82 @@ test('taking the other copy in a narrow window never overwrites it', async ({ pa
   await page.reload();
   await expect(builder.stage('From the other tab')).toBeVisible();
 });
+
+test('shows the problems of one stage from its icon', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('service'));
+  const graph = bookingFlow();
+  // Two stages have a request that the server cannot read.
+  const stages = graph.stages.map((stage, index) => ({
+    ...stage,
+    serviceId: service.id,
+    identifier:
+      stage.identifier && (index === 1 || index === 2)
+        ? { ...stage.identifier, requestMatcher: `request.metod == "${index}"` }
+        : stage.identifier,
+  }));
+  const { session } = await api.createDraft(unique('Problems'), { ...graph, stages });
+  const builder = new Builder(page);
+  await page.goto(`/editor/${session.id}`);
+  await page.getByRole('button', { name: 'Fit View' }).click();
+
+  const drawer = page.getByRole('region', { name: 'Problems' });
+  const rows = drawer.getByRole('listitem');
+  await builder.canvas.getByRole('button', { name: 'in Initiate payment' }).click();
+  await expect(drawer.getByRole('heading', { name: 'Problems in Initiate payment' })).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Initiate payment');
+  await expect(builder.field('Name')).toHaveValue('Initiate payment');
+
+  await drawer.getByRole('button', { name: 'Show all' }).click();
+  await expect(rows).toHaveCount(2);
+  await page.getByRole('button', { name: '2 problems', exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+});
+
+test('tells requests with the same method and path apart', async ({ page }) => {
+  const { session } = await openFlow(new TestApi(page), 'Conditions');
+  const builder = new Builder(page);
+  await page.goto(`/editor/${session.id}`);
+  await builder.select('Process payment');
+  await builder.field('Path').fill('/api/v1/payment/{}/details');
+
+  const conditions = [
+    { part: 'Query parameter', name: 'type', value: 'card' },
+    { part: 'Header', name: 'X-Channel', test: 'is not', value: 'web' },
+    { part: 'Cookie', name: 'plan', value: 'gold' },
+    { part: 'Cookie', name: 'beta', test: 'is missing' },
+    { part: 'Body field', name: 'payment.amount', value: '5' },
+    { part: 'Body field', name: 'payment.type', test: 'matches', value: 'card|upi' },
+    { part: 'Path variable', test: 'matches', value: '[0-9]+' },
+  ];
+  const request = builder.settings.locator('[data-field="identifier.requestMatcher"]');
+  for (const [index, { part, name, test, value }] of conditions.entries()) {
+    await request.getByRole('button', { name: 'Add a condition' }).click();
+    const row = request.getByRole('group', { name: `Condition ${index + 1}` });
+    const choose = async (label: RegExp, option: string) => {
+      await row.getByLabel(label).click();
+      await page.getByRole('option', { name: option, exact: true }).click();
+    };
+    await choose(/part of the request/, part);
+    if (name) {
+      await row.getByLabel(/, name$/).fill(name);
+    }
+    if (test) {
+      await choose(/comparison/, test);
+    }
+    if (value) {
+      await row.getByLabel(/, value$/).fill(value);
+    }
+  }
+  await expect(builder.stage('Process payment')).toContainText('7 conditions');
+  // The server compiles the expression, so this also shows that it accepts every condition.
+  await expect(page.getByText('Changes kept')).toBeVisible();
+  await builder.expectNoProblems();
+
+  await page.reload();
+  await builder.select('Process payment');
+  await expect(request.getByRole('group')).toHaveCount(conditions.length);
+  await expect(builder.field('Path')).toHaveValue('/api/v1/payment/{}/details');
+  await expect(request.getByLabel('Condition 7, variable')).toHaveText('1. payment/{}');
+});

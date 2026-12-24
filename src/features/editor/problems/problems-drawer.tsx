@@ -8,13 +8,20 @@ import { useEditor, useEditorState } from '../editor-context';
 import { isBasic } from './basic-problems';
 import { quickFix } from './quick-fixes';
 
-export function ProblemsDrawer({ onClose }: { onClose: () => void }) {
+interface ProblemsDrawerProps {
+  /** Null shows the problems of the whole flow. */
+  stageKey: string | null;
+  onShowAll: () => void;
+  onClose: () => void;
+}
+
+export function ProblemsDrawer({ stageKey, onShowAll, onClose }: ProblemsDrawerProps) {
   const editor = useEditor();
-  const { kind, report } = useEditorState((state) => state.validation);
-  const errors = report?.errors ?? [];
-  const warnings = report?.warnings ?? [];
-  const count = errors.length + warnings.length;
   const graph = useEditorState((state) => state.graph);
+  // A stage that was deleted meanwhile has no problems left to show.
+  const stage = graph.stages.find((it) => it.stageKey === stageKey);
+  const { kind, errors, warnings, total } = useIssues(stage?.stageKey ?? null);
+  const count = errors.length + warnings.length;
   return (
     <section
       id="problems"
@@ -22,7 +29,14 @@ export function ProblemsDrawer({ onClose }: { onClose: () => void }) {
       className="flex h-60 shrink-0 animate-rise flex-col border-t border-line bg-surface"
     >
       <header className="flex items-center gap-2 border-b border-line py-1 pr-2 pl-4">
-        <h2 className="flex-1">Problems</h2>
+        <h2 className="min-w-0 flex-1 truncate">
+          {stage ? `Problems in ${nameOf(stage)}` : 'Problems'}
+        </h2>
+        {stage && (
+          <Button variant="ghost" size="sm" onClick={onShowAll}>
+            Show all{total > 0 && ` (${total})`}
+          </Button>
+        )}
         <Button variant="ghost" size="icon" aria-label="Close problems" onClick={onClose}>
           <X aria-hidden />
         </Button>
@@ -38,7 +52,11 @@ export function ProblemsDrawer({ onClose }: { onClose: () => void }) {
           <p className="px-2 py-1.5 text-muted">Checking the flow</p>
         )}
         {kind === 'done' && count === 0 && (
-          <p className="px-2 py-1.5">No problems. You can finalize this version.</p>
+          <p className="px-2 py-1.5">
+            {total === 0
+              ? 'No problems. You can finalize this version.'
+              : 'No problems in this stage.'}
+          </p>
         )}
         <ul>
           {errors.map((issue, index) => (
@@ -54,6 +72,19 @@ export function ProblemsDrawer({ onClose }: { onClose: () => void }) {
       </div>
     </section>
   );
+}
+
+/** The problems of one stage, or of the whole flow without a stage. */
+function useIssues(stageKey: string | null) {
+  const { kind, report } = useEditorState((state) => state.validation);
+  const { errors, warnings } = report ?? { errors: [], warnings: [] };
+  const isShown = (issue: ValidationIssue) => stageKey === null || issue.stageKey === stageKey;
+  return {
+    kind,
+    errors: errors.filter(isShown),
+    warnings: warnings.filter(isShown),
+    total: errors.length + warnings.length,
+  };
 }
 
 function IssueRow({ issue, isError }: { issue: ValidationIssue; isError: boolean }) {

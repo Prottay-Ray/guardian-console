@@ -137,7 +137,7 @@ function PanelDemo() {
 
 function SettingsDemo() {
   return (
-    <SettingsSection title="Appearance" hint="Applies to this browser only.">
+    <SettingsSection title="Theme" hint="Applies to this browser only.">
       The settings
     </SettingsSection>
   );

@@ -13,7 +13,12 @@ import { useEditor, useEditorState } from './editor-context';
 import { offerUndo } from './offer-undo';
 import { useRemoveSelection } from './use-remove-selection';
 
-export function EditorCanvas({ issues }: { issues: ReadonlyMap<string, IssueCounts> }) {
+interface EditorCanvasProps {
+  issues: ReadonlyMap<string, IssueCounts>;
+  onShowIssues: (stageKey: string) => void;
+}
+
+export function EditorCanvas({ issues, onShowIssues }: EditorCanvasProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const selection = useEditorState((state) => state.selection);
@@ -44,10 +49,11 @@ export function EditorCanvas({ issues }: { issues: ReadonlyMap<string, IssueCoun
         editor.remove([stageKey], []);
         offerUndo(editor, '1 stage deleted');
       },
+      onShowIssues,
       onInsert: (connector) => editor.insert(connector),
       onDropService: (serviceId, position) => editor.drop(serviceId, position),
     }),
-    [editor, services],
+    [editor, services, onShowIssues],
   );
   return (
     <div

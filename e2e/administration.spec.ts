@@ -137,3 +137,15 @@ test('a service that is in use names the flows to change first', async ({ page }
   await dialog.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
 });
+
+test('the arrow before a link to the page above follows that link', async ({ page }) => {
+  const service = await new TestApi(page).createService(unique('service'));
+  await page.goto(`/services/${service.id}`);
+  const link = page.getByRole('main').getByRole('link', { name: 'Services', exact: true });
+  const arrow = await link.locator('..').locator('svg').boundingBox();
+  if (!arrow) {
+    throw new Error('The arrow is not visible');
+  }
+  await page.mouse.click(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
+  await expect(page).toHaveURL(/\/services$/);
+});

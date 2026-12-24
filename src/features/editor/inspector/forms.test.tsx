@@ -44,6 +44,55 @@ describe('request form', () => {
   });
 });
 
+describe('conditions of the request form', () => {
+  const setUp = (initial: string | null) => {
+    const onChange = vi.fn();
+    render(
+      <Holder<string | null> initial={initial} onChange={onChange}>
+        {(value, change) => <MatcherForm value={value} onChange={change} disabled={false} />}
+      </Holder>,
+    );
+    return { user: userEvent.setup(), onChange };
+  };
+  const base = 'request.method == "GET" && request.path == "/a"';
+
+  it('adds a condition once it is complete, and keeps it while it is edited', async () => {
+    const { user, onChange } = setUp(base);
+    await user.click(screen.getByRole('button', { name: 'Add a condition' }));
+    await user.type(screen.getByLabelText('Condition 1, name'), 'type');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText(/Enter a value/)).toBeInTheDocument();
+    const complete = `${base} && "type" in request.query && request.query["type"] == "c"`;
+    await user.type(screen.getByLabelText('Condition 1, value'), 'c');
+    expect(onChange).toHaveBeenLastCalledWith(complete);
+    await user.clear(screen.getByLabelText('Condition 1, value'));
+    expect(onChange).toHaveBeenLastCalledWith(complete);
+    expect(screen.getByText(/last complete version stays in use/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove condition 1' }));
+    expect(onChange).toHaveBeenLastCalledWith(base);
+  });
+
+  it('offers the variables of the path by their position', async () => {
+    const { user, onChange } = setUp(base);
+    await user.click(screen.getByRole('button', { name: 'Add a condition' }));
+    await user.click(screen.getByLabelText('Condition 1, part of the request'));
+    await user.click(screen.getByRole('option', { name: 'Path variable' }));
+    await user.type(screen.getByLabelText('Condition 1, value'), '7');
+    expect(screen.getByText(/Write \{\} in the path/)).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    await user.clear(screen.getByLabelText('Path'));
+    await user.type(screen.getByLabelText('Path'), '/payment/{{}/item/{{}');
+    expect(onChange).toHaveBeenLastCalledWith(
+      'request.method == "GET" && request.path.matches("^/payment/[^/]+/item/[^/]+$") && request.path.matches("^/payment/7/item/[^/]+$")',
+    );
+    await user.click(screen.getByLabelText('Condition 1, variable'));
+    await user.click(screen.getByRole('option', { name: '2. item/{}' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      'request.method == "GET" && request.path.matches("^/payment/[^/]+/item/[^/]+$") && request.path.matches("^/payment/[^/]+/item/7$")',
+    );
+  });
+});
+
 describe('groups form', () => {
   const setUp = () => {
     const onChange = vi.fn();

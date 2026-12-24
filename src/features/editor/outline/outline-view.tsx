@@ -25,8 +25,13 @@ const ROLE_TEXT = {
   unconnected: 'Not connected',
 } as const;
 
+interface OutlineViewProps {
+  issues: ReadonlyMap<string, IssueCounts>;
+  onShowIssues: (stageKey: string) => void;
+}
+
 /** The same flow as a list. Together with the settings panel it needs no mouse and no canvas. */
-export function OutlineView({ issues }: { issues: ReadonlyMap<string, IssueCounts> }) {
+export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const selected = useEditorState((state) => state.selection.stageKeys);
@@ -102,7 +107,7 @@ export function OutlineView({ issues }: { issues: ReadonlyMap<string, IssueCount
                     })}
                   </ul>
                 )}
-                {counts && <Issues counts={counts} />}
+                {counts && <Issues counts={counts} onShow={() => onShowIssues(stageKey)} />}
               </div>
               {!isReadOnly && (
                 <div className="flex">
@@ -135,12 +140,20 @@ export function OutlineView({ issues }: { issues: ReadonlyMap<string, IssueCount
   );
 }
 
-function Issues({ counts: { errors, warnings } }: { counts: IssueCounts }) {
+interface IssuesProps {
+  counts: IssueCounts;
+  onShow: () => void;
+}
+
+function Issues({ counts: { errors, warnings }, onShow }: IssuesProps) {
   const Icon = errors > 0 ? CircleAlert : TriangleAlert;
   return (
-    <p
+    <TextButton
+      variant="plain"
+      title="Show them"
+      onClick={onShow}
       className={cn(
-        'mt-2 flex items-center gap-1 text-xs',
+        'mt-1.5 flex min-h-6 items-center gap-1 text-xs',
         errors > 0 ? 'text-danger' : 'text-warning',
       )}
     >
@@ -148,6 +161,6 @@ function Issues({ counts: { errors, warnings } }: { counts: IssueCounts }) {
       {[errors > 0 && plural(errors, 'problem'), warnings > 0 && plural(warnings, 'warning')]
         .filter(Boolean)
         .join(', ')}
-    </p>
+    </TextButton>
   );
 }
