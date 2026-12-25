@@ -76,7 +76,8 @@ test('builds a flow in the outline, runs it and switches it off without a mouse'
   const api = new TestApi(page);
   const service = await api.createService(unique('outline'));
   await page.goto(`/flows?project=${await api.mainProject()}`);
-  await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+  // It comes later than the page, once the projects are known.
+  await expect(page.getByRole('button', { name: 'New flow' }).first()).toBeVisible();
   await tabTo(page, 'New flow');
   await page.keyboard.press('Enter');
   const flow = unique('Outline');
