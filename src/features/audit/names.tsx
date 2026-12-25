@@ -7,12 +7,14 @@ import { projectsQuery } from '@/features/projects';
 import { servicesQuery } from '@/features/services';
 import { known } from '@/lib/known';
 import { valuesOf } from './changes';
+import { useIsDeleted } from './deleted';
 
 /** Who did it, as the beginning of a sentence. Never "You", because entries are also copied. */
 export function Actor({ event }: { event: AuditEvent }) {
   switch (event.actorType) {
     case 'SYSTEM':
-      return 'Guardian';
+      // Guardian changes no user by itself, only with what the identity provider says.
+      return event.objectType === 'USER' ? 'Single sign-on' : 'Guardian';
     case 'UNKNOWN':
       return 'Someone';
     case 'AGENT':
@@ -58,6 +60,7 @@ const KINDS: Record<string, string> = {
 /** What the entry is about, with its kind. It has a link while it still exists. */
 export function Thing({ event }: { event: AuditEvent }) {
   const { objectType, objectId, objectName } = event;
+  const isDeleted = useIsDeleted(event);
   if (objectType === 'USER' || objectType === 'AUDIT_LOG') {
     return null;
   }
@@ -69,16 +72,15 @@ export function Thing({ event }: { event: AuditEvent }) {
       </>
     );
   }
-  if (objectId !== null && objectName !== null) {
+  if (objectId !== null && objectName !== null && !isDeleted) {
     return (
       <>
         the {kind} <ThingLink type={objectType} id={objectId} name={objectName} />
       </>
     );
   }
-  // The entries of its creation and deletion still know the name.
   const { before, after } = valuesOf(event, 'name');
-  const name = before ?? after;
+  const name = objectName ?? before ?? after;
   return name === null ? (
     `a ${kind} that was deleted`
   ) : (

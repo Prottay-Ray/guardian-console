@@ -67,7 +67,8 @@ export function AuditPage() {
       )}
       <p className="text-xs text-muted">
         Times are in your time zone, {TIME_ZONE}. People and things appear with the name that they
-        have today. Guardian removes old entries after the time that is set on the server.
+        have today, or had last. Guardian removes old entries after the time that is set on the
+        server.
       </p>
     </Page>
   );

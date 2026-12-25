@@ -38,6 +38,13 @@ const onToken = {
 } as const;
 /** A value of a server that is newer than this console. */
 const invented = (value: string) => value as never;
+const bySystem = {
+  actorType: 'SYSTEM',
+  actorId: null,
+  actorName: null,
+  objectType: 'USER',
+  objectId: 4,
+} as const;
 const toVera = { affectedUserId: 4, affectedUserName: 'Vera Viewer' };
 const onService = {
   objectType: 'SERVICE',
@@ -102,6 +109,43 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
         { field: 'audienceIds', before: null, after: '' },
         { field: 'enabled', before: null, after: 'true' },
         { field: 'enforcementMode', before: null, after: 'ENFORCE' },
+      ],
+    },
+  ],
+  [
+    'Asha Admin published version 3 of the flow Checkout to ProductionVersion: 2 → changed to 3',
+    {
+      action: 'SETTING_UPDATED',
+      ...inProduction,
+      version: 3,
+      changes: [
+        { field: 'version', before: '2', after: '3' },
+        { field: 'versionId', before: '7', after: '8' },
+      ],
+    },
+  ],
+  [
+    'Asha Admin removed version 2 of the flow Checkout from Production',
+    { action: 'SETTING_REMOVED', ...inProduction, version: 2 },
+  ],
+  [
+    'Single sign-on added the user Vera ViewerRole: Member',
+    {
+      action: 'USER_CREATED',
+      ...bySystem,
+      ...toVera,
+      changes: [{ field: 'role', before: null, after: 'MEMBER' }],
+    },
+  ],
+  [
+    'Single sign-on changed the user Vera ViewerRole: Member → changed to AdministratorEmail changed',
+    {
+      action: 'USER_UPDATED',
+      ...bySystem,
+      ...toVera,
+      changes: [
+        { field: 'email', before: null, after: null },
+        { field: 'role', before: 'MEMBER', after: 'ADMIN' },
       ],
     },
   ],
@@ -232,6 +276,28 @@ describe('an entry', () => {
     const table = await screen.findByRole('table', { name: 'Audit log' });
     await waitFor(() =>
       expect(within(table).getAllByRole('cell')[1]?.textContent.replace(/\s+/g, ' ')).toBe(text),
+    );
+  });
+
+  it('names what was deleted, without a link to nowhere', async () => {
+    answerWith(() => [
+      auditEvent({ id: 9, action: 'FLOW_DELETED', ...onFlow }),
+      auditEvent({ id: 8, action: 'SETTING_CREATED', ...inProduction, version: 2 }),
+      auditEvent({ id: 7, action: 'FLOW_UPDATED', ...onFlow, objectId: 4, objectName: 'Refunds' }),
+      auditEvent({
+        id: 6,
+        action: 'PROJECT_UPDATED',
+        objectType: 'PROJECT',
+        objectId: 99,
+        objectName: 'Old project',
+      }),
+    ]);
+    openPage('/audit');
+    expect(await screen.findByRole('link', { name: 'Refunds' })).toBeInTheDocument();
+    expect(screen.getAllByText('Checkout')).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: 'Checkout' })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Old project' })).not.toBeInTheDocument(),
     );
   });
 

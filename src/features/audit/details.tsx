@@ -6,7 +6,8 @@ import { MODE_LABELS } from '@/features/flows';
 import { ROLES } from '@/features/users';
 import { formatDateTime, formatDuration } from '@/lib/format';
 import { known } from '@/lib/known';
-import { onlyChange } from './changes';
+import { onlyChange, valuesOf } from './changes';
+import { useIsDeleted } from './deleted';
 import { ProjectNameOf } from './names';
 import { hasSentence } from './sentence';
 
@@ -30,7 +31,7 @@ const STATUSES: Record<string, string> = {
   ARCHIVED: 'Archived',
 };
 
-/** The server only gives the ID here. The page of the version says its number. */
+/** For entries that only have the ID. The page of the version says its number. */
 const VERSION_LINKS: Record<Position, string> = {
   before: 'previous one',
   after: 'new one',
@@ -43,7 +44,7 @@ const FIELDS: Record<string, Field> = {
     label: 'Version',
     show: (id, event, position) => (
       <VersionLink event={event} versionId={Number(id)}>
-        {VERSION_LINKS[position]}
+        {versionNumber(event, position) ?? VERSION_LINKS[position]}
       </VersionLink>
     ),
     isSaidWhenNew: true,
@@ -88,6 +89,11 @@ const FIELDS: Record<string, Field> = {
   readOnly: { label: 'Can only read', show: yesOrNo, isSaidWhenNew: true },
   expiresAt: { label: 'Expires', show: formatDateTime, isSaidWhenNew: true },
 };
+
+function versionNumber(event: AuditEvent, position: Position): string | null {
+  const { before, after } = valuesOf(event, 'version');
+  return position === 'only' ? (before ?? after) : position === 'before' ? before : after;
+}
 
 /** What exactly changed, for sentences that leave it open. */
 export function Details({ event }: { event: AuditEvent }) {
@@ -172,7 +178,8 @@ interface VersionLinkProps {
 }
 
 function VersionLink({ event, versionId, children }: VersionLinkProps) {
-  if (event.objectId === null || event.objectName === null) {
+  const isDeleted = useIsDeleted(event);
+  if (event.objectId === null || isDeleted) {
     return 'deleted with the flow';
   }
   return (

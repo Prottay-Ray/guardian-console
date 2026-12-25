@@ -80,17 +80,20 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
     aboutThing(`deleted the draft of version ${valuesOf(event, 'version').before} of`)(event),
   VERSION_FINALIZED: (event) =>
     aboutThing(`finalized version ${valuesOf(event, 'version').after} of`)(event),
-  SETTING_CREATED: inEnvironment('published', 'to'),
+  SETTING_CREATED: aboutVersion('published', 'to'),
   SETTING_UPDATED: (event) => {
     const enabled = onlyChange(event, 'enabled');
     if (enabled !== null) {
-      return inEnvironment(enabled === 'true' ? 'switched on' : 'switched off', 'in')(event);
+      return aboutVersion(enabled === 'true' ? 'switched on' : 'switched off', 'in')(event);
     }
-    return valuesOf(event, 'versionId').after === null
-      ? inEnvironment('changed the settings of', 'in')(event)
-      : inEnvironment('published another version of', 'to')(event);
+    if (valuesOf(event, 'versionId').after === null) {
+      return aboutVersion('changed the settings of', 'in')(event);
+    }
+    return event.version === null
+      ? inEnvironment('published another version of', 'to')(event)
+      : aboutVersion('published', 'to')(event);
   },
-  SETTING_REMOVED: inEnvironment('removed', 'from'),
+  SETTING_REMOVED: aboutVersion('removed', 'from'),
   SERVICE_CREATED: aboutThing('added'),
   SERVICE_UPDATED: (event) => {
     const status = onlyChange(event, 'status');
@@ -195,6 +198,15 @@ function inEnvironment(what: string, preposition: string): SentenceFor {
       {aboutThing(what)(event)} {preposition} <EnvironmentName event={event} />
     </>
   );
+}
+
+/** What runs somewhere is always one version, which very old entries do not name. */
+function aboutVersion(what: string, preposition: string): SentenceFor {
+  return (event) =>
+    inEnvironment(
+      event.version === null ? what : `${what} version ${event.version} of`,
+      preposition,
+    )(event);
 }
 
 function memberSet(event: AuditEvent): ReactNode {
