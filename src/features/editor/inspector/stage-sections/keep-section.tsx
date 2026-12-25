@@ -140,7 +140,14 @@ export function KeepSection({ stage }: { stage: Stage }) {
           stageKey={stageKey}
           field="identifier.indexParams"
           label="Make the run findable by"
-          hint="Later stages can look up the run with these values. Use a value that is new for every run and hard to guess, such as a payment ID. When two runs have the same one, neither is found."
+          hint={
+            <>
+              Later stages can look up the run with these values. Use a value that is new for every
+              run and hard to guess, such as a payment ID. When two runs have the same one, neither
+              is found. The service keeps the value in the context, for example with{' '}
+              <code className="font-mono">flowContext.put("paymentId", id)</code>.
+            </>
+          }
           value={index}
           onChange={changeIndex}
           fitsForm={(source) => groupsFit(source, 'context')}

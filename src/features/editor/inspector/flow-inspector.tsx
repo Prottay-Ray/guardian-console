@@ -18,8 +18,9 @@ export function FlowInspector() {
               Pass context between stages
             </span>
             <p className="text-xs text-muted">
-              Later stages can use values from earlier ones, such as the booking ID. Looking up a
-              run needs this too.
+              Later stages can use values that a service kept earlier, such as the booking ID with{' '}
+              <code className="font-mono">flowContext.put("bookingId", id)</code>. Looking up a run
+              needs this too.
             </p>
           </div>
           <Switch

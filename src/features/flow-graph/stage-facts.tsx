@@ -12,7 +12,7 @@ const ROLE_TEXT = {
   start: 'Start',
   middle: '',
   end: 'End',
-  unconnected: 'Not connected',
+  unconnected: 'On its own',
 } as const;
 
 const KEPT_IN = { CLIENT: 'the cookie', SERVER: 'Redis' } as const;

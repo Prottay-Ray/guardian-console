@@ -47,7 +47,7 @@ function Steps({ serviceIds, flow }: { serviceIds: number[]; flow: Flow | undefi
     },
     {
       title: 'Connect it',
-      text: 'Generate a credential for Development, give it to the Guardian SDK in the service, and start the service.',
+      text: 'Generate a credential for Development, give it to the Guardian SDK in the service, and start the service. The flow can be built before that.',
       isDone: isConnected,
       action: (look) =>
         firstService !== undefined && (
@@ -97,7 +97,11 @@ function Steps({ serviceIds, flow }: { serviceIds: number[]; flow: Flow | undefi
     <Panel>
       <div className="px-5 pt-5 pb-2">
         <h2 className="text-base">Protect your first requests</h2>
-        <p className="text-muted">Four steps lead to a flow that Guardian checks.</p>
+        <p className="text-muted">
+          Guardian checks that the requests of one user come in the right order and in time, such as
+          paying only after booking. Four steps lead there, and this page shows the next one until
+          the first flow is published.
+        </p>
       </div>
       <ol>
         {steps.map((step) => (

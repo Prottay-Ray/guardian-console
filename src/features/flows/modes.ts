@@ -8,6 +8,7 @@ export const MODE_LABELS: Record<EnforcementMode, string> = {
 
 export const MODE_EFFECTS: Record<EnforcementMode, string> = {
   DISABLED: 'Guardian only passes context between stages, and checks nothing.',
-  MONITOR: 'Guardian checks requests and reports problems, but lets every request through.',
+  MONITOR:
+    'Guardian lets every request through. The log and the metrics of the service say what it would block.',
   ENFORCE: 'Guardian blocks requests that break the flow.',
 };

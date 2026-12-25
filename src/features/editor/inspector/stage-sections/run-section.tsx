@@ -60,7 +60,11 @@ export function RunSection({ stage }: { stage: Stage }) {
     }
   };
   return (
-    <Section icon={Search} title="Find the run" hint="Which run does the request continue?">
+    <Section
+      icon={Search}
+      title="Find the run"
+      hint="A run is one user's way through the flow. Which one does the request continue?"
+    >
       <FieldBlock stageKey={stageKey} fields={['identifier.resolutionPolicy']}>
         <RadioGroup legend="Find the run" hideLegend>
           {choices.map((policy) => (
@@ -85,7 +89,7 @@ export function RunSection({ stage }: { stage: Stage }) {
           stageKey={stageKey}
           field="identifier.lookupParams"
           label="Look up by"
-          hint="A run is found when all values of one group equal what an earlier stage indexed."
+          hint="Say which values of this request lead to the run, such as a payment ID. The run is found when all values of a group equal those that an earlier stage kept under the same name."
           value={lookup}
           onChange={changeLookup}
           fitsForm={(source) => groupsFit(source, 'request')}

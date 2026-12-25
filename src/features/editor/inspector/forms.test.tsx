@@ -110,10 +110,12 @@ describe('groups form', () => {
     await user.click(screen.getByRole('button', { name: 'Add a group' }));
     await user.type(screen.getByLabelText('Group 1, name'), 'booking');
     await user.type(screen.getByLabelText('Group 1, value 1'), 'request.body.id');
-    expect(screen.getByText(/with 2 values/)).toBeInTheDocument();
+    expect(screen.getByText(/has 2 values in this group/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove group 1' }));
     await user.click(screen.getByRole('button', { name: /Use “booking”/ }));
-    expect(screen.getByText('Matches the index set by Create booking')).toBeInTheDocument();
+    expect(
+      screen.getByText('Finds the runs that Create booking made findable'),
+    ).toBeInTheDocument();
   });
 });
 

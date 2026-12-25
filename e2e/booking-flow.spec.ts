@@ -48,7 +48,7 @@ test(
       await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
       await builder.settings.getByRole('button', { name: 'Use “booking_user”' }).click();
       await expect(
-        builder.settings.getByText('Matches the index set by Initiate payment'),
+        builder.settings.getByText('Finds the runs that Initiate payment made findable'),
       ).toBeVisible();
       await builder.setDuration(
         'Earliest after the previous stage',

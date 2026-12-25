@@ -9,6 +9,7 @@ import {
   type LookupSources,
   type ValueGroup,
 } from '@/features/flow-graph';
+import { plural } from '@/lib/format';
 import { useFormRows } from './use-form-rows';
 
 interface GroupsFormProps {
@@ -55,7 +56,7 @@ export function GroupsForm({ value, onChange, variable, sources }: GroupsFormPro
             <Input
               aria-label={`Group ${index + 1}, name`}
               value={group.name}
-              placeholder="Group name"
+              placeholder="Name, such as payment"
               autoComplete="off"
               spellCheck={false}
               onChange={(event) => change(id, { ...group, name: event.target.value })}
@@ -149,7 +150,7 @@ function Pairing({ group, sources }: { group: ValueGroup; sources: LookupSources
     return (
       <p className="flex items-start gap-1.5 text-xs text-success">
         <Check className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Matches the index set by {stages.join(' and ')}
+        Finds the runs that {stages.join(' and ')} made findable
       </p>
     );
   }
@@ -158,8 +159,8 @@ function Pairing({ group, sources }: { group: ValueGroup; sources: LookupSources
     <p className="flex items-start gap-1.5 text-xs text-warning">
       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       {sameName
-        ? `${sameName.stageName} indexes this group with ${sameName.group.values.length} values, so the count has to be the same here`
-        : 'No earlier stage indexes a group with this name'}
+        ? `${sameName.stageName} has ${plural(sameName.group.values.length, 'value')} in this group, so it needs as many here`
+        : 'No earlier stage makes its runs findable by a group with this name'}
     </p>
   );
 }

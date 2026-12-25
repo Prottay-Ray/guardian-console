@@ -32,7 +32,7 @@ const ROLE_LABELS: Record<StageRole, string | null> = {
   start: 'Start',
   middle: null,
   end: 'End',
-  unconnected: 'Not connected',
+  unconnected: 'On its own',
 };
 
 export function describeStage(data: StageNodeData): string {

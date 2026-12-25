@@ -133,7 +133,7 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
       </Step>
       <Step number={4} title={`Give it the key that all services in ${environment.name} share`}>
         <p className="text-muted">
-          It encrypts the cookies that carry a run from one service to the next, so{' '}
+          It encrypts the cookies that remember how far a user is in a flow, so{' '}
           <strong className="font-medium text-ink">
             every service in {environment.name} needs the same key
           </strong>

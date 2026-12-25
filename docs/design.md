@@ -53,6 +53,8 @@ Left sidebar: Projects, Flows, Services, and for administrators Environments, Us
 | `/agent-tokens`                      | Tokens for coding agents: create, connect, revoke                                     | Everyone; those of others are for administrators         |
 | `/account`                           | Profile, theme, change or reset password                                              | Everyone                                                 |
 
+Words that only Guardian uses, such as stage, run and context, are explained in a few words where somebody meets them for the first time: at the first stage, in "Find the run" and in the settings of the flow.
+
 Main journey: **New flow → choose the project and name it → builder → Save draft → Finalize → publish to Development → Staging → Production.** Going back to an older version uses the same publish dialog.
 
 ### Who can do what
@@ -86,7 +88,7 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Flow page:** one primary action that depends on state: "Edit version 4" for a draft, "New version" when the newest is finalized, "Continue editing" when the user has an editing session with changes that are not in a draft. The server lists these sessions, so they can be continued from any browser. With several, the button opens the most recently changed one that can still be saved, and each of them has a notice where it can be opened or discarded. The notice of a stale session says that it can no longer be saved. When the flow was deleted, the notice is on the flow list.
 - **Overview of a flow:** the first tab, because somebody who gets a link to a flow wants to know what it does, where it runs in which mode, and whether something is about to change. The list of versions came first before, and answered none of these.
   - It draws one version: the one that is on in Production, otherwise in a staging environment, otherwise in Development. That is what most people meet. The newest one is drawn only when none runs, because with many versions it is often a draft that nobody uses yet. The line above the picture says which version it is and why.
-  - "Where it runs" has every environment with its version and mode, and says in words what the mode does. It is only for reading, so that nobody switches a flow off while looking at it. "All settings" leads to the tab where that is done.
+  - "Where it runs" has every environment with its version and mode, and says in words what the mode does. It is only for reading, so that nobody switches a flow off while looking at it. "Change settings" leads to the tab where that is done, and is called "All settings" for those who can only read.
   - Below each setting, it says how many of the connected instances have it already, also after something was switched off. It names the services that are late. When no connected instance uses a setting that is on, it says so in amber, because then the flow checks nothing there.
   - "What comes next" has the versions after the one that is drawn, drafts too, with a link that compares it with the newest. Nothing newer is an answer as well, so it says so. When the finalized version that is drawn runs nowhere, the next step is to choose where, so there is a button for that.
   - Below 1024 px, the facts come first and the stages follow as a list. A canvas is hard to read there, and catches the finger that scrolls the page.
@@ -94,6 +96,7 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Settings tab:** name and description, moving to another project, archiving. A flow has to be off everywhere before it can be archived, so the page says where it still runs instead of offering a button that fails.
 - **Compare:** a summary sentence, then changes per stage with old and new values, plus a canvas with added, removed and changed stages marked. Stages that only moved are folded into one line.
 - **Publish dialog:** version, environment, whole environment or some audiences, mode and comment, and what this changes compared with the current setting.
+  - When it was opened to change a setting and the version stays the same, it says "Apply" and "changed" and not "Publish". Whoever switches a flow to Monitor at night should not wonder what else goes live.
   - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
   - A new version takes effect up to 60 seconds later, because all services change at the same moment. A change of the mode, or a version that was used there within the last 30 days, applies as soon as the instances have it. The server says which it is with `effectiveAt`. The dialog says what is true for this change, and every place that shows the running version counts the seconds down. Otherwise people would think that publishing had failed.
   - After publishing, the dialog stays open and shows how many of the connected instances have the version. The overview and the Environments tab show the same, so nobody has to wait there.
@@ -118,7 +121,7 @@ Until a flow is published, the home page of an administrator shows four steps: a
   - The last step waits for the service and turns to "Connected" by itself. It only counts instances that use this credential. After a rotation, it therefore also says when the old secret is not needed any more.
   - It says that all services of a flow must be reachable under one host name, because a browser sends the cookies only there. People would otherwise learn that after deploying.
   - The version of the SDK is the one of the console, because both are released together.
-- **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.
+- **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation beside "Done", because nobody finds a box below a long text that a disabled button waits for. Held only in component state, never in the query cache, storage or logs.
 - **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. The email address is only chosen once, so the form says so and the drawer shows it as text. Changing your own role or status warns that it signs you out. The last-administrator error is explained in place.
 
 ### The audit log
@@ -213,7 +216,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
   - "Is not" is the exact opposite of "equals", and also covers a request without the value. Two stages can then share one path without a gap between them.
   - The server has no field for cookies, so a cookie is found in `request.headers["cookie"]`. This relies on the SDK passing header names in lower case and the `Cookie` header as text.
 - The expression editor completes only the variables allowed for that field (for example, no `response` in a request check) and enforces the 4,096-character limit.
-- **Lookup pairing** is the feature that should stand out. Lookups fail when group names or value counts differ between stages. The form offers the earlier stage's groups directly and shows "Matches the index set by Initiate payment".
+- **Lookup pairing** is the feature that should stand out. Lookups fail when group names or value counts differ between stages. The form offers the earlier stage's groups directly and shows "Finds the runs that Initiate payment made findable".
 
 ### Where the run is kept, and what counts once
 

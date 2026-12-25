@@ -12,7 +12,8 @@ export function FirstStage({ hint }: { hint?: string }) {
       <MousePointerClick className="mx-auto mb-3 size-6 text-muted" aria-hidden />
       <h2 className="text-base">Start with the first request</h2>
       <p className="mt-1 text-muted">
-        Then add the requests that may follow, each connected to the one before.
+        Each request of the flow is a stage. Then add the ones that may follow, each connected to
+        the one before.
       </p>
       {!hasService && <p className="mt-3">{NO_SERVICE_HINT}</p>}
       {/* On the canvas, the rest of the card lets the pointer through. */}
