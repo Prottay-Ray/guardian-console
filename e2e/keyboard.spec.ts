@@ -132,6 +132,7 @@ test('builds a flow in the outline, runs it and switches it off without a mouse'
   const dialog = page.getByRole('dialog');
   await tabTo(page, 'Environment');
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: /Development/ })).toBeVisible();
   await page.keyboard.type('Dev');
   await page.keyboard.press('Enter');
   await tabTo(page, 'Publish to Development');

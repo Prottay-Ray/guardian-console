@@ -211,7 +211,7 @@ test.describe('when saving goes wrong', () => {
       });
 
       await builder.field('Name').fill('Too late');
-      await page.getByRole('button', { name: 'Save draft' }).click();
+      // Nobody has to press Save draft, because the automatic saving finds out.
       const dialog = page.getByRole('dialog', { name: /has changed since you started/ });
       await expect(dialog).toBeVisible();
       const download = page.waitForEvent('download');

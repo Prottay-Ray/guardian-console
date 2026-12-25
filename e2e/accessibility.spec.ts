@@ -43,7 +43,8 @@ async function prepare(page: Page): Promise<Data> {
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(colorScheme, () => {
-    test.use({ colorScheme });
+    // On a slow computer a page could still fade in while its colors are measured.
+    test.use({ colorScheme, contextOptions: { reducedMotion: 'reduce' } });
 
     test('pages meet WCAG 2.2 AA', async ({ page }) => {
       // Checks more than twenty pages.
