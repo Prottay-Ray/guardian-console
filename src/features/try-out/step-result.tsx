@@ -7,14 +7,7 @@ import { useServiceNames } from '@/features/services';
 import { formatDuration } from '@/lib/format';
 import { Evaluation, showValue } from './evaluation';
 import { statusOf, type StepDraft } from './model/steps';
-import {
-  explanation,
-  headline,
-  MATCHER_SETTING,
-  OUTCOME_LOOKS,
-  RULE_SETTINGS,
-  stageIn,
-} from './words';
+import { explanation, headline, lookOf, MATCHER_SETTING, RULE_SETTINGS, stageIn } from './words';
 
 interface StepResultProps {
   graph: FlowGraph;
@@ -27,7 +20,7 @@ interface StepResultProps {
 
 /** What Guardian would do with one request, and why. */
 export function StepResult({ graph, step, result, onChange, onGoTo }: StepResultProps) {
-  const { Icon, color } = OUTCOME_LOOKS[result.outcome];
+  const { Icon, color } = lookOf(result);
   const { stageKey, rule, check, outcome } = result;
   const stage = stageIn(graph, stageKey);
   const setting = outcome === 'CANNOT_TRY' ? MATCHER_SETTING : rule && RULE_SETTINGS[rule];

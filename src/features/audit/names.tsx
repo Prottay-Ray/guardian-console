@@ -5,6 +5,7 @@ import type { AuditEvent } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import { projectsQuery } from '@/features/projects';
 import { servicesQuery } from '@/features/services';
+import { known } from '@/lib/known';
 import { valuesOf } from './changes';
 
 /** Who did it, as the beginning of a sentence. Never "You", because entries are also copied. */
@@ -17,10 +18,11 @@ export function Actor({ event }: { event: AuditEvent }) {
     case 'AGENT':
       return (
         <>
-          A coding agent of <Person id={event.actorId} name={event.actorName} />
+          The coding agent <b className="font-medium">{event.agentName}</b> of{' '}
+          <Person id={event.actorId} name={event.actorName} />
         </>
       );
-    case 'PERSON':
+    default:
       return <Person id={event.actorId} name={event.actorName} />;
   }
 }
@@ -44,12 +46,13 @@ function Person({ id, name }: { id: number | null; name: string | null }) {
   );
 }
 
-const KINDS = {
+const KINDS: Record<string, string> = {
   FLOW: 'flow',
   PROJECT: 'project',
   SERVICE: 'service',
   ENVIRONMENT: 'environment',
-} as const;
+  AGENT_TOKEN: 'agent token',
+};
 
 /** What the entry is about, with its kind. It has a link while it still exists. */
 export function Thing({ event }: { event: AuditEvent }) {
@@ -57,7 +60,7 @@ export function Thing({ event }: { event: AuditEvent }) {
   if (objectType === 'USER' || objectType === 'AUDIT_LOG') {
     return null;
   }
-  const kind = KINDS[objectType];
+  const kind = known(KINDS, objectType) ?? objectType;
   if (objectId !== null && objectName !== null) {
     return (
       <>
@@ -77,7 +80,7 @@ export function Thing({ event }: { event: AuditEvent }) {
   );
 }
 
-function ThingLink({ type, id, name }: { type: keyof typeof KINDS; id: number; name: string }) {
+function ThingLink({ type, id, name }: { type: string; id: number; name: string }) {
   const className = textLink({ variant: 'title' });
   switch (type) {
     case 'FLOW':
@@ -104,6 +107,9 @@ function ThingLink({ type, id, name }: { type: keyof typeof KINDS; id: number; n
           {name}
         </Link>
       );
+    // It has no page of its own.
+    default:
+      return <b className="font-medium">{name}</b>;
   }
 }
 

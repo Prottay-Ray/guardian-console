@@ -31,6 +31,13 @@ function answerWith(answer: (query: URLSearchParams) => AuditEvent[]) {
 
 const onFlow = { objectType: 'FLOW', objectId: 3, objectName: 'Checkout' } as const;
 const inProduction = { ...onFlow, environmentId: 3, environmentName: 'Production' };
+const onToken = {
+  objectType: 'AGENT_TOKEN',
+  objectId: 6,
+  objectName: 'Claude on my laptop',
+} as const;
+/** A value of a server that is newer than this console. */
+const invented = (value: string) => value as never;
 const toVera = { affectedUserId: 4, affectedUserName: 'Vera Viewer' };
 const onService = {
   objectType: 'SERVICE',
@@ -76,10 +83,12 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     },
   ],
   [
-    'A coding agent of Asha Admin saved a draft of version 2 of the flow Checkout',
+    'The coding agent Claude on my laptop of Asha Admin saved a draft of version 2 of the flow Checkout',
     {
       action: 'DRAFT_SAVED',
       actorType: 'AGENT',
+      agentTokenId: 6,
+      agentName: 'Claude on my laptop',
       ...onFlow,
       changes: [{ field: 'version', before: null, after: '2' }],
     },
@@ -147,6 +156,71 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
       objectId: 1,
       objectName: 'Main',
       changes: [{ field: 'serviceId', before: null, after: '5' }],
+    },
+  ],
+  [
+    'Asha Admin created the agent token Claude on my laptop' +
+      'Projects: Project 7, Project 8Can only read: NoExpires: Jan 31, 2026, 12:00 PM',
+    {
+      action: 'AGENT_TOKEN_CREATED',
+      ...onToken,
+      affectedUserId: 2,
+      affectedUserName: 'Asha Admin',
+      changes: [
+        { field: 'expiresAt', before: null, after: new Date(2026, 0, 31, 12).toISOString() },
+        { field: 'name', before: null, after: 'Claude on my laptop' },
+        { field: 'projectIds', before: null, after: '7, 8' },
+        { field: 'readOnly', before: null, after: 'false' },
+      ],
+    },
+  ],
+  [
+    'Asha Admin revoked the agent token Claude on my laptop of Vera Viewer',
+    { action: 'AGENT_TOKEN_REVOKED', ...onToken, ...toVera },
+  ],
+  [
+    'Asha Admin did something that this console does not know yet: ' +
+      'FLOW_PAUSED the flow Checkout for Vera Viewer in Productionreason: Holiday',
+    {
+      action: invented('FLOW_PAUSED'),
+      ...inProduction,
+      ...toVera,
+      changes: [{ field: 'reason', before: null, after: 'Holiday' }],
+    },
+  ],
+  [
+    'Asha Admin did something that this console does not know yet: TEAM_CREATED the TEAM Payments',
+    {
+      action: invented('TEAM_CREATED'),
+      actorType: invented('PARTNER'),
+      objectType: invented('TEAM'),
+      objectId: 1,
+      objectName: 'Payments',
+    },
+  ],
+  [
+    'Asha Admin changed the user Vera ViewerRole: Member → changed to AUDITOR',
+    {
+      action: 'USER_UPDATED',
+      ...toVera,
+      changes: [{ field: 'role', before: 'MEMBER', after: 'AUDITOR' }],
+    },
+  ],
+  [
+    'Asha Admin gave Vera Viewer OWNER access to the flow Checkout',
+    {
+      action: 'FLOW_MEMBER_SET',
+      ...onFlow,
+      ...toVera,
+      changes: [{ field: 'accessLevel', before: null, after: 'OWNER' }],
+    },
+  ],
+  [
+    'Asha Admin published the flow Checkout to ProductionMode: SHADOW',
+    {
+      action: 'SETTING_CREATED',
+      ...inProduction,
+      changes: [{ field: 'enforcementMode', before: null, after: 'SHADOW' }],
     },
   ],
 ];

@@ -1,12 +1,14 @@
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
-import type { AuditChange, AuditEvent, EnforcementMode, UserRole } from '@/api/types';
+import { Fragment, type ReactNode } from 'react';
+import type { AuditChange, AuditEvent } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import { MODE_LABELS } from '@/features/flows';
 import { ROLES } from '@/features/users';
-import { formatDuration } from '@/lib/format';
+import { formatDateTime, formatDuration } from '@/lib/format';
+import { known } from '@/lib/known';
 import { onlyChange } from './changes';
 import { ProjectNameOf } from './names';
+import { hasSentence } from './sentence';
 
 /** `only` for something that was not there before, or is not there any more. */
 type Position = 'before' | 'after' | 'only';
@@ -19,6 +21,7 @@ interface Field {
 }
 
 const asItIs = (value: string) => value;
+const yesOrNo = (value: string) => (value === 'true' ? 'Yes' : 'No');
 
 const STATUSES: Record<string, string> = {
   ACTIVE: 'Active',
@@ -48,8 +51,8 @@ const FIELDS: Record<string, Field> = {
   displayName: { label: 'Name', show: asItIs },
   name: { label: 'Name', show: asItIs },
   description: { label: 'Description', show: asItIs },
-  role: { label: 'Role', show: (role) => ROLES[role as UserRole].label, isSaidWhenNew: true },
-  status: { label: 'Status', show: (status) => STATUSES[status] ?? status },
+  role: { label: 'Role', show: (role) => known(ROLES, role)?.label ?? role, isSaidWhenNew: true },
+  status: { label: 'Status', show: (status) => known(STATUSES, status) ?? status },
   credentialRotationGracePeriodMs: {
     label: 'Rotation grace period',
     show: (ms) => formatDuration(Number(ms)),
@@ -71,15 +74,24 @@ const FIELDS: Record<string, Field> = {
   },
   enforcementMode: {
     label: 'Mode',
-    show: (mode) => MODE_LABELS[mode as EnforcementMode],
+    show: (mode) => known(MODE_LABELS, mode) ?? mode,
     isSaidWhenNew: true,
   },
-  enabled: { label: 'Switched on', show: (enabled) => (enabled === 'true' ? 'Yes' : 'No') },
+  enabled: { label: 'Switched on', show: yesOrNo },
+  projectIds: {
+    label: 'Projects',
+    show: (ids) => (ids === 'all' ? 'All of the person' : <ProjectNames ids={ids.split(', ')} />),
+    isSaidWhenNew: true,
+  },
+  readOnly: { label: 'Can only read', show: yesOrNo, isSaidWhenNew: true },
+  expiresAt: { label: 'Expires', show: formatDateTime, isSaidWhenNew: true },
 };
 
 /** What exactly changed, for sentences that leave it open. */
 export function Details({ event }: { event: AuditEvent }) {
-  const isSaid = onlyChange(event, 'status') !== null || onlyChange(event, 'enabled') !== null;
+  const isSaid =
+    hasSentence(event) &&
+    (onlyChange(event, 'status') !== null || onlyChange(event, 'enabled') !== null);
   const lines = isSaid ? [] : inOrder(event.changes).filter((it) => isWorthALine(it, event));
   if (lines.length === 0) {
     return null;
@@ -102,12 +114,15 @@ function inOrder(changes: AuditChange[]): AuditChange[] {
 }
 
 function isWorthALine({ field, before, after }: AuditChange, event: AuditEvent): boolean {
-  const known = FIELDS[field];
-  if (!known || event.action.endsWith('_DELETED')) {
+  if (!hasSentence(event)) {
+    return true;
+  }
+  const shown = known(FIELDS, field);
+  if (!shown || event.action.endsWith('_DELETED')) {
     return false;
   }
   const isNew = event.action.endsWith('_CREATED');
-  return !isNew || (known.isSaidWhenNew === true && (before ?? after) !== null);
+  return !isNew || (shown.isSaidWhenNew === true && (before ?? after) !== null);
 }
 
 function Change({
@@ -117,11 +132,7 @@ function Change({
   change: AuditChange;
   event: AuditEvent;
 }) {
-  const known = FIELDS[field];
-  if (!known) {
-    return null;
-  }
-  const { label, show } = known;
+  const { label, show } = known(FIELDS, field) ?? { label: field, show: asItIs };
   if (before === null && after === null) {
     // The server keeps no texts that people write about each other or about their work.
     return `${label} changed`;
@@ -141,6 +152,15 @@ function Change({
       {show(after, event, 'after')}
     </>
   );
+}
+
+function ProjectNames({ ids }: { ids: string[] }) {
+  return ids.map((id, index) => (
+    <Fragment key={id}>
+      {index > 0 && ', '}
+      <ProjectNameOf id={id} />
+    </Fragment>
+  ));
 }
 
 interface VersionLinkProps {

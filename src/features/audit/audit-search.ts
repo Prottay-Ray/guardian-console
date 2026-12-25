@@ -26,6 +26,8 @@ export const ACTIVITIES = {
       'PROJECT_MEMBER_REMOVED',
       'FLOW_MEMBER_SET',
       'FLOW_MEMBER_REMOVED',
+      'AGENT_TOKEN_CREATED',
+      'AGENT_TOKEN_REVOKED',
     ],
   },
   publishing: {

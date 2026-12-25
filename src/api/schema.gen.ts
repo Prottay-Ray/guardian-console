@@ -4,6 +4,87 @@
  */
 
 export interface paths {
+    "/api/v1/agent-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List your own tokens
+         * @description Newest first, with the ones that no longer work.
+         */
+        get: operations["listOwnAgentTokens"];
+        put?: never;
+        /**
+         * Create a token for a coding agent
+         * @description The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production.
+         */
+        post: operations["createAgentToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-tokens/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the tokens of everyone
+         * @description Newest first. With `userId`, only the ones of this person.
+         */
+        get: operations["listAgentTokens"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-tokens/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tell whether and where coding agents can connect */
+        get: operations["getAgentOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-tokens/{tokenId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a token at once
+         * @description Your own, or as an administrator any. Ending it again changes nothing.
+         */
+        post: operations["revokeAgentToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-events": {
         parameters: {
             query?: never;
@@ -299,6 +380,23 @@ export interface paths {
          * @description The first save of a new flow creates the flow.
          */
         post: operations["saveDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/editor-sessions/{id}/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try requests against the graph of an editing session */
+        post: operations["tryWorkingCopy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -636,6 +734,23 @@ export interface paths {
         post?: never;
         /** Delete a draft */
         delete: operations["deleteDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/versions/{versionId}/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try requests against a version of a flow */
+        post: operations["tryVersion"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1077,6 +1192,50 @@ export interface components {
         AccessListResponse: {
             items: components["schemas"]["PersonAccessResponse"][];
         };
+        AgentOptionsResponse: {
+            /** @description Whether the deployment lets coding agents connect */
+            enabled: boolean;
+            /** @description The address of the MCP server, for the configuration of the agent */
+            url: string;
+        };
+        /** @description A coding agent that acted for a person */
+        AgentResponse: {
+            name: string;
+            /** Format: int64 */
+            tokenId: number;
+        };
+        AgentTokenResponse: {
+            /** @description Whether the agent reaches all projects of the person. Otherwise only those in projects */
+            allProjects: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int64 */
+            id: number;
+            lastUsedAddress: string | null;
+            /**
+             * Format: date-time
+             * @description To the minute
+             */
+            lastUsedAt: string | null;
+            name: string;
+            projects: components["schemas"]["ProjectSummaryResponse"][];
+            readOnly: boolean;
+            /** Format: date-time */
+            revokedAt: string | null;
+            /** Format: int64 */
+            revokedBy: number | null;
+            revokedByName: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "EXPIRED" | "REVOKED" | "ACCOUNT_CHANGED";
+            /**
+             * Format: int64
+             * @description The person the agent acts for
+             */
+            userId: number;
+            userName: string;
+        };
         AllowedNetworkListResponse: {
             /** @description Empty when all networks are allowed */
             networks: components["schemas"]["AllowedNetworkResponse"][];
@@ -1106,7 +1265,7 @@ export interface components {
         /** @description Names are those of today, and null when the object was deleted */
         AuditEventResponse: {
             /** @enum {string} */
-            action: "SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
+            action: "SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
             /** Format: int64 */
             actorId: number | null;
             actorName: string | null;
@@ -1122,6 +1281,13 @@ export interface components {
              */
             affectedUserId: number | null;
             affectedUserName: string | null;
+            /** @description The name that the actor gave the agent */
+            agentName: string | null;
+            /**
+             * Format: int64
+             * @description The token of the agent. Null for everyone else
+             */
+            agentTokenId: number | null;
             /** Format: date-time */
             at: string;
             /** @description Without values for descriptions and names of people */
@@ -1135,7 +1301,7 @@ export interface components {
             objectId: number | null;
             objectName: string | null;
             /** @enum {string} */
-            objectType: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AUDIT_LOG";
+            objectType: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AGENT_TOKEN" | "AUDIT_LOG";
             /**
              * Format: int64
              * @description The entry in the history of the flow
@@ -1169,6 +1335,19 @@ export interface components {
             fromStageKey: string;
             /** Format: uuid */
             toStageKey: string;
+        };
+        CreateAgentTokenRequest: {
+            /**
+             * Format: int32
+             * @description 30 when it is left out
+             */
+            expiresInDays?: number;
+            /** @description Shown in the history of everything the agent does, for example Claude Code on my laptop */
+            name: string;
+            /** @description All projects of the person when it is left out, also later ones */
+            projectIds?: number[];
+            /** @description The agent can explain and check flows, but not save or publish anything */
+            readOnly?: boolean;
         };
         CreateEnvironmentRequest: {
             description?: string;
@@ -1215,6 +1394,10 @@ export interface components {
             headerName?: string;
             parameterName?: string;
             token?: string;
+        };
+        CursorPageResponseAgentTokenResponse: {
+            items: components["schemas"]["AgentTokenResponse"][];
+            nextCursor: string | null;
         };
         CursorPageResponseAuditEventResponse: {
             items: components["schemas"]["AuditEventResponse"][];
@@ -1325,6 +1508,36 @@ export interface components {
             /** @enum {string} */
             type: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
         };
+        Evaluation: {
+            /** @description The expression, split where && joins its conditions */
+            parts: components["schemas"]["ExpressionPart"][];
+            /** @enum {string} */
+            result: "TRUE" | "FALSE" | "ERROR" | "NOT_NEEDED";
+        };
+        ExpressionPart: {
+            /**
+             * Format: int32
+             * @description Position after the last character
+             */
+            end: number;
+            reads: components["schemas"]["ExpressionRead"][];
+            /** @enum {string} */
+            result: "TRUE" | "FALSE" | "ERROR" | "NOT_NEEDED";
+            /**
+             * Format: int32
+             * @description Position of the first character in the expression
+             */
+            start: number;
+        };
+        ExpressionRead: {
+            /** @description There is no such value. An expression that needs it fails */
+            missing: boolean;
+            /** @example request.body.amount */
+            name: string;
+            shortened: boolean;
+            /** @description Only the beginning of a long text, and null for a long list or object */
+            value: unknown;
+        };
         FlowConfigurationResponse: {
             /**
              * Format: date-time
@@ -1414,11 +1627,15 @@ export interface components {
             modifiedAt: string;
             /** Format: int64 */
             modifiedBy: number;
+            /** @description The agent that did it for the person. Null when the person did it */
+            modifiedByAgent: components["schemas"]["AgentResponse"] | null;
             modifiedByName: string | null;
             /** Format: date-time */
             publishedAt: string;
             /** Format: int64 */
             publishedBy: number;
+            /** @description The agent that did it for the person. Null when the person did it */
+            publishedByAgent: components["schemas"]["AgentResponse"] | null;
             publishedByName: string | null;
             /** Format: int64 */
             revision: number;
@@ -1451,6 +1668,10 @@ export interface components {
             accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
             /** @enum {string} */
             source: "ADMINISTRATOR" | "PROJECT" | "FLOW";
+        };
+        HttpHeader: {
+            name: string;
+            value: string;
         };
         IdentifierSpec: {
             indexParams: string | null;
@@ -1506,6 +1727,11 @@ export interface components {
             /** Format: int64 */
             environmentId: number;
         };
+        IssuedAgentTokenResponse: {
+            /** @description What the agent sends as its bearer token. Only returned here */
+            secret: string;
+            token: components["schemas"]["AgentTokenResponse"];
+        };
         IssuedCredentialResponse: {
             /** Format: int64 */
             credentialId: number;
@@ -1527,6 +1753,11 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "ACTIVE" | "INACTIVE";
+        };
+        MatcherEvaluation: {
+            evaluation: components["schemas"]["Evaluation"];
+            /** Format: uuid */
+            stageKey: string;
         };
         MemberCandidateListResponse: {
             items: components["schemas"]["MemberCandidateResponse"][];
@@ -1588,7 +1819,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "LAST_ADMIN" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "DEPENDENCY_UNAVAILABLE";
+            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "AGENTS_DISABLED" | "LAST_ADMIN" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "DEPENDENCY_UNAVAILABLE";
             /** @description An explanation for people, which can change */
             detail: string;
             /** @description The path of the request */
@@ -1661,6 +1892,8 @@ export interface components {
             publishedAt: string;
             /** Format: int64 */
             publishedBy: number;
+            /** @description The agent that did it for the person. Null when the person did it */
+            publishedByAgent: components["schemas"]["AgentResponse"] | null;
             publishedByName: string;
             /** Format: int64 */
             settingId: number;
@@ -1734,6 +1967,35 @@ export interface components {
         };
         SdkVersionsResponse: {
             items: components["schemas"]["FlowVersionConfigurationResponse"][];
+        };
+        /** @description What expressions see as request */
+        SeenRequest: {
+            /** @description An empty object when there is no body */
+            body: unknown;
+            /**
+             * @description Why the body cannot be read. Every expression that reads it then fails
+             * @enum {string|null}
+             */
+            bodyProblem: "UNSUPPORTED_TYPE" | "INVALID_JSON" | null;
+            headers: {
+                [key: string]: string;
+            };
+            method: string;
+            path: string;
+            query: {
+                [key: string]: string;
+            };
+        };
+        /** @description What expressions see as response */
+        SeenResponse: {
+            body: unknown;
+            /** @enum {string|null} */
+            bodyProblem: "UNSUPPORTED_TYPE" | "INVALID_JSON" | null;
+            headers: {
+                [key: string]: string;
+            };
+            /** Format: int32 */
+            statusCode: number;
         };
         ServiceConnectionResponse: {
             /**
@@ -1933,6 +2195,131 @@ export interface components {
             codeRequired: boolean;
             usable: boolean;
         };
+        TooMuchWorkProblem: {
+            /** @enum {string} */
+            code: "TOO_MUCH_WORK";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /** @description The path of the request */
+            instance?: string;
+            /**
+             * Format: uuid
+             * @description The stage whose expression was evaluated when the limit was reached
+             */
+            stageKey: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
+        };
+        TrialAnswer: {
+            body?: string;
+            headers?: components["schemas"]["HttpHeader"][];
+            /** Format: int32 */
+            status?: number;
+        };
+        TrialRequest: {
+            body?: string;
+            headers?: components["schemas"]["HttpHeader"][];
+            /** @example POST */
+            method: string;
+            /**
+             * @description The path, with the query if there is one
+             * @example /payments?type=card
+             */
+            target: string;
+        };
+        /** @description Begins with a run that did this stage once, a moment ago */
+        TrialStart: {
+            /** @description What the run has in its context */
+            context?: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            stageKey: string;
+        };
+        TrialStep: {
+            /**
+             * Format: int64
+             * @description Time since the step before. 0 when it is left out
+             */
+            afterMs?: number;
+            request: components["schemas"]["TrialRequest"];
+            /** @description Status 200 without a body when it is left out */
+            response?: components["schemas"]["TrialAnswer"];
+            /** @description Whether a browser sent it. true when it is left out */
+            sendsCookie?: boolean;
+            /**
+             * Format: int64
+             * @description Which service gets the request. Found by the server when it is left out
+             */
+            serviceId?: number;
+            /** @description What the application stores in the context while it handles the request */
+            stores?: {
+                [key: string]: unknown;
+            };
+        };
+        TriedFlowResponse: {
+            /**
+             * Format: int64
+             * @description Of the graph that was tried. Null for a version
+             */
+            editRevision: number | null;
+            steps: components["schemas"]["TriedStep"][];
+        };
+        TriedRun: {
+            context: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: int64
+             * @description Can be less than the TTL of the stage, because a run has other limits too
+             */
+            expiresAfterMs: number;
+            /**
+             * Format: int64
+             * @description How often the stage was done in a row
+             */
+            stageCount: number;
+            /** Format: uuid */
+            stageKey: string;
+            /** @enum {string} */
+            storagePolicy: "CLIENT" | "SERVER";
+        };
+        TriedStep: {
+            /**
+             * @description The code that a blocked request is answered with
+             * @enum {string|null}
+             */
+            blockedReason: "FLOW_VIOLATION" | "FLOW_RUN_NOT_FOUND" | null;
+            /** @description The matchers that came closest: those that failed, those that matched, and then the others by the number of conditions that are true */
+            matchers: components["schemas"]["MatcherEvaluation"][];
+            /** @enum {string} */
+            outcome: "DONE" | "NOT_DONE" | "BLOCKED" | "NO_STAGE" | "SEVERAL_SERVICES" | "CANNOT_TRY";
+            /** @description What the stage does not keep, because it is not in its contextWhitelist */
+            removedFromContext: string[];
+            request: components["schemas"]["SeenRequest"];
+            requestCheck: components["schemas"]["Evaluation"] | null;
+            /** @description Null when the request did not reach the application */
+            response: components["schemas"]["SeenResponse"] | null;
+            responseCheck: components["schemas"]["Evaluation"] | null;
+            /**
+             * @description What failed. For CANNOT_TRY, the setting of the stage that is missing, has a mistake or cannot be tried yet
+             * @enum {string|null}
+             */
+            rule: "MATCHER" | "RUN" | "ORDER" | "REPETITION" | "TOO_EARLY" | "TOO_LATE" | "REQUEST_CHECK" | "RESPONSE_CHECK" | "RESPONSE_STATUS" | "RESOLUTION" | "STORAGE" | null;
+            /** @description Null when there is no run */
+            runAfter: components["schemas"]["TriedRun"] | null;
+            /** @description There was a run, but its time was over */
+            runExpired: boolean;
+            /** Format: uuid */
+            stageKey: string | null;
+        };
+        TryFlowRequest: {
+            startAfter?: components["schemas"]["TrialStart"];
+            steps: components["schemas"]["TrialStep"][];
+        };
         UpdateEnvironmentRequest: {
             description?: string;
             name?: string;
@@ -2061,10 +2448,14 @@ export interface components {
             flowId: number;
             /** Format: int64 */
             id: number;
+            /** @description The last agent that saved this version. Stays when a person saves it afterwards */
+            lastAgent: components["schemas"]["AgentResponse"] | null;
             /** Format: date-time */
             modifiedAt: string;
             /** Format: int64 */
             modifiedBy: number | null;
+            /** @description The agent that made the last change for modifiedBy. Null when the person did it */
+            modifiedByAgent: components["schemas"]["AgentResponse"] | null;
             modifiedByName: string | null;
             /** Format: int64 */
             revision: number;
@@ -2092,16 +2483,338 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listOwnAgentTokens: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPageResponseAgentTokenResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createAgentToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAgentTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IssuedAgentTokenResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `AGENTS_DISABLED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAgentTokens: {
+        parameters: {
+            query?: {
+                userId?: number;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPageResponseAgentTokenResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAgentOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentOptionsResponse"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeAgentToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tokenId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentTokenResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: ("SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
+                action?: ("SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
                 actorType?: "PERSON" | "AGENT" | "SYSTEM" | "UNKNOWN";
                 /** @description Who did it */
                 actorId?: number;
+                /** @description What the agent with this token did */
+                agentTokenId?: number;
                 /** @description Whose account or access changed */
                 affectedUserId?: number;
-                objectType?: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AUDIT_LOG";
+                objectType?: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AGENT_TOKEN" | "AUDIT_LOG";
                 /** @description Use it together with objectType */
                 objectId?: number;
                 environmentId?: number;
@@ -3219,6 +3932,104 @@ export interface operations {
             };
             /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `STALE_EDIT`, `VERSION_NOT_DRAFT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    tryWorkingCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TryFlowRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TriedFlowResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content: `TOO_MUCH_WORK` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["TooMuchWorkProblem"];
+                };
+            };
+            /** @description Too Many Requests: `RATE_LIMITED` */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4963,6 +5774,105 @@ export interface operations {
             };
             /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `VERSION_NOT_DRAFT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    tryVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                versionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TryFlowRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TriedFlowResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content: `TOO_MUCH_WORK` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["TooMuchWorkProblem"];
+                };
+            };
+            /** @description Too Many Requests: `RATE_LIMITED` */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

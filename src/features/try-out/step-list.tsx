@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { formatDuration } from '@/lib/format';
 import { titleOf } from './model/steps';
 import { START, type TryOut } from './use-try-out';
-import { OUTCOME_LOOKS, shortOutcome, stageIn } from './words';
+import { lookOf, shortOutcome, stageIn } from './words';
 
 /** The requests in their order, each with what happens to it. */
 export function StepList({ tryOut }: { tryOut: TryOut }) {
@@ -22,7 +22,7 @@ export function StepList({ tryOut }: { tryOut: TryOut }) {
       )}
       {attempt.steps.map((step, index) => {
         const result = results.get(step.id);
-        const look = result && OUTCOME_LOOKS[result.outcome];
+        const look = result && lookOf(result);
         const title = titleOf(step);
         return (
           <Row

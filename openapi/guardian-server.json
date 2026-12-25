@@ -60,6 +60,141 @@
         ],
         "type": "object"
       },
+      "AgentOptionsResponse": {
+        "properties": {
+          "enabled": {
+            "description": "Whether the deployment lets coding agents connect",
+            "type": "boolean"
+          },
+          "url": {
+            "description": "The address of the MCP server, for the configuration of the agent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "url"
+        ],
+        "type": "object"
+      },
+      "AgentResponse": {
+        "description": "A coding agent that acted for a person",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tokenId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "tokenId"
+        ],
+        "type": "object"
+      },
+      "AgentTokenResponse": {
+        "properties": {
+          "allProjects": {
+            "description": "Whether the agent reaches all projects of the person. Otherwise only those in projects",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastUsedAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastUsedAt": {
+            "description": "To the minute",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectSummaryResponse"
+            },
+            "type": "array"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "revokedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokedBy": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "revokedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "EXPIRED",
+              "REVOKED",
+              "ACCOUNT_CHANGED"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "description": "The person the agent acts for",
+            "format": "int64",
+            "type": "integer"
+          },
+          "userName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "allProjects",
+          "createdAt",
+          "expiresAt",
+          "id",
+          "lastUsedAddress",
+          "lastUsedAt",
+          "name",
+          "projects",
+          "readOnly",
+          "revokedAt",
+          "revokedBy",
+          "revokedByName",
+          "status",
+          "userId",
+          "userName"
+        ],
+        "type": "object"
+      },
       "AllowedNetworkListResponse": {
         "properties": {
           "networks": {
@@ -199,6 +334,8 @@
               "ENVIRONMENT_CREATED",
               "ENVIRONMENT_UPDATED",
               "ENVIRONMENT_DELETED",
+              "AGENT_TOKEN_CREATED",
+              "AGENT_TOKEN_REVOKED",
               "SIGN_IN_FAILURES_OMITTED",
               "AUDIT_EVENTS_REMOVED"
             ],
@@ -244,6 +381,21 @@
           "affectedUserName": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "agentName": {
+            "description": "The name that the actor gave the agent",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agentTokenId": {
+            "description": "The token of the agent. Null for everyone else",
+            "format": "int64",
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -295,6 +447,7 @@
               "FLOW",
               "SERVICE",
               "ENVIRONMENT",
+              "AGENT_TOKEN",
               "AUDIT_LOG"
             ],
             "type": "string"
@@ -323,6 +476,8 @@
           "address",
           "affectedUserId",
           "affectedUserName",
+          "agentName",
+          "agentTokenId",
           "at",
           "changes",
           "environmentId",
@@ -415,6 +570,42 @@
         "required": [
           "fromStageKey",
           "toStageKey"
+        ],
+        "type": "object"
+      },
+      "CreateAgentTokenRequest": {
+        "properties": {
+          "expiresInDays": {
+            "description": "30 when it is left out",
+            "format": "int32",
+            "maximum": 90,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Shown in the history of everything the agent does, for example Claude Code on my laptop",
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "projectIds": {
+            "description": "All projects of the person when it is left out, also later ones",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "readOnly": {
+            "description": "The agent can explain and check flows, but not save or publish anything",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -596,6 +787,27 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CursorPageResponseAgentTokenResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTokenResponse"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
         "type": "object"
       },
       "CursorPageResponseAuditEventResponse": {
@@ -1005,6 +1217,92 @@
         ],
         "type": "object"
       },
+      "Evaluation": {
+        "properties": {
+          "parts": {
+            "description": "The expression, split where && joins its conditions",
+            "items": {
+              "$ref": "#/components/schemas/ExpressionPart"
+            },
+            "type": "array"
+          },
+          "result": {
+            "enum": [
+              "TRUE",
+              "FALSE",
+              "ERROR",
+              "NOT_NEEDED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "parts",
+          "result"
+        ],
+        "type": "object"
+      },
+      "ExpressionPart": {
+        "properties": {
+          "end": {
+            "description": "Position after the last character",
+            "format": "int32",
+            "type": "integer"
+          },
+          "reads": {
+            "items": {
+              "$ref": "#/components/schemas/ExpressionRead"
+            },
+            "type": "array"
+          },
+          "result": {
+            "enum": [
+              "TRUE",
+              "FALSE",
+              "ERROR",
+              "NOT_NEEDED"
+            ],
+            "type": "string"
+          },
+          "start": {
+            "description": "Position of the first character in the expression",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "end",
+          "reads",
+          "result",
+          "start"
+        ],
+        "type": "object"
+      },
+      "ExpressionRead": {
+        "properties": {
+          "missing": {
+            "description": "There is no such value. An expression that needs it fails",
+            "type": "boolean"
+          },
+          "name": {
+            "example": "request.body.amount",
+            "type": "string"
+          },
+          "shortened": {
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Only the beginning of a long text, and null for a long list or object"
+          }
+        },
+        "required": [
+          "missing",
+          "name",
+          "shortened",
+          "value"
+        ],
+        "type": "object"
+      },
       "FlowConfigurationResponse": {
         "properties": {
           "effectiveAt": {
@@ -1287,6 +1585,17 @@
             "format": "int64",
             "type": "integer"
           },
+          "modifiedByAgent": {
+            "description": "The agent that did it for the person. Null when the person did it",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "modifiedByName": {
             "type": [
               "string",
@@ -1300,6 +1609,17 @@
           "publishedBy": {
             "format": "int64",
             "type": "integer"
+          },
+          "publishedByAgent": {
+            "description": "The agent that did it for the person. Null when the person did it",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "publishedByName": {
             "type": [
@@ -1329,9 +1649,11 @@
           "id",
           "modifiedAt",
           "modifiedBy",
+          "modifiedByAgent",
           "modifiedByName",
           "publishedAt",
           "publishedBy",
+          "publishedByAgent",
           "publishedByName",
           "revision",
           "version",
@@ -1431,6 +1753,25 @@
         "required": [
           "accessLevel",
           "source"
+        ],
+        "type": "object"
+      },
+      "HttpHeader": {
+        "properties": {
+          "name": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
         ],
         "type": "object"
       },
@@ -1642,6 +1983,22 @@
         ],
         "type": "object"
       },
+      "IssuedAgentTokenResponse": {
+        "properties": {
+          "secret": {
+            "description": "What the agent sends as its bearer token. Only returned here",
+            "type": "string"
+          },
+          "token": {
+            "$ref": "#/components/schemas/AgentTokenResponse"
+          }
+        },
+        "required": [
+          "secret",
+          "token"
+        ],
+        "type": "object"
+      },
       "IssuedCredentialResponse": {
         "properties": {
           "credentialId": {
@@ -1710,6 +2067,22 @@
           "modifiedAt",
           "name",
           "status"
+        ],
+        "type": "object"
+      },
+      "MatcherEvaluation": {
+        "properties": {
+          "evaluation": {
+            "$ref": "#/components/schemas/Evaluation"
+          },
+          "stageKey": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evaluation",
+          "stageKey"
         ],
         "type": "object"
       },
@@ -1949,6 +2322,7 @@
               "NOT_FOUND",
               "CONFLICT",
               "EMAIL_DISABLED",
+              "AGENTS_DISABLED",
               "LAST_ADMIN",
               "ENVIRONMENT_FIXED",
               "PROJECT_IN_USE",
@@ -2195,6 +2569,17 @@
             "format": "int64",
             "type": "integer"
           },
+          "publishedByAgent": {
+            "description": "The agent that did it for the person. Null when the person did it",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "publishedByName": {
             "type": "string"
           },
@@ -2211,6 +2596,7 @@
           "id",
           "publishedAt",
           "publishedBy",
+          "publishedByAgent",
           "publishedByName",
           "settingId"
         ],
@@ -2449,6 +2835,87 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "SeenRequest": {
+        "description": "What expressions see as request",
+        "properties": {
+          "body": {
+            "description": "An empty object when there is no body"
+          },
+          "bodyProblem": {
+            "description": "Why the body cannot be read. Every expression that reads it then fails",
+            "enum": [
+              "UNSUPPORTED_TYPE",
+              "INVALID_JSON",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "body",
+          "bodyProblem",
+          "headers",
+          "method",
+          "path",
+          "query"
+        ],
+        "type": "object"
+      },
+      "SeenResponse": {
+        "description": "What expressions see as response",
+        "properties": {
+          "body": {},
+          "bodyProblem": {
+            "enum": [
+              "UNSUPPORTED_TYPE",
+              "INVALID_JSON",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "statusCode": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "body",
+          "bodyProblem",
+          "headers",
+          "statusCode"
         ],
         "type": "object"
       },
@@ -3098,6 +3565,373 @@
         ],
         "type": "object"
       },
+      "TooMuchWorkProblem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "TOO_MUCH_WORK"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "stageKey": {
+            "description": "The stage whose expression was evaluated when the limit was reached",
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "stageKey",
+          "status",
+          "title"
+        ],
+        "type": "object"
+      },
+      "TrialAnswer": {
+        "properties": {
+          "body": {
+            "maxLength": 65536,
+            "minLength": 0,
+            "type": "string"
+          },
+          "headers": {
+            "items": {
+              "$ref": "#/components/schemas/HttpHeader"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          },
+          "status": {
+            "format": "int32",
+            "maximum": 599,
+            "minimum": 200,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TrialRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 65536,
+            "minLength": 0,
+            "type": "string"
+          },
+          "headers": {
+            "items": {
+              "$ref": "#/components/schemas/HttpHeader"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          },
+          "method": {
+            "example": "POST",
+            "pattern": "[A-Za-z]{1,20}",
+            "type": "string"
+          },
+          "target": {
+            "description": "The path, with the query if there is one",
+            "example": "/payments?type=card",
+            "maxLength": 8192,
+            "minLength": 0,
+            "pattern": "/[^\\s#]*",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "target"
+        ],
+        "type": "object"
+      },
+      "TrialStart": {
+        "description": "Begins with a run that did this stage once, a moment ago",
+        "properties": {
+          "context": {
+            "additionalProperties": {},
+            "description": "What the run has in its context",
+            "type": "object"
+          },
+          "stageKey": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stageKey"
+        ],
+        "type": "object"
+      },
+      "TrialStep": {
+        "properties": {
+          "afterMs": {
+            "description": "Time since the step before. 0 when it is left out",
+            "format": "int64",
+            "maximum": 5184000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "request": {
+            "$ref": "#/components/schemas/TrialRequest"
+          },
+          "response": {
+            "$ref": "#/components/schemas/TrialAnswer",
+            "description": "Status 200 without a body when it is left out"
+          },
+          "sendsCookie": {
+            "description": "Whether a browser sent it. true when it is left out",
+            "type": "boolean"
+          },
+          "serviceId": {
+            "description": "Which service gets the request. Found by the server when it is left out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "stores": {
+            "additionalProperties": {},
+            "description": "What the application stores in the context while it handles the request",
+            "type": "object"
+          }
+        },
+        "required": [
+          "request"
+        ],
+        "type": "object"
+      },
+      "TriedFlowResponse": {
+        "properties": {
+          "editRevision": {
+            "description": "Of the graph that was tried. Null for a version",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/TriedStep"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "editRevision",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "TriedRun": {
+        "properties": {
+          "context": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "expiresAfterMs": {
+            "description": "Can be less than the TTL of the stage, because a run has other limits too",
+            "format": "int64",
+            "type": "integer"
+          },
+          "stageCount": {
+            "description": "How often the stage was done in a row",
+            "format": "int64",
+            "type": "integer"
+          },
+          "stageKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "storagePolicy": {
+            "enum": [
+              "CLIENT",
+              "SERVER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "context",
+          "expiresAfterMs",
+          "stageCount",
+          "stageKey",
+          "storagePolicy"
+        ],
+        "type": "object"
+      },
+      "TriedStep": {
+        "properties": {
+          "blockedReason": {
+            "description": "The code that a blocked request is answered with",
+            "enum": [
+              "FLOW_VIOLATION",
+              "FLOW_RUN_NOT_FOUND",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "matchers": {
+            "description": "The matchers that came closest: those that failed, those that matched, and then the others by the number of conditions that are true",
+            "items": {
+              "$ref": "#/components/schemas/MatcherEvaluation"
+            },
+            "type": "array"
+          },
+          "outcome": {
+            "enum": [
+              "DONE",
+              "NOT_DONE",
+              "BLOCKED",
+              "NO_STAGE",
+              "SEVERAL_SERVICES",
+              "CANNOT_TRY"
+            ],
+            "type": "string"
+          },
+          "removedFromContext": {
+            "description": "What the stage does not keep, because it is not in its contextWhitelist",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "request": {
+            "$ref": "#/components/schemas/SeenRequest"
+          },
+          "requestCheck": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Evaluation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "response": {
+            "description": "Null when the request did not reach the application",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SeenResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "responseCheck": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Evaluation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "description": "What failed. For CANNOT_TRY, the setting of the stage that is missing, has a mistake or cannot be tried yet",
+            "enum": [
+              "MATCHER",
+              "RUN",
+              "ORDER",
+              "REPETITION",
+              "TOO_EARLY",
+              "TOO_LATE",
+              "REQUEST_CHECK",
+              "RESPONSE_CHECK",
+              "RESPONSE_STATUS",
+              "RESOLUTION",
+              "STORAGE",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runAfter": {
+            "description": "Null when there is no run",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TriedRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runExpired": {
+            "description": "There was a run, but its time was over",
+            "type": "boolean"
+          },
+          "stageKey": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "blockedReason",
+          "matchers",
+          "outcome",
+          "removedFromContext",
+          "request",
+          "requestCheck",
+          "response",
+          "responseCheck",
+          "rule",
+          "runAfter",
+          "runExpired",
+          "stageKey"
+        ],
+        "type": "object"
+      },
+      "TryFlowRequest": {
+        "properties": {
+          "startAfter": {
+            "$ref": "#/components/schemas/TrialStart"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/TrialStep"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "type": "object"
+      },
       "UpdateEnvironmentRequest": {
         "properties": {
           "description": {
@@ -3576,6 +4410,17 @@
             "format": "int64",
             "type": "integer"
           },
+          "lastAgent": {
+            "description": "The last agent that saved this version. Stays when a person saves it afterwards",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "modifiedAt": {
             "format": "date-time",
             "type": "string"
@@ -3585,6 +4430,17 @@
             "type": [
               "integer",
               "null"
+            ]
+          },
+          "modifiedByAgent": {
+            "description": "The agent that made the last change for modifiedBy. Null when the person did it",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentResponse"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "modifiedByName": {
@@ -3616,8 +4472,10 @@
           "createdByName",
           "flowId",
           "id",
+          "lastAgent",
           "modifiedAt",
           "modifiedBy",
+          "modifiedByAgent",
           "modifiedByName",
           "revision",
           "status",
@@ -3676,6 +4534,452 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/agent-tokens": {
+      "get": {
+        "description": "Newest first, with the ones that no longer work.",
+        "operationId": "listOwnAgentTokens",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageResponseAgentTokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "List your own tokens",
+        "tags": [
+          "Agent tokens"
+        ]
+      },
+      "post": {
+        "description": "The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production.",
+        "operationId": "createAgentToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgentTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedAgentTokenResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `AGENTS_DISABLED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Create a token for a coding agent",
+        "tags": [
+          "Agent tokens"
+        ]
+      }
+    },
+    "/api/v1/agent-tokens/all": {
+      "get": {
+        "description": "Newest first. With `userId`, only the ones of this person.",
+        "operationId": "listAgentTokens",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "userId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageResponseAgentTokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "List the tokens of everyone",
+        "tags": [
+          "Agent tokens"
+        ]
+      }
+    },
+    "/api/v1/agent-tokens/options": {
+      "get": {
+        "operationId": "getAgentOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Tell whether and where coding agents can connect",
+        "tags": [
+          "Agent tokens"
+        ]
+      }
+    },
+    "/api/v1/agent-tokens/{tokenId}/revoke": {
+      "post": {
+        "description": "Your own, or as an administrator any. Ending it again changes nothing.",
+        "operationId": "revokeAgentToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tokenId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "End a token at once",
+        "tags": [
+          "Agent tokens"
+        ]
+      }
+    },
     "/api/v1/audit-events": {
       "get": {
         "description": "Newest first. All filters that are set have to match, and any of several actions.",
@@ -3725,6 +5029,8 @@
                   "ENVIRONMENT_CREATED",
                   "ENVIRONMENT_UPDATED",
                   "ENVIRONMENT_DELETED",
+                  "AGENT_TOKEN_CREATED",
+                  "AGENT_TOKEN_REVOKED",
                   "SIGN_IN_FAILURES_OMITTED",
                   "AUDIT_EVENTS_REMOVED"
                 ],
@@ -3759,6 +5065,17 @@
             }
           },
           {
+            "description": "What the agent with this token did",
+            "in": "query",
+            "name": "agentTokenId",
+            "required": false,
+            "schema": {
+              "description": "What the agent with this token did",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
             "description": "Whose account or access changed",
             "in": "query",
             "name": "affectedUserId",
@@ -3780,6 +5097,7 @@
                 "FLOW",
                 "SERVICE",
                 "ENVIRONMENT",
+                "AGENT_TOKEN",
                 "AUDIT_LOG"
               ],
               "type": "string"
@@ -5274,6 +6592,135 @@
         "summary": "Save an editing session as a draft",
         "tags": [
           "Editing sessions"
+        ]
+      }
+    },
+    "/api/v1/editor-sessions/{id}/try": {
+      "post": {
+        "operationId": "tryWorkingCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TryFlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriedFlowResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooMuchWorkProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content: `TOO_MUCH_WORK`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `RATE_LIMITED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Try requests against the graph of an editing session",
+        "tags": [
+          "Trying out flows"
         ]
       }
     },
@@ -7812,6 +9259,144 @@
         "summary": "Get a version with its stages and connectors",
         "tags": [
           "Flow versions"
+        ]
+      }
+    },
+    "/api/v1/flows/{flowId}/versions/{versionId}/try": {
+      "post": {
+        "operationId": "tryVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "versionId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TryFlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriedFlowResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooMuchWorkProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content: `TOO_MUCH_WORK`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `RATE_LIMITED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Try requests against a version of a flow",
+        "tags": [
+          "Trying out flows"
         ]
       }
     },
@@ -10912,12 +12497,20 @@
       "name": "Flow settings"
     },
     {
+      "description": "Tokens with which coding agents act for a person, at the MCP server only",
+      "name": "Agent tokens"
+    },
+    {
       "description": "Sessions and passwords",
       "name": "Sign-in"
     },
     {
       "description": "Saved states of a flow. A finalized version never changes",
       "name": "Flow versions"
+    },
+    {
+      "description": "Plays requests one after another, as the SDK handles them when the flow is enforced. Stores and logs nothing of them",
+      "name": "Trying out flows"
     },
     {
       "description": "Unsaved work on a flow, which only the person who started it can see",

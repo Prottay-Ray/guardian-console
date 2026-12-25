@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, CircleHelp, CircleX, TriangleAlert } from 'lu
 import type { BlockedReason, FlowGraph, Stage, TryRule, TryStepResult } from '@/api/types';
 import { nameOf, usesLookup, validatorOf } from '@/features/flow-graph';
 import { formatDuration } from '@/lib/format';
+import { known } from '@/lib/known';
 
 const STATUS_CODES: Record<BlockedReason, number> = {
   FLOW_VIOLATION: 409,
@@ -11,7 +12,7 @@ const STATUS_CODES: Record<BlockedReason, number> = {
   FLOW_UNAVAILABLE: 503,
 };
 
-export const OUTCOME_LOOKS = {
+const OUTCOME_LOOKS = {
   DONE: { Icon: CircleCheck, color: 'text-success' },
   NOT_DONE: { Icon: TriangleAlert, color: 'text-warning' },
   BLOCKED: { Icon: CircleX, color: 'text-danger' },
@@ -20,6 +21,10 @@ export const OUTCOME_LOOKS = {
   SEVERAL_SERVICES: { Icon: CircleHelp, color: 'text-muted' },
   CANNOT_TRY: { Icon: CircleAlert, color: 'text-muted' },
 } as const;
+
+export function lookOf({ outcome }: TryStepResult) {
+  return known(OUTCOME_LOOKS, outcome) ?? { Icon: CircleHelp, color: 'text-muted' };
+}
 
 export function stageIn(graph: FlowGraph, stageKey: string | null): Stage | undefined {
   return graph.stages.find((stage) => stage.stageKey === stageKey);

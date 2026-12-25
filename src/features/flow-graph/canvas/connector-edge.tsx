@@ -9,6 +9,7 @@ import { Plus } from 'lucide-react';
 import { memo } from 'react';
 import type { Connector, StoragePolicy } from '@/api/types';
 import { cn } from '@/lib/cn';
+import { known } from '@/lib/known';
 import { NODE_SIZE } from '../model/edits';
 import { useCanvasEditing } from './editing-context';
 import type { ChangeMark } from './types';
@@ -38,13 +39,17 @@ export const STORAGE_LINES: Record<
   NONE: { color: 'var(--line-strong)', dash: '1 4' },
 };
 
+function lineOf(storage: StoragePolicy | null) {
+  return known(STORAGE_LINES, storage ?? 'NONE') ?? STORAGE_LINES.NONE;
+}
+
 const MARK_COLORS = { added: 'var(--success)', removed: 'var(--danger)' } as const;
 const LOOP_REACH = 30;
 /** Keeps the arrowhead clear of the handle that stages have while they can be connected. */
 const HANDLE_CLEARANCE = 6;
 
 export function lineColor({ mark, storage }: Pick<ConnectorEdgeData, 'mark' | 'storage'>): string {
-  return mark ? MARK_COLORS[mark] : STORAGE_LINES[storage ?? 'NONE'].color;
+  return mark ? MARK_COLORS[mark] : lineOf(storage).color;
 }
 
 export const ConnectorEdge = memo(function ConnectorEdge(props: EdgeProps<ConnectorEdgeType>) {
@@ -59,7 +64,7 @@ export const ConnectorEdge = memo(function ConnectorEdge(props: EdgeProps<Connec
   const { path, x, y } = isLoop
     ? loopPath(props)
     : stepPath(props, labelAt, editing ? HANDLE_CLEARANCE : 0);
-  const line = STORAGE_LINES[storage ?? 'NONE'];
+  const line = lineOf(storage);
   return (
     <>
       <BaseEdge

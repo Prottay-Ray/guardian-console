@@ -1,6 +1,7 @@
-import { Check, Minus, TriangleAlert, X } from 'lucide-react';
+import { Check, CircleHelp, Minus, TriangleAlert, X } from 'lucide-react';
 import type { TryEvaluation, TryRead, TryTruth } from '@/api/types';
 import { ExpressionText } from '@/features/flow-graph';
+import { known } from '@/lib/known';
 
 const LOOKS: Record<TryTruth, { Icon: typeof Check; color: string; label: string }> = {
   TRUE: { Icon: Check, color: 'text-success', label: 'True:' },
@@ -8,13 +9,14 @@ const LOOKS: Record<TryTruth, { Icon: typeof Check; color: string; label: string
   ERROR: { Icon: TriangleAlert, color: 'text-danger', label: 'Could not be read:' },
   NOT_NEEDED: { Icon: Minus, color: 'text-muted', label: 'Not looked at:' },
 };
+const UNKNOWN_LOOK = { Icon: CircleHelp, color: 'text-muted', label: 'Unknown:' };
 
 /** The conditions of an expression, with the values that decided about those that failed. */
 export function Evaluation({ source, evaluation }: { source: string; evaluation: TryEvaluation }) {
   return (
     <ul className="flex flex-col gap-1.5">
       {evaluation.parts.map(({ start, end, result, reads }) => {
-        const { Icon, color, label } = LOOKS[result];
+        const { Icon, color, label } = known(LOOKS, result) ?? UNKNOWN_LOOK;
         return (
           <li key={start} className="flex items-start gap-2">
             <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-label={label} />

@@ -23,6 +23,8 @@ const version: FlowVersion = {
   createdByName: 'Asha Admin',
   modifiedBy: 1,
   modifiedByName: 'Asha Admin',
+  modifiedByAgent: null,
+  lastAgent: null,
   createdAt: '2026-01-01T00:00:00Z',
   modifiedAt: '2026-01-01T00:00:00Z',
 };

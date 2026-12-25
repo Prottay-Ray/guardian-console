@@ -12,6 +12,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { TextButton } from '@/components/ui/text-link';
 import { useMe } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
+import { known } from '@/lib/known';
 import { AddUserDialog } from './add-user-dialog';
 import { usersQuery } from './queries';
 import { UserDrawer } from './user-drawer';
@@ -22,6 +23,11 @@ const STATUSES: Record<UserStatus, { label: string; tone: Tone }> = {
   INVITED: { label: 'Invited', tone: 'warning' },
   INACTIVE: { label: 'Inactive', tone: 'neutral' },
 };
+
+function UserStatusBadge({ status }: { status: UserStatus }) {
+  const { label, tone } = known(STATUSES, status) ?? { label: status, tone: 'neutral' };
+  return <Badge tone={tone}>{label}</Badge>;
+}
 
 export function UsersPage() {
   const me = useMe();
@@ -72,9 +78,9 @@ export function UsersPage() {
                     </div>
                   </div>
                 </Td>
-                <Td label="Role">{ROLES[user.role].label}</Td>
+                <Td label="Role">{known(ROLES, user.role)?.label ?? user.role}</Td>
                 <Td label="Status">
-                  <Badge tone={STATUSES[user.status].tone}>{STATUSES[user.status].label}</Badge>
+                  <UserStatusBadge status={user.status} />
                 </Td>
                 <Td label="Last sign-in" className="whitespace-nowrap text-muted">
                   {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never'}

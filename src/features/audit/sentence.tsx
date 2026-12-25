@@ -1,13 +1,19 @@
 import type { ReactNode } from 'react';
 import { ACCESS_LABELS } from '@/api/access';
-import type { AccessLevel, AuditAction, AuditEvent } from '@/api/types';
+import type { AuditAction, AuditEvent } from '@/api/types';
 import { formatDateTime, plural } from '@/lib/format';
+import { known } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
 import { Actor, AffectedUser, EnvironmentName, isOwnAccount, ServiceName, Thing } from './names';
 
 /** What happened, in words that need no knowledge of Guardian. */
 export function Sentence({ event }: { event: AuditEvent }) {
-  return SENTENCES[event.action](event);
+  return (known(SENTENCES, event.action) ?? unknownAction)(event);
+}
+
+/** Whether the sentence can say what happened. If not, the details have to say everything. */
+export function hasSentence({ action }: AuditEvent): boolean {
+  return known(SENTENCES, action) !== undefined;
 }
 
 type SentenceFor = (event: AuditEvent) => ReactNode;
@@ -107,6 +113,18 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
     return aboutThing(verb)(event);
   },
   ENVIRONMENT_DELETED: aboutThing('deleted'),
+  AGENT_TOKEN_CREATED: aboutThing('created'),
+  AGENT_TOKEN_REVOKED: (event) => (
+    <>
+      {aboutThing('revoked')(event)}
+      {!isOwnAccount(event) && (
+        <>
+          {' '}
+          of <AffectedUser event={event} />
+        </>
+      )}
+    </>
+  ),
   SIGN_IN_FAILURES_OMITTED: () =>
     'So many sign-ins failed that Guardian does not list the others of this hour',
   AUDIT_EVENTS_REMOVED: (event) => {
@@ -117,6 +135,33 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
     }, because they were too old to keep`;
   },
 };
+
+function unknownAction(event: AuditEvent): ReactNode {
+  return (
+    <>
+      <Actor event={event} /> did something that this console does not know yet:{' '}
+      <code className="font-mono text-xs">{event.action}</code>
+      {event.objectId !== null && (
+        <>
+          {' '}
+          <Thing event={event} />
+        </>
+      )}
+      {event.affectedUserId !== null && (
+        <>
+          {' '}
+          for <AffectedUser event={event} />
+        </>
+      )}
+      {event.environmentId !== null && (
+        <>
+          {' '}
+          in <EnvironmentName event={event} />
+        </>
+      )}
+    </>
+  );
+}
 
 function simple(what: string): SentenceFor {
   return (event) => (
@@ -176,5 +221,5 @@ function memberRemoved(event: AuditEvent): ReactNode {
 }
 
 function accessLabel(level: string | null): string {
-  return ACCESS_LABELS[level as AccessLevel];
+  return level === null ? 'unknown' : (known(ACCESS_LABELS, level) ?? level);
 }

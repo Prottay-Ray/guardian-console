@@ -1,4 +1,5 @@
 import type { EntityStatus, FlowStatus } from '@/api/types';
+import { known } from '@/lib/known';
 import { Badge } from './ui/badge';
 
 const LABELS: Record<EntityStatus | FlowStatus, string> = {
@@ -8,5 +9,9 @@ const LABELS: Record<EntityStatus | FlowStatus, string> = {
 };
 
 export function StatusBadge({ status }: { status: EntityStatus | FlowStatus }) {
-  return <Badge tone={status === 'ACTIVE' ? 'success' : 'neutral'}>{LABELS[status]}</Badge>;
+  return (
+    <Badge tone={status === 'ACTIVE' ? 'success' : 'neutral'}>
+      {known(LABELS, status) ?? status}
+    </Badge>
+  );
 }
