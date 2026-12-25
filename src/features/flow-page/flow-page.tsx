@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { lazyRouteComponent, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { Suspense, type ReactNode } from 'react';
 import { hasAccess } from '@/api/access';
 import { hasCode } from '@/api/errors';
 import type { Flow, FlowVersion } from '@/api/types';
@@ -26,6 +26,9 @@ import { FlowSettings } from './flow-settings';
 import { PublishHistory } from './publish-history';
 import { UnsavedChanges } from './unsaved-changes';
 import { VersionTable } from './version-table';
+
+// The canvas is large, and the other tabs do not need it.
+const FlowOverview = lazyRouteComponent(() => import('./flow-overview'), 'FlowOverview');
 
 export function FlowPage() {
   const { flowId } = useParams({ from: '/signed-in/layout/flows/$flowId' });
@@ -122,6 +125,15 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
   const show = (search: FlowSearch) => void navigate({ search, replace: true });
   const tabs: { value: FlowTab; label: string; content: ReactNode }[] = [
     {
+      value: 'overview',
+      label: 'Overview',
+      content: (
+        <Suspense fallback={<LoadingRows />}>
+          <FlowOverview flow={flow} versions={versions} />
+        </Suspense>
+      ),
+    },
+    {
       value: 'versions',
       label: 'Versions',
       content: <VersionTable flow={flow} versions={versions} />,
@@ -154,7 +166,7 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
   return (
     <Tabs
       label="Flow"
-      value={tabs.find((it) => it.value === tab)?.value ?? 'versions'}
+      value={tabs.find((it) => it.value === tab)?.value ?? 'overview'}
       onChange={(next) => show({ tab: next })}
       tabs={tabs}
     />

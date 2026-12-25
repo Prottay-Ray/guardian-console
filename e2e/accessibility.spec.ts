@@ -70,6 +70,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const pages: [path: string, heading: string | RegExp][] = [
         ['/flows', 'Flows'],
         [`/flows/${flowId}`, /^Accessible/],
+        [`/flows/${flowId}?tab=versions`, /^Accessible/],
         [`/flows/${flowId}?tab=environments`, /^Accessible/],
         [`/flows/${flowId}?tab=history`, /^Accessible/],
         [`/flows/${flowId}?tab=people`, /^Accessible/],

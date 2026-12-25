@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
+import { bookingFlow } from '@/test/booking-flow';
 import {
   flow,
   flowVersion,
@@ -27,6 +28,7 @@ beforeEach(() => {
   server.use(...background());
   server.use(
     get('/flows/3/versions', page([flowVersion()])),
+    get('/flows/3/versions/7', { version: flowVersion(), graph: bookingFlow() }),
     get('/flows/3/publications', page([])),
     get('/flows/3/members', { items: [member()] }),
     get('/flows/3/access', {
@@ -63,10 +65,17 @@ const publishButtons = () =>
   screen.queryAllByRole('button', { name: /^Publish to/ }).map((it) => it.ariaLabel);
 
 describe('what someone sees of a flow', () => {
-  it('starts with the versions', async () => {
+  it('starts with the overview, and keeps the chosen tab in the address', async () => {
     const router = show({ accessLevel: 'MANAGER' }, '');
-    expect(await screen.findByRole('table', { name: 'Versions' })).toBeInTheDocument();
-    expect(await tabs()).toEqual(['Versions', 'History', 'People', 'Environments', 'Settings']);
+    expect(await screen.findByRole('tab', { name: 'Overview', selected: true })).toBeVisible();
+    expect(await tabs()).toEqual([
+      'Overview',
+      'Versions',
+      'History',
+      'People',
+      'Environments',
+      'Settings',
+    ]);
     await userEvent.click(screen.getByRole('tab', { name: 'Environments' }));
     expect(await screen.findByRole('heading', { name: 'Staging' })).toBeInTheDocument();
     expect(router.state.location.search).toEqual({ tab: 'environments' });
@@ -79,7 +88,7 @@ describe('what someone sees of a flow', () => {
     expect(development.getByRole('row', { name: /team-a.*Enforce/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Staging' })).toBeInTheDocument();
     expect(screen.getByText('This flow does not run here yet.')).toBeInTheDocument();
-    expect(await tabs()).toEqual(['Versions', 'History', 'Environments', 'Settings']);
+    expect(await tabs()).toEqual(['Overview', 'Versions', 'History', 'Environments', 'Settings']);
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(publishButtons()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'New version' })).not.toBeInTheDocument();
@@ -210,7 +219,7 @@ describe('a version that was just published', () => {
           setting({ id: 13, environmentId: 3, enabled: false, effectiveAt: inSeconds(50) }),
         ],
       },
-      '',
+      '?tab=versions',
     );
     const versions = within(await screen.findByRole('table', { name: 'Versions' }));
     expect(await versions.findAllByText(/Takes effect in/)).toHaveLength(1);

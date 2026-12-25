@@ -1,0 +1,130 @@
+import { screen, within } from '@testing-library/react';
+import { http } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Flow, FlowVersion } from '@/api/types';
+import { background, get, openPage, page } from '@/test/app';
+import { bookingFlow } from '@/test/booking-flow';
+import { flow, flowVersion, setting } from '@/test/records';
+import { api, problem, startMockServer } from '@/test/server';
+
+const server = startMockServer();
+beforeEach(() => server.use(...background()));
+
+const PRODUCTION = 3;
+
+function show(versions: FlowVersion[], changes: Partial<Flow> = {}) {
+  server.use(
+    get('/flows/3', flow(changes)),
+    get('/flows/3/versions', page(versions)),
+    ...versions.map((version) =>
+      get(`/flows/3/versions/${version.id}`, { version, graph: bookingFlow() }),
+    ),
+  );
+  openPage('/flows/3');
+}
+
+/** Newest first, with an ID that is the number of the version. */
+const finalized = (count: number) =>
+  Array.from({ length: count }, (_, index) =>
+    flowVersion({ id: count - index, version: count - index }),
+  );
+
+const section = async (name: string) => within(await screen.findByRole('region', { name }));
+const shownVersion = async () =>
+  (await screen.findByText(/, (as it runs|which does not run)/)).textContent;
+
+describe('the first view of a flow', () => {
+  it('shows a new flow with its only draft', async () => {
+    show([flowVersion({ status: 'DRAFT' })]);
+    expect(await shownVersion()).toBe('Version 1, which does not run anywhere');
+    const where = await section('Where it runs');
+    expect(where.getAllByText('Does not run here')).toHaveLength(3);
+    const next = await section('What comes next');
+    expect(next.getByText(/This draft can change until it is finalized/)).toBeInTheDocument();
+    expect(next.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('shows what Production does, and not what is newest', async () => {
+    show([flowVersion({ id: 40, version: 40, status: 'DRAFT' }), ...finalized(39)], {
+      settings: [
+        setting({ versionId: 39, version: 39 }),
+        setting({
+          id: 13,
+          environmentId: PRODUCTION,
+          versionId: 35,
+          version: 35,
+          enforcementMode: 'ENFORCE',
+        }),
+      ],
+    });
+    expect(await shownVersion()).toBe('Version 35, as it runs in Production');
+    const where = await section('Where it runs');
+    expect(where.getByText('Enforce')).toBeInTheDocument();
+    expect(where.getByText(/blocks requests that break the flow/)).toBeVisible();
+
+    const next = await section('What comes next');
+    expect(next.getByRole('link', { name: 'Compare with version 40' })).toHaveAttribute(
+      'href',
+      '/flows/3/compare?from=35&to=40',
+    );
+    expect(next.getByText('Draft')).toBeInTheDocument();
+    expect(next.getByRole('link', { name: '2 more' })).toHaveAttribute(
+      'href',
+      '/flows/3?tab=versions',
+    );
+  });
+
+  it('passes over an environment where the flow is switched off', async () => {
+    show(finalized(2), {
+      settings: [
+        setting({ versionId: 2, version: 2 }),
+        setting({
+          id: 13,
+          environmentId: PRODUCTION,
+          versionId: 1,
+          version: 1,
+          enabled: false,
+        }),
+      ],
+    });
+    expect(await shownVersion()).toBe('Version 2, as it runs in Development');
+    expect((await section('Where it runs')).getByText('Switched off')).toBeInTheDocument();
+    expect(
+      (await section('What comes next')).getByText('Nothing is prepared. Version 2 is the newest.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shortens a long list of audiences', async () => {
+    const audiences = Array.from({ length: 9 }, (_, index) =>
+      setting({ id: 20 + index, audienceIds: [`team-${index}`], versionId: 1 }),
+    );
+    show(finalized(1), { settings: [setting({ versionId: 1 }), ...audiences] });
+    const where = await section('Where it runs');
+    expect(where.getByText('team-2')).toBeInTheDocument();
+    expect(where.queryByText('team-3')).not.toBeInTheDocument();
+    expect(where.getByRole('link', { name: '6 more for other audiences' })).toHaveAttribute(
+      'href',
+      '/flows/3?tab=environments',
+    );
+  });
+
+  it('says in words what the stages do, where there is no room for a canvas', async () => {
+    show(finalized(1), { accessLevel: 'VIEWER' });
+    const stages = within(await screen.findByRole('list', { name: 'Stages' }));
+    expect(stages.getAllByRole('heading').map((it) => it.textContent)).toEqual([
+      'Create booking',
+      'Initiate payment',
+      'Process payment',
+      'Verify payment',
+      'Complete booking',
+    ]);
+    expect(stages.getByText(/^Then Initiate payment/)).toBeInTheDocument();
+  });
+
+  it('still says where the flow runs when its stages cannot be loaded', async () => {
+    show(finalized(1), { settings: [setting({ versionId: 1 })] });
+    server.use(http.get(api('/flows/3/versions/1'), () => problem(404, 'NOT_FOUND')));
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect((await section('Where it runs')).getByText('Monitor')).toBeInTheDocument();
+  });
+});

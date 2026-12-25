@@ -17,6 +17,7 @@ test('a flow can be stopped, changed and published on a phone', async ({ page })
   await page.getByRole('menuitem', { name: 'Flows' }).click();
   await page.getByRole('searchbox', { name: 'Filter by name' }).fill(name);
   await page.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { name: 'Production' })).toBeInViewport({ ratio: 1 });
   await page.getByRole('tab', { name: 'Environments' }).click();
   const table = page.getByRole('table', { name: 'Settings in Production' });
   const dialog = page.getByRole('dialog');
@@ -55,9 +56,14 @@ test('no page is wider than the smallest phone', async ({ page }) => {
     '/projects',
     ...['', '?tab=services', '?tab=people', '?tab=settings'].map((tab) => project + tab),
     '/flows',
-    ...['', '?tab=history', '?tab=people', '?tab=environments', '?tab=settings'].map(
-      (tab) => flow + tab,
-    ),
+    ...[
+      '',
+      '?tab=versions',
+      '?tab=history',
+      '?tab=people',
+      '?tab=environments',
+      '?tab=settings',
+    ].map((tab) => flow + tab),
     `${flow}/versions/${version.id}`,
     '/services',
     `/services/${service.id}`,

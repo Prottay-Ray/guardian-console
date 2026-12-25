@@ -135,8 +135,8 @@ test('builds a flow in the outline, runs it and switches it off without a mouse'
 
   await tabTo(page, flow, 'Shift+Tab');
   await page.keyboard.press('Enter');
-  await tabTo(page, 'Versions');
-  for (const tab of ['History', 'People', 'Environments']) {
+  await tabTo(page, 'Overview');
+  for (const tab of ['Versions', 'History', 'People', 'Environments']) {
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('tab', { name: tab, selected: true })).toBeFocused();
   }

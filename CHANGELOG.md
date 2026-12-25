@@ -14,6 +14,7 @@ The first release will be 1.0.0.
   with the keyboard alone
 - Each stage says whether it counts exactly once, which depends on where its run is kept
 - Versions that can be compared, published to environments and audiences, and gone back to
+- A flow opens with what it does, where it runs in which mode, and what comes next
 - After publishing, the time until the new version takes effect in all services
 - Projects, with access levels for people on projects and single flows, and a list of everyone who has
   access and why
