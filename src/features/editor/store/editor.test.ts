@@ -188,6 +188,30 @@ describe('saving', () => {
     expect(state().validation).toMatchObject({ kind: 'done', report: { valid: false, errors } });
   });
 
+  it('goes on after access came back, without calling its own arrangement another copy', async () => {
+    server.use(
+      http.post(
+        api('/editor-sessions/session-1/save'),
+        () => problem(403, 'ACCESS_DENIED', { requiredLevel: 'EDITOR' }),
+        { once: true },
+      ),
+      http.get(
+        api('/editor-sessions/session-1'),
+        () => problem(403, 'ACCESS_DENIED', { requiredLevel: 'EDITOR' }),
+        { once: true },
+      ),
+    );
+    // The server has no positions for these stages, so the editor arranged them.
+    expect(new Set(session.graph.stages.map((it) => it.positionY)).size).toBe(1);
+    await expect(editor.saveDraft()).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
+    await vi.waitFor(() => expect(state().save.kind).toBe('denied'));
+    rename('Kept');
+    editor.resume();
+    await vi.waitFor(() => expect(state().save.kind).not.toBe('saving'));
+    expect(state().save.kind).toBe('saved');
+    expect(session.graph.stages[0]?.name).toBe('Kept');
+  });
+
   it('notices that the session is gone', async () => {
     server.use(
       http.post(api('/editor-sessions/session-1/save'), () => problem(404, 'NOT_FOUND')),

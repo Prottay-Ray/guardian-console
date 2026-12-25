@@ -80,7 +80,11 @@ export class Editor {
       session,
       api: {
         replaceGraph: (revision, graph) => editorApi.replaceGraph(session.id, revision, graph),
-        load: () => editorApi.get(session.id),
+        load: async () => {
+          const theirs = await editorApi.get(session.id);
+          // Arranged like the local copy, or a flow without positions would seem to be changed.
+          return { ...theirs, graph: withVisiblePositions(theirs.graph) };
+        },
       },
       getGraph: () => this.store.getState().graph,
       isSame: sameGraph,
@@ -146,9 +150,8 @@ export class Editor {
   takeTheirs(): void {
     const { save } = this.store.getState();
     if (save.kind === 'conflict') {
-      const graph = withVisiblePositions(save.theirs.graph);
-      this.history.reset(graph);
-      this.autosave.takeTheirs(graph);
+      this.history.reset(save.theirs.graph);
+      this.autosave.takeTheirs(save.theirs.graph);
     }
   }
 
