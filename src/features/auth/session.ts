@@ -28,15 +28,23 @@ export function useActorName(): (id: number | null, name: string | null) => stri
 interface SessionState {
   /** The session ended while someone was working, so they are asked to sign in over the page. */
   expired: boolean;
-  /** Changes with every new sign-in, so paused work knows when to continue. */
-  signInCount: number;
+  /** Guardian refuses the network of this browser. */
+  networkRefused: boolean;
+  /** Changes whenever requests work again, so paused work knows when to continue. */
+  resumeCount: number;
   markExpired: () => void;
   markSignedIn: () => void;
+  markNetworkRefused: () => void;
+  markNetworkAllowed: () => void;
 }
 
 export const useSession = create<SessionState>((set) => ({
   expired: false,
-  signInCount: 0,
+  networkRefused: false,
+  resumeCount: 0,
   markExpired: () => set({ expired: true }),
-  markSignedIn: () => set((state) => ({ expired: false, signInCount: state.signInCount + 1 })),
+  markSignedIn: () => set((state) => ({ expired: false, resumeCount: state.resumeCount + 1 })),
+  markNetworkRefused: () => set({ networkRefused: true }),
+  markNetworkAllowed: () =>
+    set((state) => ({ networkRefused: false, resumeCount: state.resumeCount + 1 })),
 }));

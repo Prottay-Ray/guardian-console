@@ -191,6 +191,7 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 | Access removed                       | Says that the access was removed or the flow deleted, because the server cannot say which, and offers the download                                                                     |
 | Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the home page                                                                          |
 | Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                     |
+| Network refused while editing        | A page over the canvas says so. After "Try again" works, the pending update is retried                                                                                                 |
 | Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept), "Discard changes and leave" (deletes the working copy) or "Stay". Signing out asks the same first            |
 | Offline or 503                       | A persistent "Not saved, retrying" state with backoff                                                                                                                                  |
 

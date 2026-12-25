@@ -272,7 +272,7 @@ export class Autosave {
   }
 
   private fail(error: unknown): void {
-    if (hasCode(error, 'UNAUTHENTICATED')) {
+    if (hasCode(error, 'UNAUTHENTICATED', 'NETWORK_NOT_ALLOWED')) {
       this.setState({ kind: 'signed-out' });
     } else if (hasCode(error, 'ACCESS_DENIED')) {
       this.setState({ kind: 'denied' });

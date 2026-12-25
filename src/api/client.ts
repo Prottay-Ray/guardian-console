@@ -2,8 +2,7 @@ import { ActionCancelledError, ApiError, hasCode, toApiError } from './errors';
 import type { paths } from './schema.gen';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-// Spring Security handles sign-out, so it is missing from the OpenAPI document.
-type Path = keyof paths | '/api/v1/auth/logout';
+type Path = keyof paths;
 
 export interface RequestOptions {
   path?: Record<string, string | number>;
@@ -16,6 +15,8 @@ export interface RequestOptions {
 interface ClientHandlers {
   /** The session ended on the server. */
   onUnauthenticated: () => void;
+  /** Guardian refuses everything that comes from the network of this browser. */
+  onNetworkNotAllowed: () => void;
   /** Resolves to true once the user has confirmed their password. */
   confirmPassword: () => Promise<boolean>;
 }
@@ -25,6 +26,7 @@ const CSRF_PATH = '/api/v1/auth/csrf';
 
 let handlers: ClientHandlers = {
   onUnauthenticated: () => undefined,
+  onNetworkNotAllowed: () => undefined,
   confirmPassword: () => Promise.resolve(false),
 };
 
@@ -104,7 +106,11 @@ async function send<T>(method: Method, path: Path, options: RequestOptions): Pro
     cache: 'no-store',
   });
   if (!response.ok) {
-    throw await toApiError(response);
+    const error = await toApiError(response);
+    if (error.code === 'NETWORK_NOT_ALLOWED') {
+      handlers.onNetworkNotAllowed();
+    }
+    throw error;
   }
   const text = await response.text();
   return (text === '' ? undefined : JSON.parse(text)) as T;

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { CredentialsForm } from './credentials-form';
+import { NetworkRefusedPage } from './network-refused-page';
 import { meQuery, useSession } from './session';
 
 interface PasswordPrompt {
@@ -32,7 +33,10 @@ export function askForPassword(): Promise<boolean> {
 
 export function SessionDialogs() {
   const settle = usePasswordPrompt((state) => state.settle);
-  const expired = useSession((state) => state.expired);
+  const { expired, networkRefused } = useSession();
+  if (networkRefused) {
+    return <NetworkRefusedPage />;
+  }
   return (
     <>
       {settle && !expired && <ConfirmPasswordDialog settle={settle} />}

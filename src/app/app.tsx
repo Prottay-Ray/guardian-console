@@ -30,6 +30,7 @@ function createApp() {
         useSession.getState().markExpired();
       }
     },
+    onNetworkNotAllowed: useSession.getState().markNetworkRefused,
     confirmPassword: askForPassword,
   });
   return { queryClient, router: createAppRouter(queryClient) };

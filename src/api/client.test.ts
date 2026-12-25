@@ -7,13 +7,15 @@ import { ActionCancelledError, ApiError, hasCode, messageOf } from './errors';
 
 const server = startMockServer();
 const onUnauthenticated = vi.fn();
+const onNetworkNotAllowed = vi.fn();
 const confirmPassword = vi.fn<() => Promise<boolean>>();
 
 beforeEach(() => {
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   onUnauthenticated.mockReset();
+  onNetworkNotAllowed.mockReset();
   confirmPassword.mockReset();
-  configureClient({ onUnauthenticated, confirmPassword });
+  configureClient({ onUnauthenticated, onNetworkNotAllowed, confirmPassword });
   server.use(csrfTokens());
 });
 
@@ -24,6 +26,15 @@ const failureOf = async (action: Promise<unknown>): Promise<unknown> =>
   );
 const write = () => flowsApi.update(1, { name: 'Refunds' });
 const flow = api('/flows/1');
+
+it('tells when the network is refused, also before anyone signs in', async () => {
+  server.use(http.get(api('/auth/csrf'), () => problem(403, 'NETWORK_NOT_ALLOWED')));
+  expect(hasCode(await failureOf(authApi.signIn('a@b.test', 'x')), 'NETWORK_NOT_ALLOWED')).toBe(
+    true,
+  );
+  expect(onNetworkNotAllowed).toHaveBeenCalled();
+  expect(onUnauthenticated).not.toHaveBeenCalled();
+});
 
 describe('CSRF', () => {
   it('fetches a token before the first write and repeats once when it is outdated', async () => {

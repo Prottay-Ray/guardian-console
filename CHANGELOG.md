@@ -21,3 +21,4 @@ The first release will be 1.0.0.
 - Everything except building a flow also works on a phone
 - Light and dark themes
 - A container image that runs without root and with a read-only file system, with a health check
+- A page that says so when Guardian does not accept the network of the browser

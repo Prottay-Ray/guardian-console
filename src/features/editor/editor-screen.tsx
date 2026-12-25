@@ -22,7 +22,7 @@ const ALL_PROBLEMS = { stageKey: null };
 
 export function EditorScreen({ source }: { source: EditorSource }) {
   const [editor] = useState(() => new Editor(source));
-  const signInCount = useSession((state) => state.signInCount);
+  const resumeCount = useSession((state) => state.resumeCount);
 
   useEffect(() => {
     editor.start();
@@ -35,10 +35,10 @@ export function EditorScreen({ source }: { source: EditorSource }) {
   }, [editor]);
 
   useEffect(() => {
-    if (signInCount > 0) {
+    if (resumeCount > 0) {
       editor.resume();
     }
-  }, [editor, signInCount]);
+  }, [editor, resumeCount]);
 
   return (
     <EditorContext value={editor}>
