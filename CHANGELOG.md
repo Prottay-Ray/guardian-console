@@ -35,4 +35,5 @@ The first release will be 1.0.0.
 - A question before the session ends, for people who read or need more time
 - Light and dark themes
 - A page that says so when Guardian does not accept the network of the browser
-- A container image that runs without root and with a read-only file system, with a health check
+- A container image that runs without root and with a read-only file system, with a health check. It
+  finds the real address of people behind a load balancer, and passes coding agents on to the server

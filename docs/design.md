@@ -313,7 +313,7 @@ The flow model is its own feature because the version page and the comparison dr
 
 ### API and security rules
 
-- **Same origin.** The server has no CORS setup and uses a `SameSite=Lax` session cookie. Vite proxies `/api` in development. In production an nginx image serves the app and proxies `/api`.
+- **Same origin.** The server has no CORS setup and uses a `SameSite=Lax` session cookie. Vite proxies both `/api` and `/mcp` in development. In production an nginx image serves the app and proxies `/api` and `/mcp`. It names the address of the browser in `X-Forwarded-For`, and believes that header only from the proxies in `GUARDIAN_TRUSTED_PROXIES`, by the same rules as the server.
 - **CSRF.** Call `/auth/csrf` at start and again after sign-in; send `X-XSRF-TOKEN` on writes. On a 403 `ACCESS_DENIED` for a write, refresh the token and retry once, unless it names a `requiredLevel`: then the access is missing, not the token.
 - **Sign-in** is form-encoded, unlike every other endpoint.
 - **401 has two meanings.** `UNAUTHENTICATED` opens sign-in. `INVALID_CREDENTIALS` is a wrong password and stays on the field.

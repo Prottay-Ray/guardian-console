@@ -7,7 +7,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'GUARDIAN_');
   // The server has no CORS setup, so the browser must see the console and the API on one origin.
-  const proxy = { '/api': { target: env.GUARDIAN_SERVER_URL ?? 'http://localhost:8080' } };
+  const target = env.GUARDIAN_SERVER_URL ?? 'http://localhost:8080';
+  const proxy = { '/api': { target }, '/mcp': { target } };
   return {
     plugins: [react(), tailwindcss()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },

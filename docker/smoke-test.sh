@@ -1,13 +1,16 @@
 #!/bin/sh
 # Starts an image the way a careful operator would: without root, without capabilities and with a read-only
-# file system. Checks that it becomes healthy, serves the app with its headers, and stops cleanly.
+# file system. Checks that it becomes healthy, serves the app with its headers, passes requests on to the
+# server with the right address, and stops cleanly.
 set -eu
 
 image=${1:?"Usage: docker/smoke-test.sh <image>"}
 name=${SMOKE_TEST_NAME:-guardian-console-smoke-test}
+server=$name-server
 
 clean_up() {
-  docker rm --force --volumes "$name" >/dev/null 2>&1 || true
+  docker rm --force --volumes "$name" "$server" >/dev/null 2>&1 || true
+  docker network rm "$name" >/dev/null 2>&1 || true
 }
 
 fail() {
@@ -16,29 +19,57 @@ fail() {
   exit 1
 }
 
+# Takes more options of "docker run".
+start() {
+  docker rm --force --volumes "$name" >/dev/null 2>&1 || true
+  docker run --detach --name "$name" --network "$name" --read-only --tmpfs /tmp --cap-drop ALL \
+    --security-opt no-new-privileges --memory 128m "$@" "$image" >/dev/null
+  health=starting
+  for _ in $(seq 1 60); do
+    health=$(docker inspect --format '{{.State.Health.Status}}' "$name")
+    [ "$health" = healthy ] && break
+    [ "$(docker inspect --format '{{.State.Running}}' "$name")" = true ] || fail "The console stopped"
+    sleep 1
+  done
+  [ "$health" = healthy ] || fail "The console did not become healthy"
+}
+
+# Asks from within a container, with more options of "wget".
+get_from() {
+  container=$1
+  url=$2
+  shift 2
+  docker exec "$container" wget --quiet --server-response --output-document=- "$@" "$url" 2>&1 || true
+}
+
 get() {
-  docker exec "$name" wget --quiet --server-response --output-document=- "http://127.0.0.1:8080$1" 2>&1 || true
+  get_from "$name" "http://127.0.0.1:8080$1"
+}
+
+contains() {
+  grep --quiet --ignore-case --fixed-strings -- "$1"
 }
 
 expect() {
-  get "$1" | grep --quiet --ignore-case --fixed-strings -- "$2" || fail "$1 does not answer with: $2"
+  get "$1" | contains "$2" || fail "$1 does not answer with: $2"
+}
+
+expect_client() {
+  asked_from=$1
+  url=$2
+  client=$3
+  forwarded="198.51.100.1, 203.0.113.9, 10.9.0.4"
+  answer=$(get_from "$asked_from" "$url/api/v1/auth/me" --header "X-Forwarded-For: $forwarded")
+  echo "$answer" | contains "client=$client;" ||
+    fail "The server should see $client and not: $(echo "$answer" | grep client=)"
 }
 
 clean_up
 trap clean_up EXIT
+docker network create "$name" >/dev/null
 
 # Nothing listens at the address of the server, because the app has to load without it.
-docker run --detach --name "$name" --read-only --tmpfs /tmp --cap-drop ALL \
-  --security-opt no-new-privileges --memory 128m --add-host guardian-server:127.0.0.1 "$image" >/dev/null
-
-health=starting
-for _ in $(seq 1 60); do
-  health=$(docker inspect --format '{{.State.Health.Status}}' "$name")
-  [ "$health" = healthy ] && break
-  [ "$(docker inspect --format '{{.State.Running}}' "$name")" = true ] || fail "The console stopped"
-  sleep 1
-done
-[ "$health" = healthy ] || fail "The console did not become healthy"
+start --add-host guardian-server:127.0.0.1
 [ "$(docker exec "$name" id -u)" != 0 ] || fail "The console runs as root"
 
 for path in / /flows/1; do
@@ -52,9 +83,75 @@ expect "$asset" "immutable"
 expect "$asset" "X-Content-Type-Options: nosniff"
 expect /assets/missing.js "404 Not Found"
 expect /api/v1/auth/me "502 Bad Gateway"
+expect /mcp "502 Bad Gateway"
 
+# Stands in for guardian-server and answers with what it was sent. It takes minutes to send all of /mcp.
+docker run --detach --name "$server" --network "$name" --user root --entrypoint sh "$image" -c '
+  padding=$(head -c 3000 /dev/zero | tr "\0" "x")
+  cat > /tmp/echo.conf <<END
+pid /tmp/echo.pid;
+events {}
+http {
+  server {
+    listen 8080;
+    location / { return 200 "client=\$http_x_forwarded_for;\n"; }
+    location = /mcp {
+      default_type text/event-stream;
+      limit_rate 60;
+      return 200 "token=\$http_authorization; method=\$http_mcp_method; $padding";
+    }
+  }
+}
+END
+  exec nginx -c /tmp/echo.conf -g "daemon off;"' >/dev/null
+server_url=http://$server:8080
+address_of() {
+  docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1"
+}
+
+start --env GUARDIAN_SERVER_URL="$server_url"
+expect_client "$name" http://127.0.0.1:8080 127.0.0.1
+
+start_of_answer=$(docker exec "$name" timeout 5 wget --quiet --output-document=- \
+  --header "Authorization: Bearer abc" --header "Mcp-Method: tools/call" http://127.0.0.1:8080/mcp || true)
+echo "$start_of_answer" | contains "token=Bearer abc; method=tools/call;" ||
+  fail "/mcp holds the answer of the server back, or changes the headers"
+
+start --env GUARDIAN_SERVER_URL="$server_url" --env GUARDIAN_TRUSTED_PROXIES="127.0.0.1, 10.9.0.0/16, 2001:db8:1::/64"
+expect_client "$name" http://127.0.0.1:8080 203.0.113.9
+expect_client "$server" "http://$name:8080" "$(address_of "$server")"
+
+# The same rules as in guardian-server.
+check_proxies() {
+  docker run --rm --env GUARDIAN_TRUSTED_PROXIES="$1" --entrypoint sh "$image" -c \
+    '/docker-entrypoint.d/40-trusted-proxies.sh && cat /tmp/trusted-proxies.conf' 2>&1
+}
+accept_proxy() {
+  check_proxies "$1" | contains "set_real_ip_from $2;" || fail "A trusted proxy is not accepted: $1"
+}
+accept_proxy 10.0.0.0/9 10.0.0.0/9
+accept_proxy ::ffff:10.0.0.0/104 10.0.0.0/8
+accept_proxy ::ffff:10.0.0.1 10.0.0.1/32
+accept_proxy 2001:DB8:1::/64 2001:db8:1:0:0:0:0:0/64
+accept_proxy ::/0 0:0:0:0:0:0:0:0/0
+for wrong in example.com 10.0.0 10.0.0.256 010.0.0.1 10.0.0.1:80 10.0.0.0/33 10.0.0.0/ 10.0.0.1, \
+  2001::db8::1 2001:db8::/129 ::ffff:10.0.0.0/95 fe80::1%eth0 "10.0.0.1; include /etc/passwd"; do
+  if message=$(check_proxies "$wrong"); then
+    fail "This is no trusted proxy, but it is accepted: $wrong"
+  fi
+  echo "$message" | contains "GUARDIAN_TRUSTED_PROXIES: " || fail "Nothing explains what is wrong with: $wrong"
+done
+
+docker rm --force --volumes "$name" >/dev/null
+if docker run --name "$name" --env GUARDIAN_TRUSTED_PROXIES=10.1.2.3/8 "$image" >/dev/null 2>&1; then
+  fail "The console starts with a wrong trusted proxy"
+fi
+docker logs "$name" 2>&1 | contains "Use 10.0.0.0/8 for the range or 10.1.2.3 for the address" ||
+  fail "The console does not say what is wrong with a trusted proxy"
+
+start --add-host guardian-server:127.0.0.1
 docker stop --time 20 "$name" >/dev/null
 exit_code=$(docker inspect --format '{{.State.ExitCode}}' "$name")
 [ "$exit_code" = 0 ] || fail "The console did not stop cleanly: exit code $exit_code"
 
-echo "The image starts, is healthy, serves the app and stops cleanly"
+echo "The image starts, is healthy, serves the app, passes requests on and stops cleanly"
