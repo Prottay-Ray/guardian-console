@@ -14,7 +14,7 @@ interface NameFieldProps {
 export function NameField({ registration, error }: NameFieldProps) {
   return (
     <Field label="Name" error={error}>
-      {(control) => <Input {...control} autoComplete="off" {...registration} />}
+      {(control) => <Input {...control} canCopy={false} autoComplete="off" {...registration} />}
     </Field>
   );
 }

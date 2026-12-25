@@ -113,6 +113,8 @@ describe('the drawer of a user', () => {
     const drawer = await openDrawer();
     expect(within(drawer).getByText('nia@example.test')).toBeInTheDocument();
     expect(within(drawer).getAllByRole('textbox')).toHaveLength(1);
+    // It looked like a part of the name that nobody could explain.
+    expect(within(drawer).queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
     await userEvent.type(within(drawer).getByLabelText('Name'), 'er');
     await userEvent.click(within(drawer).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(changes).toEqual([{ displayName: 'Nia Newer' }]));
