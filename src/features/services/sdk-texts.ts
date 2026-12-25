@@ -6,7 +6,7 @@ import { version } from '../../../package.json';
 export const SDK_VERSION = version;
 export const IS_PUBLISHED = !version.endsWith('-SNAPSHOT');
 
-const GROUP = 'io.github.prottayray';
+const GROUP = 'io.github.prottay-ray';
 const STARTER = 'guardian-spring-boot-starter';
 
 /** Spring reads these two by themselves, so no file has to mention them. */
