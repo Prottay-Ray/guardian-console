@@ -15,7 +15,7 @@ import {
 } from './edits';
 import { tidyPositions, withVisiblePositions } from './layout';
 import { lookupSources, matchingStages } from './lookup';
-import { sameGraph, withIdentifier, withStorage, withValidator } from './stage';
+import { sameGraph, withIdentifier, withPolicy, withStorage, withValidator } from './stage';
 import { repetitionLabel, timeWindowLabel } from './timing';
 import { stagesInOrder, topologyOf } from './topology';
 
@@ -102,6 +102,26 @@ describe('edits', () => {
     const { successorsOf } = topologyOf(insertStage(bookingFlow(), link, stage));
     expect(successorsOf(KEYS.create)).toEqual([stage.stageKey]);
     expect(successorsOf(stage.stageKey)).toEqual([KEYS.initiate]);
+  });
+
+  it('keep the run in Redis after a lookup, because a cookie would go to whoever asks', () => {
+    const graph = bookingFlow();
+    const stage = { ...stageOf(graph, KEYS.initiate), storagePolicy: 'CLIENT' as const };
+    expect(withPolicy(graph, stage, 'COOKIE_ONLY').storagePolicy).toBe('CLIENT');
+    expect(withPolicy(graph, stage, 'COOKIE_OR_IDENTIFIER').storagePolicy).toBe('SERVER');
+  });
+
+  it('begin with Redis when a stage follows a lookup, and clear that again', () => {
+    const last = createStage({ serviceId: 1, name: 'Last', position: { x: 0, y: 0 } });
+    const next = createStage({ serviceId: 1, name: 'Next', position: { x: 0, y: 0 } });
+    const alone = { ...bookingFlow(), connectors: [], stages: [last, next] };
+    const graph = updateStage(alone, last.stageKey, (it) =>
+      withIdentifier(alone, it, { requestMatcher: 'true', resolutionPolicy: 'IDENTIFIER_ONLY' }),
+    );
+    const connected = connect(graph, last.stageKey, next.stageKey);
+    expect(stageOf(connected, last.stageKey).storagePolicy).toBe('SERVER');
+    const [connector] = connected.connectors;
+    expect(connector && sameGraph(disconnect(connected, connector), graph)).toBe(true);
   });
 
   it('shorten the time when a run moves into a cookie, and never otherwise', () => {

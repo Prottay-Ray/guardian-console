@@ -1,7 +1,7 @@
 import type { Connector, FlowGraph, Stage } from '@/api/types';
 import {
-  DEFAULT_STORAGE,
   DEFAULT_VALIDATOR,
+  defaultStorage,
   hasDefaultStorage,
   hasStorageSettings,
   LIMITS,
@@ -78,7 +78,7 @@ export function connect(graph: FlowGraph, from: string, to: string): FlowGraph {
   }
   // From now on the stage passes something on, so it needs a place and a time for that.
   const ready = updateStage(graph, from, (stage) =>
-    hasStorageSettings(stage) ? stage : { ...stage, ...DEFAULT_STORAGE },
+    hasStorageSettings(stage) ? stage : { ...stage, ...defaultStorage(stage) },
   );
   return { ...ready, connectors: [...graph.connectors, { fromStageKey: from, toStageKey: to }] };
 }

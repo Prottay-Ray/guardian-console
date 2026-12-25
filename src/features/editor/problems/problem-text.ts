@@ -22,7 +22,7 @@ const TEXTS: Record<string, string> = {
   'INEXACT_BRANCH storagePolicy':
     'An older cookie can take more than one of the next stages. Keep the run in Redis, so that only one of them counts',
   'COOKIE_AFTER_LOOKUP storagePolicy':
-    'This stage finds its run by lookup, so the run is in Redis already. In a cookie it would no longer count exactly once from here on, and is lost when the answer does not arrive. Keep the run in Redis',
+    'This stage finds its run by lookup, so it cannot keep the run in a cookie: whoever sends the request would get the run. Keep the run in Redis',
   'SERVER_STORAGE_AT_START storagePolicy':
     'Every request to this stage takes space in Redis, so anyone who can send it can fill Redis. Keep the run in the browser cookie until you know who sends the request, and in Redis from the first critical stage on. If only signed-in users or your own services can send it, you can leave it',
   'UNKNOWN_SERVICE serviceId': 'This service does not exist. Choose another one',

@@ -30,12 +30,15 @@ export const DEFAULT_VALIDATOR: Validator = {
 };
 
 /** What a stage begins with once another one follows it. The canvas shows the time at once. */
-export const DEFAULT_STORAGE = { storagePolicy: 'CLIENT', ttlMs: 30 * 60_000 } as const;
+export function defaultStorage(stage: Stage): Pick<Stage, 'storagePolicy' | 'ttlMs'> {
+  return { storagePolicy: looksUpRun(stage) ? 'SERVER' : 'CLIENT', ttlMs: 30 * 60_000 };
+}
 
 export function hasDefaultStorage(stage: Stage): boolean {
+  const defaults = defaultStorage(stage);
   return (
-    stage.storagePolicy === DEFAULT_STORAGE.storagePolicy &&
-    stage.ttlMs === DEFAULT_STORAGE.ttlMs &&
+    stage.storagePolicy === defaults.storagePolicy &&
+    stage.ttlMs === defaults.ttlMs &&
     stage.contextWhitelist === null &&
     !stage.identifier?.indexParams
   );
@@ -107,10 +110,21 @@ export function usesLookup(policy: ResolutionPolicy): boolean {
   return policy === 'IDENTIFIER_ONLY' || policy === 'COOKIE_OR_IDENTIFIER';
 }
 
-/** The server refuses lookup values on a stage that does not look anything up. */
+/** Such a stage cannot pass the run on in a cookie: whoever sends the request would get the run. */
+export function looksUpRun({ identifier }: Stage): boolean {
+  return Boolean(identifier?.resolutionPolicy && usesLookup(identifier.resolutionPolicy));
+}
+
+/**
+ * The server refuses lookup values on a stage that does not look anything up, and a cookie on one that
+ * does.
+ */
 export function withPolicy(graph: FlowGraph, stage: Stage, policy: ResolutionPolicy): Stage {
-  const lookup = usesLookup(policy) ? {} : { lookupParams: null };
-  return withIdentifier(graph, stage, { resolutionPolicy: policy, ...lookup });
+  if (!usesLookup(policy)) {
+    return withIdentifier(graph, stage, { resolutionPolicy: policy, lookupParams: null });
+  }
+  const changed = withIdentifier(graph, stage, { resolutionPolicy: policy });
+  return changed.storagePolicy === 'CLIENT' ? withStorage(graph, changed, 'SERVER') : changed;
 }
 
 /** Only a run in Redis can be found through an index, or last longer than a cookie. */

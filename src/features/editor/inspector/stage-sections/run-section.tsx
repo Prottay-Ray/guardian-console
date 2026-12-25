@@ -46,6 +46,12 @@ export function RunSection({ stage }: { stage: Stage }) {
     edit((it) => withIdentifier(graph, it, { lookupParams }), 'lookupParams');
   const changePolicy = (policy: ResolutionPolicy) => {
     edit((it) => withPolicy(graph, it, policy));
+    if (withPolicy(graph, stage, policy).storagePolicy !== stage.storagePolicy) {
+      offerUndo(
+        editor,
+        'The run is now kept in Redis after this stage, because it cannot be in a cookie after a lookup',
+      );
+    }
     if (lookup !== null && !usesLookup(policy)) {
       offerUndo(
         editor,

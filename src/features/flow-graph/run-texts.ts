@@ -19,6 +19,10 @@ export const STORAGE_HINTS: Record<StoragePolicy, string> = {
 export const REDIS_AT_START_HINT =
   'Here at the first stage, every request takes space in Redis until its run expires. If anyone can send it, many requests can fill Redis, so prefer the cookie.';
 
+/** Said instead of the hint of the cookie, where it cannot be chosen. */
+export const COOKIE_AFTER_LOOKUP_HINT =
+  'Not possible here, because this stage finds its run by lookup. In a cookie, whoever sends the request would get the run.';
+
 export function countingText(counting: Counting, repeats: boolean): string {
   switch (counting) {
     case 'start':

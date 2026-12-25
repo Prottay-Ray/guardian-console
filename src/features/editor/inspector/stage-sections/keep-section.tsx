@@ -6,8 +6,10 @@ import { DurationInput } from '@/components/ui/duration-input';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import {
+  COOKIE_AFTER_LOOKUP_HINT,
   hasStorageSettings,
   LIMITS,
+  looksUpRun,
   REDIS_AT_START_HINT,
   STORAGE_HINTS,
   STORAGE_LABELS,
@@ -58,10 +60,15 @@ export function KeepSection({ stage }: { stage: Stage }) {
     );
   }
   const isFirst = suggestedPolicy(graph, stageKey) === 'INITIALIZE';
-  const hintFor = (policy: StoragePolicy) =>
-    policy === 'SERVER' && isFirst
+  const needsRedis = looksUpRun(stage);
+  const hintFor = (policy: StoragePolicy) => {
+    if (policy === 'CLIENT' && needsRedis) {
+      return COOKIE_AFTER_LOOKUP_HINT;
+    }
+    return policy === 'SERVER' && isFirst
       ? `${STORAGE_HINTS.SERVER} ${REDIS_AT_START_HINT}`
       : STORAGE_HINTS[policy];
+  };
   const changeStorage = (policy: StoragePolicy) => {
     const next = withStorage(graph, stage, policy);
     const lost = [
@@ -90,6 +97,8 @@ export function KeepSection({ stage }: { stage: Stage }) {
               label={STORAGE_LABELS[policy]}
               hint={hintFor(policy)}
               checked={policy === storage}
+              // A flow from before can still have it, and shows what is chosen.
+              disabled={policy === 'CLIENT' && needsRedis && storage !== 'CLIENT'}
               onChange={() => changeStorage(policy)}
             />
           ))}
@@ -131,11 +140,11 @@ export function KeepSection({ stage }: { stage: Stage }) {
           stageKey={stageKey}
           field="identifier.indexParams"
           label="Make the run findable by"
-          hint="Later stages can look up the run with these values."
+          hint="Later stages can look up the run with these values. Use a value that is new for every run and hard to guess, such as a payment ID. When two runs have the same one, neither is found."
           value={index}
           onChange={changeIndex}
           fitsForm={(source) => groupsFit(source, 'context')}
-          example={'{"booking": [context.bookingId]}'}
+          example={'{"payment": [context.paymentId]}'}
         >
           <GroupsForm value={index} onChange={changeIndex} variable="context" />
         </ExpressionField>
