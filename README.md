@@ -80,14 +80,16 @@ docker run --read-only --tmpfs /tmp --cap-drop ALL --publish 8080:8080 guardian-
 Set these on `guardian-server`:
 
 - `GUARDIAN_CONSOLE_URL` to the public address of the console. Setup and reset links start with it.
-- `GUARDIAN_FORWARD_HEADERS_STRATEGY=native`. Otherwise all sign-ins seem to come from the console
-  itself and share one rate limit.
+- `GUARDIAN_TRUSTED_PROXIES` to the address of the console container, as the server sees it. Otherwise
+  every request seems to come from the console itself, so all sign-ins share one rate limit, and
+  neither `GUARDIAN_CONSOLE_NETWORKS` nor the allowed networks of a service see the real address. The
+  README of guardian-server describes both.
 
 The image speaks plain HTTP, so put something in front of it that handles HTTPS and sends
 `Strict-Transport-Security`.
 
 The image tells the server the address that connected to it. Behind another proxy or a load balancer,
-configure nginx's `real_ip` module for that proxy, or everyone shares the rate limit of its address.
+configure nginx's `real_ip` module for that proxy, or everyone seems to come from its address.
 
 ## Find your way around
 
