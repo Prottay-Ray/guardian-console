@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { Flow, FlowSetting } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -17,9 +18,21 @@ interface PublishedDialogProps extends Published {
   onClose: () => void;
 }
 
+/** Only a version that services may not have yet waits for a common moment. The server decides that. */
+function whenItApplies({ enabled, effectiveAt }: FlowSetting): string {
+  if (!enabled) {
+    return 'The flow is off there as soon as the instances have the setting, usually within seconds.';
+  }
+  return Date.parse(effectiveAt) > Date.now()
+    ? 'New runs use it in about a minute, because all services change at the same moment.'
+    : 'It applies as soon as the instances have it, usually within seconds.';
+}
+
 /** Stays open after publishing, because the next question is whether everybody has it. */
 export function PublishedDialog({ flow, setting, onContinue, onClose }: PublishedDialogProps) {
   const environments = useQuery(environmentsQuery).data ?? [];
+  // Stays the same while someone reads it, also when the moment comes.
+  const [description] = useState(() => whenItApplies(setting));
   const { version, versionId, environmentId } = setting;
   const environment = environments.find((it) => it.id === environmentId);
   const next = environment && nextEnvironment(flow, environments, versionId, environment);
@@ -28,8 +41,7 @@ export function PublishedDialog({ flow, setting, onContinue, onClose }: Publishe
       open
       onOpenChange={onClose}
       title={`Version ${version} is published to ${environment?.name ?? ''}`}
-      // Or people think that publishing failed, because nothing changes at once.
-      description="New runs use it in about a minute, because all services change at the same moment."
+      description={description}
       footer={
         <>
           <Button variant={next ? 'secondary' : 'primary'} onClick={onClose}>

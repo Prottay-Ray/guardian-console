@@ -93,7 +93,7 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Compare:** a summary sentence, then changes per stage with old and new values, plus a canvas with added, removed and changed stages marked. Stages that only moved are folded into one line.
 - **Publish dialog:** version, environment, whole environment or some audiences, mode and comment, and what this changes compared with the current setting.
   - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
-  - A new version takes effect up to 60 seconds later, because all services change at the same moment. The dialog says so, and every place that shows the running version counts the seconds down. Otherwise people would think that publishing had failed.
+  - A new version takes effect up to 60 seconds later, because all services change at the same moment. A change of the mode, or a version that was used there within the last 30 days, applies as soon as the instances have it. The server says which it is with `effectiveAt`. The dialog says what is true for this change, and every place that shows the running version counts the seconds down. Otherwise people would think that publishing had failed.
   - After publishing, the dialog stays open and shows how many of the connected instances have the version. The overview and the Environments tab show the same, so nobody has to wait there.
   - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
   - Publishing to a target that already has a setting changes that setting. People do not have to know whether one exists.

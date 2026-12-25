@@ -13,11 +13,14 @@ let current: Flow;
 let sent: { method: string; path: string; body: unknown }[];
 /** Answers the next request instead of publishing. */
 let refuse: (() => Response) | null;
+/** When the server lets a published version begin. */
+let effectiveInMs: number;
 
 beforeEach(() => {
   current = flow({ accessLevel: 'MANAGER' });
   sent = [];
   refuse = null;
+  effectiveInMs = 50_000;
   const publish = async ({ request }: { request: Request }) => {
     const body = (await request.json()) as Omit<FlowSetting, 'id'>;
     const path = new URL(request.url).pathname.replace('/api/v1/flows/3/environments', '');
@@ -37,6 +40,8 @@ beforeEach(() => {
       version,
       audienceIds,
       enforcementMode,
+      enabled: body.enabled,
+      effectiveAt: new Date(Date.now() + effectiveInMs).toISOString(),
     });
     const others = current.settings.filter((it) => it.id !== published.id);
     current = { ...current, settings: [...others, published] };
@@ -121,6 +126,14 @@ describe('publishing a version', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue with Production' }));
     expect(dialog().queryByRole('radio', { name: /audiences/ })).not.toBeInTheDocument();
     expect(dialog().getByText(/Real users depend on Production/)).toBeInTheDocument();
+  });
+
+  it('says that a change applies at once when the services have the version already', async () => {
+    effectiveInMs = -3_600_000;
+    await publishTo('Development');
+    await click('Publish to Development');
+    expect(await screen.findByText(/It applies as soon as the instances have it/)).toBeVisible();
+    expect(dialog().queryByText(/about a minute|Takes effect in/)).not.toBeInTheDocument();
   });
 
   it('shows what changes in Production before anything happens', async () => {
