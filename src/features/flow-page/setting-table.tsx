@@ -6,7 +6,13 @@ import { Switch } from '@/components/ui/switch';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useActorName } from '@/features/auth';
-import { audienceText, effectiveFrom, ModeLabel, TakesEffect } from '@/features/flows';
+import {
+  audienceText,
+  effectiveFrom,
+  ModeLabel,
+  RolloutState,
+  TakesEffect,
+} from '@/features/flows';
 import { PublishFailure } from '@/features/publishing';
 import { formatDateTime } from '@/lib/format';
 import { RemoveSettingDialog } from './remove-setting-dialog';
@@ -120,6 +126,7 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
             <div className="text-xs text-muted">Wins for these audiences</div>
           </>
         )}
+        <RolloutState flowId={flow.id} setting={setting} />
       </Td>
       <Td label="Version" className="whitespace-nowrap">
         <Link

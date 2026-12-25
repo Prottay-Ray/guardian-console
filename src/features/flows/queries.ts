@@ -53,6 +53,14 @@ export const publicationsQuery = (flowId: number, environmentId?: number) =>
       ),
   });
 
+/** How far the settings of an environment have arrived. */
+export const rolloutQuery = (flowId: number, environmentId: number) =>
+  queryOptions({
+    queryKey: [...flowKey(flowId), 'rollout', environmentId],
+    queryFn: async () => (await flowsApi.getRollout(flowId, environmentId)).items,
+    staleTime: 0,
+  });
+
 /** The user's own editing sessions of flows they may edit, most recently changed first. */
 export const openSessionsQuery = queryOptions({
   // Below the flows, because a new or deleted version decides whether a session is stale.

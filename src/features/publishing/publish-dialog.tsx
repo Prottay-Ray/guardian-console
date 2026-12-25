@@ -1,22 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { toast } from 'sonner';
-import type { Environment, Flow, FlowVersion } from '@/api/types';
+import type { Flow, FlowSetting, FlowVersion } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
-import { environmentsQuery } from '@/features/environments';
 import { PublishConflict } from './publish-conflict';
 import { PublishFailure } from './publish-failure';
 import { PlannedChanges, PublishForm } from './publish-form';
-import { effectOnRequests, nextEnvironment } from './publish-plan';
+import { effectOnRequests } from './publish-plan';
+import { PublishedDialog, type Published } from './published-dialog';
 import { usePublish, type PublishStart, type Publishing } from './use-publish';
 
 export type { PublishStart };
-
-/** Or people think that publishing failed, because nothing changes at once. */
-const TAKES_EFFECT =
-  'New runs use it in about a minute, because all services change at the same moment.';
 
 interface PublishDialogProps {
   flow: Flow;
@@ -26,50 +20,19 @@ interface PublishDialogProps {
   onClose: () => void;
 }
 
-interface Finished {
-  version: FlowVersion;
-  environment: Environment;
-  next: Environment;
-}
-
 /** Publishes a version, and then offers to take the same one to the next environment. */
 export function PublishDialog({ flow, versions, start = {}, onClose }: PublishDialogProps) {
-  const environments = useQuery(environmentsQuery).data ?? [];
   const [round, setRound] = useState({ number: 1, start });
-  const [finished, setFinished] = useState<Finished | null>(null);
-  if (finished) {
-    const { version, environment, next } = finished;
+  const [published, setPublished] = useState<Published | null>(null);
+  if (published) {
     return (
-      <Dialog
-        open
-        onOpenChange={onClose}
-        title={`Version ${version.version} is published to ${environment.name}`}
-        description={
-          <>
-            <p>{TAKES_EFFECT}</p>
-            <p className="mt-2">
-              You can publish the same version to {next.name} now, or later from the page of the
-              flow.
-            </p>
-          </>
-        }
-        footer={
-          <>
-            <Button onClick={onClose}>Done</Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setRound({
-                  number: round.number + 1,
-                  start: { versionId: version.id, environmentId: next.id },
-                });
-                setFinished(null);
-              }}
-            >
-              Continue with {next.name}
-            </Button>
-          </>
-        }
+      <PublishedDialog
+        {...published}
+        onContinue={(next) => {
+          setRound({ number: round.number + 1, start: next });
+          setPublished(null);
+        }}
+        onClose={onClose}
       />
     );
   }
@@ -80,14 +43,11 @@ export function PublishDialog({ flow, versions, start = {}, onClose }: PublishDi
       versions={versions}
       start={round.start}
       onClose={onClose}
-      onPublished={(updated, version, environment) => {
-        const next = nextEnvironment(updated, environments, version.id, environment);
-        if (next) {
-          setFinished({ version, environment, next });
+      onPublished={(updated, setting) => {
+        // Someone else may have removed it at the same moment.
+        if (setting) {
+          setPublished({ flow: updated, setting });
         } else {
-          toast.success(`Version ${version.version} is published to ${environment.name}`, {
-            description: TAKES_EFFECT,
-          });
           onClose();
         }
       }}
@@ -96,22 +56,12 @@ export function PublishDialog({ flow, versions, start = {}, onClose }: PublishDi
 }
 
 interface PublishRoundProps extends Required<PublishDialogProps> {
-  onPublished: (flow: Flow, version: FlowVersion, environment: Environment) => void;
+  onPublished: (flow: Flow, setting: FlowSetting | undefined) => void;
 }
 
 function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRoundProps) {
   const [isReviewing, setReviewing] = useState(false);
-  const publishing = usePublish({
-    flow,
-    versions,
-    start,
-    onPublished: (updated, environment) => {
-      const { version } = publishing;
-      if (version) {
-        onPublished(updated, version, environment);
-      }
-    },
-  });
+  const publishing = usePublish({ flow, versions, start, onPublished });
   const { environment, isProduction, isPending, conflict } = publishing;
   // A conflict needs the form again, because the plan has changed.
   const isReview = isReviewing && isProduction && !conflict;

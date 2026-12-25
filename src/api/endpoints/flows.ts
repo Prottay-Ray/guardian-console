@@ -8,6 +8,7 @@ import type {
   FlowVersion,
   Page,
   Publication,
+  ServiceRollout,
   VersionDetail,
   VersionDiff,
 } from '../types';
@@ -44,6 +45,13 @@ export const flowsApi = {
       path: { flowId },
       query: { ...page },
     }),
+  /** One entry for each setting in the environment and each service in its version. */
+  getRollout: (flowId: number, environmentId: number) =>
+    request<{ items: ServiceRollout[] }>(
+      'GET',
+      '/api/v1/flows/{flowId}/environments/{environmentId}/rollout',
+      { path: { flowId, environmentId } },
+    ),
   listVersions: (flowId: number, page: PageRequest) =>
     request<Page<FlowVersion>>('GET', '/api/v1/flows/{flowId}/versions', {
       path: { flowId },

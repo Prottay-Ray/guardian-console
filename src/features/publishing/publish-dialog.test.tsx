@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, FlowSetting } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
-import { flow, flowVersion, setting } from '@/test/records';
+import { flow, flowVersion, serviceRollout, setting } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -31,14 +31,15 @@ beforeEach(() => {
     const { versionId, audienceIds, enforcementMode } = body;
     const version = versionId === 8 ? 2 : 1;
     const published = setting({
-      id: 100 + sent.length,
+      id: request.method === 'PUT' ? Number(path.split('/')[3]) : 100 + sent.length,
       environmentId,
       versionId,
       version,
       audienceIds,
       enforcementMode,
     });
-    current = { ...current, settings: [...current.settings, published] };
+    const others = current.settings.filter((it) => it.id !== published.id);
+    current = { ...current, settings: [...others, published] };
     return HttpResponse.json(current);
   };
   server.use(...background());
@@ -140,6 +141,22 @@ describe('publishing a version', () => {
       path: '/3/settings/13',
       body: { revision: 4, versionId: 8, enforcementMode: 'ENFORCE' },
     });
+  });
+
+  it('says after the last environment, too, who has the version already', async () => {
+    server.use(
+      get('/flows/3/environments/3/rollout', {
+        items: [serviceRollout({ settingId: 101, updatedInstances: 1 })],
+      }),
+    );
+    await publishTo('Production');
+    await click('Review changes');
+    await click('Publish to Production');
+    await screen.findByRole('dialog', { name: 'Version 2 is published to Production' });
+    expect(await dialog().findByText(/^Received by 1 of 2/)).toBeInTheDocument();
+    expect(dialog().queryByRole('button', { name: /^Continue/ })).not.toBeInTheDocument();
+    await click('Done');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('does not offer Production to an editor', async () => {

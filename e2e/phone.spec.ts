@@ -26,6 +26,7 @@ test('a flow can be stopped, changed and published on a phone', async ({ page })
   await dialog.getByRole('radio', { name: /Enforce/ }).check();
   await dialog.getByRole('button', { name: 'Review changes' }).click();
   await dialog.getByRole('button', { name: 'Publish to Production' }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(table.getByText('Enforce')).toBeInViewport({ ratio: 1 });
 
   const toggle = table.getByRole('switch', { name: 'On for Whole environment' });

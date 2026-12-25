@@ -87,6 +87,7 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
     await press('Continue with Production');
     await press('Review changes');
     await press('Publish to Production');
+    await press('Done');
     await expect(dialog).toBeHidden();
     await openFlow();
     for (const environment of ['Development', 'Staging', 'Production']) {
@@ -169,6 +170,7 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
     await expect(dialog.getByText('Version 1', { exact: true })).toBeVisible();
     await expect(dialog.getByText('Version 2', { exact: true })).toBeVisible();
     await press('Publish to Production');
+    await press('Done');
     await expect(dialog).toBeHidden();
   }
 });

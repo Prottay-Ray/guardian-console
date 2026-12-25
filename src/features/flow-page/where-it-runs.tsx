@@ -7,6 +7,7 @@ import {
   effectiveFrom,
   MODE_EFFECTS,
   ModeLabel,
+  RolloutState,
   settingsIn,
   TakesEffect,
 } from '@/features/flows';
@@ -90,6 +91,7 @@ function Setting({ flow, setting }: { flow: Flow; setting: FlowSetting }) {
       {setting.enabled && isForAll && (
         <p className="text-xs text-muted">{MODE_EFFECTS[setting.enforcementMode]}</p>
       )}
+      <RolloutState flowId={flow.id} setting={setting} />
     </div>
   );
 }

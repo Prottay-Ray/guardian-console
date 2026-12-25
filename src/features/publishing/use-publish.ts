@@ -5,7 +5,7 @@ import { ApiError, hasCode } from '@/api/errors';
 import { AUDIENCE_ID, MAX_AUDIENCES } from '@/api/limits';
 import type { Environment, Flow, FlowSetting, FlowVersion, PublicationState } from '@/api/types';
 import { environmentsQuery, refreshEnvironments } from '@/features/environments';
-import { flowQuery, refreshFlows } from '@/features/flows';
+import { flowQuery, refreshFlows, settingsIn } from '@/features/flows';
 import {
   canPublishTo,
   planPublish,
@@ -31,7 +31,7 @@ interface PublishOptions {
   flow: Flow;
   versions: readonly FlowVersion[];
   start: PublishStart;
-  onPublished: (flow: Flow, environment: Environment) => void;
+  onPublished: (flow: Flow, setting: FlowSetting | undefined) => void;
 }
 
 function initialInput({ versionId, environmentId, setting }: PublishStart): PublishInput {
@@ -102,7 +102,10 @@ export function usePublish({ flow, versions, start, onPublished }: PublishOption
     onMutate: () => setConflict(null),
     onSuccess: (updated, target) => {
       queryClient.setQueryData(flowQuery(flow.id).queryKey, updated);
-      onPublished(updated, target.environment);
+      const published = settingsIn(updated, target.environment.id).find((setting) =>
+        replaced ? setting.id === replaced.id : seen.settings.every((it) => it.id !== setting.id),
+      );
+      onPublished(updated, published);
     },
     // Whatever cannot be loaded either leaves the first error on the screen.
     onError: (error) => catchUp(error).catch(() => undefined),
