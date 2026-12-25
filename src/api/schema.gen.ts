@@ -1302,7 +1302,7 @@ export interface components {
             before: string | null;
             field: string;
         };
-        /** @description Names are those of today, and null when the object was deleted */
+        /** @description Names are those of today. Something that was deleted keeps its last name */
         AuditEventResponse: {
             /** @enum {string} */
             action: "SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
@@ -1349,6 +1349,11 @@ export interface components {
             publicationId: number | null;
             /** @description Finds the lines of this request in the log of the server */
             requestId: string | null;
+            /**
+             * Format: int32
+             * @description The number of the version of the flow, for entries about versions and settings. A setting has it after the change, and one that was removed had it before
+             */
+            version: number | null;
         };
         AuthOptionsResponse: {
             /** @description Whether the server sends password links by email */
@@ -1869,7 +1874,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "AGENTS_DISABLED" | "LAST_ADMIN" | "LAST_EMERGENCY_ACCOUNT" | "ROLES_MANAGED" | "SSO_ENABLED" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "DEPENDENCY_UNAVAILABLE";
+            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "AGENTS_DISABLED" | "LAST_ADMIN" | "LAST_EMERGENCY_ACCOUNT" | "ROLES_MANAGED" | "SSO_ENABLED" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "SERVER_BUSY" | "DEPENDENCY_UNAVAILABLE";
             /** @description An explanation for people, which can change */
             detail: string;
             /** @description The path of the request */
@@ -3936,6 +3941,17 @@ export interface operations {
                     "application/problem+json": components["schemas"]["FlowInvalidProblem"];
                 };
             };
+            /** @description Too Many Requests: `SERVER_BUSY` */
+            429: {
+                headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
             503: {
                 headers: {
@@ -4185,9 +4201,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["TooMuchWorkProblem"];
                 };
             };
-            /** @description Too Many Requests: `RATE_LIMITED` */
+            /** @description Too Many Requests: `RATE_LIMITED`, `SERVER_BUSY` */
             429: {
                 headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4264,6 +4282,17 @@ export interface operations {
             /** @description Conflict: `CONFLICT` */
             409: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `SERVER_BUSY` */
+            429: {
+                headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5121,6 +5150,17 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["FlowInvalidProblem"];
                 };
             };
+            /** @description Too Many Requests: `SERVER_BUSY` */
+            429: {
+                headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
             503: {
                 headers: {
@@ -5210,6 +5250,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["FlowInvalidProblem"];
+                };
+            };
+            /** @description Too Many Requests: `SERVER_BUSY` */
+            429: {
+                headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
@@ -6028,9 +6079,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["TooMuchWorkProblem"];
                 };
             };
-            /** @description Too Many Requests: `RATE_LIMITED` */
+            /** @description Too Many Requests: `RATE_LIMITED`, `SERVER_BUSY` */
             429: {
                 headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

@@ -309,6 +309,7 @@ export function auditEvent(changes: Partial<AuditEvent> = {}): AuditEvent {
     objectName: null,
     environmentId: null,
     environmentName: null,
+    version: null,
     publicationId: null,
     requestId: null,
     changes: [],
