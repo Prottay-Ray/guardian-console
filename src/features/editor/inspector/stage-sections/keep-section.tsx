@@ -99,7 +99,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
           hint={
             storage === 'CLIENT'
               ? 'The run expires if the next stage does not follow in time. In a cookie at most 24 hours, so that an old or stolen one ends for certain. Redis can keep it longer.'
-              : 'The run expires if the next stage does not follow in time.'
+              : 'The run expires if the next stage does not follow in time. At most 30 days, because every run ends 30 days after it started.'
           }
         >
           {(control) => (
@@ -107,7 +107,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
               {...control}
               label="Keep it for"
               value={stage.ttlMs}
-              max={storage === 'CLIENT' ? LIMITS.cookieTtlMs : undefined}
+              max={storage === 'CLIENT' ? LIMITS.cookieTtlMs : LIMITS.runMs}
               placeholder="For example 15"
               disabled={disabled}
               onChange={(ttlMs) => edit((it) => ({ ...it, ttlMs }), 'ttlMs')}

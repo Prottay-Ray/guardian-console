@@ -2920,6 +2920,8 @@
               "INVALID_STORAGE",
               "INVALID_REPETITION",
               "INEXACT_REPETITION",
+              "INEXACT_BRANCH",
+              "COOKIE_AFTER_LOOKUP",
               "INVALID_TIMING",
               "INVALID_EXPRESSION",
               "CONTEXT_NOT_PROPAGATED",

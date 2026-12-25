@@ -83,4 +83,15 @@ describe('NumberInput', () => {
     }
     expect(onChange).toHaveBeenLastCalledWith(180_000);
   });
+
+  it('stops counting at the longest time', async () => {
+    const DAY = 86_400_000;
+    const onChange = vi.fn();
+    render(<DurationInput label="Wait" value={30 * DAY} max={30 * DAY} onChange={onChange} />);
+    screen.getByRole('spinbutton').focus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(onChange).toHaveBeenLastCalledWith(29 * DAY);
+  });
 });

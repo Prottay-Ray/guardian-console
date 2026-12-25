@@ -26,7 +26,7 @@ interface DurationInputProps {
   label: string;
   value: number | null;
   onChange: (ms: number | null) => void;
-  /** The longest time that makes sense. Leaves out the units that are only for longer ones. */
+  /** The longest time that makes sense. The buttons stop there, and units for longer times are left out. */
   max?: number;
   placeholder?: string;
   disabled?: boolean;
@@ -79,6 +79,7 @@ export function DurationInput({
       <NumberInput
         id={id}
         value={text}
+        max={max / unit}
         placeholder={placeholder}
         disabled={disabled}
         onChange={(next) => commit(next, unit)}

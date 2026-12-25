@@ -10,6 +10,7 @@ import {
   withStorage,
   withValidator,
 } from '@/features/flow-graph';
+import { isLongerThanRun } from './problem-text';
 
 /** "At most" is below "at least". Only a person knows which of the two is wrong. */
 function hasReversedLimits(stage: Stage): boolean {
@@ -21,6 +22,14 @@ export interface QuickFix {
   label: string;
   apply: (graph: FlowGraph) => FlowGraph;
 }
+
+/** Someone chose what a cookie cannot do. */
+const NEEDS_REDIS = new Set([
+  'INVALID_STORAGE ttlMs',
+  'INEXACT_REPETITION validator.repeatMax',
+  'INEXACT_BRANCH storagePolicy',
+  'COOKIE_AFTER_LOOKUP storagePolicy',
+]);
 
 function keepInRedis(stageKey: string): QuickFix {
   return {
@@ -44,7 +53,12 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
   }
   const topology = topologyOf(graph);
   const isStart = topology.roleOf(stageKey) === 'start';
-  switch (`${code} ${field ?? ''}`) {
+  const problem = `${code} ${field ?? ''}`;
+  if (NEEDS_REDIS.has(problem)) {
+    // Not even Redis keeps a run for longer than it lasts.
+    return isLongerThanRun(stage) ? null : keepInRedis(stageKey);
+  }
+  switch (problem) {
     case 'INVALID_RESOLUTION identifier.resolutionPolicy':
       return {
         label: isStart ? 'Start a new run here' : 'Find the run from the cookie',
@@ -73,10 +87,6 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
             apply: (current) => updateStage(current, stageKey, (it) => withoutStorage(current, it)),
           }
         : keepInRedis(stageKey);
-    // Whoever chose a time or a limit that a cookie cannot give needs Redis.
-    case 'INVALID_STORAGE ttlMs':
-    case 'INEXACT_REPETITION validator.repeatMax':
-      return keepInRedis(stageKey);
     case 'INVALID_REPETITION validator.repeatMax':
       if (hasReversedLimits(stage)) {
         return null;

@@ -78,6 +78,7 @@ describe('quick fixes', () => {
     for (const wrong of [
       issue('INVALID_STORAGE', 'ttlMs', KEYS.create),
       issue('INEXACT_REPETITION', 'validator.repeatMax', KEYS.create),
+      issue('INEXACT_BRANCH', 'storagePolicy', KEYS.create),
     ]) {
       expect(stageOf(apply(graph, wrong), KEYS.create).storagePolicy).toBe('SERVER');
     }
@@ -109,6 +110,8 @@ describe('quick fixes', () => {
     const graph = bookingFlow();
     expect(quickFix(issue('REQUIRED', 'ttlMs', KEYS.create), graph)).toBeNull();
     expect(quickFix(issue('START_COUNT', 'connectors', null), graph)).toBeNull();
+    const months = updateStage(graph, KEYS.create, (it) => ({ ...it, ttlMs: 60 * 86_400_000 }));
+    expect(quickFix(issue('INVALID_STORAGE', 'ttlMs', KEYS.create), months)).toBeNull();
     expect(quickFix(issue('INVALID_STORAGE', 'ttlMs', 'deleted'), graph)).toBeNull();
   });
 });

@@ -18,23 +18,26 @@ const HOLD_INTERVAL = 80;
 
 interface NumberInputProps extends Omit<
   ComponentProps<'input'>,
-  'type' | 'value' | 'onChange' | 'min'
+  'type' | 'value' | 'onChange' | 'min' | 'max'
 > {
   /** What is typed, which can be empty or not finished yet. */
   value: string;
   onChange: (text: string) => void;
   min?: number;
+  /** Where the buttons stop. More can still be typed, so that nothing changes while someone types. */
+  max?: number;
 }
 
 /** The next number, or null when there is none in this direction. */
-function nextNumber(text: string, by: Direction, min: number): number | null {
+function nextNumber(text: string, by: Direction, min: number, max: number): number | null {
   if (text.trim() === '') {
     return by === 1 ? Math.max(min, 1) : null;
   }
   const current = Number(text);
   // Adding 1 to 0.7 must not show 1.7000000000000002.
   const next = Math.max(min, Number((current + by).toPrecision(12)));
-  return Number.isNaN(next) || next === current ? null : next;
+  const isTooLarge = by === 1 && next > max;
+  return Number.isNaN(next) || next === current || isTooLarge ? null : next;
 }
 
 /** A number with buttons that count up and down, for as long as they are held. */
@@ -42,6 +45,7 @@ export function NumberInput({
   value,
   onChange,
   min = 0,
+  max = Infinity,
   disabled,
   className,
   ...props
@@ -51,7 +55,7 @@ export function NumberInput({
   const [held, setHeld] = useState<Direction | null>(null);
 
   const step = (by: Direction) => {
-    const next = nextNumber(value, by, min);
+    const next = nextNumber(value, by, min, max);
     if (next === null) {
       return;
     }
@@ -93,7 +97,7 @@ export function NumberInput({
   }, [held]);
 
   const stepper = (by: Direction) => ({
-    canStep: nextNumber(value, by, min) !== null,
+    canStep: nextNumber(value, by, min, max) !== null,
     disabled,
     onPointerDown: (event: PointerEvent) => {
       if (event.button === 0) {

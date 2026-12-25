@@ -2,7 +2,7 @@ import { ListChecks } from 'lucide-react';
 import type { Stage } from '@/api/types';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field } from '@/components/ui/field';
-import { topologyOf, validatorOf, withValidator } from '@/features/flow-graph';
+import { LIMITS, topologyOf, validatorOf, withValidator } from '@/features/flow-graph';
 import { FieldBlock } from '../field-issues';
 import { RequestCheck, ResponseCheckField } from './check-fields';
 import { Repetition } from './repetition';
@@ -47,6 +47,7 @@ export function CheckSection({ stage }: { stage: Stage }) {
                   {...control}
                   label="Latest"
                   value={validator.delayMaxMs}
+                  max={LIMITS.runMs}
                   placeholder="No limit"
                   disabled={disabled}
                   onChange={(ms) =>

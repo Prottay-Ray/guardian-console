@@ -15,6 +15,8 @@ export const LIMITS = {
   expressionLength: 4096,
   /** An old or stolen cookie needs a certain end. */
   cookieTtlMs: 24 * 3_600_000,
+  /** Every run ends this long after it started. */
+  runMs: 30 * 86_400_000,
 } as const;
 
 /** What the server assumes for a stage without a validator. */
