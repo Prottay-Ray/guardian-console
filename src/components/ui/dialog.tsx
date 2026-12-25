@@ -3,12 +3,9 @@ import { Dialog as Primitive } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Button } from './button';
+import { CLOSE_BUTTON, focusFirstField } from './first-field';
 import { useClearMessages } from './use-clear-messages';
 import { useFocusReturn } from './use-focus-return';
-
-const FIRST_FIELD = ['input:not([readonly])', '[role=combobox]', 'textarea']
-  .map((selector) => `${selector}:not(:disabled)`)
-  .join();
 
 interface DialogProps {
   open: boolean;
@@ -41,17 +38,10 @@ export function Dialog({
       event.preventDefault();
     }
   };
-  /** Someone who opened a form wants to fill it in, not to land on the close button. */
-  const focusFirstField = (event: Event) => {
+  const focusOnOpen = (event: Event) => {
     focus.remember();
-    if (placement !== 'center') {
-      return;
-    }
-    const content = event.currentTarget as HTMLElement;
-    const field = content.querySelector<HTMLElement>(FIRST_FIELD);
-    if (field) {
-      event.preventDefault();
-      field.focus();
+    if (placement === 'center') {
+      focusFirstField(event);
     }
   };
   return (
@@ -59,7 +49,7 @@ export function Dialog({
       <Primitive.Portal>
         <Primitive.Overlay className="fixed inset-0 z-50 animate-appear bg-overlay" />
         <Primitive.Content
-          onOpenAutoFocus={focusFirstField}
+          onOpenAutoFocus={focusOnOpen}
           onCloseAutoFocus={focus.giveBack}
           onEscapeKeyDown={keepOpen}
           onInteractOutside={keepOpen}
@@ -83,7 +73,13 @@ export function Dialog({
             </div>
             {dismissible && (
               <Primitive.Close asChild>
-                <Button variant="ghost" size="icon" aria-label="Close" className="-mt-1 -mr-2">
+                <Button
+                  {...CLOSE_BUTTON}
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close"
+                  className="-mt-1 -mr-2"
+                >
                   <X aria-hidden />
                 </Button>
               </Primitive.Close>

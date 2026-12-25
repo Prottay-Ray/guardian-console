@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from './button';
 import { ConfirmDialog } from './confirm-dialog';
 import { Dialog } from './dialog';
+import { Field, Input } from './field';
 import { Menu, MenuItem } from './menu';
 
 function Page() {
@@ -84,5 +85,42 @@ describe('a button that is busy', () => {
     await userEvent.click(button);
     expect(button).toHaveFocus();
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('a dialog that loads something first', () => {
+  function Loading({ children }: { children?: ReactNode }) {
+    return (
+      <Dialog open onOpenChange={vi.fn()} title="Add" footer={<Button>Cancel</Button>}>
+        {children ?? <p>Loading</p>}
+      </Dialog>
+    );
+  }
+  const form = <Field label="Name">{(control) => <Input {...control} />}</Field>;
+
+  it('moves the focus to the first field once it is there', async () => {
+    const { rerender } = render(<Loading />);
+    rerender(<Loading>{form}</Loading>);
+    await vi.waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus());
+  });
+
+  it('does so after a failure too, when the button to try again is gone', async () => {
+    const { rerender } = render(
+      <Loading>
+        <Button>Try again</Button>
+      </Loading>,
+    );
+    screen.getByRole('button', { name: 'Try again' }).focus();
+    rerender(<Loading />);
+    rerender(<Loading>{form}</Loading>);
+    await vi.waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus());
+  });
+
+  it('leaves the focus alone when someone has moved it', async () => {
+    const { rerender } = render(<Loading />);
+    screen.getByRole('button', { name: 'Cancel' }).focus();
+    rerender(<Loading>{form}</Loading>);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 });
