@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { useMustWait } from '@/components/use-must-wait';
+import { bringIntoView } from '@/lib/bring-into-view';
 import { PublishConflict } from './publish-conflict';
 import { PublishFailure } from './publish-failure';
 import { PlannedChanges, PublishForm } from './publish-form';
@@ -122,6 +123,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
     >
       <div className="flex flex-col gap-4">
         {(conflict ?? publishing.error) && (
+          // Whoever pressed the button at the end of a long form should not miss this.
           <div ref={bringIntoView} role={conflict ? 'alert' : undefined}>
             <PublishConflict publishing={publishing} />
             <PublishFailure
@@ -147,11 +149,6 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
       </div>
     </Dialog>
   );
-}
-
-/** Whoever pressed the button at the end of a long form should not miss why nothing happened. */
-function bringIntoView(element: HTMLElement | null): void {
-  element?.scrollIntoView({ block: 'nearest' });
 }
 
 function isComplete({ version, environment, changes, ...rest }: Publishing): boolean {

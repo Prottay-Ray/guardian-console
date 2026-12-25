@@ -130,4 +130,7 @@ test('a flow can be built in the outline of a narrow window', async ({ page }) =
     outline.getByRole('button', { name: 'Added on a phone', exact: true }),
   ).toBeFocused();
   await builder.expectNoProblems();
+  // It opens below all stages, where nobody would look for it.
+  await page.getByRole('button', { name: 'No problems' }).click();
+  await expect(page.getByRole('region', { name: 'Problems' })).toBeInViewport({ ratio: 0.9 });
 });

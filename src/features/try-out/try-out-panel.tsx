@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Tabs } from '@/components/ui/tabs';
 import { nameOf } from '@/features/flow-graph';
+import { bringIntoView } from '@/lib/bring-into-view';
 import { cn } from '@/lib/cn';
 import type { PastedRequests } from './model/curl';
 import { contextNames, onlyStage, wholeFlow } from './model/examples';
@@ -73,7 +74,7 @@ function Panel({ tryOut, selectedStageKey, onGoTo, className }: TryOutPanelProps
   );
   return (
     <section
-      ref={show}
+      ref={bringIntoView}
       id="try-out"
       aria-label="Try it out"
       className={cn('flex animate-rise flex-col border-t border-line bg-surface', className)}
@@ -154,11 +155,6 @@ function Panel({ tryOut, selectedStageKey, onGoTo, className }: TryOutPanelProps
       )}
     </section>
   );
-}
-
-/** On a phone it opens below the stages, where nobody would notice it. */
-function show(panel: HTMLElement | null) {
-  panel?.scrollIntoView({ block: 'nearest' });
 }
 
 interface BeginningProps extends Pick<TryOutPanelProps, 'tryOut' | 'selectedStageKey'> {

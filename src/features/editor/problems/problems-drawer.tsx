@@ -5,6 +5,7 @@ import { BusyNotice } from '@/components/busy-notice';
 import { Button } from '@/components/ui/button';
 import { TextButton } from '@/components/ui/text-link';
 import { nameOf } from '@/features/flow-graph';
+import { bringIntoView } from '@/lib/bring-into-view';
 import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
 import { AssignServiceFix } from './assign-service-fix';
@@ -28,6 +29,7 @@ export function ProblemsDrawer({ stageKey, onShowAll, onClose }: ProblemsDrawerP
   const count = errors.length + missing.length + warnings.length;
   return (
     <section
+      ref={bringIntoView}
       id="problems"
       aria-label="Problems"
       className="flex h-60 shrink-0 animate-rise flex-col border-t border-line bg-surface"
