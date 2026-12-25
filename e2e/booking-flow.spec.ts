@@ -2,177 +2,188 @@ import { expect, test } from '@playwright/test';
 import { TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
 
-test('builds, publishes, changes and restores a booking flow', async ({ page }) => {
-  const api = new TestApi(page);
-  const bookings = await api.createService(unique('bookings'));
-  const payments = await api.createService(unique('payments'));
-  const flowName = unique('Booking checkout');
-  const builder = new Builder(page);
-  const dialog = page.getByRole('dialog');
+test(
+  'builds, publishes, changes and restores a booking flow',
+  { tag: '@every-browser' },
+  async ({ page }) => {
+    // The whole life of a flow, which takes the other browsers longer than Chrome.
+    test.slow();
+    const api = new TestApi(page);
+    const bookings = await api.createService(unique('bookings'));
+    const payments = await api.createService(unique('payments'));
+    const flowName = unique('Booking checkout');
+    const builder = new Builder(page);
+    const dialog = page.getByRole('dialog');
 
-  await test.step('build five stages from an empty canvas', async () => {
-    // The filter also chooses the project of the new flow.
-    await page.goto(`/flows?project=${await api.mainProject()}`);
-    await page.getByRole('button', { name: 'New flow' }).click();
-    await page.getByRole('dialog').getByLabel('Name').fill(flowName);
-    await page.getByRole('button', { name: 'Start building' }).click();
+    await test.step('build five stages from an empty canvas', async () => {
+      // The filter also chooses the project of the new flow.
+      await page.goto(`/flows?project=${await api.mainProject()}`);
+      await page.getByRole('button', { name: 'New flow' }).click();
+      await page.getByRole('dialog').getByLabel('Name').fill(flowName);
+      await page.getByRole('button', { name: 'Start building' }).click();
 
-    await page
-      .getByRole('complementary', { name: 'Services' })
-      .getByRole('button', { name: bookings.name })
-      .click();
-    // Nobody has done anything wrong yet.
-    await expect(page.getByRole('button', { name: /^\d still missing$/ })).toBeVisible();
-    await builder.describeStage('Create booking', '/bookings');
-    await builder.addStage(payments.name, 'Initiate payment', '/payments');
-    await builder.addStage(payments.name, 'Process payment', '/payments/{id}/process');
-    await builder.addStage(payments.name, 'Verify payment', '/payments/verify');
-    await builder.addStage(bookings.name, 'Complete booking', '/bookings/complete');
+      await page
+        .getByRole('complementary', { name: 'Services' })
+        .getByRole('button', { name: bookings.name })
+        .click();
+      // Nobody has done anything wrong yet.
+      await expect(page.getByRole('button', { name: /^\d still missing$/ })).toBeVisible();
+      await builder.describeStage('Create booking', '/bookings');
+      await builder.addStage(payments.name, 'Initiate payment', '/payments');
+      await builder.addStage(payments.name, 'Process payment', '/payments/{id}/process');
+      await builder.addStage(payments.name, 'Verify payment', '/payments/verify');
+      await builder.addStage(bookings.name, 'Complete booking', '/bookings/complete');
 
-    await builder.select('Create booking');
-    await builder.keepRun('Browser cookie', '5', 'minutes');
+      await builder.select('Create booking');
+      await builder.keepRun('Browser cookie', '5', 'minutes');
 
-    await builder.select('Initiate payment');
-    await builder.keepRun('Redis', '15', 'minutes');
-    await builder.addGroup('indexParams', 'booking_user', ['context.bookingId', 'context.userId']);
+      await builder.select('Initiate payment');
+      await builder.keepRun('Redis', '15', 'minutes');
+      await builder.addGroup('indexParams', 'booking_user', [
+        'context.bookingId',
+        'context.userId',
+      ]);
 
-    await builder.select('Process payment');
-    await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
-    await builder.settings.getByRole('button', { name: 'Use “booking_user”' }).click();
-    await expect(
-      builder.settings.getByText('Matches the index set by Initiate payment'),
-    ).toBeVisible();
-    await builder.setDuration(
-      'Earliest after the previous stage',
-      'Earliest unit',
-      '20',
-      'seconds',
-    );
-    await builder.keepRun('Redis', '30', 'minutes');
-    await builder.addGroup('indexParams', 'payment', ['context.paymentId']);
+      await builder.select('Process payment');
+      await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
+      await builder.settings.getByRole('button', { name: 'Use “booking_user”' }).click();
+      await expect(
+        builder.settings.getByText('Matches the index set by Initiate payment'),
+      ).toBeVisible();
+      await builder.setDuration(
+        'Earliest after the previous stage',
+        'Earliest unit',
+        '20',
+        'seconds',
+      );
+      await builder.keepRun('Redis', '30', 'minutes');
+      await builder.addGroup('indexParams', 'payment', ['context.paymentId']);
 
-    await builder.select('Verify payment');
-    await builder.settings.getByLabel('The status is 2xx').check();
-    await builder.keepRun('Browser cookie', '5', 'minutes');
+      await builder.select('Verify payment');
+      await builder.settings.getByLabel('The status is 2xx').check();
+      await builder.keepRun('Browser cookie', '5', 'minutes');
 
-    // The last stage would have only the cookie before it. Redis makes it count once.
-    await builder.select('Complete booking');
-    await expect(
-      builder.settings.getByText(/Complete booking can be repeated with an older cookie/),
-    ).toBeVisible();
-    await builder.select('Verify payment');
-    // A cookie would go to whoever sends the request, so a lookup moves the run to Redis.
-    await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
-    await expect(builder.settings.getByRole('radio', { name: 'Redis' })).toBeChecked();
-    await expect(builder.settings.getByRole('radio', { name: 'Browser cookie' })).toBeDisabled();
-    await builder.addGroup('lookupParams', 'payment', ['request.body.paymentId']);
-    await builder.select('Complete booking');
-    await expect(builder.settings.getByText(/Complete booking counts exactly once/)).toBeVisible();
+      // The last stage would have only the cookie before it. Redis makes it count once.
+      await builder.select('Complete booking');
+      await expect(
+        builder.settings.getByText(/Complete booking can be repeated with an older cookie/),
+      ).toBeVisible();
+      await builder.select('Verify payment');
+      // A cookie would go to whoever sends the request, so a lookup moves the run to Redis.
+      await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
+      await expect(builder.settings.getByRole('radio', { name: 'Redis' })).toBeChecked();
+      await expect(builder.settings.getByRole('radio', { name: 'Browser cookie' })).toBeDisabled();
+      await builder.addGroup('lookupParams', 'payment', ['request.body.paymentId']);
+      await builder.select('Complete booking');
+      await expect(
+        builder.settings.getByText(/Complete booking counts exactly once/),
+      ).toBeVisible();
 
-    // Only a stage between two others can repeat, so this comes after the others.
-    await builder.select('Initiate payment');
-    await builder.settings.getByRole('switch', { name: 'Can repeat' }).click();
-    await expect(builder.canvas.getByText('1 to 3 times')).toBeVisible();
-    await expect(builder.canvas.getByText('after 20 s, within 15 min')).toBeVisible();
-    await builder.expectNoProblems();
-  });
+      // Only a stage between two others can repeat, so this comes after the others.
+      await builder.select('Initiate payment');
+      await builder.settings.getByRole('switch', { name: 'Can repeat' }).click();
+      await expect(builder.canvas.getByText('1 to 3 times')).toBeVisible();
+      await expect(builder.canvas.getByText('after 20 s, within 15 min')).toBeVisible();
+      await builder.expectNoProblems();
+    });
 
-  await test.step('save a draft, finalize it, and publish it up to Production', async () => {
-    await page.getByRole('button', { name: 'Save draft' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
-    await finalize(1);
-    await page.getByRole('button', { name: 'Publish version 1' }).click();
-    await expect(dialog.getByRole('combobox', { name: 'Environment' })).toHaveText('Development');
-    await press('Publish to Development');
-    await press('Continue with Staging');
-    await press('Publish to Staging');
-    await press('Continue with Production');
-    await press('Review changes');
-    await press('Publish to Production');
-    await press('Done');
-    await expect(dialog).toBeHidden();
-    await openFlow();
-    for (const environment of ['Development', 'Staging', 'Production']) {
-      await expect(settingsIn(environment)).toHaveText(/Version 1.*Monitor/);
+    await test.step('save a draft, finalize it, and publish it up to Production', async () => {
+      await page.getByRole('button', { name: 'Save draft' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+      await finalize(1);
+      await page.getByRole('button', { name: 'Publish version 1' }).click();
+      await expect(dialog.getByRole('combobox', { name: 'Environment' })).toHaveText('Development');
+      await press('Publish to Development');
+      await press('Continue with Staging');
+      await press('Publish to Staging');
+      await press('Continue with Production');
+      await press('Review changes');
+      await press('Publish to Production');
+      await press('Done');
+      await expect(dialog).toBeHidden();
+      await openFlow();
+      for (const environment of ['Development', 'Staging', 'Production']) {
+        await expect(settingsIn(environment)).toHaveText(/Version 1.*Monitor/);
+      }
+    });
+
+    await test.step('change a time limit, and enforce that in Production', async () => {
+      await page.getByRole('button', { name: 'New version' }).click();
+      await builder.select('Process payment');
+      await builder.setDuration(
+        'Earliest after the previous stage',
+        'Earliest unit',
+        '45',
+        'seconds',
+      );
+      await expect(builder.canvas.getByText('after 45 s, within 15 min')).toBeVisible();
+      await builder.expectNoProblems();
+      await finalize(2);
+      await page.getByRole('button', { name: 'Actions for version 2' }).click();
+      await page.getByRole('menuitem', { name: 'Compare' }).click();
+      await expect(page.getByText('45 s').first()).toBeVisible();
+      await openFlow();
+      await publishToProduction('Version 2', /Enforce/, 'Ready');
+      await expect(settingsIn('Production')).toHaveText(/Version 2.*Enforce/);
+      await expect(settingsIn('Staging')).toHaveText(/Version 1.*Monitor/);
+    });
+
+    await test.step('go back to the first version, then switch it off', async () => {
+      await publishToProduction('Version 1', /Monitor/, 'Too many blocked');
+      await expect(settingsIn('Production')).toHaveText(/Version 1.*Monitor/);
+      const toggle = page
+        .getByRole('table', { name: 'Settings in Production' })
+        .getByRole('switch', { name: 'On for Whole environment' });
+      await toggle.click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Switch off' }).click();
+      await expect(toggle).not.toBeChecked();
+      await page.getByRole('tab', { name: 'History' }).click();
+      await page.getByRole('combobox', { name: 'Environment' }).click();
+      await page.getByRole('option', { name: 'Production' }).click();
+      const history = page.getByRole('table', { name: 'History' });
+      await expect(history.getByRole('row')).toHaveCount(5);
+      await expect(history.getByRole('row').filter({ hasText: 'Ready' })).toHaveText(
+        /Version 1.*Monitor.*Version 2.*Enforce/,
+      );
+    });
+
+    function press(name: string): Promise<void> {
+      return dialog.getByRole('button', { name }).click();
     }
-  });
 
-  await test.step('change a time limit, and enforce that in Production', async () => {
-    await page.getByRole('button', { name: 'New version' }).click();
-    await builder.select('Process payment');
-    await builder.setDuration(
-      'Earliest after the previous stage',
-      'Earliest unit',
-      '45',
-      'seconds',
-    );
-    await expect(builder.canvas.getByText('after 45 s, within 15 min')).toBeVisible();
-    await builder.expectNoProblems();
-    await finalize(2);
-    await page.getByRole('button', { name: 'Actions for version 2' }).click();
-    await page.getByRole('menuitem', { name: 'Compare' }).click();
-    await expect(page.getByText('45 s').first()).toBeVisible();
-    await openFlow();
-    await publishToProduction('Version 2', /Enforce/, 'Ready');
-    await expect(settingsIn('Production')).toHaveText(/Version 2.*Enforce/);
-    await expect(settingsIn('Staging')).toHaveText(/Version 1.*Monitor/);
-  });
+    function settingsIn(environment: string) {
+      return page
+        .getByRole('table', { name: `Settings in ${environment}` })
+        .getByRole('row')
+        .filter({ hasText: 'Whole environment' });
+    }
 
-  await test.step('go back to the first version, then switch it off', async () => {
-    await publishToProduction('Version 1', /Monitor/, 'Too many blocked');
-    await expect(settingsIn('Production')).toHaveText(/Version 1.*Monitor/);
-    const toggle = page
-      .getByRole('table', { name: 'Settings in Production' })
-      .getByRole('switch', { name: 'On for Whole environment' });
-    await toggle.click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Switch off' }).click();
-    await expect(toggle).not.toBeChecked();
-    await page.getByRole('tab', { name: 'History' }).click();
-    await page.getByRole('combobox', { name: 'Environment' }).click();
-    await page.getByRole('option', { name: 'Production' }).click();
-    const history = page.getByRole('table', { name: 'History' });
-    await expect(history.getByRole('row')).toHaveCount(5);
-    await expect(history.getByRole('row').filter({ hasText: 'Ready' })).toHaveText(
-      /Version 1.*Monitor.*Version 2.*Enforce/,
-    );
-  });
+    async function openFlow(): Promise<void> {
+      await page.getByRole('main').getByRole('link', { name: flowName }).first().click();
+      await expect(page.getByRole('heading', { level: 1, name: flowName })).toBeVisible();
+      await page.getByRole('tab', { name: 'Environments' }).click();
+    }
 
-  function press(name: string): Promise<void> {
-    return dialog.getByRole('button', { name }).click();
-  }
+    async function finalize(version: number): Promise<void> {
+      await page.getByRole('button', { name: 'Finalize' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click();
+      await expect(
+        page.getByRole('heading', { name: new RegExp(`Version ${version}`) }),
+      ).toBeVisible();
+    }
 
-  function settingsIn(environment: string) {
-    return page
-      .getByRole('table', { name: `Settings in ${environment}` })
-      .getByRole('row')
-      .filter({ hasText: 'Whole environment' });
-  }
-
-  async function openFlow(): Promise<void> {
-    await page.getByRole('main').getByRole('link', { name: flowName }).first().click();
-    await expect(page.getByRole('heading', { level: 1, name: flowName })).toBeVisible();
-    await page.getByRole('tab', { name: 'Environments' }).click();
-  }
-
-  async function finalize(version: number): Promise<void> {
-    await page.getByRole('button', { name: 'Finalize' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click();
-    await expect(
-      page.getByRole('heading', { name: new RegExp(`Version ${version}`) }),
-    ).toBeVisible();
-  }
-
-  async function publishToProduction(version: string, mode: RegExp, comment: string) {
-    await page.getByRole('button', { name: 'Publish to Production' }).click();
-    await dialog.getByRole('combobox', { name: 'Version' }).click();
-    await page.getByRole('option', { name: version }).click();
-    await dialog.getByRole('radio', { name: mode }).check();
-    await dialog.getByRole('textbox', { name: /Comment/ }).fill(comment);
-    await press('Review changes');
-    await expect(dialog.getByText('Version 1', { exact: true })).toBeVisible();
-    await expect(dialog.getByText('Version 2', { exact: true })).toBeVisible();
-    await press('Publish to Production');
-    await press('Done');
-    await expect(dialog).toBeHidden();
-  }
-});
+    async function publishToProduction(version: string, mode: RegExp, comment: string) {
+      await page.getByRole('button', { name: 'Publish to Production' }).click();
+      await dialog.getByRole('combobox', { name: 'Version' }).click();
+      await page.getByRole('option', { name: version }).click();
+      await dialog.getByRole('radio', { name: mode }).check();
+      await dialog.getByRole('textbox', { name: /Comment/ }).fill(comment);
+      await press('Review changes');
+      await expect(dialog.getByText('Version 1', { exact: true })).toBeVisible();
+      await expect(dialog.getByText('Version 2', { exact: true })).toBeVisible();
+      await press('Publish to Production');
+      await press('Done');
+      await expect(dialog).toBeHidden();
+    }
+  },
+);

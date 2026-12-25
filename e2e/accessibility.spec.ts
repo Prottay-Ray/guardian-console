@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { bookingFlow } from '../src/test/booking-flow';
 import type { EditorSession, FlowVersion, Service } from '../src/api/types';
 import { expectAccessible } from './support/accessible';
+import { expectLoaded } from './support/loaded';
 import { TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
 
@@ -45,6 +46,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme });
 
     test('pages meet WCAG 2.2 AA', async ({ page }) => {
+      // Checks more than twenty pages.
+      test.slow();
       const { service, flowId, live, draft } = await prepare(page);
       const projectId = await new TestApi(page).mainProject();
       const pages: [path: string, heading: string | RegExp][] = [
@@ -74,7 +77,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       for (const [path, heading] of pages) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
-        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+        await expectLoaded(page);
         await expectAccessible(page, path);
       }
     });

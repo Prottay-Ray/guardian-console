@@ -61,48 +61,49 @@ test('somebody without an account learns what to do', async ({ browser }) => {
   await expect(page.getByRole('link', { name: 'Sign in with Keycloak' })).toBeVisible();
 });
 
-test('confirming in a second tab keeps what was entered, and changes nothing by itself', async ({
-  page: admin,
-  browser,
-}) => {
-  const person = await addPerson(admin, 'Ada Admin', 'ADMIN');
-  const other = await createPerson('Otto Other');
-  const page = await signIn(browser, person, '/users');
-  // Right after signing in, the server would not ask. The rest is real.
-  let mustConfirm = true;
-  await page.route('**/api/v1/users', (route) =>
-    mustConfirm && route.request().method() === 'POST'
-      ? route.fulfill({
-          status: 403,
-          contentType: 'application/problem+json',
-          body: JSON.stringify({ status: 403, code: 'REAUTHENTICATION_REQUIRED' }),
-        })
-      : route.continue(),
-  );
-  await page.getByRole('button', { name: 'Add user' }).click();
-  await page.getByLabel('Name').fill(other.name);
-  await page.getByLabel('Email').fill(other.email);
-  await page.getByRole('radio', { name: /Administrator/ }).check();
-  await page.getByRole('dialog').getByRole('button', { name: 'Add user' }).click();
+test(
+  'confirming in a second tab keeps what was entered, and changes nothing by itself',
+  { tag: '@every-browser' },
+  async ({ page: admin, browser }) => {
+    const person = await addPerson(admin, 'Ada Admin', 'ADMIN');
+    const other = await createPerson('Otto Other');
+    const page = await signIn(browser, person, '/users');
+    // Right after signing in, the server would not ask. The rest is real.
+    let mustConfirm = true;
+    await page.route('**/api/v1/users', (route) =>
+      mustConfirm && route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 403,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({ status: 403, code: 'REAUTHENTICATION_REQUIRED' }),
+          })
+        : route.continue(),
+    );
+    await page.getByRole('button', { name: 'Add user' }).click();
+    await page.getByLabel('Name').fill(other.name);
+    await page.getByLabel('Email').fill(other.email);
+    await page.getByRole('radio', { name: /Administrator/ }).check();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add user' }).click();
 
-  const confirm = page.getByRole('dialog', { name: 'Confirm that it is you' });
-  const [tab] = await Promise.all([
-    page.waitForEvent('popup'),
-    confirm.getByRole('button', { name: 'Confirm with Keycloak' }).click(),
-  ]);
-  await expect(confirm).toContainText('Sign in to Keycloak in the new tab');
-  await expectAccessible(page, 'Confirming');
-  const closed = tab.waitForEvent('close');
-  await signInAtProvider(tab, person);
-  await closed;
+    const confirm = page.getByRole('dialog', { name: 'Confirm that it is you' });
+    const [tab] = await Promise.all([
+      page.waitForEvent('popup'),
+      confirm.getByRole('button', { name: 'Confirm with Keycloak' }).click(),
+    ]);
+    await expect(confirm).toContainText('Sign in to Keycloak in the new tab');
+    await expectAccessible(page, 'Confirming');
+    const closed = tab.waitForEvent('close');
+    await signInAtProvider(tab, person);
+    await closed;
 
-  const done = page.getByRole('dialog', { name: 'Confirmed' });
-  await expect(done.getByRole('button', { name: 'Continue' })).toBeFocused();
-  await expect(done).toContainText('Nothing has changed yet');
-  mustConfirm = false;
-  await done.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('dialog', { name: `${other.name} was added` })).toBeVisible();
-});
+    const done = page.getByRole('dialog', { name: 'Confirmed' });
+    await expect(done.getByRole('button', { name: 'Continue' })).toBeFocused();
+    await expect(done).toContainText('Nothing has changed yet');
+    mustConfirm = false;
+    await done.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('dialog', { name: `${other.name} was added` })).toBeVisible();
+  },
+);
 
 test('a session that ends while someone works goes on after a second tab', async ({
   page: admin,
@@ -124,6 +125,34 @@ test('a session that ends while someone works goes on after a second tab', async
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Services', exact: true })).toBeVisible();
 });
+
+test(
+  'the work goes on when the browser keeps the second tab open',
+  { tag: '@every-browser' },
+  async ({ page: admin, browser }) => {
+    const person = await addPerson(admin, 'Kim Keeper');
+    const page = await signIn(browser, person, '/account');
+    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await page.context().addInitScript(() => {
+      window.close = () => undefined;
+    });
+    await new TestApi(page).send('POST', '/auth/logout');
+    await page.getByRole('link', { name: 'Services' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Sign in again' });
+    const [tab] = await Promise.all([
+      page.waitForEvent('popup'),
+      dialog.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
+    ]);
+    const done = tab.getByText('Close this tab, and go on in the one that you came from.');
+    await expect(done.or(tab.getByRole('button', { name: 'Sign In' }))).toBeVisible();
+    if (!(await done.isVisible())) {
+      await signInAtProvider(tab, person);
+    }
+    await expect(done).toBeVisible();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Services', exact: true })).toBeVisible();
+  },
+);
 
 test('the emergency account signs in with its password', async ({ browser }) => {
   const { email, password } = adminAccount();

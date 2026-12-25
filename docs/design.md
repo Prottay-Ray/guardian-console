@@ -374,6 +374,7 @@ Run monitoring (the server has no API for it), keeping requests that were tried 
 - **Unit:** graph edits, time windows, payload rules. Property tests that form → CEL → form gives the same result and that foreign expressions are never rewritten.
 - **Component (MSW):** every row of the saving and recovery table, both `errors` shapes, both 401 meanings, what each access level sees, and conflicts while publishing.
 - **End to end:** Playwright against the real `guardian-server`, in CI at the commit in `e2e/server/commit`, so that a change of the server never breaks the console by surprise. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, what a viewer, an editor, a manager and someone with a single flow can do, the urgent tasks on a phone, and an agent token from creating it to revoking it, with a small MCP client as the agent.
+- **Browsers:** all end-to-end tests also run in Firefox and WebKit, in CI only those marked with `@every-browser`. README.md says what this proves about Safari and what not.
 - **Accessibility:** axe on every screen, and the booking flow built with the keyboard only.
 - **Performance:** dragging stays smooth and typing does not lag with 200 stages.
 - **Visual:** each changed screen is checked in the browser, in light and dark themes and at 320, 1024 and 1440 px.

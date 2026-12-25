@@ -16,7 +16,10 @@ test('connects a service, and follows a version until its instances have it', as
   await expect(check).toHaveText(/^Waiting for the service/);
 
   // Only what the dialog shows, because that is all that people have.
-  const settings = await dialog.getByRole('group', { name: 'Settings' }).innerText();
+  const shown = dialog.getByRole('group', { name: 'Settings' });
+  // The address of the server arrives a moment after the dialog.
+  await expect(shown).not.toContainText('guardian.example.com');
+  const settings = await shown.innerText();
   const valueOf = (name: string) =>
     new RegExp(`guardian\\.${name}=(\\S+)`).exec(settings)?.[1] ?? '';
   const connection = {

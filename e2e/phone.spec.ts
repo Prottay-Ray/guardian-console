@@ -1,48 +1,55 @@
 import { expect, test } from '@playwright/test';
 import { flowFor, TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
+import { expectLoaded } from './support/loaded';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
 /** What cannot wait until somebody is back at a desk. */
-test('a flow can be stopped, changed and published on a phone', async ({ page }) => {
-  const api = new TestApi(page);
-  const service = await api.createService(unique('phone'));
-  const name = unique('Phone');
-  const version = await api.createFinalized(name, flowFor(service.id));
-  await api.publish(version, 'Production');
+test(
+  'a flow can be stopped, changed and published on a phone',
+  { tag: '@every-browser' },
+  async ({ page }) => {
+    const api = new TestApi(page);
+    const service = await api.createService(unique('phone'));
+    const name = unique('Phone');
+    const version = await api.createFinalized(name, flowFor(service.id));
+    await api.publish(version, 'Production');
 
-  await page.goto('/services');
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Flows' }).click();
-  await page.getByRole('searchbox', { name: 'Filter by name' }).fill(name);
-  await page.getByRole('link', { name }).click();
-  await expect(page.getByRole('heading', { name: 'Production' })).toBeInViewport({ ratio: 1 });
-  await page.getByRole('tab', { name: 'Environments' }).click();
-  const table = page.getByRole('table', { name: 'Settings in Production' });
-  const dialog = page.getByRole('dialog');
+    await page.goto('/services');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('menuitem', { name: 'Flows' }).click();
+    await page.getByRole('searchbox', { name: 'Filter by name' }).fill(name);
+    await page.getByRole('link', { name }).click();
+    await expect(page.getByRole('heading', { name: 'Production' })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('tab', { name: 'Environments' }).click();
+    const table = page.getByRole('table', { name: 'Settings in Production' });
+    const dialog = page.getByRole('dialog');
 
-  await table.getByRole('button', { name: 'Change for Whole environment' }).click();
-  await dialog.getByRole('radio', { name: /Enforce/ }).check();
-  await dialog.getByRole('button', { name: 'Review changes' }).click();
-  await dialog.getByRole('button', { name: 'Publish to Production' }).click();
-  await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(table.getByText('Enforce')).toBeInViewport({ ratio: 1 });
+    await table.getByRole('button', { name: 'Change for Whole environment' }).click();
+    await dialog.getByRole('radio', { name: /Enforce/ }).check();
+    await dialog.getByRole('button', { name: 'Review changes' }).click();
+    await dialog.getByRole('button', { name: 'Publish to Production' }).click();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(table.getByText('Enforce')).toBeInViewport({ ratio: 1 });
 
-  const toggle = table.getByRole('switch', { name: 'On for Whole environment' });
-  await expect(toggle).toBeInViewport({ ratio: 1 });
-  await toggle.click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Switch off' }).click();
-  await expect(toggle).not.toBeChecked();
+    const toggle = table.getByRole('switch', { name: 'On for Whole environment' });
+    await expect(toggle).toBeInViewport({ ratio: 1 });
+    await toggle.click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Switch off' }).click();
+    await expect(toggle).not.toBeChecked();
 
-  await page.getByRole('button', { name: 'Publish to Staging' }).click();
-  await dialog.getByRole('button', { name: 'Publish to Staging' }).click();
-  await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('table', { name: 'Settings in Staging' })).toBeVisible();
-});
+    await page.getByRole('button', { name: 'Publish to Staging' }).click();
+    await dialog.getByRole('button', { name: 'Publish to Staging' }).click();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('table', { name: 'Settings in Staging' })).toBeVisible();
+  },
+);
 
 // 320 pixels is also what is left of a window of 1280 pixels when someone zooms to 400 %.
 test('no page is wider than the smallest phone', async ({ page }) => {
+  // Opens more than twenty pages.
+  test.slow();
   await page.setViewportSize({ width: 320, height: 568 });
   const api = new TestApi(page);
   const service = await api.createService(unique('phone'));
@@ -78,7 +85,7 @@ test('no page is wider than the smallest phone', async ({ page }) => {
   for (const path of pages) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await expectLoaded(page);
     // Also what is cut off inside a table, where nothing shows that there is more.
     const cutOff = await page.evaluate(() =>
       [document.documentElement, ...Array.from(document.querySelectorAll('div:has(> table)'))].some(

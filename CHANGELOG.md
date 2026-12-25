@@ -37,6 +37,7 @@ The first release will be 1.0.0.
 - Password links by email when the server can send them
 - Single sign-on. A sensitive change is confirmed in a second tab, so nothing that was entered is lost.
   An emergency account keeps its password for the day the identity provider is down
+- Works in Chrome, Edge, Firefox and Safari. Safari was only tested with its engine, not with the app itself
 - A guide from an empty installation to the first published flow
 - Everything also works on a phone, where a flow is built in the outline
 - A review of all criteria of WCAG 2.2 A and AA, in [docs/accessibility.md](docs/accessibility.md)

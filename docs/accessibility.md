@@ -85,6 +85,13 @@ reduced motion are not a part of level AA. They were checked in Chrome and work.
 | 3.3.8 Accessible Authentication (Minimum) | Met            | Review   | Password managers and pasting work, also for the one-time code                                                                                              |
 | 4.1.3 Status Messages                     | Met            | Review   | Saving, checking, results and empty searches are announced                                                                                                  |
 
+## Safari and the keyboard
+
+Safari on a Mac moves only between fields with Tab. To reach links and buttons too, hold Option, or turn
+on "Press Tab to highlight each item on a webpage" in the settings of Safari under Advanced. This is so on
+every website. In a dialog, Option + Tab stops at the last button, and Option + Shift + Tab leads back.
+With the setting, Tab goes round as in other browsers.
+
 ## Important tasks with the keyboard
 
 Each was done without a mouse, and runs as a test in [keyboard.spec.ts](../e2e/keyboard.spec.ts).

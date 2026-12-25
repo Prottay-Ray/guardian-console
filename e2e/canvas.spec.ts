@@ -11,45 +11,49 @@ async function openFlow(api: TestApi, name: string) {
   return { service, session };
 }
 
-test('builds with the mouse, and undoes a deletion', async ({ page }) => {
-  const { service, session } = await openFlow(new TestApi(page), 'Mouse');
-  const builder = new Builder(page);
-  await page.goto(`/editor/${session.id}`);
-  await page.getByRole('button', { name: 'Fit View' }).click();
+test(
+  'builds with the mouse, and undoes a deletion',
+  { tag: '@every-browser' },
+  async ({ page }) => {
+    const { service, session } = await openFlow(new TestApi(page), 'Mouse');
+    const builder = new Builder(page);
+    await page.goto(`/editor/${session.id}`);
+    await page.getByRole('button', { name: 'Fit View' }).click();
 
-  const palette = page.getByRole('complementary', { name: 'Services' });
-  await palette
-    .getByRole('button', { name: service.name })
-    .dragTo(builder.canvas, { targetPosition: { x: 160, y: 90 } });
-  const added = builder.stage('New stage');
-  await expect(added).toBeVisible();
-  await expect(builder.field('Name')).toBeFocused();
+    const palette = page.getByRole('complementary', { name: 'Services' });
+    await palette
+      .getByRole('button', { name: service.name })
+      .dragTo(builder.canvas, { targetPosition: { x: 160, y: 90 } });
+    const added = builder.stage('New stage');
+    await expect(added).toBeVisible();
+    await expect(builder.field('Name')).toBeFocused();
 
-  const from = await added.locator('.react-flow__handle-bottom').boundingBox();
-  const to = await builder
-    .stage('Complete booking')
-    .locator('.react-flow__handle-top')
-    .boundingBox();
-  if (!from || !to) {
-    throw new Error('The handles are not visible');
-  }
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
-  await page.mouse.up();
-  await expect(page.getByLabel('From New stage to Complete booking')).toBeAttached();
+    const from = await added.locator('.react-flow__handle-bottom').boundingBox();
+    const to = await builder
+      .stage('Complete booking')
+      .locator('.react-flow__handle-top')
+      .boundingBox();
+    if (!from || !to) {
+      throw new Error('The handles are not visible');
+    }
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByLabel('From New stage to Complete booking')).toBeAttached();
 
-  // The description of a connector follows the names of its stages.
-  await added.click();
-  await builder.field('Name').fill('Refund');
-  await expect(page.getByLabel('From Refund to Complete booking')).toBeAttached();
+    // The description of a connector follows the names of its stages.
+    await added.click();
+    await builder.field('Name').fill('Refund');
+    await expect(page.getByLabel('From Refund to Complete booking')).toBeAttached();
 
-  await page.getByRole('button', { name: 'Delete stage' }).click();
-  await expect(builder.stage('Refund')).toHaveCount(0);
-  // The message offers the same, but only for four seconds, which is too short to rely on here.
-  await page.getByRole('button', { name: 'Undo', exact: true }).first().click();
-  await expect(builder.stage('Refund')).toBeVisible();
-});
+    await page.getByRole('button', { name: 'Delete stage' }).click();
+    await expect(builder.stage('Refund')).toHaveCount(0);
+    // The message offers the same, but only for four seconds, which is too short to rely on here.
+    await page.getByRole('button', { name: 'Undo', exact: true }).first().click();
+    await expect(builder.stage('Refund')).toBeVisible();
+  },
+);
 
 test('the legend hides nothing on the canvas in a small window', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 700 });

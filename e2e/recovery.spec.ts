@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { adminAccount } from './support/admin';
 import { flowFor, TestApi, unique } from './support/api';
@@ -58,30 +59,34 @@ test.describe('when saving goes wrong', () => {
     await expect(builder.stage('Offline change')).toBeVisible();
   });
 
-  test('being signed out while editing loses nothing', async ({ browser }) => {
-    // Its own session, so the other tests stay signed in.
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-    const page = await context.newPage();
-    await page.goto('/flows');
-    await signIn(page);
-    await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
-    const api = new TestApi(page);
-    const service = await api.createService(unique('service'));
-    const { session } = await api.createDraft(unique('Signed out'), flowFor(service.id));
-    const builder = new Builder(page);
-    await page.goto(`/editor/${session.id}`);
-    await builder.select('Create booking');
+  test(
+    'being signed out while editing loses nothing',
+    { tag: '@every-browser' },
+    async ({ browser }) => {
+      // Its own session, so the other tests stay signed in.
+      const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      const page = await context.newPage();
+      await page.goto('/flows');
+      await signIn(page);
+      await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+      const api = new TestApi(page);
+      const service = await api.createService(unique('service'));
+      const { session } = await api.createDraft(unique('Signed out'), flowFor(service.id));
+      const builder = new Builder(page);
+      await page.goto(`/editor/${session.id}`);
+      await builder.select('Create booking');
 
-    await context.clearCookies();
-    await builder.field('Name').fill('Typed while signed out');
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel('Password')).toBeVisible();
-    await signIn(dialog);
-    await expect(page.getByRole('status').filter({ hasText: 'Changes kept' })).toBeVisible();
-    await page.reload();
-    await expect(builder.stage('Typed while signed out')).toBeVisible();
-    await context.close();
-  });
+      await context.clearCookies();
+      await builder.field('Name').fill('Typed while signed out');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByLabel('Password')).toBeVisible();
+      await signIn(dialog);
+      await expect(page.getByRole('status').filter({ hasText: 'Changes kept' })).toBeVisible();
+      await page.reload();
+      await expect(builder.stage('Typed while signed out')).toBeVisible();
+      await context.close();
+    },
+  );
 
   test('leaving with changes that are not in a draft asks first', async ({ page }) => {
     const api = new TestApi(page);
@@ -179,44 +184,54 @@ test.describe('when saving goes wrong', () => {
     await context.close();
   });
 
-  test('a newer version stops the older editing session', async ({ page }) => {
-    const api = new TestApi(page);
-    const service = await api.createService(unique('service'));
-    const { session, version } = await api.createDraft(unique('Stale'), flowFor(service.id));
-    await api.send('POST', `/editor-sessions/${session.id}/finalize`, { editRevision: 1 });
-    const open = await api.send<{ id: string }>('POST', '/editor-sessions', {
-      flowId: version.flowId,
-    });
-    const builder = new Builder(page);
-    await page.goto(`/editor/${open.id}`);
-    await builder.select('Create booking');
+  test(
+    'a newer version stops the older editing session',
+    { tag: '@every-browser' },
+    async ({ page }) => {
+      const api = new TestApi(page);
+      const service = await api.createService(unique('service'));
+      const { session, version } = await api.createDraft(unique('Stale'), flowFor(service.id));
+      await api.send('POST', `/editor-sessions/${session.id}/finalize`, { editRevision: 1 });
+      const open = await api.send<{ id: string }>('POST', '/editor-sessions', {
+        flowId: version.flowId,
+      });
+      const builder = new Builder(page);
+      await page.goto(`/editor/${open.id}`);
+      await builder.select('Create booking');
 
-    const newer = await api.send<{ id: string; editRevision: number }>('POST', '/editor-sessions', {
-      flowId: version.flowId,
-    });
-    await api.send('POST', `/editor-sessions/${newer.id}/save`, {
-      editRevision: newer.editRevision,
-    });
+      const newer = await api.send<{ id: string; editRevision: number }>(
+        'POST',
+        '/editor-sessions',
+        {
+          flowId: version.flowId,
+        },
+      );
+      await api.send('POST', `/editor-sessions/${newer.id}/save`, {
+        editRevision: newer.editRevision,
+      });
 
-    await builder.field('Name').fill('Too late');
-    await page.getByRole('button', { name: 'Save draft' }).click();
-    const dialog = page.getByRole('dialog', { name: /has changed since you started/ });
-    await expect(dialog).toBeVisible();
-    const download = page.waitForEvent('download');
-    await dialog.getByRole('button', { name: 'Download my copy' }).click();
-    expect((await download).suggestedFilename()).toMatch(/^stale-.*\.json$/);
-    await dialog.getByRole('button', { name: 'Edit the newest version' }).click();
-    await expect(builder.stage('Create booking')).toBeVisible();
-    await expect(page.getByText('Draft version 2')).toBeVisible();
+      await builder.field('Name').fill('Too late');
+      await page.getByRole('button', { name: 'Save draft' }).click();
+      const dialog = page.getByRole('dialog', { name: /has changed since you started/ });
+      await expect(dialog).toBeVisible();
+      const download = page.waitForEvent('download');
+      await dialog.getByRole('button', { name: 'Download my copy' }).click();
+      const file = await download;
+      expect(file.suggestedFilename()).toMatch(/^stale-.*\.json$/);
+      expect(await readFile(await file.path(), 'utf8')).toContain('"name": "Too late"');
+      await dialog.getByRole('button', { name: 'Edit the newest version' }).click();
+      await expect(builder.stage('Create booking')).toBeVisible();
+      await expect(page.getByText('Draft version 2')).toBeVisible();
 
-    // The changes that came too late can still be found until they are discarded.
-    await page.getByRole('link', { name: /^Back to/ }).click();
-    await expect(page.getByRole('button', { name: 'Edit version 2' })).toBeEnabled();
-    await expect(page.getByText(/can no longer be saved/)).toBeVisible();
-    await page.getByRole('button', { name: 'Discard changes' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
-    await expect(page.getByText(/can no longer be saved/)).toBeHidden();
-  });
+      // The changes that came too late can still be found until they are discarded.
+      await page.getByRole('link', { name: /^Back to/ }).click();
+      await expect(page.getByRole('button', { name: 'Edit version 2' })).toBeEnabled();
+      await expect(page.getByText(/can no longer be saved/)).toBeVisible();
+      await page.getByRole('button', { name: 'Discard changes' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+      await expect(page.getByText(/can no longer be saved/)).toBeHidden();
+    },
+  );
 
   test('changes to a deleted flow can still be found, opened and discarded', async ({ page }) => {
     const api = new TestApi(page);

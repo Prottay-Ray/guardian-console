@@ -9,6 +9,16 @@ const isCi = Boolean(process.env.CI);
 
 export const ADMIN_STATE = 'test-results/.auth/admin.json';
 
+const chromium = {
+  ...devices['Desktop Chrome'],
+  // Set to "chrome" to use the installed browser instead of the one from Playwright.
+  channel: process.env.E2E_CHANNEL,
+};
+const ours = { viewport: { width: 1440, height: 900 }, storageState: ADMIN_STATE };
+// CI minutes are limited, so there the other browsers only do what could differ between them.
+const others = isCi ? { grep: /@every-browser/ } : {};
+const signedIn = { testMatch: /\.spec\.ts/, dependencies: ['sign-in'] };
+
 export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results/runs',
@@ -21,10 +31,6 @@ export default defineConfig({
   reporter: isCi ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL,
-    ...devices['Desktop Chrome'],
-    viewport: { width: 1440, height: 900 },
-    // Set to "chrome" to use the installed browser instead of the one from Playwright.
-    channel: process.env.E2E_CHANNEL,
     actionTimeout: 7000,
     trace: 'retain-on-failure',
   },
@@ -34,12 +40,10 @@ export default defineConfig({
     reuseExistingServer: true,
   },
   projects: [
-    { name: 'sign-in', testMatch: /sign-in\.setup\.ts/ },
-    {
-      name: 'console',
-      testMatch: /\.spec\.ts/,
-      dependencies: ['sign-in'],
-      use: { storageState: ADMIN_STATE },
-    },
+    { name: 'sign-in', testMatch: /sign-in\.setup\.ts/, use: chromium },
+    { name: 'chromium', ...signedIn, use: { ...chromium, ...ours } },
+    { name: 'firefox', ...signedIn, ...others, use: { ...devices['Desktop Firefox'], ...ours } },
+    // The engine of Safari, but not Safari itself.
+    { name: 'webkit', ...signedIn, ...others, use: { ...devices['Desktop Safari'], ...ours } },
   ],
 });

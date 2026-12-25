@@ -33,20 +33,27 @@ and signs people in with a cookie. For a local server without HTTPS, start it wi
 
 ## Check it
 
-| Command             | What it checks                                                    |
-| ------------------- | ----------------------------------------------------------------- |
-| `pnpm typecheck`    | Types, including that ours match the server's OpenAPI document    |
-| `pnpm lint`         | Code, size, React and accessibility rules                         |
-| `pnpm boundaries`   | Which part of the code may use which                              |
-| `pnpm format:check` | Formatting                                                        |
-| `pnpm test`         | Unit and component tests                                          |
-| `pnpm test:e2e`     | Whole journeys in a browser against a real server, including WCAG |
+| Command                | What it checks                                                    |
+| ---------------------- | ----------------------------------------------------------------- |
+| `pnpm typecheck`       | Types, including that ours match the server's OpenAPI document    |
+| `pnpm lint`            | Code, size, React and accessibility rules                         |
+| `pnpm boundaries`      | Which part of the code may use which                              |
+| `pnpm format:check`    | Formatting                                                        |
+| `pnpm test`            | Unit and component tests                                          |
+| `pnpm test:e2e`        | Whole journeys in a browser against a real server, including WCAG |
+| `pnpm test:e2e:others` | The same journeys in Firefox and WebKit                           |
 
 The end-to-end tests need a server made for testing, because they leave their flows, services and
 users behind. They sign in with `GUARDIAN_BOOTSTRAP_ADMIN_EMAIL` and
 `GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD` from the environment. Run `pnpm exec playwright install chromium`
 once, or set `E2E_CHANNEL=chrome` to use the installed Chrome. `E2E_BASE_URL` points them at a console
 that already runs somewhere else.
+
+`pnpm test:e2e:others` runs all of them in Firefox and in WebKit, after
+`pnpm exec playwright install firefox webkit`. Add the name of a file to either command to run only that
+one. To save time, CI runs only the tests with the tag `@every-browser` in these two: the main journeys and
+what browsers do differently, such as copying, dates, downloads and the second tab of single sign-on. Run
+all of them on your computer before a release, and when you change something of that kind.
 
 Start the server without email for them, because they pass on the password links themselves. The
 journey with emails needs a server that sends them to [Mailpit](https://mailpit.axllent.org), and runs
@@ -87,6 +94,13 @@ While guardian-server is private, the workflow needs a token that can read its c
 `GUARDIAN_SERVER_TOKEN`. Without one it says that it skipped the tests. Do not add the secret when this
 repository is public and the server is not, because everybody could then get the built server from the
 cache of the workflow.
+
+## Browsers
+
+The console works in current versions of Chrome, Edge, Firefox and Safari. All end-to-end tests pass in
+Chrome, in Firefox and in the WebKit of Playwright. That WebKit has the engine of Safari, but it is not
+Safari itself: its window, its settings and its rules about closing tabs and pop-ups differ. Nobody has
+gone through the whole console in Safari on a Mac or an iPhone yet.
 
 ## Deploy it
 

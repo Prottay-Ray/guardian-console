@@ -1,10 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TestApi, unique } from './support/api';
 
+/** Safari on a Mac only stops at links and buttons when Option is held, unless a setting changes that. */
+function tabKey(page: Page, key: string): string {
+  const isSafari = page.context().browser()?.browserType().name() === 'webkit';
+  return isSafari && process.platform === 'darwin' ? `Alt+${key}` : key;
+}
+
 /** Moves through the page with Tab until the wanted control has the focus. */
 async function tabTo(page: Page, name: string | RegExp, key = 'Tab'): Promise<void> {
   for (let step = 0; step < 60; step += 1) {
-    await page.keyboard.press(key);
+    await page.keyboard.press(tabKey(page, key));
     const focused = await page.evaluate(() => {
       const element = document.activeElement as HTMLInputElement | null;
       const labels = Array.from(element?.labels ?? []).map((label) => label.textContent);
@@ -171,7 +177,7 @@ test('creates an agent token and revokes it without a mouse', async ({ page }) =
 
   const dialog = page.getByRole('dialog', { name: `Connect ${name}` });
   await expect(dialog).toBeVisible();
-  await tabTo(page, 'Claude Code');
+  await tabTo(page, 'Claude Code', 'Shift+Tab');
   await page.keyboard.press('ArrowRight');
   await expect(dialog.getByRole('tab', { name: 'Codex', selected: true })).toBeFocused();
   await tabTo(page, /^I have connected my agent/);
