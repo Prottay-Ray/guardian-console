@@ -69,7 +69,7 @@ export type Stage = Schemas['StageNode'];
 export type StoragePolicy = NonNullable<Stage['storagePolicy']>;
 export type Identifier = Schemas['IdentifierSpec'];
 export type ResolutionPolicy = NonNullable<Identifier['resolutionPolicy']>;
-/** A `repeatMax` of `null` means unlimited, and so does leaving it out, so it must always be sent. */
+/** A `repeatMax` of `null` means unlimited, but once for a stage without a connector to itself. */
 export type Validator = Schemas['ValidatorSpec'];
 
 /** Once `stale`, the flow was changed or deleted somewhere else and this session can no longer be saved. */

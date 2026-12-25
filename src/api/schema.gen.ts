@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the audit log
+         * @description Newest first. All filters that are set have to match, and any of several actions.
+         */
+        get: operations["listAuditEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/change-password": {
         parameters: {
             query?: never;
@@ -420,6 +440,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flows/{flowId}/environments/{environmentId}/rollout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Say how many instances already have the current settings of a flow
+         * @description Ask again every few seconds after a change until all connected instances have it.
+         */
+        get: operations["getFlowRollout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flows/{flowId}/environments/{environmentId}/settings": {
         parameters: {
             query?: never;
@@ -787,6 +827,26 @@ export interface paths {
         patch: operations["updateService"];
         trace?: never;
     };
+    "/api/v1/services/{serviceId}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Say in which environments a service is connected
+         * @description Also says at which address services reach this server.
+         */
+        get: operations["getServiceConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/services/{serviceId}/credentials": {
         parameters: {
             query?: never;
@@ -866,6 +926,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/services/{serviceId}/environments/{environmentId}/instances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the instances of a service in an environment
+         * @description The most recent first. Contains those of the last hour, and the latest one when it is older than that.
+         */
+        get: operations["listServiceInstances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -936,10 +1016,34 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Pull the flow versions that involve the calling service
-         * @description Returns every version that was ever published in the environment of the credential, for the whole environment or for the audience in X-Audience-ID, and has a stage in the calling service. flow.enabled, flow.enforcementMode and flow.publishedVersionId are the current setting for the caller. New runs use the published version from flow.effectiveAt on, and flow.previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.
+         * Pull flow versions by their IDs
+         * @description Returns the versions with these IDs. A version never changes, so ask for it once. An ID that is not, or no longer, among the versionIds of the caller is left out. Pull the settings again in that case.
          */
         get: operations["pullFlowVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sdk/v1/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pull the settings of the flows that involve the calling service
+         * @description Returns the setting of each flow for the environment of the credential, and for the audience in X-Audience-ID when it has its own. New runs use the published version from effectiveAt on, and previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock.
+         *
+         *     versionIds are the versions that a run can still use. A run ends at the latest 30 days after it started, so a version is listed for 31 days after new runs stopped using it. Load each of them once.
+         *
+         *     Send the ETag as If-None-Match to receive 304 when nothing changed. Time passing changes it only when a version is no longer listed.
+         */
+        get: operations["pullFlows"];
         put?: never;
         post?: never;
         delete?: never;
@@ -994,6 +1098,52 @@ export interface components {
         AudienceListResponse: {
             audienceIds: string[];
         };
+        AuditChange: {
+            after: string | null;
+            before: string | null;
+            field: string;
+        };
+        /** @description Names are those of today, and null when the object was deleted */
+        AuditEventResponse: {
+            /** @enum {string} */
+            action: "SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
+            /** Format: int64 */
+            actorId: number | null;
+            actorName: string | null;
+            /**
+             * @description AGENT is a coding agent that acted with the rights of the actor
+             * @enum {string}
+             */
+            actorType: "PERSON" | "AGENT" | "SYSTEM" | "UNKNOWN";
+            address: string | null;
+            /**
+             * Format: int64
+             * @description Whose account or access changed
+             */
+            affectedUserId: number | null;
+            affectedUserName: string | null;
+            /** Format: date-time */
+            at: string;
+            /** @description Without values for descriptions and names of people */
+            changes: components["schemas"]["AuditChange"][];
+            /** Format: int64 */
+            environmentId: number | null;
+            environmentName: string | null;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            objectId: number | null;
+            objectName: string | null;
+            /** @enum {string} */
+            objectType: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AUDIT_LOG";
+            /**
+             * Format: int64
+             * @description The entry in the history of the flow
+             */
+            publicationId: number | null;
+            /** @description Finds the lines of this request in the log of the server */
+            requestId: string | null;
+        };
         AuthOptionsResponse: {
             /** @description Whether the server sends password links by email */
             emailEnabled: boolean;
@@ -1001,19 +1151,6 @@ export interface components {
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
-        };
-        ConfigurationPageResponse: {
-            audienceId: string | null;
-            contractVersion: string;
-            /**
-             * Format: date-time
-             * @description When the server created this page. Not part of the snapshot ID
-             */
-            deliveredAt: string;
-            environment: components["schemas"]["SdkEnvironmentResponse"];
-            items: components["schemas"]["FlowVersionConfigurationResponse"][];
-            nextCursor: string | null;
-            snapshotId: string;
         };
         Connector: {
             /** Format: uuid */
@@ -1078,6 +1215,10 @@ export interface components {
             headerName?: string;
             parameterName?: string;
             token?: string;
+        };
+        CursorPageResponseAuditEventResponse: {
+            items: components["schemas"]["AuditEventResponse"][];
+            nextCursor: string | null;
         };
         CursorPageResponseCredentialResponse: {
             items: components["schemas"]["CredentialResponse"][];
@@ -1184,6 +1325,31 @@ export interface components {
             /** @enum {string} */
             type: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
         };
+        FlowConfigurationResponse: {
+            /**
+             * Format: date-time
+             * @description From when new runs use the published version
+             */
+            effectiveAt: string;
+            enabled: boolean;
+            /** @enum {string} */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /**
+             * Format: int64
+             * @description What new runs use until then, and afterwards if the published version cannot be used
+             */
+            previousVersionId: number | null;
+            /**
+             * Format: int64
+             * @description Not among the version IDs when this version no longer includes the calling service
+             */
+            publishedVersionId: number;
+            /** @description The versions that a run can still use and that include the calling service, newest first */
+            versionIds: number[];
+        };
         FlowGraph: {
             connectors: components["schemas"]["Connector"][];
             contextPropagationEnabled: boolean;
@@ -1226,6 +1392,10 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
         };
+        FlowRolloutResponse: {
+            /** @description One entry for each setting and each service in its version */
+            items: components["schemas"]["ServiceRolloutResponse"][];
+        };
         FlowSettingResponse: {
             audienceIds: string[];
             /**
@@ -1257,30 +1427,11 @@ export interface components {
             /** Format: int64 */
             versionId: number;
         };
-        FlowSummaryResponse: {
-            /**
-             * Format: date-time
-             * @description From when new runs use the published version
-             */
-            effectiveAt: string;
-            enabled: boolean;
-            /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
-            /** Format: int64 */
-            id: number;
-            name: string;
-            /**
-             * Format: int64
-             * @description What new runs use until then, and afterwards if the published version cannot be used
-             */
-            previousVersionId: number | null;
-            /** Format: int64 */
-            publishedVersionId: number;
-        };
         FlowVersionConfigurationResponse: {
             connectors: components["schemas"]["ConnectorConfigurationResponse"][];
             contextPropagationEnabled: boolean;
-            flow: components["schemas"]["FlowSummaryResponse"];
+            /** Format: int64 */
+            flowId: number;
             /** Format: int64 */
             flowVersionId: number;
             stages: components["schemas"]["StageConfigurationResponse"][];
@@ -1437,7 +1588,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "LAST_ADMIN" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "SNAPSHOT_CHANGED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "DEPENDENCY_UNAVAILABLE";
+            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "LAST_ADMIN" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "DEPENDENCY_UNAVAILABLE";
             /** @description An explanation for people, which can change */
             detail: string;
             /** @description The path of the request */
@@ -1561,12 +1712,48 @@ export interface components {
             /** Format: int64 */
             editRevision: number;
         };
+        SdkConfigurationResponse: {
+            audienceId: string | null;
+            contractVersion: string;
+            /**
+             * Format: date-time
+             * @description When the server created this answer
+             */
+            deliveredAt: string;
+            environment: components["schemas"]["SdkEnvironmentResponse"];
+            flows: components["schemas"]["FlowConfigurationResponse"][];
+            /** @description Identifies everything in this answer except deliveredAt */
+            snapshotId: string;
+        };
         SdkEnvironmentResponse: {
             /** Format: int64 */
             id: number;
             name: string;
             /** @enum {string} */
             type: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
+        };
+        SdkVersionsResponse: {
+            items: components["schemas"]["FlowVersionConfigurationResponse"][];
+        };
+        ServiceConnectionResponse: {
+            /**
+             * Format: int32
+             * @description Instances that sent a request in the last 90 seconds
+             */
+            connectedInstances: number;
+            /** Format: int64 */
+            environmentId: number;
+            /**
+             * Format: date-time
+             * @description Null when there was no request in the last 30 days
+             */
+            lastSeenAt: string | null;
+        };
+        ServiceConnectionsResponse: {
+            /** @description One entry for each environment */
+            items: components["schemas"]["ServiceConnectionResponse"][];
+            /** @description Where services reach this server. Null when the deployment does not say it */
+            serverUrl: string | null;
         };
         ServiceInUseProblem: {
             /** @enum {string} */
@@ -1592,6 +1779,29 @@ export interface components {
             /** @description Always about:blank, so tell errors by the code */
             type?: string;
         };
+        ServiceInstanceListResponse: {
+            items: components["schemas"]["ServiceInstanceResponse"][];
+        };
+        ServiceInstanceResponse: {
+            /** @description From where it connected last. Compare it with the allowed networks */
+            address: string;
+            audienceId: string | null;
+            /** @description Whether it sent a request in the last 90 seconds */
+            connected: boolean;
+            /** Format: int64 */
+            credentialId: number;
+            /** @description Changes when the instance starts again, unless the service sets it */
+            id: string;
+            /** Format: date-time */
+            lastSeenAt: string;
+            /**
+             * @description Null when the client is not a known SDK
+             * @example guardian-java-sdk
+             */
+            sdkName: string | null;
+            /** @example 1.4.0 */
+            sdkVersion: string | null;
+        };
         ServiceNotInProjectProblem: {
             /** @enum {string} */
             code: "SERVICE_NOT_IN_PROJECT";
@@ -1606,6 +1816,23 @@ export interface components {
             title: string;
             /** @description Always about:blank, so tell errors by the code */
             type?: string;
+        };
+        ServiceRolloutResponse: {
+            /**
+             * Format: int32
+             * @description Connected instances that this setting is for
+             */
+            connectedInstances: number;
+            /** Format: int64 */
+            serviceId: number;
+            serviceName: string;
+            /** Format: int64 */
+            settingId: number;
+            /**
+             * Format: int32
+             * @description How many of them have the version, the mode and the switch of the setting. An instance confirms a change with its next request, up to 30 seconds after it received it
+             */
+            updatedInstances: number;
         };
         SetPasswordRequest: {
             /** @description Only needed for a link that was emailed */
@@ -1786,7 +2013,10 @@ export interface components {
             delayMaxMs: number | null;
             /** Format: int64 */
             delayMinMs: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description How often the stage can happen in a run. Null means any number of times when the stage has a connector to itself, and otherwise once
+             */
             repeatMax: number | null;
             /** Format: int32 */
             repeatMin: number;
@@ -1798,7 +2028,10 @@ export interface components {
             delayMaxMs?: number | null;
             /** Format: int64 */
             delayMinMs?: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description How often the stage can happen in a run. Null means any number of times when the stage has a connector to itself, and otherwise once
+             */
             repeatMax?: number | null;
             /** Format: int32 */
             repeatMin?: number;
@@ -1859,6 +2092,79 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAuditEvents: {
+        parameters: {
+            query?: {
+                action?: ("SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
+                actorType?: "PERSON" | "AGENT" | "SYSTEM" | "UNKNOWN";
+                /** @description Who did it */
+                actorId?: number;
+                /** @description Whose account or access changed */
+                affectedUserId?: number;
+                objectType?: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AUDIT_LOG";
+                /** @description Use it together with objectType */
+                objectId?: number;
+                environmentId?: number;
+                /** @description From this time on */
+                from?: string;
+                /** @description Before this time */
+                to?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPageResponseAuditEventResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     changePassword: {
         parameters: {
             query?: never;
@@ -3678,6 +3984,74 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getFlowRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                environmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlowRolloutResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Not Found: `NOT_FOUND` */
@@ -5803,6 +6177,73 @@ export interface operations {
             };
         };
     };
+    getServiceConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServiceConnectionsResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listCredentials: {
         parameters: {
             query?: {
@@ -6260,6 +6701,74 @@ export interface operations {
             };
         };
     };
+    listServiceInstances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: number;
+                environmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServiceInstanceListResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listUsers: {
         parameters: {
             query?: {
@@ -6613,9 +7122,8 @@ export interface operations {
     };
     pullFlowVersions: {
         parameters: {
-            query?: {
-                cursor?: string;
-                limit?: number;
+            query: {
+                ids: number[];
             };
             header?: never;
             path?: never;
@@ -6629,16 +7137,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ConfigurationPageResponse"];
+                    "*/*": components["schemas"]["SdkVersionsResponse"];
                 };
             };
-            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            /** @description Bad Request: `INVALID_REQUEST` */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
                 };
             };
             /** @description Unauthorized: `SDK_AUTHENTICATION_FAILED` */
@@ -6650,8 +7158,37 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Conflict: `SNAPSHOT_CHANGED` */
-            409: {
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pullFlows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SdkConfigurationResponse"];
+                };
+            };
+            /** @description Unauthorized: `SDK_AUTHENTICATION_FAILED` */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
