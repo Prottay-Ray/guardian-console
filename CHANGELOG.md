@@ -1,0 +1,22 @@
+# Changelog
+
+This file lists what changes for the people who use the console. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow
+[Semantic Versioning](https://semver.org). Server, console and SDK share one version number.
+
+## [Unreleased]
+
+The first release will be 1.0.0.
+
+### Added
+
+- A visual builder for flows, with autosave, undo, recovery after conflicts, and an outline that works
+  with the keyboard alone
+- Versions that can be compared, published to environments and audiences, and gone back to
+- Projects, with access levels for people on projects and single flows
+- Services with credentials for each environment, staging environments, and users
+- Password links by email when the server can send them
+- A guide from an empty installation to the first published flow
+- Everything except building a flow also works on a phone
+- Light and dark themes
+- A container image that runs without root and with a read-only file system, with a health check

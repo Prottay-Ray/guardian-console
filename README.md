@@ -107,3 +107,6 @@ When the API of the server changes, sign in, save its document from `/v3/api-doc
 `openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
 that no longer fits.
     home/              the list of projects and the first steps
+Server, console and SDK are released together under one version number. [CHANGELOG.md](CHANGELOG.md)
+says what changed, and [SECURITY.md](SECURITY.md) how to report a vulnerability.
+
