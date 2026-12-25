@@ -139,6 +139,8 @@ describe('switching a setting', () => {
     await userEvent.click((await settingsIn('Production')).getByRole('switch'));
     const dialog = await screen.findByRole('alertdialog');
     expect(sent).toEqual([]);
+    expect(within(dialog).getByText(/lose their context/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/change its mode to Monitor/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Switch off' }));
     await waitFor(() => expect(sent).toHaveLength(1));
   });

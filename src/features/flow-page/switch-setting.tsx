@@ -73,9 +73,12 @@ export function SwitchDialog({ flow, environment, setting, onClose }: SwitchDial
     >
       <p>
         {setting.enabled
-          ? 'Guardian stops checking requests of this flow for real users.'
+          ? 'Guardian ignores the flow from then on. Requests are not checked, and people who are in the middle of it lose their context.'
           : `Version ${setting.version} runs for real users again, in the mode ${MODE_LABELS[setting.enforcementMode]}.`}
       </p>
+      {setting.enabled && setting.enforcementMode === 'ENFORCE' && (
+        <p>To only stop blocking, keep it on and change its mode to {MODE_LABELS.MONITOR}.</p>
+      )}
       {setting.audienceIds.length > 0 && <p>This applies to {audienceText(setting)}.</p>}
     </ConfirmDialog>
   );
