@@ -32,19 +32,22 @@ export function OneTimeDialog({
       title={title}
       description={description}
       footer={
-        <Button variant="primary" disabled={!isConfirmed} onClick={onClose}>
-          Done
-        </Button>
+        <>
+          {/* Beside the button that waits for it, and never out of sight below a long text. */}
+          <div className="mr-auto self-center">
+            <Checkbox
+              label={confirmation}
+              checked={isConfirmed}
+              onChange={(event) => setConfirmed(event.target.checked)}
+            />
+          </div>
+          <Button variant="primary" disabled={!isConfirmed} onClick={onClose}>
+            Done
+          </Button>
+        </>
       }
     >
-      <div className="flex flex-col gap-4">
-        {children}
-        <Checkbox
-          label={confirmation}
-          checked={isConfirmed}
-          onChange={(event) => setConfirmed(event.target.checked)}
-        />
-      </div>
+      <div className="flex flex-col gap-4">{children}</div>
     </Dialog>
   );
 }
