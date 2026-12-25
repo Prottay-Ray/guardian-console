@@ -5,7 +5,8 @@ build flows visually, publish versions to environments, and administer projects,
 and users.
 
 It is a static single-page app that talks only to `guardian-server`. Why it looks and works the way
-it does is written down in [docs/design.md](docs/design.md).
+it does is written down in [docs/design.md](docs/design.md), and how it meets WCAG 2.2 AA in
+[docs/accessibility.md](docs/accessibility.md).
 
 ## Run it
 
