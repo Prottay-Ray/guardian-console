@@ -31,7 +31,7 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 ## 2. Screens and navigation
 
-Left sidebar: Projects, Flows, Services, and for administrators Environments and Users. Below it is the account menu with the theme. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows finds a button to the list of flows there. The editor is full screen without the sidebar.
+Left sidebar: Projects, Flows, Services, and for administrators Environments and Users. Below it is the account menu with the theme. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows would find an empty list there, so for them the list of flows is home. On a phone the pages are behind a Menu button at the top. The editor is full screen without the sidebar.
 
 | Route                                | Screen                                                                 | Who                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -76,6 +76,7 @@ Every screen has designed loading, empty, error, forbidden and not-found states.
 - **Environments tab:** one card per environment, in the order the server gives, with a row for each setting: whom it applies to, version, mode, on or off, and who changed it last. The columns line up between the cards. Switching a setting in Production asks first. The page of a flow opens on its versions, whose badges say where each of them runs. Whatever asks to switch a flow off leads straight to this tab.
 - **Settings tab:** name and description, moving to another project, archiving. A flow has to be off everywhere before it can be archived, so the page says where it still runs instead of offering a button that fails.
 - **Compare:** a summary sentence, then changes per stage with old and new values, plus a canvas with added, removed and changed stages marked. Stages that only moved are folded into one line.
+  - On a phone the filters are behind a button that counts those in use. The search stays visible.
 - **Publish dialog:** version, environment, whole environment or some audiences, mode and comment, and what this changes compared with the current setting.
   - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
   - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
@@ -151,7 +152,8 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 - A stage that becomes an End keeps its storage values until the user accepts "Clear storage settings". They are never dropped silently.
 - Undo and redo, multi-select, copy and paste (new stage keys), Tidy up, minimap, zoom to fit, `Cmd/Ctrl+K` command menu.
 - **Outline view:** the same flow as an editable list, so it can be built entirely by keyboard or screen reader.
-- Below 1024 px wide the editor is read-only. All other screens work down to 375 px.
+- Below 1024 px wide the editor is read-only. A canvas with settings beside it does not fit a phone, and building a flow is not urgent. All other screens work down to 375 px, above all what is urgent: switching a flow off, lowering its mode and publishing another version.
+- Where the columns of a table do not fit, each row becomes a block with one line for each cell. Nothing is cut off, so no button can be missed.
 
 ### Saving, conflicts and recovery
 
@@ -279,7 +281,7 @@ Each step ends in something usable, with its tests.
 
 - **Unit:** graph edits, time windows, payload rules. Property tests that form → CEL → form gives the same result and that foreign expressions are never rewritten.
 - **Component (MSW):** every row of the saving and recovery table, both `errors` shapes, both 401 meanings, what each access level sees, and conflicts while publishing.
-- **End to end:** Playwright against the real `guardian-server` with its `compose.yaml`. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, and what a viewer, an editor, a manager and someone with a single flow can do.
+- **End to end:** Playwright against the real `guardian-server` with its `compose.yaml`. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, what a viewer, an editor, a manager and someone with a single flow can do, and the urgent tasks on a phone.
 - **Accessibility:** axe on every screen, and the booking flow built with the keyboard only.
 - **Performance:** dragging stays smooth and typing does not lag with 200 stages.
 - **Visual:** I check each screen in the browser in light and dark themes before calling a step done.

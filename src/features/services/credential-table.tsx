@@ -38,17 +38,19 @@ export function CredentialTable({
         const end = credential.revokedAt ?? credential.expiresAt;
         return (
           <Tr key={credential.id}>
-            <Td className="font-mono">{credential.id}</Td>
-            <Td>
+            <Td label="ID" className="font-mono">
+              {credential.id}
+            </Td>
+            <Td label="State">
               <Badge tone={CREDENTIAL_TONES[state]}>{state}</Badge>
             </Td>
-            <Td>
+            <Td label="Created">
               {formatDateTime(credential.createdAt)}
               <div className="text-xs text-muted">
                 {actorName(credential.createdBy, credential.createdByName)}
               </div>
             </Td>
-            <Td>
+            <Td label="Ends">
               {end ? formatDateTime(end) : 'No end date'}
               {state === 'Revoked' && (
                 <div className="text-xs text-muted">

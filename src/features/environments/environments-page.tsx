@@ -87,8 +87,8 @@ function EnvironmentTable({ environments, onOpen }: EnvironmentTableProps) {
               <p className="line-clamp-2 break-words text-muted">{environment.description}</p>
             )}
           </Td>
-          <Td>{TYPES[environment.type]}</Td>
-          <Td>
+          <Td label="Type">{TYPES[environment.type]}</Td>
+          <Td label="Status">
             <StatusBadge status={environment.status} />
           </Td>
         </Tr>

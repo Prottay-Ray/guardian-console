@@ -69,11 +69,11 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
         )}
       </Td>
       {!hidesProject && (
-        <Td className="max-w-48 break-words">
+        <Td label="Project" className="max-w-48 break-words">
           <ProjectName project={flow.project} />
         </Td>
       )}
-      <Td>
+      <Td label="Runs in">
         {flow.settings.length === 0 ? (
           <span className="whitespace-nowrap text-muted">Not published</span>
         ) : (
@@ -84,7 +84,7 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
           </ul>
         )}
       </Td>
-      <Td className="whitespace-nowrap">
+      <Td label="Newest" className="whitespace-nowrap">
         <span className="flex items-center gap-2">
           Version {newest.version}
           {newest.status === 'DRAFT' && <Badge tone="warning">Draft</Badge>}
@@ -104,7 +104,7 @@ function EnvironmentState({ flow, environment }: { flow: Flow; environment: Envi
     return null;
   }
   return (
-    <li className="flex items-center gap-2 whitespace-nowrap">
+    <li className="flex flex-wrap items-center gap-x-2 whitespace-nowrap">
       <span className="text-muted">{environment.name}</span>
       {whole?.enabled ? (
         <>

@@ -125,7 +125,7 @@ function MemberTable({ target, members, onAsk }: MemberTableProps) {
               </div>
             </div>
           </Td>
-          <Td>
+          <Td label="Access">
             <Select
               aria-label={`Access of ${member.displayName}`}
               className="w-32"
@@ -135,7 +135,7 @@ function MemberTable({ target, members, onAsk }: MemberTableProps) {
               onChange={(accessLevel) => change(member, accessLevel)}
             />
           </Td>
-          <Td className="whitespace-nowrap">
+          <Td label="Last change" className="whitespace-nowrap">
             {formatDateTime(member.modifiedAt)}
             <div className="text-xs text-muted">
               {actorName(member.modifiedBy, member.modifiedByName)}

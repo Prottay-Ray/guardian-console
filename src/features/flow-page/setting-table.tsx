@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { Environment, Flow, FlowSetting } from '@/api/types';
 import { Button } from '@/components/ui/button';
-import { Menu, MenuItem } from '@/components/ui/menu';
 import { Switch } from '@/components/ui/switch';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
@@ -10,7 +9,6 @@ import { useActorName } from '@/features/auth';
 import { audienceText, ModeLabel } from '@/features/flows';
 import { PublishFailure } from '@/features/publishing';
 import { formatDateTime } from '@/lib/format';
-import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { RemoveSettingDialog } from './remove-setting-dialog';
 import { SwitchDialog, useSwitchSetting } from './switch-setting';
 
@@ -123,7 +121,7 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
           </>
         )}
       </Td>
-      <Td className="whitespace-nowrap">
+      <Td label="Version" className="whitespace-nowrap">
         <Link
           to="/flows/$flowId/versions/$versionId"
           params={{ flowId: flow.id, versionId: setting.versionId }}
@@ -132,10 +130,10 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
           Version {setting.version}
         </Link>
       </Td>
-      <Td>
+      <Td label="Mode">
         <ModeLabel mode={setting.enforcementMode} />
       </Td>
-      <Td>
+      <Td label="On">
         {onSwitch ? (
           <Switch
             aria-label={`On for ${target}`}
@@ -149,28 +147,27 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
           <span className="text-muted">Off</span>
         )}
       </Td>
-      <Td className="whitespace-nowrap">
+      <Td label="Last change" className="whitespace-nowrap">
         {formatDateTime(setting.modifiedAt)}
         <div className="text-xs text-muted">
           {actorName(setting.modifiedBy, setting.modifiedByName)}
         </div>
       </Td>
       {onSwitch && (
-        <Td className="py-1.5 text-right">
-          <Menu
-            trigger={
-              <Button variant="ghost" size="icon" aria-label={`Actions for ${target}`}>
-                <Ellipsis aria-hidden />
-              </Button>
-            }
-          >
-            <MenuItem onSelect={onChange}>
-              <Pencil aria-hidden /> Change
-            </MenuItem>
-            <MenuItem destructive onSelect={onRemove}>
-              <Trash2 aria-hidden /> Remove
-            </MenuItem>
-          </Menu>
+        <Td className="py-1.5 text-right @2xl:pl-0">
+          <div className="flex justify-end gap-1">
+            <Button size="sm" aria-label={`Change for ${target}`} onClick={onChange}>
+              Change
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Remove for ${target}`}
+              onClick={onRemove}
+            >
+              Remove
+            </Button>
+          </div>
         </Td>
       )}
     </Tr>

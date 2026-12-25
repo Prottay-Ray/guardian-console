@@ -163,13 +163,13 @@ function TableDemo() {
       >
         <Tr>
           <Td>booking-service</Td>
-          <Td>
+          <Td label="Status">
             <Badge tone="success">Active</Badge>
           </Td>
         </Tr>
         <Tr>
           <Td>email-service</Td>
-          <Td>
+          <Td label="Status">
             <Badge>Inactive</Badge>
           </Td>
         </Tr>

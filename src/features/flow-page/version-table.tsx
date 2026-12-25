@@ -26,17 +26,17 @@ export function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVer
       >
         {versions.map((version) => (
           <Tr key={version.id}>
-            <Td className="whitespace-nowrap">
+            <Td>
               <Link
                 to="/flows/$flowId/versions/$versionId"
                 params={{ flowId: flow.id, versionId: version.id }}
-                className={cn(textLink({ variant: 'title' }), 'mr-2')}
+                className={cn(textLink({ variant: 'title' }), 'mr-2 whitespace-nowrap')}
               >
                 Version {version.version}
               </Link>
               <VersionBadges flow={flow} version={version} />
             </Td>
-            <Td className="whitespace-nowrap">
+            <Td label="Last change" className="whitespace-nowrap">
               {formatDateTime(version.modifiedAt)}
               <div className="text-xs text-muted">
                 {actorName(version.modifiedBy, version.modifiedByName)}

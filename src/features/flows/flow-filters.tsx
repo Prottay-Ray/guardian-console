@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { FlowVersionStatus } from '@/api/types';
+import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
 import { Segmented } from '@/components/ui/segmented';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { environmentsQuery } from '@/features/environments';
 import { projectsQuery } from '@/features/projects';
 import { servicesQuery } from '@/features/services';
+import { cn } from '@/lib/cn';
 import { MAX_NAME_FILTER, SHARED, type FlowsSearch } from './flows-search';
 
 const NEWEST: SelectOption<FlowVersionStatus | undefined>[] = [
@@ -20,35 +23,47 @@ interface FlowFiltersProps {
 }
 
 export function FlowFilters({ search, onChange }: FlowFiltersProps) {
+  const [isOpen, setOpen] = useState(false);
+  const { project, status, running, environment, newest, service } = search;
+  const isRunningSet = running ?? environment;
+  const count = [project, status, isRunningSet, newest, service].filter(
+    (value) => value !== undefined,
+  ).length;
   return (
     <div className="flex flex-wrap gap-3">
       <SearchInput
         label="Filter by name"
-        className="w-full sm:w-56"
+        className="min-w-0 flex-1 sm:w-56 sm:flex-none"
         maxLength={MAX_NAME_FILTER}
         value={search.q ?? ''}
         onChange={(event) => onChange({ q: event.target.value || undefined })}
       />
-      <ProjectFilter value={search.project} onChange={(project) => onChange({ project })} />
-      <RunningFilter search={search} onChange={onChange} />
-      <ServiceFilter value={search.service} onChange={(service) => onChange({ service })} />
-      <Select
-        aria-label="Newest version"
-        className="w-full sm:w-44"
-        value={search.newest}
-        options={NEWEST}
-        onChange={(newest) => onChange({ newest })}
-      />
-      <Segmented
-        label="Status"
-        value={search.status ?? 'ALL'}
-        options={[
-          { value: 'ALL', label: 'All' },
-          { value: 'ACTIVE', label: 'Active' },
-          { value: 'ARCHIVED', label: 'Archived' },
-        ]}
-        onChange={(status) => onChange({ status: status === 'ALL' ? undefined : status })}
-      />
+      {/* On a phone they would push every flow off the screen. */}
+      <Button className="sm:hidden" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
+        {count > 0 ? `Filters (${count})` : 'Filters'}
+      </Button>
+      <div className={cn('w-full flex-wrap gap-3 sm:contents', isOpen ? 'flex' : 'hidden')}>
+        <ProjectFilter value={search.project} onChange={(project) => onChange({ project })} />
+        <RunningFilter search={search} onChange={onChange} />
+        <ServiceFilter value={search.service} onChange={(service) => onChange({ service })} />
+        <Select
+          aria-label="Newest version"
+          className="w-full sm:w-44"
+          value={search.newest}
+          options={NEWEST}
+          onChange={(newest) => onChange({ newest })}
+        />
+        <Segmented
+          label="Status"
+          value={search.status ?? 'ALL'}
+          options={[
+            { value: 'ALL', label: 'All' },
+            { value: 'ACTIVE', label: 'Active' },
+            { value: 'ARCHIVED', label: 'Archived' },
+          ]}
+          onChange={(status) => onChange({ status: status === 'ALL' ? undefined : status })}
+        />
+      </div>
     </div>
   );
 }

@@ -53,11 +53,14 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
         <h3>{environment.name}</h3>
         {environment.status === 'INACTIVE' && <StatusBadge status="INACTIVE" />}
-        <p className="min-w-0 flex-1 text-muted">
-          {credentials.length === 0 && 'No credential yet, so the service cannot connect here.'}
-        </p>
+        {credentials.length === 0 && (
+          <p className="min-w-0 flex-1 text-muted max-sm:order-last max-sm:basis-full">
+            No credential yet, so the service cannot connect here.
+          </p>
+        )}
         <Button
           size="sm"
+          className="ml-auto"
           aria-label={`${hasActive ? 'Rotate' : 'Generate'} credential for ${environment.name}`}
           pending={issue.isPending && !isRotating}
           disabled={isOff}

@@ -10,6 +10,7 @@ import { textLink } from '@/components/ui/text-link';
 import { useActorName } from '@/features/auth';
 import { environmentsQuery, useEnvironmentName } from '@/features/environments';
 import { audienceText, ModeLabel, publicationsQuery } from '@/features/flows';
+import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 
 interface PublishHistoryProps {
@@ -71,16 +72,30 @@ function HistoryTable({ flow, publications }: { flow: Flow; publications: Public
     >
       {publications.map(({ id, before, after, ...publication }) => (
         <Tr key={id} className="align-top">
-          <Td className="whitespace-nowrap">
+          <Td label="When" className="whitespace-nowrap">
             {formatDateTime(publication.publishedAt)}
             <div className="text-xs text-muted">
               {actorName(publication.publishedBy, publication.publishedByName)}
             </div>
           </Td>
-          <Td className="whitespace-nowrap">{environmentName(publication.environmentId)}</Td>
-          <Td>{before ? <State flow={flow} state={before} /> : <Nothing text="Nothing" />}</Td>
-          <Td>{after ? <State flow={flow} state={after} /> : <Nothing text="Removed" />}</Td>
-          <Td className="min-w-40 break-words whitespace-pre-line">{publication.comment}</Td>
+          <Td label="Environment" className="whitespace-nowrap">
+            {environmentName(publication.environmentId)}
+          </Td>
+          <Td label="Before">
+            {before ? <State flow={flow} state={before} /> : <Nothing text="Nothing" />}
+          </Td>
+          <Td label="After">
+            {after ? <State flow={flow} state={after} /> : <Nothing text="Removed" />}
+          </Td>
+          <Td
+            label="Comment"
+            className={cn(
+              'min-w-40 break-words whitespace-pre-line',
+              !publication.comment && '@max-2xl:hidden',
+            )}
+          >
+            {publication.comment}
+          </Td>
         </Tr>
       ))}
     </Table>

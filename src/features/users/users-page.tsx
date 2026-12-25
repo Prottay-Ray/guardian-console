@@ -69,11 +69,11 @@ export function UsersPage() {
                     </div>
                   </div>
                 </Td>
-                <Td>{ROLES[user.role].label}</Td>
-                <Td>
+                <Td label="Role">{ROLES[user.role].label}</Td>
+                <Td label="Status">
                   <Badge tone={STATUSES[user.status].tone}>{STATUSES[user.status].label}</Badge>
                 </Td>
-                <Td className="whitespace-nowrap text-muted">
+                <Td label="Last sign-in" className="whitespace-nowrap text-muted">
                   {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never'}
                 </Td>
               </Tr>
