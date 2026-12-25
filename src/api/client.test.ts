@@ -15,7 +15,12 @@ beforeEach(() => {
   onUnauthenticated.mockReset();
   onNetworkNotAllowed.mockReset();
   confirmPassword.mockReset();
-  configureClient({ onUnauthenticated, onNetworkNotAllowed, confirmPassword });
+  configureClient({
+    onAnswer: () => undefined,
+    onUnauthenticated,
+    onNetworkNotAllowed,
+    confirmPassword,
+  });
   server.use(csrfTokens());
 });
 

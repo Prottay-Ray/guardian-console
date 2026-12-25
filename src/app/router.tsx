@@ -13,6 +13,7 @@ import type { User } from '@/api/types';
 import { AccountPage } from '@/features/account';
 import {
   ForgotPasswordPage,
+  IdleWarning,
   meQuery,
   parseSignInSearch,
   SessionDialogs,
@@ -70,6 +71,12 @@ const setPasswordRoute = createRoute({
 const signedInRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'signed-in',
+  component: () => (
+    <>
+      <Outlet />
+      <IdleWarning />
+    </>
+  ),
   beforeLoad: async ({ context, location }) => {
     try {
       return { me: await context.queryClient.query({ ...meQuery, staleTime: 'static' }) };

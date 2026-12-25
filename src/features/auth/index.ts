@@ -1,4 +1,5 @@
 export { SessionDialogs, askForPassword } from './session-dialogs';
+export { IdleWarning, noteAnswer } from './idle-warning';
 export { ForgotPasswordPage } from './forgot-password-page';
 export { emailSchema, useEmailEnabled, useForgotPassword } from './password-email';
 export { SetPasswordPage } from './set-password-page';

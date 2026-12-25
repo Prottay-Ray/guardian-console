@@ -13,6 +13,8 @@ export interface RequestOptions {
 }
 
 interface ClientHandlers {
+  /** The server answered, which keeps the session for longer. */
+  onAnswer: () => void;
   /** The session ended on the server. */
   onUnauthenticated: () => void;
   /** Guardian refuses everything that comes from the network of this browser. */
@@ -25,6 +27,7 @@ const CSRF_COOKIE = 'XSRF-TOKEN';
 const CSRF_PATH = '/api/v1/auth/csrf';
 
 let handlers: ClientHandlers = {
+  onAnswer: () => undefined,
   onUnauthenticated: () => undefined,
   onNetworkNotAllowed: () => undefined,
   confirmPassword: () => Promise.resolve(false),
@@ -112,6 +115,7 @@ async function send<T>(method: Method, path: Path, options: RequestOptions): Pro
     }
     throw error;
   }
+  handlers.onAnswer();
   const text = await response.text();
   return (text === '' ? undefined : JSON.parse(text)) as T;
 }

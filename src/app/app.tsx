@@ -3,7 +3,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { configureClient } from '@/api/client';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { askForPassword, meQuery, useSession } from '@/features/auth';
+import { askForPassword, meQuery, noteAnswer, useSession } from '@/features/auth';
 import { createQueryClient } from './query-client';
 import { createAppRouter } from './router';
 
@@ -24,6 +24,7 @@ export function App() {
 function createApp() {
   const queryClient = createQueryClient();
   configureClient({
+    onAnswer: noteAnswer,
     // Without a known user this is the first visit, and the router sends them to the sign-in page.
     onUnauthenticated: () => {
       if (queryClient.getQueryData(meQuery.queryKey)) {

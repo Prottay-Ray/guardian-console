@@ -11,6 +11,7 @@ const server = startMockServer();
 const TITLE = 'Guardian cannot be used from this network';
 
 configureClient({
+  onAnswer: () => undefined,
   onUnauthenticated: () => undefined,
   onNetworkNotAllowed: useSession.getState().markNetworkRefused,
   confirmPassword: () => Promise.resolve(false),
