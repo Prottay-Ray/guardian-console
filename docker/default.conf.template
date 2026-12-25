@@ -32,6 +32,23 @@ server {
     proxy_pass ${GUARDIAN_SERVER_URL};
   }
 
+  # A browser is here and not the console, so an outage has to lead to a page that explains it.
+  location = /api/v1/auth/sso {
+    proxy_pass ${GUARDIAN_SERVER_URL};
+    proxy_intercept_errors on;
+    error_page 502 503 504 = @sign_in_outage;
+  }
+  location = /api/v1/auth/sso/callback {
+    proxy_pass ${GUARDIAN_SERVER_URL};
+    proxy_intercept_errors on;
+    error_page 502 503 504 = @sign_in_outage;
+  }
+  location @sign_in_outage {
+    absolute_redirect off;
+    # Only the start says where to go afterwards. The console accepts nothing but its own paths.
+    return 302 /sign-in?error=DEPENDENCY_UNAVAILABLE&to=$arg_returnTo;
+  }
+
   # Coding agents talk to the server here. An answer can come in parts, and each one counts at once.
   location = /mcp {
     proxy_pass ${GUARDIAN_SERVER_URL};

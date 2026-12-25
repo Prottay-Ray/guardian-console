@@ -9,8 +9,9 @@ import { textLink, TextButton } from '@/components/ui/text-link';
 import { AuthLayout } from './auth-layout';
 import { CredentialsForm } from './credentials-form';
 import { useTypedEmail } from './password-email';
-import { needsPassword, providerErrorText } from './provider-errors';
-import { RETURN_PATH } from './provider-tab';
+import { OutagePage } from './outage-page';
+import { needsPassword, OUTAGE, providerErrorText } from './provider-errors';
+import { finishProviderTab, RETURN_PATH } from './provider-tab';
 import { meQuery, useSession } from './session';
 import { useProviderName, useSignInOptions } from './sign-in-options';
 import { SIGN_IN_REASONS } from './sign-in-search';
@@ -26,6 +27,14 @@ export function SignInPage() {
   const isLate = useIsLate();
   // An error can also reach someone who is still signed in, such as after going back in the browser.
   const me = useQuery({ ...meQuery, enabled: error !== undefined });
+  // Coming back from the provider during an outage, nobody knows whether this is the second tab. If it is,
+  // the first one waits. The browser only closes a tab that the console opened.
+  const mayBeSecondTab = error === OUTAGE && to === undefined;
+  useEffect(() => {
+    if (mayBeSecondTab) {
+      finishProviderTab(OUTAGE);
+    }
+  }, [mayBeSecondTab]);
   if (error && to === RETURN_PATH) {
     return <SignedInPage error={error} />;
   }
@@ -34,6 +43,9 @@ export function SignInPage() {
   }
   if (error && me.data) {
     return <StillSignedInPage error={error} to={to ?? '/'} name={me.data.displayName} />;
+  }
+  if (error === OUTAGE) {
+    return <OutagePage to={to} />;
   }
   return (
     <AuthLayout title="Sign in">

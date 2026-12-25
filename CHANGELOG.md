@@ -40,6 +40,9 @@ The first release will be 1.0.0.
 - Password links by email when the server can send them
 - Single sign-on. A sensitive change is confirmed in a second tab, so nothing that was entered is lost.
   An emergency account keeps its password for the day the identity provider is down
+- A page that explains an outage to people who sign in with single sign-on, and lets them try again
+- A view of the master keys for administrators, which moves all secrets to a new key and says when the old one can go
+- Values of a newer server are shown in words, and never take a page down
 - Works in Chrome, Edge, Firefox and Safari. Safari was only tested with its engine, not with the app itself
 - A guide from an empty installation to the first published flow, and short explanations of the words
   that only Guardian uses

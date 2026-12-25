@@ -84,6 +84,11 @@ expect "$asset" "X-Content-Type-Options: nosniff"
 expect /assets/missing.js "404 Not Found"
 expect /api/v1/auth/me "502 Bad Gateway"
 expect /mcp "502 Bad Gateway"
+# Somebody who signs in during an outage gets a page of the console. "wget" follows the redirect to it.
+sign_in='Location: /sign-in?error=DEPENDENCY_UNAVAILABLE&to='
+expect "/api/v1/auth/sso?returnTo=%2Fflows%3Fpage%3D1" "$sign_in%2Fflows%3Fpage%3D1"
+expect /api/v1/auth/sso/callback?code=1 "$sign_in"
+expect /api/v1/auth/sso/callback?code=1 '<div id="root">'
 
 # Stands in for guardian-server and answers with what it was sent. It takes minutes to send all of /mcp.
 docker run --detach --name "$server" --network "$name" --user root --entrypoint sh "$image" -c '

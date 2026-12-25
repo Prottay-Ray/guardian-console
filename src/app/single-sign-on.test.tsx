@@ -43,6 +43,17 @@ function answerFromTab(error: string | null) {
   channel.close();
 }
 
+/** What a tab says to the others. */
+function listen() {
+  const channel = new BroadcastChannel('guardian-provider');
+  return new Promise((resolve) => {
+    channel.onmessage = ({ data }) => {
+      channel.close();
+      resolve(data);
+    };
+  });
+}
+
 describe('the sign-in page', () => {
   it('leads to the provider, and back to where someone wanted to go', async () => {
     signOut();
@@ -98,19 +109,42 @@ describe('the sign-in page', () => {
   });
 });
 
-describe('the end of the second tab', () => {
-  /** What the tab says to the others. */
-  function listen() {
-    const channel = new BroadcastChannel('guardian-provider');
-    const heard = new Promise((resolve) => {
-      channel.onmessage = ({ data }) => {
-        channel.close();
-        resolve(data);
-      };
-    });
-    return heard;
-  }
+describe('signing in while a part of Guardian is down', () => {
+  const OUTAGE = '/sign-in?error=DEPENDENCY_UNAVAILABLE';
+  beforeEach(() => {
+    server.use(http.get(api('/auth/me'), () => problem(503, 'DEPENDENCY_UNAVAILABLE')));
+  });
 
+  it('says so, and lets people try again to get where they wanted', async () => {
+    openPage(`${OUTAGE}&to=%2Fflows%2F3`);
+    const title = await screen.findByRole('heading', { name: 'Guardian does not answer' });
+    expect(title).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Try again' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/sso?returnTo=%2Fflows%2F3',
+    );
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it('tells the tab with the work when the provider sends people back into it', async () => {
+    const heard = listen();
+    openPage(`${OUTAGE}&to=`);
+    expect(await heard).toEqual({ error: 'DEPENDENCY_UNAVAILABLE' });
+    expect(close).toHaveBeenCalled();
+    expect(await screen.findByText(/Is your work open in another tab/)).toBeInTheDocument();
+  });
+
+  it('never leads to another site', async () => {
+    openPage(`${OUTAGE}&to=https%3A%2F%2Fevil.example`);
+    expect(await screen.findByRole('link', { name: 'Try again' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/sso?returnTo=%2F',
+    );
+  });
+});
+
+describe('the end of the second tab', () => {
   it('tells the other tab, and closes', async () => {
     const heard = listen();
     openPage('/sign-in/done');

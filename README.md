@@ -127,6 +127,12 @@ docker run --read-only --tmpfs /tmp --cap-drop ALL --publish 8080:8080 guardian-
 `/healthz` answers while the console itself runs, and is the health check of the image.
 `docker/smoke-test.sh guardian-console` checks all of this.
 
+When the server or its database is down, someone who signs in with single sign-on gets a page that says so.
+The image does that, not the console: the browser asks for `/api/v1/auth/sso` itself. With `pnpm dev` you
+see the error of the server as JSON instead. If you serve the console in another way, send the answers 502,
+503 and 504 of `/api/v1/auth/sso` and `/api/v1/auth/sso/callback` to
+`/sign-in?error=DEPENDENCY_UNAVAILABLE`, as [default.conf.template](docker/default.conf.template) does.
+
 | Variable                   | Default                       | Meaning                                                        |
 | -------------------------- | ----------------------------- | -------------------------------------------------------------- |
 | `GUARDIAN_SERVER_URL`      | `http://guardian-server:8080` | Where the image finds the server                               |

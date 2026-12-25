@@ -1,9 +1,14 @@
 import { known } from '@/lib/known';
 
+/** What the server says while its database or Redis is down. The proxy in front of it passes it on. */
+export const OUTAGE = 'DEPENDENCY_UNAVAILABLE';
+
 /** Why signing in or confirming with the identity provider did not work, and what to do next. */
 const TEXTS: Record<string, (provider: string) => string> = {
   PROVIDER_FAILED: (provider) =>
     `Guardian could not reach ${provider}, or the sign-in took too long. Try again. If it keeps failing, the emergency account still works with its password.`,
+  [OUTAGE]: () =>
+    'Nobody can sign in at the moment, because a part of Guardian does not answer. Wait a minute, then try again.',
   PROVIDER_REFUSED: (provider) =>
     `You cancelled the sign-in, or ${provider} does not let you use Guardian. Try again, or ask the people who look after ${provider} for access.`,
   EMAIL_NOT_VERIFIED: (provider) =>
