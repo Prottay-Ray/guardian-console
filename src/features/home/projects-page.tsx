@@ -22,7 +22,8 @@ export function ProjectsPage() {
   const isAdmin = useIsAdmin();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const projects = useQuery(projectsQuery);
+  // The counts also change with work on other pages.
+  const projects = useQuery({ ...projectsQuery, staleTime: 0 });
   const [isCreating, setCreating] = useState(false);
   const canCreate = isAdmin || projects.data?.some((project) => hasAccess(project, 'MANAGER'));
   return (
@@ -88,7 +89,10 @@ function ProjectTable({ projects }: { projects: Project[] }) {
         <>
           <Th>Name</Th>
           <Th>Your access</Th>
-          <Th>Created</Th>
+          <Th>Flows</Th>
+          <Th>Services</Th>
+          <Th>People</Th>
+          <Th>Last activity</Th>
         </>
       }
     >
@@ -107,8 +111,17 @@ function ProjectTable({ projects }: { projects: Project[] }) {
             )}
           </Td>
           <Td label="Your access">{ACCESS_LABELS[project.accessLevel]}</Td>
-          <Td label="Created" className="whitespace-nowrap text-muted">
-            {formatDateTime(project.createdAt)}
+          <Td label="Flows" className="tabular-nums">
+            {project.flowCount}
+          </Td>
+          <Td label="Services" className="tabular-nums">
+            {project.serviceCount}
+          </Td>
+          <Td label="People" className="tabular-nums">
+            {project.memberCount}
+          </Td>
+          <Td label="Last activity" className="whitespace-nowrap text-muted">
+            {formatDateTime(project.lastActivityAt)}
           </Td>
         </Tr>
       ))}
