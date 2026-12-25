@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
 import { AssignServiceFix } from './assign-service-fix';
 import { isBasic } from './basic-problems';
+import { problemText } from './problem-text';
 import { quickFix } from './quick-fixes';
 
 interface ProblemsDrawerProps {
@@ -107,7 +108,7 @@ function IssueRow({ issue, isError }: { issue: ValidationIssue; isError: boolean
           aria-label={isError ? 'Problem' : 'Warning'}
         />
         <span className="min-w-0 break-words">
-          <span className="font-medium">{stage ? nameOf(stage) : 'Flow'}</span> {issue.message}
+          <span className="font-medium">{stage ? nameOf(stage) : 'Flow'}</span> {problemText(issue)}
         </span>
       </button>
       {fix && (

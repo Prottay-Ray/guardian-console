@@ -4,6 +4,7 @@ import type { ValidationIssue } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
+import { problemText } from '../problems/problem-text';
 import { quickFix } from '../problems/quick-fixes';
 
 interface FieldBlockProps {
@@ -47,7 +48,7 @@ function IssueLine({ issue, isError }: { issue: ValidationIssue; isError: boolea
     >
       <Icon className="mt-0.5 size-3.5 shrink-0" aria-label={isError ? 'Problem' : 'Warning'} />
       <div className="min-w-0 flex-1 break-words">
-        {issue.message}
+        {problemText(issue)}
         {fix && (
           <div className="mt-1">
             <Button size="sm" onClick={() => editor.edit(fix.apply)}>
