@@ -9,8 +9,8 @@ export const IS_PUBLISHED = !version.endsWith('-SNAPSHOT');
 const GROUP = 'io.github.prottayray';
 const STARTER = 'guardian-spring-boot-starter';
 
+/** Spring reads these two by themselves, so no file has to mention them. */
 export const SECRET_VARIABLE = 'GUARDIAN_CREDENTIAL_SECRET';
-/** Spring reads this one by itself, so no file has to mention it. */
 export const KEY_VARIABLE = 'GUARDIAN_KEYS_K1';
 export const KEY_COMMAND = 'openssl rand -base64 32';
 export const EXAMPLE_ADDRESS = 'https://guardian.example.com';
@@ -45,13 +45,11 @@ export function settingsFor(format: Format, connection: Connection): string {
     ['server-url', connection.address.trim() || EXAMPLE_ADDRESS],
     ['credential-id', String(connection.credentialId)],
   ];
-  // A file only names the variable that has the secret.
-  const inFile = [...values, ['credential-secret', `\${${SECRET_VARIABLE}}`]];
   switch (format) {
     case 'properties':
-      return inFile.map(([name, value]) => `guardian.${name}=${value}`).join('\n');
+      return values.map(([name, value]) => `guardian.${name}=${value}`).join('\n');
     case 'yaml':
-      return ['guardian:', ...inFile.map(([name, value]) => `  ${name}: "${value}"`)].join('\n');
+      return ['guardian:', ...values.map(([name, value]) => `  ${name}: "${value}"`)].join('\n');
     case 'environment':
       return values
         .map(([name, value]) => `GUARDIAN_${name.replace('-', '_').toUpperCase()}=${value}`)

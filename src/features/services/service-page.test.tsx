@@ -127,7 +127,7 @@ describe('credentials', () => {
     await userEvent.type(dialog.getByLabelText('Address of guardian-server'), 'https://g.test');
     const settings = dialog.getByRole('group', { name: 'Settings' });
     expect(settings).toHaveTextContent(
-      'guardian.service-name=booking-service guardian.server-url=https://g.test guardian.credential-id=8 guardian.credential-secret=${GUARDIAN_CREDENTIAL_SECRET}',
+      'guardian.service-name=booking-service guardian.server-url=https://g.test guardian.credential-id=8',
     );
     await userEvent.click(dialog.getByRole('radio', { name: 'Environment' }));
     expect(settings).toHaveTextContent('GUARDIAN_CREDENTIAL_ID=8');

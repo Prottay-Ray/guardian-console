@@ -135,7 +135,13 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
         <p className="text-muted">
           Set it as the environment variable <Code>{KEY_VARIABLE}</Code>. Guardian never sees this
           key and cannot show it again, so keep it with your other secrets. Use another one in every
-          environment.
+          environment. At startup, the log of each service shows a fingerprint of its key, so you
+          can compare them.
+        </p>
+        <p className="text-muted">
+          The browser sends these cookies only to the host that set them. So all services of a flow
+          must be reachable under the same host name, for example shop.example.com/bookings and
+          shop.example.com/payments.
         </p>
       </Step>
     </ol>
