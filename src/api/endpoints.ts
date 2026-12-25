@@ -21,6 +21,7 @@ import type {
   Page,
   PasswordLink,
   PasswordLinkCheck,
+  PersonAccess,
   Project,
   ProjectService,
   Publication,
@@ -201,8 +202,13 @@ export function membersApi(target: MemberTarget) {
   const candidates = isProject
     ? '/api/v1/projects/{projectId}/member-candidates'
     : '/api/v1/flows/{flowId}/member-candidates';
+  const access = isProject
+    ? '/api/v1/projects/{projectId}/access'
+    : '/api/v1/flows/{flowId}/access';
   return {
     list: () => request<{ items: Member[] }>('GET', members, { path }),
+    /** Everyone who has access, also through the project or as an administrator. */
+    listAccess: () => request<{ items: PersonAccess[] }>('GET', access, { path }),
     /** At most 20 accounts. Administrators are left out, because they have access anyway. */
     findCandidates: (query: string) =>
       request<{ items: MemberCandidate[] }>('GET', candidates, { path, query: { query } }),
@@ -282,11 +288,15 @@ export const settingsApi = {
       '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}',
       { path: { flowId, environmentId, settingId: id }, json: { revision, ...setting } },
     ),
-  remove: (flowId: number, { id, environmentId, revision }: SettingReference) =>
+  remove: (
+    flowId: number,
+    { id, environmentId, revision }: SettingReference,
+    comment: string | undefined,
+  ) =>
     request<Flow>(
-      'DELETE',
-      '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}',
-      { path: { flowId, environmentId, settingId: id }, query: { revision } },
+      'POST',
+      '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/remove',
+      { path: { flowId, environmentId, settingId: id }, json: { revision, comment } },
     ),
 };
 

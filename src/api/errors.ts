@@ -1,35 +1,22 @@
 import { ACCESS_LABELS } from './access';
+import type { components } from './schema.gen';
 import type { AccessLevel, ValidationIssue } from './types';
 
+type Schemas = components['schemas'];
+
+/** Every form of an error that the server documents. The code tells them apart. */
+type Problem =
+  | Schemas['Problem']
+  | Schemas['InvalidRequestProblem']
+  | Schemas['FlowInvalidProblem']
+  | Schemas['AccessDeniedProblem']
+  | Schemas['SettingExistsProblem']
+  | Schemas['ServiceInUseProblem']
+  | Schemas['EnvironmentInUseProblem']
+  | Schemas['ServiceNotInProjectProblem'];
+
 export type ErrorCode =
-  | 'INVALID_REQUEST'
-  | 'INVALID_CURSOR'
-  | 'INVALID_PASSWORD_TOKEN'
-  | 'INVALID_PASSWORD_CODE'
-  | 'EMAIL_DISABLED'
-  | 'UNAUTHENTICATED'
-  | 'INVALID_CREDENTIALS'
-  | 'ACCESS_DENIED'
-  | 'REAUTHENTICATION_REQUIRED'
-  | 'NOT_FOUND'
-  | 'CONFLICT'
-  | 'LAST_ADMIN'
-  | 'SERVICE_IN_USE'
-  | 'ENVIRONMENT_FIXED'
-  | 'ENVIRONMENT_IN_USE'
-  | 'PROJECT_IN_USE'
-  | 'LAST_PROJECT'
-  | 'SERVICE_NOT_IN_PROJECT'
-  | 'FLOW_ARCHIVED'
-  | 'FLOW_PUBLISHED'
-  | 'SETTING_EXISTS'
-  | 'STALE_EDIT'
-  | 'VERSION_NOT_DRAFT'
-  | 'VERSION_NOT_FINALIZED'
-  | 'NOTHING_ENABLED'
-  | 'FLOW_INVALID'
-  | 'RATE_LIMITED'
-  | 'DEPENDENCY_UNAVAILABLE'
+  | Problem['code']
   /** The request never got an answer, so whether it took effect is unknown. */
   | 'NETWORK'
   | 'UNKNOWN';

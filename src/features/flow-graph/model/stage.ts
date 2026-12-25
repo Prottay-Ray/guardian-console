@@ -1,5 +1,5 @@
 import type {
-  ContextStoragePolicy,
+  StoragePolicy,
   FlowGraph,
   Identifier,
   ResolutionPolicy,
@@ -13,6 +13,8 @@ export const LIMITS = {
   stages: 200,
   connectors: 2000,
   expressionLength: 4096,
+  /** An old or stolen cookie needs a certain end. */
+  cookieTtlMs: 24 * 3_600_000,
 } as const;
 
 /** What the server assumes for a stage without a validator. */
@@ -26,11 +28,11 @@ export const DEFAULT_VALIDATOR: Validator = {
 };
 
 /** What a stage begins with once another one follows it. The canvas shows the time at once. */
-export const DEFAULT_STORAGE = { contextStoragePolicy: 'CLIENT', ttlMs: 30 * 60_000 } as const;
+export const DEFAULT_STORAGE = { storagePolicy: 'CLIENT', ttlMs: 30 * 60_000 } as const;
 
 export function hasDefaultStorage(stage: Stage): boolean {
   return (
-    stage.contextStoragePolicy === DEFAULT_STORAGE.contextStoragePolicy &&
+    stage.storagePolicy === DEFAULT_STORAGE.storagePolicy &&
     stage.ttlMs === DEFAULT_STORAGE.ttlMs &&
     stage.contextWhitelist === null &&
     !stage.identifier?.indexParams
@@ -109,17 +111,21 @@ export function withPolicy(graph: FlowGraph, stage: Stage, policy: ResolutionPol
   return withIdentifier(graph, stage, { resolutionPolicy: policy, ...lookup });
 }
 
-/** Only a run in Redis can be found through an index. */
-export function withStorage(graph: FlowGraph, stage: Stage, policy: ContextStoragePolicy): Stage {
-  const stored = { ...stage, contextStoragePolicy: policy };
-  return policy === 'CLIENT' && stage.identifier?.indexParams
+/** Only a run in Redis can be found through an index, or last longer than a cookie. */
+export function withStorage(graph: FlowGraph, stage: Stage, policy: StoragePolicy): Stage {
+  if (policy === 'SERVER') {
+    return { ...stage, storagePolicy: policy };
+  }
+  const ttlMs = stage.ttlMs === null ? null : Math.min(stage.ttlMs, LIMITS.cookieTtlMs);
+  const stored = { ...stage, storagePolicy: policy, ttlMs };
+  return stage.identifier?.indexParams
     ? withIdentifier(graph, stored, { indexParams: null })
     : stored;
 }
 
 /** An end stage passes nothing on, so the server refuses all of these settings there. */
 export function withoutStorage(graph: FlowGraph, stage: Stage): Stage {
-  const cleared = { ...stage, contextStoragePolicy: null, ttlMs: null, contextWhitelist: null };
+  const cleared = { ...stage, storagePolicy: null, ttlMs: null, contextWhitelist: null };
   return stage.identifier?.indexParams
     ? withIdentifier(graph, cleared, { indexParams: null })
     : cleared;
@@ -127,7 +133,7 @@ export function withoutStorage(graph: FlowGraph, stage: Stage): Stage {
 
 export function hasStorageSettings(stage: Stage): boolean {
   return (
-    stage.contextStoragePolicy !== null ||
+    stage.storagePolicy !== null ||
     stage.ttlMs !== null ||
     stage.contextWhitelist !== null ||
     Boolean(stage.identifier?.indexParams)
@@ -164,7 +170,7 @@ function canonicalStage(stage: Stage): string {
     stage.stageKey,
     stage.serviceId,
     stage.name,
-    stage.contextStoragePolicy,
+    stage.storagePolicy,
     stage.ttlMs,
     stage.contextWhitelist,
     stage.positionX,

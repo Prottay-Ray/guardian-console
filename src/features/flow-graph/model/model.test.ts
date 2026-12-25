@@ -15,7 +15,7 @@ import {
 } from './edits';
 import { tidyPositions, withVisiblePositions } from './layout';
 import { lookupSources, matchingStages } from './lookup';
-import { sameGraph, withIdentifier, withValidator } from './stage';
+import { sameGraph, withIdentifier, withStorage, withValidator } from './stage';
 import { repetitionLabel, timeWindowLabel } from './timing';
 import { stagesInOrder, topologyOf } from './topology';
 
@@ -104,6 +104,14 @@ describe('edits', () => {
     expect(successorsOf(stage.stageKey)).toEqual([KEYS.initiate]);
   });
 
+  it('shorten the time when a run moves into a cookie, and never otherwise', () => {
+    const days = { ...stageOf(bookingFlow(), KEYS.create), ttlMs: 3 * 86_400_000 };
+    expect(withStorage(bookingFlow(), days, 'SERVER').ttlMs).toBe(3 * 86_400_000);
+    expect(withStorage(bookingFlow(), days, 'CLIENT').ttlMs).toBe(86_400_000);
+    const short = { ...days, ttlMs: 60_000 };
+    expect(withStorage(bookingFlow(), short, 'CLIENT').ttlMs).toBe(60_000);
+  });
+
   describe('the place for the context', () => {
     const add = (graph: FlowGraph, name: string) => {
       const stage = createStage({ serviceId: 1, name, position: { x: 0, y: 0 } });
@@ -116,10 +124,10 @@ describe('edits', () => {
 
     it('is the browser cookie as soon as something follows', () => {
       expect(stageOf(connected, first.key)).toMatchObject({
-        contextStoragePolicy: 'CLIENT',
+        storagePolicy: 'CLIENT',
         ttlMs: 1_800_000,
       });
-      expect(stageOf(connected, second.key).contextStoragePolicy).toBeNull();
+      expect(stageOf(connected, second.key).storagePolicy).toBeNull();
     });
 
     it('goes away again when nothing follows any more', () => {

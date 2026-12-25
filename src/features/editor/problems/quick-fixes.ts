@@ -22,6 +22,13 @@ export interface QuickFix {
   apply: (graph: FlowGraph) => FlowGraph;
 }
 
+function keepInRedis(stageKey: string): QuickFix {
+  return {
+    label: 'Keep the run in Redis',
+    apply: (graph) => updateStage(graph, stageKey, (it) => withStorage(graph, it, 'SERVER')),
+  };
+}
+
 /**
  * Fixes with only one sensible outcome. They depend on the issue code and field, never on the
  * message, because messages may change at any time.
@@ -54,7 +61,7 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
             withIdentifier(current, it, { lookupParams: null }),
           ),
       };
-    case 'INVALID_STORAGE contextStoragePolicy':
+    case 'INVALID_STORAGE storagePolicy':
       return {
         label: 'Clear storage settings',
         apply: (current) => updateStage(current, stageKey, (it) => withoutStorage(current, it)),
@@ -65,11 +72,11 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
             label: 'Clear storage settings',
             apply: (current) => updateStage(current, stageKey, (it) => withoutStorage(current, it)),
           }
-        : {
-            label: 'Keep the run in Redis',
-            apply: (current) =>
-              updateStage(current, stageKey, (it) => withStorage(current, it, 'SERVER')),
-          };
+        : keepInRedis(stageKey);
+    // Whoever chose a time or a limit that a cookie cannot give needs Redis.
+    case 'INVALID_STORAGE ttlMs':
+    case 'INEXACT_REPETITION validator.repeatMax':
+      return keepInRedis(stageKey);
     case 'INVALID_REPETITION validator.repeatMax':
       if (hasReversedLimits(stage)) {
         return null;

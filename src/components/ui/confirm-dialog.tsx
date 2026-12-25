@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   children: ReactNode;
+  /** A field to fill in, such as a comment. */
+  field?: ReactNode;
   confirmLabel: string;
   onConfirm: () => void;
   pending?: boolean;
@@ -21,6 +23,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   children,
+  field,
   confirmLabel,
   onConfirm,
   pending = false,
@@ -38,6 +41,7 @@ export function ConfirmDialog({
             <Primitive.Description asChild>
               <div className="mt-1.5 flex flex-col gap-2 text-muted">{children}</div>
             </Primitive.Description>
+            {field && <div className="mt-4">{field}</div>}
             {error && (
               <div role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-danger">
                 {error}

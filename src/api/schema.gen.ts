@@ -13,7 +13,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["change"];
+        /**
+         * Change the own password
+         * @description Ends all other sessions of the account.
+         */
+        post: operations["changePassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -27,7 +31,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["csrf"];
+        /**
+         * Get a CSRF token
+         * @description The token is in the cookie `XSRF-TOKEN`.
+         */
+        get: operations["getCsrfToken"];
         put?: never;
         post?: never;
         delete?: never;
@@ -45,7 +53,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["forgot"];
+        /**
+         * Ask for a link to set a new password
+         * @description Answers the same whether or not the account exists.
+         */
+        post: operations["requestPasswordLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -61,38 +73,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        email?: string;
-                        password?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        /**
+         * Sign in with email and password
+         * @description Starts a session. The CSRF token changes, so get a new one afterwards.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
+        get?: never;
+        put?: never;
+        /** End the session */
+        post: operations["logout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -106,7 +108,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["me"];
+        /** Get the account of the caller */
+        get: operations["getCurrentUser"];
         put?: never;
         post?: never;
         delete?: never;
@@ -122,7 +125,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["options"];
+        /** See which ways to sign in and recover a password there are */
+        get: operations["getSignInOptions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -140,7 +144,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reauthenticate"];
+        /**
+         * Confirm the password again
+         * @description Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`.
+         */
+        post: operations["confirmPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -156,7 +164,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["set"];
+        /** Set a password with a link */
+        post: operations["setPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -172,7 +181,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["checkToken"];
+        /** Check whether a link to set a password still works */
+        post: operations["checkPasswordLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -186,9 +196,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        /** List the open editing sessions of the caller */
+        get: operations["listEditorSessions"];
         put?: never;
-        post: operations["open"];
+        /** Start to edit a new or existing flow */
+        post: operations["openEditorSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -202,10 +214,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
+        /** Get an editing session */
+        get: operations["getEditorSession"];
         put?: never;
         post?: never;
-        delete: operations["discard"];
+        /** End an editing session without saving */
+        delete: operations["discardEditorSession"];
         options?: never;
         head?: never;
         patch?: never;
@@ -220,6 +234,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Save an editing session as a finalized version
+         * @description The version can then be published and never changes again.
+         */
         post: operations["finalizeVersion"];
         delete?: never;
         options?: never;
@@ -235,6 +253,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Store the stages and connectors of an editing session
+         * @description Every change raises the `editRevision`. Send the one that the change is based on.
+         */
         put: operations["replaceGraph"];
         post?: never;
         delete?: never;
@@ -252,7 +274,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save"];
+        /**
+         * Save an editing session as a draft
+         * @description The first save of a new flow creates the flow.
+         */
+        post: operations["saveDraft"];
         delete?: never;
         options?: never;
         head?: never;
@@ -268,7 +294,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["validate"];
+        /**
+         * Check the graph of an editing session
+         * @description Finds what would stop it from being finalized. Changes nothing.
+         */
+        post: operations["validateGraph"];
         delete?: never;
         options?: never;
         head?: never;
@@ -282,9 +312,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        /** List all environments */
+        get: operations["listEnvironments"];
         put?: never;
-        post: operations["create_3"];
+        /** Add a staging environment */
+        post: operations["createEnvironment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -298,13 +330,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
+        /** Get an environment */
+        get: operations["getEnvironment"];
         put?: never;
         post?: never;
-        delete: operations["delete_1"];
+        /** Delete a staging environment that was never used */
+        delete: operations["deleteEnvironment"];
         options?: never;
         head?: never;
-        patch: operations["update_5"];
+        /**
+         * Change an environment
+         * @description Only the description of Development and Production can change.
+         */
+        patch: operations["updateEnvironment"];
         trace?: never;
     };
     "/api/v1/environments/{id}/audiences": {
@@ -314,6 +352,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Suggest audience IDs that were already used in an environment */
         get: operations["listAudiences"];
         put?: never;
         post?: never;
@@ -330,7 +369,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        /** Search the flows that the caller can see */
+        get: operations["listFlows"];
         put?: never;
         post?: never;
         delete?: never;
@@ -346,13 +386,38 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
+        /** Get a flow with its current settings */
+        get: operations["getFlow"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_4"];
+        /**
+         * Rename, describe, archive, restore or move a flow
+         * @description Archiving needs the flow to be off everywhere. Moving needs its services in the new project.
+         */
+        patch: operations["updateFlow"];
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List everyone who can see a flow, and why
+         * @description Includes people with access to its project, and administrators.
+         */
+        get: operations["listFlowAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/flows/{flowId}/environments/{environmentId}/settings": {
@@ -364,7 +429,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["publish"];
+        /** Publish a flow to an environment or to some of its audiences */
+        post: operations["createSetting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -379,9 +445,33 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update"];
+        /**
+         * Change a setting
+         * @description Send the `revision` that the change is based on. When it is no longer the current one, the answer is `STALE_EDIT`.
+         */
+        put: operations["updateSetting"];
         post?: never;
-        delete: operations["remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a setting
+         * @description The flow no longer runs there, or runs with the setting for the whole environment. The history keeps an entry with the comment.
+         */
+        post: operations["removeSetting"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -394,7 +484,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findCandidates_1"];
+        /** Find people to add to a flow */
+        get: operations["findFlowMemberCandidates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -410,7 +501,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        /** List the people who were added to a flow */
+        get: operations["listFlowMembers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -427,9 +519,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["grant_1"];
+        /** Add someone to a flow, or change their level */
+        put: operations["setFlowMember"];
         post?: never;
-        delete: operations["revoke_1"];
+        /** Remove someone from a flow */
+        delete: operations["removeFlowMember"];
         options?: never;
         head?: never;
         patch?: never;
@@ -442,6 +536,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List the history of the settings of a flow
+         * @description Every change of a setting adds an entry, the newest first. Entries never change.
+         */
         get: operations["listPublications"];
         put?: never;
         post?: never;
@@ -458,7 +556,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        /** List the versions of a flow, the newest first */
+        get: operations["listVersions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -474,7 +573,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["diff"];
+        /** Compare two versions of a flow */
+        get: operations["compareVersions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -490,9 +590,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
+        /** Get a version with its stages and connectors */
+        get: operations["getVersion"];
         put?: never;
         post?: never;
+        /** Delete a draft */
         delete: operations["deleteDraft"];
         options?: never;
         head?: never;
@@ -506,9 +608,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        /** List the projects that the caller can see */
+        get: operations["listProjects"];
         put?: never;
-        post: operations["create_2"];
+        /**
+         * Add a project
+         * @description The caller becomes its manager.
+         */
+        post: operations["createProject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -522,13 +629,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        /** Get a project */
+        get: operations["getProject"];
         put?: never;
         post?: never;
-        delete: operations["delete"];
+        /** Delete a project without flows */
+        delete: operations["deleteProject"];
         options?: never;
         head?: never;
-        patch: operations["update_3"];
+        /** Change the name or description of a project */
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List everyone who can see a project, and why */
+        get: operations["listProjectAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/projects/{projectId}/member-candidates": {
@@ -538,7 +665,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["findCandidates"];
+        /** Find people to add to a project */
+        get: operations["findProjectMemberCandidates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -554,7 +682,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        /** List the people who were added to a project */
+        get: operations["listProjectMembers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -571,9 +700,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["grant"];
+        /** Add someone to a project, or change their level */
+        put: operations["setProjectMember"];
         post?: never;
-        delete: operations["revoke"];
+        /** Remove someone from a project */
+        delete: operations["removeProjectMember"];
         options?: never;
         head?: never;
         patch?: never;
@@ -586,7 +717,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listServices"];
+        /** List the services that flows of a project may use */
+        get: operations["listProjectServices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -603,9 +735,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["assignService"];
+        /** Let the flows of a project use a service */
+        put: operations["assignServiceToProject"];
         post?: never;
-        delete: operations["removeService"];
+        /** Stop the flows of a project from using a service */
+        delete: operations["removeServiceFromProject"];
         options?: never;
         head?: never;
         patch?: never;
@@ -618,9 +752,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        /**
+         * List services
+         * @description With `projectId`, only the ones that flows of this project may use.
+         */
+        get: operations["listServices"];
         put?: never;
-        post: operations["create_1"];
+        /** Add a service */
+        post: operations["createService"];
         delete?: never;
         options?: never;
         head?: never;
@@ -634,13 +773,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        /** Get a service */
+        get: operations["getService"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_2"];
+        /**
+         * Change a service
+         * @description A service cannot be deactivated while a flow that uses it is on.
+         */
+        patch: operations["updateService"];
         trace?: never;
     };
     "/api/v1/services/{serviceId}/credentials": {
@@ -650,9 +794,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        /** List the credentials of a service */
+        get: operations["listCredentials"];
         put?: never;
-        post: operations["generate"];
+        /**
+         * Create the first credential for an environment
+         * @description The secret is only returned here.
+         */
+        post: operations["createCredential"];
         delete?: never;
         options?: never;
         head?: never;
@@ -668,7 +817,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["rotate"];
+        /**
+         * Replace the active credential of an environment
+         * @description The earlier credential keeps working for a short time. The secret is only returned here.
+         */
+        post: operations["rotateCredential"];
         delete?: never;
         options?: never;
         head?: never;
@@ -684,7 +837,29 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["revoke_2"];
+        /** End a credential at once */
+        post: operations["revokeCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/services/{serviceId}/environments/{environmentId}/allowed-networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the networks a service may connect from */
+        get: operations["listAllowedNetworks"];
+        /**
+         * Change the networks a service may connect from
+         * @description Applies at once and to all credentials of the environment, also after a rotation.
+         */
+        put: operations["replaceAllowedNetworks"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -698,9 +873,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        /** List all users */
+        get: operations["listUsers"];
         put?: never;
-        post: operations["create"];
+        /**
+         * Add a user
+         * @description When email is set up, the user gets a link to set the password. Then, or to add an administrator, the caller must have confirmed the password recently.
+         */
+        post: operations["inviteUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -714,13 +894,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        /** Get a user */
+        get: operations["getUser"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_1"];
+        /**
+         * Change the name, role or status of a user
+         * @description A change of role or status needs a recently confirmed password and ends the sessions of the user.
+         */
+        patch: operations["updateUser"];
         trace?: never;
     };
     "/api/v1/users/{id}/password-link": {
@@ -732,7 +917,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["issueLink"];
+        /**
+         * Create a link with which a user sets a password
+         * @description Earlier links of the user stop working. The link is sent by email, or returned when email is not set up.
+         */
+        post: operations["createPasswordLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -748,9 +937,9 @@ export interface paths {
         };
         /**
          * Pull the flow versions that involve the calling service
-         * @description Returns every version that was ever published in the environment of the credential, for the whole environment or for the audience in X-Audience-ID, and has a stage in the calling service. flow.enabled, flow.enforcementMode and flow.publishedVersionId are the current setting for the caller. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.
+         * @description Returns every version that was ever published in the environment of the credential, for the whole environment or for the audience in X-Audience-ID, and has a stage in the calling service. flow.enabled, flow.enforcementMode and flow.publishedVersionId are the current setting for the caller. New runs use the published version from flow.effectiveAt on, and flow.previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.
          */
-        get: operations["getPage"];
+        get: operations["pullFlowVersions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -763,6 +952,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccessDeniedProblem: {
+            /** @enum {string} */
+            code: "ACCESS_DENIED";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /** @description The path of the request */
+            instance?: string;
+            /**
+             * @description The level that is needed. Left out when no level is enough
+             * @enum {string}
+             */
+            requiredLevel?: "VIEWER" | "EDITOR" | "MANAGER";
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
+        };
+        AccessListResponse: {
+            items: components["schemas"]["PersonAccessResponse"][];
+        };
+        AllowedNetworkListResponse: {
+            /** @description Empty when all networks are allowed */
+            networks: components["schemas"]["AllowedNetworkResponse"][];
+            /** @description Changes whenever the list changes */
+            revision: string;
+        };
+        AllowedNetworkRequest: {
+            description?: string;
+            /**
+             * @description An address or a range, IPv4 or IPv6
+             * @example 10.0.0.0/8
+             */
+            network: string;
+        };
+        AllowedNetworkResponse: {
+            description: string | null;
+            network: string;
+        };
         AudienceListResponse: {
             audienceIds: string[];
         };
@@ -777,6 +1005,11 @@ export interface components {
         ConfigurationPageResponse: {
             audienceId: string | null;
             contractVersion: string;
+            /**
+             * Format: date-time
+             * @description When the server created this page. Not part of the snapshot ID
+             */
+            deliveredAt: string;
             environment: components["schemas"]["SdkEnvironmentResponse"];
             items: components["schemas"]["FlowVersionConfigurationResponse"][];
             nextCursor: string | null;
@@ -840,10 +1073,6 @@ export interface components {
             revokedByName: string | null;
             /** @enum {string} */
             status: "ACTIVE" | "RETIRING" | "REVOKED";
-            /** @enum {string} */
-            type: "HMAC" | "API_KEY";
-            /** Format: date-time */
-            validFrom: string;
         };
         CsrfToken: {
             headerName?: string;
@@ -914,6 +1143,30 @@ export interface components {
             id: string;
             stale: boolean;
         };
+        EnvironmentInUseProblem: {
+            /** @enum {string} */
+            code: "ENVIRONMENT_IN_USE";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /**
+             * Format: int64
+             * @description How many flows there are in total
+             */
+            flowCount?: number;
+            /** @description Some of the flows */
+            flows?: {
+                /** Format: int64 */
+                id?: number;
+                name?: string;
+            }[];
+            /** @description The path of the request */
+            instance?: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
+        };
         EnvironmentListResponse: {
             items: components["schemas"]["EnvironmentResponse"][];
         };
@@ -941,6 +1194,21 @@ export interface components {
             contextPropagationEnabled?: boolean;
             stages?: components["schemas"]["StageNodeInput"][];
         };
+        FlowInvalidProblem: {
+            /** @enum {string} */
+            code: "FLOW_INVALID";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            errors: components["schemas"]["ValidationIssue"][];
+            /** @description The path of the request */
+            instance?: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
+            warnings: components["schemas"]["ValidationIssue"][];
+        };
         FlowResponse: {
             /** @enum {string} */
             accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
@@ -960,6 +1228,11 @@ export interface components {
         };
         FlowSettingResponse: {
             audienceIds: string[];
+            /**
+             * Format: date-time
+             * @description From when everyone the setting is for starts new runs with its version
+             */
+            effectiveAt: string;
             enabled: boolean;
             /** @enum {string} */
             enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
@@ -985,12 +1258,22 @@ export interface components {
             versionId: number;
         };
         FlowSummaryResponse: {
+            /**
+             * Format: date-time
+             * @description From when new runs use the published version
+             */
+            effectiveAt: string;
             enabled: boolean;
             /** @enum {string} */
             enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             id: number;
             name: string;
+            /**
+             * Format: int64
+             * @description What new runs use until then, and afterwards if the published version cannot be used
+             */
+            previousVersionId: number | null;
             /** Format: int64 */
             publishedVersionId: number;
         };
@@ -1012,6 +1295,12 @@ export interface components {
             /** @enum {string} */
             accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
         };
+        GrantedAccessResponse: {
+            /** @enum {string} */
+            accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
+            /** @enum {string} */
+            source: "ADMINISTRATOR" | "PROJECT" | "FLOW";
+        };
         IdentifierSpec: {
             indexParams: string | null;
             lookupParams: string | null;
@@ -1025,6 +1314,24 @@ export interface components {
             requestMatcher?: string | null;
             /** @enum {string|null} */
             resolutionPolicy?: "INITIALIZE" | "COOKIE_ONLY" | "IDENTIFIER_ONLY" | "COOKIE_OR_IDENTIFIER" | null;
+        };
+        InvalidRequestProblem: {
+            /** @enum {string} */
+            code: "INVALID_REQUEST";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /** @description The fields that are not valid */
+            errors?: {
+                field?: string;
+                message?: string;
+            }[];
+            /** @description The path of the request */
+            instance?: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
         };
         InvitedUserResponse: {
             /** Format: date-time */
@@ -1117,6 +1424,30 @@ export interface components {
             /** @description Null when the link was emailed */
             url: string | null;
         };
+        PersonAccessResponse: {
+            /** @enum {string} */
+            accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
+            displayName: string;
+            email: string;
+            grants: components["schemas"]["GrantedAccessResponse"][];
+            /** @enum {string} */
+            status: "INVITED" | "ACTIVE" | "INACTIVE";
+            /** Format: int64 */
+            userId: number;
+        };
+        Problem: {
+            /** @enum {string} */
+            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "LAST_ADMIN" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "SNAPSHOT_CHANGED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "DEPENDENCY_UNAVAILABLE";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /** @description The path of the request */
+            instance?: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
+        };
         ProjectListResponse: {
             items: components["schemas"]["ProjectResponse"][];
         };
@@ -1127,10 +1458,24 @@ export interface components {
             createdAt: string;
             description: string | null;
             /** Format: int64 */
+            flowCount: number;
+            /** Format: int64 */
             id: number;
+            /**
+             * Format: date-time
+             * @description The last change to the project, to one of its flows or versions, or to a setting
+             */
+            lastActivityAt: string;
+            /**
+             * Format: int64
+             * @description People who were added to the project itself
+             */
+            memberCount: number;
             /** Format: date-time */
             modifiedAt: string;
             name: string;
+            /** Format: int64 */
+            serviceCount: number;
         };
         ProjectServiceListResponse: {
             items: components["schemas"]["ProjectServiceResponse"][];
@@ -1166,6 +1511,8 @@ export interface components {
             /** Format: int64 */
             publishedBy: number;
             publishedByName: string;
+            /** Format: int64 */
+            settingId: number;
         };
         PublicationStateResponse: {
             audienceIds: string[];
@@ -1194,10 +1541,21 @@ export interface components {
         ReauthenticateRequest: {
             password: string;
         };
+        RemoveSettingRequest: {
+            comment?: string;
+            /** Format: int64 */
+            revision: number;
+        };
         ReplaceGraphRequest: {
             /** Format: int64 */
             editRevision: number;
             graph: components["schemas"]["FlowGraphInput"];
+        };
+        ReplaceNetworksRequest: {
+            /** @description Leave empty to allow all networks */
+            networks: components["schemas"]["AllowedNetworkRequest"][];
+            /** @description The revision that the caller has seen */
+            revision: string;
         };
         SaveRequest: {
             /** Format: int64 */
@@ -1210,6 +1568,45 @@ export interface components {
             /** @enum {string} */
             type: "DEVELOPMENT" | "STAGING" | "PRODUCTION";
         };
+        ServiceInUseProblem: {
+            /** @enum {string} */
+            code: "SERVICE_IN_USE";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /**
+             * Format: int64
+             * @description How many flows there are in total
+             */
+            flowCount: number;
+            /** @description Some of the flows */
+            flows: {
+                /** Format: int64 */
+                id?: number;
+                name?: string;
+            }[];
+            /** @description The path of the request */
+            instance?: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
+        };
+        ServiceNotInProjectProblem: {
+            /** @enum {string} */
+            code: "SERVICE_NOT_IN_PROJECT";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /** @description The path of the request */
+            instance?: string;
+            /** @description Names of the services that are not assigned */
+            services: string[];
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
+        };
         SetPasswordRequest: {
             /** @description Only needed for a link that was emailed */
             code?: string;
@@ -1217,6 +1614,21 @@ export interface components {
             token: string;
             /** Format: int64 */
             userId: number;
+        };
+        SettingExistsProblem: {
+            /** @description The audiences that another setting already covers */
+            audienceIds?: string[];
+            /** @enum {string} */
+            code: "SETTING_EXISTS";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /** @description The path of the request */
+            instance?: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
         };
         StageChangeResponse: {
             changedFields: string[];
@@ -1226,8 +1638,6 @@ export interface components {
             to: components["schemas"]["StageNode"];
         };
         StageConfigurationResponse: {
-            /** @enum {string|null} */
-            contextStoragePolicy: "CLIENT" | "SERVER" | null;
             contextWhitelist: string[] | null;
             /** Format: int64 */
             id: number;
@@ -1238,6 +1648,8 @@ export interface components {
             serviceName: string;
             /** Format: uuid */
             stageKey: string;
+            /** @enum {string|null} */
+            storagePolicy: "CLIENT" | "SERVER" | null;
             /** Format: int64 */
             ttlMs: number | null;
             /** @enum {string} */
@@ -1245,8 +1657,6 @@ export interface components {
             validator: components["schemas"]["ValidatorSpec"];
         };
         StageNode: {
-            /** @enum {string|null} */
-            contextStoragePolicy: "CLIENT" | "SERVER" | null;
             contextWhitelist: string[] | null;
             identifier: components["schemas"]["IdentifierSpec"] | null;
             name: string | null;
@@ -1258,6 +1668,8 @@ export interface components {
             serviceId: number | null;
             /** Format: uuid */
             stageKey: string;
+            /** @enum {string|null} */
+            storagePolicy: "CLIENT" | "SERVER" | null;
             /** Format: int64 */
             ttlMs: number | null;
             /** @enum {string} */
@@ -1265,8 +1677,6 @@ export interface components {
             validator: components["schemas"]["ValidatorSpec"] | null;
         };
         StageNodeInput: {
-            /** @enum {string|null} */
-            contextStoragePolicy?: "CLIENT" | "SERVER" | null;
             contextWhitelist?: string[] | null;
             identifier?: components["schemas"]["IdentifierSpecInput"] | null;
             name?: string | null;
@@ -1278,6 +1688,8 @@ export interface components {
             serviceId?: number | null;
             /** Format: uuid */
             stageKey: string;
+            /** @enum {string|null} */
+            storagePolicy?: "CLIENT" | "SERVER" | null;
             /** Format: int64 */
             ttlMs?: number | null;
             /** @enum {string} */
@@ -1358,7 +1770,7 @@ export interface components {
         };
         ValidationIssue: {
             /** @enum {string} */
-            code: "REQUIRED" | "INVALID_VALUE" | "UNKNOWN_SERVICE" | "INACTIVE_SERVICE" | "SERVICE_NOT_IN_PROJECT" | "START_COUNT" | "NO_END" | "UNREACHABLE" | "NO_PATH_TO_END" | "INVALID_RESOLUTION" | "INVALID_STORAGE" | "INVALID_REPETITION" | "INVALID_TIMING" | "INVALID_EXPRESSION" | "UNRESOLVABLE_LOOKUP" | "UNVERIFIED_GROUPS" | "AMBIGUOUS_MATCHER";
+            code: "REQUIRED" | "INVALID_VALUE" | "UNKNOWN_SERVICE" | "INACTIVE_SERVICE" | "SERVICE_NOT_IN_PROJECT" | "START_COUNT" | "NO_END" | "UNREACHABLE" | "NO_PATH_TO_END" | "INVALID_RESOLUTION" | "INVALID_STORAGE" | "INVALID_REPETITION" | "INEXACT_REPETITION" | "INVALID_TIMING" | "INVALID_EXPRESSION" | "CONTEXT_NOT_PROPAGATED" | "UNRESOLVABLE_LOOKUP" | "UNVERIFIED_GROUPS" | "BROAD_MATCHER" | "AMBIGUOUS_MATCHER";
             field: string | null;
             message: string;
             /** Format: uuid */
@@ -1447,7 +1859,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    change: {
+    changePassword: {
         parameters: {
             query?: never;
             header?: never;
@@ -1467,9 +1879,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED`, `INVALID_CREDENTIALS` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `RATE_LIMITED` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    csrf: {
+    getCsrfToken: {
         parameters: {
             query: {
                 token: components["schemas"]["CsrfToken"];
@@ -1487,9 +1953,36 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    forgot: {
+    requestPasswordLink: {
         parameters: {
             query?: never;
             header?: never;
@@ -1509,9 +2002,142 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `EMAIL_DISABLED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `RATE_LIMITED` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    me: {
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    email: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized: `INVALID_CREDENTIALS` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `RATE_LIMITED` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCurrentUser: {
         parameters: {
             query?: never;
             header?: never;
@@ -1529,9 +2155,36 @@ export interface operations {
                     "*/*": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    options: {
+    getSignInOptions: {
         parameters: {
             query?: never;
             header?: never;
@@ -1549,9 +2202,27 @@ export interface operations {
                     "*/*": components["schemas"]["AuthOptionsResponse"];
                 };
             };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    reauthenticate: {
+    confirmPassword: {
         parameters: {
             query?: never;
             header?: never;
@@ -1571,9 +2242,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED`, `INVALID_CREDENTIALS` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `RATE_LIMITED` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    set: {
+    setPassword: {
         parameters: {
             query?: never;
             header?: never;
@@ -1593,9 +2318,45 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_PASSWORD_TOKEN`, `INVALID_PASSWORD_CODE` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `RATE_LIMITED` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    checkToken: {
+    checkPasswordLink: {
         parameters: {
             query?: never;
             header?: never;
@@ -1617,9 +2378,45 @@ export interface operations {
                     "*/*": components["schemas"]["TokenCheckResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `RATE_LIMITED` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_5: {
+    listEditorSessions: {
         parameters: {
             query?: never;
             header?: never;
@@ -1637,9 +2434,36 @@ export interface operations {
                     "*/*": components["schemas"]["EditorSessionListResponse"];
                 };
             };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    open: {
+    openEditorSession: {
         parameters: {
             query?: never;
             header?: never;
@@ -1661,9 +2485,63 @@ export interface operations {
                     "*/*": components["schemas"]["EditorSessionResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    get_6: {
+    getEditorSession: {
         parameters: {
             query?: never;
             header?: never;
@@ -1683,9 +2561,54 @@ export interface operations {
                     "*/*": components["schemas"]["EditorSessionResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    discard: {
+    discardEditorSession: {
         parameters: {
             query?: never;
             header?: never;
@@ -1702,6 +2625,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
         };
     };
@@ -1727,6 +2704,69 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VersionResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `STALE_EDIT`, `VERSION_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content: `FLOW_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["FlowInvalidProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -1755,9 +2795,63 @@ export interface operations {
                     "*/*": components["schemas"]["EditorSessionResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `STALE_EDIT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    save: {
+    saveDraft: {
         parameters: {
             query?: never;
             header?: never;
@@ -1781,9 +2875,63 @@ export interface operations {
                     "*/*": components["schemas"]["VersionResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `STALE_EDIT`, `VERSION_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    validate: {
+    validateGraph: {
         parameters: {
             query?: never;
             header?: never;
@@ -1803,9 +2951,63 @@ export interface operations {
                     "*/*": components["schemas"]["ValidationReportResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_4: {
+    listEnvironments: {
         parameters: {
             query?: never;
             header?: never;
@@ -1823,9 +3025,36 @@ export interface operations {
                     "*/*": components["schemas"]["EnvironmentListResponse"];
                 };
             };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    create_3: {
+    createEnvironment: {
         parameters: {
             query?: never;
             header?: never;
@@ -1847,9 +3076,54 @@ export interface operations {
                     "*/*": components["schemas"]["EnvironmentResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    get_4: {
+    getEnvironment: {
         parameters: {
             query?: never;
             header?: never;
@@ -1869,9 +3143,54 @@ export interface operations {
                     "*/*": components["schemas"]["EnvironmentResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    delete_1: {
+    deleteEnvironment: {
         parameters: {
             query?: never;
             header?: never;
@@ -1889,9 +3208,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `ENVIRONMENT_FIXED`, `ENVIRONMENT_IN_USE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["EnvironmentInUseProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    update_5: {
+    updateEnvironment: {
         parameters: {
             query?: never;
             header?: never;
@@ -1913,6 +3286,60 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EnvironmentResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `ENVIRONMENT_FIXED`, `ENVIRONMENT_IN_USE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["EnvironmentInUseProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -1937,9 +3364,54 @@ export interface operations {
                     "*/*": components["schemas"]["AudienceListResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_7: {
+    listFlows: {
         parameters: {
             query?: {
                 /** @description Part of the flow name, ignoring case */
@@ -1976,9 +3448,45 @@ export interface operations {
                     "*/*": components["schemas"]["CursorPageResponseFlowResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    get_3: {
+    getFlow: {
         parameters: {
             query?: never;
             header?: never;
@@ -1998,9 +3506,54 @@ export interface operations {
                     "*/*": components["schemas"]["FlowResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    update_4: {
+    updateFlow: {
         parameters: {
             query?: never;
             header?: never;
@@ -2024,9 +3577,130 @@ export interface operations {
                     "*/*": components["schemas"]["FlowResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `SERVICE_NOT_IN_PROJECT`, `FLOW_ARCHIVED`, `FLOW_PUBLISHED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["ServiceNotInProjectProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    publish: {
+    listFlowAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccessListResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createSetting: {
         parameters: {
             query?: never;
             header?: never;
@@ -2051,9 +3725,72 @@ export interface operations {
                     "*/*": components["schemas"]["FlowResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `SETTING_EXISTS`, `VERSION_NOT_FINALIZED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["SettingExistsProblem"];
+                };
+            };
+            /** @description Unprocessable Content: `NOTHING_ENABLED`, `FLOW_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["FlowInvalidProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    update: {
+    updateSetting: {
         parameters: {
             query?: never;
             header?: never;
@@ -2079,13 +3816,74 @@ export interface operations {
                     "*/*": components["schemas"]["FlowResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `SETTING_EXISTS`, `STALE_EDIT`, `VERSION_NOT_FINALIZED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["SettingExistsProblem"];
+                };
+            };
+            /** @description Unprocessable Content: `NOTHING_ENABLED`, `FLOW_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["FlowInvalidProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    remove: {
+    removeSetting: {
         parameters: {
-            query: {
-                revision: number;
-            };
+            query?: never;
             header?: never;
             path: {
                 flowId: number;
@@ -2094,7 +3892,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveSettingRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -2105,9 +3907,63 @@ export interface operations {
                     "*/*": components["schemas"]["FlowResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `STALE_EDIT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    findCandidates_1: {
+    findFlowMemberCandidates: {
         parameters: {
             query: {
                 query: string;
@@ -2129,9 +3985,54 @@ export interface operations {
                     "*/*": components["schemas"]["MemberCandidateListResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_9: {
+    listFlowMembers: {
         parameters: {
             query?: never;
             header?: never;
@@ -2151,9 +4052,54 @@ export interface operations {
                     "*/*": components["schemas"]["MemberListResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    grant_1: {
+    setFlowMember: {
         parameters: {
             query?: never;
             header?: never;
@@ -2176,9 +4122,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    revoke_1: {
+    removeFlowMember: {
         parameters: {
             query?: never;
             header?: never;
@@ -2196,6 +4196,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
         };
     };
@@ -2223,9 +4277,54 @@ export interface operations {
                     "*/*": components["schemas"]["CursorPageResponsePublicationResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_8: {
+    listVersions: {
         parameters: {
             query?: {
                 cursor?: string;
@@ -2248,9 +4347,54 @@ export interface operations {
                     "*/*": components["schemas"]["CursorPageResponseVersionResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    diff: {
+    compareVersions: {
         parameters: {
             query: {
                 from: number;
@@ -2273,9 +4417,54 @@ export interface operations {
                     "*/*": components["schemas"]["VersionDiffResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    get_5: {
+    getVersion: {
         parameters: {
             query?: never;
             header?: never;
@@ -2294,6 +4483,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VersionDetailResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -2317,9 +4551,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `VERSION_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_3: {
+    listProjects: {
         parameters: {
             query?: never;
             header?: never;
@@ -2337,9 +4625,36 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectListResponse"];
                 };
             };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    create_2: {
+    createProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -2361,9 +4676,54 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    get_2: {
+    getProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -2383,9 +4743,54 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    delete: {
+    deleteProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -2403,9 +4808,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `PROJECT_IN_USE`, `LAST_PROJECT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    update_3: {
+    updateProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -2429,9 +4888,130 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    findCandidates: {
+    listProjectAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccessListResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    findProjectMemberCandidates: {
         parameters: {
             query: {
                 query: string;
@@ -2453,9 +5033,54 @@ export interface operations {
                     "*/*": components["schemas"]["MemberCandidateListResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_6: {
+    listProjectMembers: {
         parameters: {
             query?: never;
             header?: never;
@@ -2475,9 +5100,54 @@ export interface operations {
                     "*/*": components["schemas"]["MemberListResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    grant: {
+    setProjectMember: {
         parameters: {
             query?: never;
             header?: never;
@@ -2500,9 +5170,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    revoke: {
+    removeProjectMember: {
         parameters: {
             query?: never;
             header?: never;
@@ -2521,9 +5245,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    listServices: {
+    listProjectServices: {
         parameters: {
             query?: never;
             header?: never;
@@ -2543,9 +5321,54 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectServiceListResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    assignService: {
+    assignServiceToProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -2564,9 +5387,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    removeService: {
+    removeServiceFromProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -2585,9 +5462,63 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `SERVICE_IN_USE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["ServiceInUseProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_1: {
+    listServices: {
         parameters: {
             query?: {
                 projectId?: number;
@@ -2609,9 +5540,54 @@ export interface operations {
                     "*/*": components["schemas"]["CursorPageResponseManagedServiceResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    create_1: {
+    createService: {
         parameters: {
             query?: never;
             header?: never;
@@ -2633,9 +5609,54 @@ export interface operations {
                     "*/*": components["schemas"]["ManagedServiceResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    get_1: {
+    getService: {
         parameters: {
             query?: never;
             header?: never;
@@ -2655,9 +5676,54 @@ export interface operations {
                     "*/*": components["schemas"]["ManagedServiceResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    update_2: {
+    updateService: {
         parameters: {
             query?: never;
             header?: never;
@@ -2681,9 +5747,63 @@ export interface operations {
                     "*/*": components["schemas"]["ManagedServiceResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `SERVICE_IN_USE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["ServiceInUseProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list_2: {
+    listCredentials: {
         parameters: {
             query?: {
                 environmentId?: number;
@@ -2707,9 +5827,54 @@ export interface operations {
                     "*/*": components["schemas"]["CursorPageResponseCredentialResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    generate: {
+    createCredential: {
         parameters: {
             query?: never;
             header?: never;
@@ -2733,9 +5898,63 @@ export interface operations {
                     "*/*": components["schemas"]["IssuedCredentialResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    rotate: {
+    rotateCredential: {
         parameters: {
             query?: never;
             header?: never;
@@ -2759,9 +5978,63 @@ export interface operations {
                     "*/*": components["schemas"]["IssuedCredentialResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    revoke_2: {
+    revokeCredential: {
         parameters: {
             query?: never;
             header?: never;
@@ -2782,9 +6055,212 @@ export interface operations {
                     "*/*": components["schemas"]["CredentialResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    list: {
+    listAllowedNetworks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: number;
+                environmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AllowedNetworkListResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    replaceAllowedNetworks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: number;
+                environmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceNetworksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AllowedNetworkListResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `STALE_EDIT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listUsers: {
         parameters: {
             query?: {
                 cursor?: string;
@@ -2805,9 +6281,45 @@ export interface operations {
                     "*/*": components["schemas"]["CursorPageResponseUserResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    create: {
+    inviteUser: {
         parameters: {
             query?: never;
             header?: never;
@@ -2829,9 +6341,54 @@ export interface operations {
                     "*/*": components["schemas"]["InvitedUserResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    get: {
+    getUser: {
         parameters: {
             query?: never;
             header?: never;
@@ -2851,9 +6408,54 @@ export interface operations {
                     "*/*": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    update_1: {
+    updateUser: {
         parameters: {
             query?: never;
             header?: never;
@@ -2877,9 +6479,63 @@ export interface operations {
                     "*/*": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `LAST_ADMIN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    issueLink: {
+    createPasswordLink: {
         parameters: {
             query?: never;
             header?: never;
@@ -2899,9 +6555,63 @@ export interface operations {
                     "*/*": components["schemas"]["PasswordLinkResponse"];
                 };
             };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
-    getPage: {
+    pullFlowVersions: {
         parameters: {
             query?: {
                 cursor?: string;
@@ -2920,6 +6630,42 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConfigurationPageResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized: `SDK_AUTHENTICATION_FAILED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `SNAPSHOT_CHANGED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

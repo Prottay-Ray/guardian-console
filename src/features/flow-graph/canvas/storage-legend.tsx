@@ -19,7 +19,7 @@ export function StorageLegend({ graph, showsOnce }: StorageLegendProps) {
   const used = new Set(
     graph.stages
       .filter((stage) => connected.has(stage.stageKey))
-      .map((stage) => stage.contextStoragePolicy ?? 'NONE'),
+      .map((stage) => stage.storagePolicy ?? 'NONE'),
   );
   return (
     <ul className="flex flex-col gap-x-4 gap-y-0.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs whitespace-nowrap text-muted shadow-raised sm:flex-row sm:flex-wrap">

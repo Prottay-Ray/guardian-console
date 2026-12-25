@@ -4,7 +4,7 @@ import { connect, disconnect, updateStage } from '@/features/flow-graph';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { countingChanges } from './merged-graph';
 
-const older = bookingFlow();
+const older = updateStage(bookingFlow(), KEYS.verify, (it) => ({ ...it, storagePolicy: 'CLIENT' }));
 
 function stageIn(graph: FlowGraph, stageKey: string): Stage {
   const stage = graph.stages.find((it) => it.stageKey === stageKey);
@@ -29,12 +29,12 @@ function diffOf(changes: Partial<VersionDiff>): VersionDiff {
 it('names a stage that counts differently because of the one before it', () => {
   const newer = updateStage(older, KEYS.verify, (it) => ({
     ...it,
-    contextStoragePolicy: 'SERVER',
+    storagePolicy: 'SERVER',
   }));
   const changedStages = [
     {
       stageKey: KEYS.verify,
-      changedFields: ['contextStoragePolicy'],
+      changedFields: ['storagePolicy'],
       from: stageIn(older, KEYS.verify),
       to: stageIn(newer, KEYS.verify),
     },

@@ -7,6 +7,7 @@ import type {
   FlowSetting,
   FlowVersion,
   Member,
+  PersonAccess,
   Project,
   Publication,
   PublicationState,
@@ -95,6 +96,7 @@ export function setting(changes: Partial<FlowSetting> = {}): FlowSetting {
     modifiedAt: CREATED,
     modifiedBy: 2,
     modifiedByName: 'Asha Admin',
+    effectiveAt: CREATED,
     ...changes,
   };
 }
@@ -125,6 +127,10 @@ export function project(changes: Partial<Project> = {}): Project {
     name: 'Main',
     description: null,
     accessLevel: 'EDITOR',
+    flowCount: 1,
+    serviceCount: 1,
+    memberCount: 2,
+    lastActivityAt: CREATED,
     createdAt: CREATED,
     modifiedAt: CREATED,
     ...changes,
@@ -145,9 +151,22 @@ export function member(changes: Partial<Member> = {}): Member {
   };
 }
 
+export function personAccess(changes: Partial<PersonAccess> = {}): PersonAccess {
+  return {
+    userId: 2,
+    email: 'asha@example.test',
+    displayName: 'Asha Admin',
+    status: 'ACTIVE',
+    accessLevel: 'MANAGER',
+    grants: [{ source: 'ADMINISTRATOR', accessLevel: 'MANAGER' }],
+    ...changes,
+  };
+}
+
 export function publication(changes: Partial<Publication> = {}): Publication {
   return {
     id: 1,
+    settingId: 11,
     environmentId: 1,
     before: null,
     after: publicationState(),
@@ -208,9 +227,7 @@ export function credential(changes: Partial<Credential> = {}): Credential {
   return {
     id: 1,
     environmentId: 1,
-    type: 'HMAC',
     status: 'ACTIVE',
-    validFrom: CREATED,
     expiresAt: null,
     revokedAt: null,
     createdBy: 2,

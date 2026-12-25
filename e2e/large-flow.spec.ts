@@ -13,7 +13,7 @@ function largeFlow(serviceId: number): FlowGraph {
     serviceId,
     name: `Stage ${index}`,
     type: 'API',
-    contextStoragePolicy: 'CLIENT',
+    storagePolicy: 'CLIENT',
     ttlMs: 60_000,
     contextWhitelist: null,
     positionX: Math.floor(index / ROWS) * 300,

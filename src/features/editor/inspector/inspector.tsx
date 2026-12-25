@@ -216,7 +216,7 @@ function ConnectorPanel({ graph, connector, isReadOnly }: ConnectorPanelProps) {
           )}
           <dt className="text-muted">Kept in</dt>
           <dd className="min-w-0">
-            {from.contextStoragePolicy ? STORAGE_LABELS[from.contextStoragePolicy] : 'Not set'}
+            {from.storagePolicy ? STORAGE_LABELS[from.storagePolicy] : 'Not set'}
           </dd>
         </dl>
         {!isLoop && (

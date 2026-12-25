@@ -19,7 +19,8 @@ export function FlowInspector() {
               Pass context between stages
             </span>
             <p className="text-xs text-muted">
-              Later stages can use values from earlier ones, such as the booking ID.
+              Later stages can use values from earlier ones, such as the booking ID. Looking up a
+              run needs this too.
             </p>
           </div>
           <Switch

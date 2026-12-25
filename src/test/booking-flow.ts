@@ -17,7 +17,7 @@ function stage(stageKey: string, name: string, path: string, changes: Partial<St
     serviceId: 1,
     name,
     type: 'API',
-    contextStoragePolicy: null,
+    storagePolicy: null,
     ttlMs: null,
     contextWhitelist: null,
     positionX: 0,
@@ -44,19 +44,19 @@ export function bookingFlow(): FlowGraph {
     contextPropagationEnabled: true,
     stages: [
       stage(create, 'Create booking', '/bookings', {
-        contextStoragePolicy: 'CLIENT',
+        storagePolicy: 'CLIENT',
         ttlMs: 5 * MINUTE,
         identifier: identify({ resolutionPolicy: 'INITIALIZE' }),
       }),
       stage(initiate, 'Initiate payment', '/payments', {
-        contextStoragePolicy: 'SERVER',
+        storagePolicy: 'SERVER',
         ttlMs: 15 * MINUTE,
         identifier: identify({
           indexParams: '{"booking_user": [context.bookingId, context.userId]}',
         }),
       }),
       stage(process, 'Process payment', '/payments/process', {
-        contextStoragePolicy: 'SERVER',
+        storagePolicy: 'SERVER',
         ttlMs: 30 * MINUTE,
         identifier: identify({
           resolutionPolicy: 'IDENTIFIER_ONLY',
@@ -65,7 +65,7 @@ export function bookingFlow(): FlowGraph {
         }),
       }),
       stage(verify, 'Verify payment', '/payments/verify', {
-        contextStoragePolicy: 'CLIENT',
+        storagePolicy: 'SERVER',
         ttlMs: 5 * MINUTE,
         identifier: identify({
           resolutionPolicy: 'IDENTIFIER_ONLY',

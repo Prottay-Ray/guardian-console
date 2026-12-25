@@ -90,7 +90,7 @@ export function buildEdges(
     const mark = view.marks?.get(id);
     const data: ConnectorEdgeData = {
       connector,
-      storage: source.contextStoragePolicy,
+      storage: source.storagePolicy,
       label: isLoop ? repetitionLabel(source) : timeWindowLabel(source, target),
       mark: mark === 'changed' ? null : (mark ?? null),
       labelAt: labelPlace(topology, connector),

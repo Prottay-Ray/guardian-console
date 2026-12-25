@@ -1,5 +1,5 @@
 import { Archive } from 'lucide-react';
-import type { ContextStoragePolicy, Stage } from '@/api/types';
+import type { StoragePolicy, Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Radio, RadioGroup } from '@/components/ui/choice';
 import { DurationInput } from '@/components/ui/duration-input';
@@ -7,6 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import {
   hasStorageSettings,
+  LIMITS,
   STORAGE_HINTS,
   STORAGE_LABELS,
   topologyOf,
@@ -27,7 +28,7 @@ const STORAGES = ['CLIENT', 'SERVER'] as const;
 
 export function KeepSection({ stage }: { stage: Stage }) {
   const { editor, graph, disabled, edit } = useStageEditing(stage);
-  const { stageKey, contextStoragePolicy: storage } = stage;
+  const { stageKey, storagePolicy: storage } = stage;
   const index = stage.identifier?.indexParams ?? null;
   if (topologyOf(graph).roleOf(stageKey) === 'end') {
     return (
@@ -35,7 +36,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
         <CountingNote stage={stage} />
         <FieldBlock
           stageKey={stageKey}
-          fields={['contextStoragePolicy', 'ttlMs', 'contextWhitelist', 'identifier.indexParams']}
+          fields={['storagePolicy', 'ttlMs', 'contextWhitelist', 'identifier.indexParams']}
         >
           {hasStorageSettings(stage) && (
             <Notice
@@ -58,10 +59,15 @@ export function KeepSection({ stage }: { stage: Stage }) {
       </Section>
     );
   }
-  const changeStorage = (policy: ContextStoragePolicy) => {
+  const changeStorage = (policy: StoragePolicy) => {
+    const next = withStorage(graph, stage, policy);
+    const lost = [
+      index !== null && 'it cannot be looked up any more',
+      next.ttlMs !== stage.ttlMs && 'it is kept for 24 hours at most',
+    ].filter((it) => it !== false);
     edit((it) => withStorage(graph, it, policy));
-    if (policy === 'CLIENT' && index !== null) {
-      offerUndo(editor, 'The index was removed, because a run in a cookie cannot be looked up');
+    if (lost.length > 0) {
+      offerUndo(editor, `The run is in a cookie now, so ${lost.join(' and ')}`);
     }
   };
   const changeIndex = (indexParams: string | null) =>
@@ -72,7 +78,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
       title="Keep the run"
       hint="Where is the run until the next stage, and for how long?"
     >
-      <FieldBlock stageKey={stageKey} fields={['contextStoragePolicy']}>
+      <FieldBlock stageKey={stageKey} fields={['storagePolicy']}>
         <RadioGroup legend="Keep it in" disabled={disabled}>
           {STORAGES.map((policy) => (
             <Radio
@@ -90,13 +96,18 @@ export function KeepSection({ stage }: { stage: Stage }) {
       <FieldBlock stageKey={stageKey} fields={['ttlMs']}>
         <Field
           label="Keep it for"
-          hint="The run expires if the next stage does not follow in time."
+          hint={
+            storage === 'CLIENT'
+              ? 'The run expires if the next stage does not follow in time. In a cookie at most 24 hours, so that an old or stolen one ends for certain. Redis can keep it longer.'
+              : 'The run expires if the next stage does not follow in time.'
+          }
         >
           {(control) => (
             <DurationInput
               {...control}
               label="Keep it for"
               value={stage.ttlMs}
+              max={storage === 'CLIENT' ? LIMITS.cookieTtlMs : undefined}
               placeholder="For example 15"
               disabled={disabled}
               onChange={(ttlMs) => edit((it) => ({ ...it, ttlMs }), 'ttlMs')}

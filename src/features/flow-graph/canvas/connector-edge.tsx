@@ -7,7 +7,7 @@ import {
 } from '@xyflow/react';
 import { Plus } from 'lucide-react';
 import { memo } from 'react';
-import type { Connector, ContextStoragePolicy } from '@/api/types';
+import type { Connector, StoragePolicy } from '@/api/types';
 import { cn } from '@/lib/cn';
 import { NODE_SIZE } from '../model/edits';
 import { useCanvasEditing } from './editing-context';
@@ -15,7 +15,7 @@ import type { ChangeMark } from './types';
 
 export interface ConnectorEdgeData extends Record<string, unknown> {
   connector: Connector;
-  storage: ContextStoragePolicy | null;
+  storage: StoragePolicy | null;
   label: string | null;
   mark: Exclude<ChangeMark, 'changed'> | null;
   labelAt: LabelPlace;
@@ -28,7 +28,7 @@ export type ConnectorEdgeType = Edge<ConnectorEdgeData, 'connector'>;
 
 /** Line style and color both show where the run is kept, so color is never the only sign. */
 export const STORAGE_LINES: Record<
-  ContextStoragePolicy | 'NONE',
+  StoragePolicy | 'NONE',
   { color: string; dash: string | undefined }
 > = {
   CLIENT: { color: 'var(--cookie)', dash: '6 4' },

@@ -156,7 +156,8 @@ The storage of a stage decides where the whole run is until the next stage, not 
 
 - With the browser cookie, nobody can skip a stage or change the run, but an older cookie can be sent again until it expires. So a stage can be repeated. With Redis, every step counts once. A stage counts exactly once when the run is in Redis **before or after** it.
 - The two choices say this where they are chosen. Below them, one sentence says what it means for this stage. If the stage can be repeated, it names the stages where Redis would change that. A last stage has no storage of its own, so there the sentence is all it shows.
-- It is an explanation and never a warning, because the cookie is right for many steps. Nothing is said while a storage is not chosen yet, and the first stage only says that each request starts a new run.
+- It is an explanation and not a warning, because the cookie is right for many steps. The server warns only when somebody raised the limit of repetitions on a stage with a cookie, because a cookie cannot hold that limit. Nothing is said while a storage is not chosen yet, and the first stage only says that each request starts a new run.
+- A cookie lasts for at most 24 hours, so that an old or stolen one ends for certain. The settings offer no longer units there and say why. Choosing the cookie for a stage with a longer time shortens it, with an offer to undo.
 - When several stages lead to one, it counts exactly once only if each way does.
 - The canvas marks only the stages that count exactly once, and the legend explains the sign. The outline and the version page say it in words.
 - A comparison names the stages that began or stopped to count exactly once, because the change that caused it can be at the stage before. Its canvas has no such marks, since it draws two versions on top of each other.
@@ -265,7 +266,7 @@ The flow model is its own feature because the version page and the comparison dr
 - **`errors` has two shapes.** `FLOW_INVALID` carries validation issues, `INVALID_REQUEST` carries field messages. The client separates them by `code`.
 - **The one-time code** is a secret like the token of the link. Both stay in component state, and are not even arguments of a mutation, because its cache would keep them.
 - **`REAUTHENTICATION_REQUIRED`** opens a password dialog and then repeats the original action.
-- The additional fields of errors, such as `requiredLevel`, `audienceIds` and `flows`, are not in the OpenAPI document. `api/errors.ts` describes them by hand.
+- **`NETWORK_NOT_ALLOWED`** can answer every request, also before anyone signed in. The page that says so lies over the console and does not replace it, because a VPN can disconnect while someone builds a flow. Once the network is allowed again, saving goes on.
 - `hasUnsavedChanges` of a session counts edits and does not compare content, so it stays true after an edit is undone. The editor therefore compares the flow with its draft itself.
 - Unexpected errors show the `X-Request-ID` for support.
 - Strict content security policy, no external requests, `no-referrer`, and no tokens or secrets in logs, storage or URLs.

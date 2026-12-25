@@ -57,12 +57,15 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
     await builder.settings.getByLabel('The status is 2xx').check();
     await builder.keepRun('Browser cookie', '5', 'minutes');
 
-    // The payment is safe, because its run is in Redis. The last stage has only the cookie before it.
-    await expect(builder.settings.getByText(/Verify payment counts exactly once/)).toBeVisible();
+    // The last stage would have only the cookie before it. Redis makes it count once.
     await builder.select('Complete booking');
     await expect(
       builder.settings.getByText(/Complete booking can be repeated with an older cookie/),
     ).toBeVisible();
+    await builder.select('Verify payment');
+    await builder.keepRun('Redis', '5', 'minutes');
+    await builder.select('Complete booking');
+    await expect(builder.settings.getByText(/Complete booking counts exactly once/)).toBeVisible();
 
     // Only a stage between two others can repeat, so this comes after the others.
     await builder.select('Initiate payment');

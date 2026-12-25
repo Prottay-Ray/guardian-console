@@ -10,7 +10,7 @@ export type Counting = 'start' | 'once' | 'repeatable';
 /** Says nothing about a stage while the storage that decides it is not chosen yet. */
 export function countingOf(graph: FlowGraph): Map<string, Counting> {
   const topology = topologyOf(graph);
-  const storage = new Map(graph.stages.map((it) => [it.stageKey, it.contextStoragePolicy]));
+  const storage = new Map(graph.stages.map((it) => [it.stageKey, it.storagePolicy]));
   const counting = new Map<string, Counting>();
   for (const { stageKey, identifier } of graph.stages) {
     const role = topology.roleOf(stageKey);

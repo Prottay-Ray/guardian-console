@@ -29,7 +29,7 @@ export function CountingNote({ stage }: { stage: Stage }) {
   }
   const before = topology.predecessorsOf(stage.stageKey);
   const inCookie = graph.stages.filter(
-    (it) => it !== stage && it.contextStoragePolicy === 'CLIENT' && before.includes(it.stageKey),
+    (it) => it !== stage && it.storagePolicy === 'CLIENT' && before.includes(it.stageKey),
   );
   const isEnd = topology.roleOf(stage.stageKey) === 'end';
   return (
@@ -39,7 +39,7 @@ export function CountingNote({ stage }: { stage: Stage }) {
       {inCookie.map((it, index) => (
         <span key={it.stageKey}>
           {index > 0 && ' and '}
-          <TextButton onClick={() => editor.goTo(it.stageKey, 'contextStoragePolicy')}>
+          <TextButton onClick={() => editor.goTo(it.stageKey, 'storagePolicy')}>
             {nameOf(it)}
           </TextButton>
         </span>

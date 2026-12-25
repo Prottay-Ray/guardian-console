@@ -45,10 +45,10 @@ const VIEWS: Record<string, FieldView[]> = {
       show: (stage, serviceNames) => serviceNameOf({ serviceNames }, stage.serviceId),
     },
   ],
-  contextStoragePolicy: [
+  storagePolicy: [
     {
       label: 'Run kept in',
-      show: ({ contextStoragePolicy: policy }) => (policy ? STORAGE_LABELS[policy] : NOT_SET),
+      show: ({ storagePolicy: policy }) => (policy ? STORAGE_LABELS[policy] : NOT_SET),
     },
   ],
   ttlMs: [{ label: 'Run kept for', show: (stage) => duration(stage.ttlMs) }],

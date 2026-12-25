@@ -23,7 +23,7 @@ export function lookupSources(graph: FlowGraph, stageKey: string): LookupSources
   const withoutIndex: Stage[] = [];
   for (const stage of sources) {
     const index = stage.identifier?.indexParams;
-    if (stage.contextStoragePolicy !== 'SERVER' || !index) {
+    if (stage.storagePolicy !== 'SERVER' || !index) {
       withoutIndex.push(stage);
       continue;
     }

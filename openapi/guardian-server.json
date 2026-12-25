@@ -1,6 +1,123 @@
 {
   "components": {
     "schemas": {
+      "AccessDeniedProblem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "ACCESS_DENIED"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "requiredLevel": {
+            "description": "The level that is needed. Left out when no level is enough",
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "status",
+          "title"
+        ],
+        "type": "object"
+      },
+      "AccessListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PersonAccessResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AllowedNetworkListResponse": {
+        "properties": {
+          "networks": {
+            "description": "Empty when all networks are allowed",
+            "items": {
+              "$ref": "#/components/schemas/AllowedNetworkResponse"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "description": "Changes whenever the list changes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "networks",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "AllowedNetworkRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "network": {
+            "description": "An address or a range, IPv4 or IPv6",
+            "example": "10.0.0.0/8",
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "network"
+        ],
+        "type": "object"
+      },
+      "AllowedNetworkResponse": {
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "network": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "network"
+        ],
+        "type": "object"
+      },
       "AudienceListResponse": {
         "properties": {
           "audienceIds": {
@@ -57,6 +174,11 @@
           "contractVersion": {
             "type": "string"
           },
+          "deliveredAt": {
+            "description": "When the server created this page. Not part of the snapshot ID",
+            "format": "date-time",
+            "type": "string"
+          },
           "environment": {
             "$ref": "#/components/schemas/SdkEnvironmentResponse"
           },
@@ -79,6 +201,7 @@
         "required": [
           "audienceId",
           "contractVersion",
+          "deliveredAt",
           "environment",
           "items",
           "nextCursor",
@@ -287,17 +410,6 @@
               "REVOKED"
             ],
             "type": "string"
-          },
-          "type": {
-            "enum": [
-              "HMAC",
-              "API_KEY"
-            ],
-            "type": "string"
-          },
-          "validFrom": {
-            "format": "date-time",
-            "type": "string"
           }
         },
         "required": [
@@ -310,9 +422,7 @@
           "revokedAt",
           "revokedBy",
           "revokedByName",
-          "status",
-          "type",
-          "validFrom"
+          "status"
         ],
         "type": "object"
       },
@@ -595,6 +705,63 @@
         ],
         "type": "object"
       },
+      "EnvironmentInUseProblem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "ENVIRONMENT_IN_USE"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "flowCount": {
+            "description": "How many flows there are in total",
+            "format": "int64",
+            "type": "integer"
+          },
+          "flows": {
+            "description": "Some of the flows",
+            "items": {
+              "properties": {
+                "id": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "status",
+          "title"
+        ],
+        "type": "object"
+      },
       "EnvironmentListResponse": {
         "properties": {
           "items": {
@@ -712,6 +879,56 @@
         },
         "type": "object"
       },
+      "FlowInvalidProblem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "FLOW_INVALID"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "errors",
+          "status",
+          "title",
+          "warnings"
+        ],
+        "type": "object"
+      },
       "FlowResponse": {
         "properties": {
           "accessLevel": {
@@ -785,6 +1002,11 @@
             },
             "type": "array"
           },
+          "effectiveAt": {
+            "description": "From when everyone the setting is for starts new runs with its version",
+            "format": "date-time",
+            "type": "string"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -847,6 +1069,7 @@
         },
         "required": [
           "audienceIds",
+          "effectiveAt",
           "enabled",
           "enforcementMode",
           "environmentId",
@@ -865,6 +1088,11 @@
       },
       "FlowSummaryResponse": {
         "properties": {
+          "effectiveAt": {
+            "description": "From when new runs use the published version",
+            "format": "date-time",
+            "type": "string"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -883,16 +1111,26 @@
           "name": {
             "type": "string"
           },
+          "previousVersionId": {
+            "description": "What new runs use until then, and afterwards if the published version cannot be used",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "publishedVersionId": {
             "format": "int64",
             "type": "integer"
           }
         },
         "required": [
+          "effectiveAt",
           "enabled",
           "enforcementMode",
           "id",
           "name",
+          "previousVersionId",
           "publishedVersionId"
         ],
         "type": "object"
@@ -963,6 +1201,31 @@
         },
         "required": [
           "accessLevel"
+        ],
+        "type": "object"
+      },
+      "GrantedAccessResponse": {
+        "properties": {
+          "accessLevel": {
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "ADMINISTRATOR",
+              "PROJECT",
+              "FLOW"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessLevel",
+          "source"
         ],
         "type": "object"
       },
@@ -1042,6 +1305,57 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "InvalidRequestProblem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "INVALID_REQUEST"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "errors": {
+            "description": "The fields that are not valid",
+            "items": {
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "status",
+          "title"
+        ],
         "type": "object"
       },
       "InvitedUserResponse": {
@@ -1370,6 +1684,110 @@
         ],
         "type": "object"
       },
+      "PersonAccessResponse": {
+        "properties": {
+          "accessLevel": {
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER"
+            ],
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/GrantedAccessResponse"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "INVITED",
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accessLevel",
+          "displayName",
+          "email",
+          "grants",
+          "status",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "Problem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "INVALID_CURSOR",
+              "INVALID_PASSWORD_TOKEN",
+              "INVALID_PASSWORD_CODE",
+              "UNAUTHENTICATED",
+              "INVALID_CREDENTIALS",
+              "SDK_AUTHENTICATION_FAILED",
+              "NETWORK_NOT_ALLOWED",
+              "REAUTHENTICATION_REQUIRED",
+              "NOT_FOUND",
+              "CONFLICT",
+              "EMAIL_DISABLED",
+              "LAST_ADMIN",
+              "ENVIRONMENT_FIXED",
+              "PROJECT_IN_USE",
+              "LAST_PROJECT",
+              "FLOW_ARCHIVED",
+              "FLOW_PUBLISHED",
+              "STALE_EDIT",
+              "VERSION_NOT_DRAFT",
+              "VERSION_NOT_FINALIZED",
+              "SNAPSHOT_CHANGED",
+              "NOTHING_ENABLED",
+              "RATE_LIMITED",
+              "DEPENDENCY_UNAVAILABLE"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "status",
+          "title"
+        ],
+        "type": "object"
+      },
       "ProjectListResponse": {
         "properties": {
           "items": {
@@ -1404,7 +1822,21 @@
               "null"
             ]
           },
+          "flowCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastActivityAt": {
+            "description": "The last change to the project, to one of its flows or versions, or to a setting",
+            "format": "date-time",
+            "type": "string"
+          },
+          "memberCount": {
+            "description": "People who were added to the project itself",
             "format": "int64",
             "type": "integer"
           },
@@ -1414,15 +1846,23 @@
           },
           "name": {
             "type": "string"
+          },
+          "serviceCount": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
           "accessLevel",
           "createdAt",
           "description",
+          "flowCount",
           "id",
+          "lastActivityAt",
+          "memberCount",
           "modifiedAt",
-          "name"
+          "name",
+          "serviceCount"
         ],
         "type": "object"
       },
@@ -1553,6 +1993,10 @@
           },
           "publishedByName": {
             "type": "string"
+          },
+          "settingId": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -1563,7 +2007,8 @@
           "id",
           "publishedAt",
           "publishedBy",
-          "publishedByName"
+          "publishedByName",
+          "settingId"
         ],
         "type": "object"
       },
@@ -1657,6 +2102,23 @@
         ],
         "type": "object"
       },
+      "RemoveSettingRequest": {
+        "properties": {
+          "comment": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
       "ReplaceGraphRequest": {
         "properties": {
           "editRevision": {
@@ -1670,6 +2132,28 @@
         "required": [
           "editRevision",
           "graph"
+        ],
+        "type": "object"
+      },
+      "ReplaceNetworksRequest": {
+        "properties": {
+          "networks": {
+            "description": "Leave empty to allow all networks",
+            "items": {
+              "$ref": "#/components/schemas/AllowedNetworkRequest"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          },
+          "revision": {
+            "description": "The revision that the caller has seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "networks",
+          "revision"
         ],
         "type": "object"
       },
@@ -1710,6 +2194,109 @@
         ],
         "type": "object"
       },
+      "ServiceInUseProblem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "SERVICE_IN_USE"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "flowCount": {
+            "description": "How many flows there are in total",
+            "format": "int64",
+            "type": "integer"
+          },
+          "flows": {
+            "description": "Some of the flows",
+            "items": {
+              "properties": {
+                "id": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "flowCount",
+          "flows",
+          "status",
+          "title"
+        ],
+        "type": "object"
+      },
+      "ServiceNotInProjectProblem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "SERVICE_NOT_IN_PROJECT"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "services": {
+            "description": "Names of the services that are not assigned",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "services",
+          "status",
+          "title"
+        ],
+        "type": "object"
+      },
       "SetPasswordRequest": {
         "properties": {
           "code": {
@@ -1736,6 +2323,49 @@
           "password",
           "token",
           "userId"
+        ],
+        "type": "object"
+      },
+      "SettingExistsProblem": {
+        "properties": {
+          "audienceIds": {
+            "description": "The audiences that another setting already covers",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "code": {
+            "enum": [
+              "SETTING_EXISTS"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "status",
+          "title"
         ],
         "type": "object"
       },
@@ -1768,17 +2398,6 @@
       },
       "StageConfigurationResponse": {
         "properties": {
-          "contextStoragePolicy": {
-            "enum": [
-              "CLIENT",
-              "SERVER",
-              null
-            ],
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "contextWhitelist": {
             "items": {
               "type": "string"
@@ -1809,6 +2428,17 @@
             "format": "uuid",
             "type": "string"
           },
+          "storagePolicy": {
+            "enum": [
+              "CLIENT",
+              "SERVER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "ttlMs": {
             "format": "int64",
             "type": [
@@ -1827,7 +2457,6 @@
           }
         },
         "required": [
-          "contextStoragePolicy",
           "contextWhitelist",
           "id",
           "identifier",
@@ -1835,6 +2464,7 @@
           "serviceId",
           "serviceName",
           "stageKey",
+          "storagePolicy",
           "ttlMs",
           "type",
           "validator"
@@ -1843,17 +2473,6 @@
       },
       "StageNode": {
         "properties": {
-          "contextStoragePolicy": {
-            "enum": [
-              "CLIENT",
-              "SERVER",
-              null
-            ],
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "contextWhitelist": {
             "items": {
               "type": "string"
@@ -1898,6 +2517,17 @@
             "format": "uuid",
             "type": "string"
           },
+          "storagePolicy": {
+            "enum": [
+              "CLIENT",
+              "SERVER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "ttlMs": {
             "format": "int64",
             "type": [
@@ -1923,7 +2553,6 @@
           }
         },
         "required": [
-          "contextStoragePolicy",
           "contextWhitelist",
           "identifier",
           "name",
@@ -1931,6 +2560,7 @@
           "positionY",
           "serviceId",
           "stageKey",
+          "storagePolicy",
           "ttlMs",
           "type",
           "validator"
@@ -1939,17 +2569,6 @@
       },
       "StageNodeInput": {
         "properties": {
-          "contextStoragePolicy": {
-            "enum": [
-              "CLIENT",
-              "SERVER",
-              null
-            ],
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "contextWhitelist": {
             "items": {
               "type": "string"
@@ -1993,6 +2612,17 @@
           "stageKey": {
             "format": "uuid",
             "type": "string"
+          },
+          "storagePolicy": {
+            "enum": [
+              "CLIENT",
+              "SERVER",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "ttlMs": {
             "format": "int64",
@@ -2289,10 +2919,13 @@
               "INVALID_RESOLUTION",
               "INVALID_STORAGE",
               "INVALID_REPETITION",
+              "INEXACT_REPETITION",
               "INVALID_TIMING",
               "INVALID_EXPRESSION",
+              "CONTEXT_NOT_PROPAGATED",
               "UNRESOLVABLE_LOOKUP",
               "UNVERIFIED_GROUPS",
+              "BROAD_MATCHER",
               "AMBIGUOUS_MATCHER"
             ],
             "type": "string"
@@ -2606,17 +3239,31 @@
         ],
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "sdkSignature": {
+        "in": "header",
+        "name": "X-Signature",
+        "type": "apiKey"
+      },
+      "session": {
+        "in": "cookie",
+        "name": "SESSION",
+        "type": "apiKey"
+      }
     }
   },
   "info": {
-    "title": "OpenAPI definition",
-    "version": "v0"
+    "description": "The API of Guardian for the console and the SDK.\n\nThe console signs in and sends the session cookie. Every request except GET also needs the value of the cookie `XSRF-TOKEN` in the header `X-XSRF-TOKEN`. The SDK signs its requests instead.\n\nErrors are problem documents (RFC 9457). Tell them apart by `code`, not by their text. Something the caller cannot see is answered with 404. Every response has an `X-Request-ID`.",
+    "title": "Guardian",
+    "version": "1.0.0-SNAPSHOT"
   },
   "openapi": "3.1.0",
   "paths": {
     "/api/v1/auth/change-password": {
       "post": {
-        "operationId": "change",
+        "description": "Ends all other sessions of the account.",
+        "operationId": "changePassword",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2630,16 +3277,85 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `RATE_LIMITED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Change the own password",
         "tags": [
-          "password-controller"
+          "Sign-in"
         ]
       }
     },
     "/api/v1/auth/csrf": {
       "get": {
-        "operationId": "csrf",
+        "description": "The token is in the cookie `XSRF-TOKEN`.",
+        "operationId": "getCsrfToken",
         "parameters": [
           {
             "in": "query",
@@ -2653,16 +3369,49 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "security": [],
+        "summary": "Get a CSRF token",
         "tags": [
-          "auth-controller"
+          "Sign-in"
         ]
       }
     },
     "/api/v1/auth/forgot-password": {
       "post": {
-        "operationId": "forgot",
+        "description": "Answers the same whether or not the account exists.",
+        "operationId": "requestPasswordLink",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2676,18 +3425,79 @@
         "responses": {
           "202": {
             "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `EMAIL_DISABLED`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `RATE_LIMITED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "security": [],
+        "summary": "Ask for a link to set a new password",
         "tags": [
-          "password-controller"
+          "Sign-in"
         ]
       }
     },
     "/api/v1/auth/login": {
       "post": {
+        "description": "Starts a session. The CSRF token changes, so get a new one afterwards.",
+        "operationId": "login",
         "requestBody": {
           "content": {
-            "application/json": {
+            "application/x-www-form-urlencoded": {
               "schema": {
                 "properties": {
                   "email": {
@@ -2697,27 +3507,110 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "email",
+                  "password"
+                ],
                 "type": "object"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "401": {
-            "description": "Unauthorized"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `INVALID_CREDENTIALS`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `RATE_LIMITED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "security": [],
+        "summary": "Sign in with email and password",
         "tags": [
-          "login-endpoint"
+          "Sign-in"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          }
+        },
+        "security": [],
+        "summary": "End the session",
+        "tags": [
+          "Sign-in"
         ]
       }
     },
     "/api/v1/auth/me": {
       "get": {
-        "operationId": "me",
+        "operationId": "getCurrentUser",
         "responses": {
           "200": {
             "content": {
@@ -2728,16 +3621,47 @@
               }
             },
             "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Get the account of the caller",
         "tags": [
-          "auth-controller"
+          "Sign-in"
         ]
       }
     },
     "/api/v1/auth/options": {
       "get": {
-        "operationId": "options",
+        "operationId": "getSignInOptions",
         "responses": {
           "200": {
             "content": {
@@ -2748,16 +3672,39 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "security": [],
+        "summary": "See which ways to sign in and recover a password there are",
         "tags": [
-          "auth-controller"
+          "Sign-in"
         ]
       }
     },
     "/api/v1/auth/reauthenticate": {
       "post": {
-        "operationId": "reauthenticate",
+        "description": "Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`.",
+        "operationId": "confirmPassword",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2771,16 +3718,84 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `RATE_LIMITED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Confirm the password again",
         "tags": [
-          "auth-controller"
+          "Sign-in"
         ]
       }
     },
     "/api/v1/auth/set-password": {
       "post": {
-        "operationId": "set",
+        "operationId": "setPassword",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2794,16 +3809,72 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_PASSWORD_TOKEN`, `INVALID_PASSWORD_CODE`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `RATE_LIMITED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "security": [],
+        "summary": "Set a password with a link",
         "tags": [
-          "password-controller"
+          "Sign-in"
         ]
       }
     },
     "/api/v1/auth/set-password/check": {
       "post": {
-        "operationId": "checkToken",
+        "operationId": "checkPasswordLink",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2824,16 +3895,65 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `RATE_LIMITED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "security": [],
+        "summary": "Check whether a link to set a password still works",
         "tags": [
-          "password-controller"
+          "Sign-in"
         ]
       }
     },
     "/api/v1/editor-sessions": {
       "get": {
-        "operationId": "list_5",
+        "operationId": "listEditorSessions",
         "responses": {
           "200": {
             "content": {
@@ -2844,14 +3964,45 @@
               }
             },
             "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List the open editing sessions of the caller",
         "tags": [
-          "editor-session-controller"
+          "Editing sessions"
         ]
       },
       "post": {
-        "operationId": "open",
+        "operationId": "openEditorSession",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2872,16 +4023,84 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `FLOW_ARCHIVED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Start to edit a new or existing flow",
         "tags": [
-          "editor-session-controller"
+          "Editing sessions"
         ]
       }
     },
     "/api/v1/editor-sessions/{id}": {
       "delete": {
-        "operationId": "discard",
+        "operationId": "discardEditorSession",
         "parameters": [
           {
             "in": "path",
@@ -2896,14 +4115,82 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "End an editing session without saving",
         "tags": [
-          "editor-session-controller"
+          "Editing sessions"
         ]
       },
       "get": {
-        "operationId": "get_6",
+        "operationId": "getEditorSession",
         "parameters": [
           {
             "in": "path",
@@ -2925,15 +4212,74 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Get an editing session",
         "tags": [
-          "editor-session-controller"
+          "Editing sessions"
         ]
       }
     },
     "/api/v1/editor-sessions/{id}/finalize": {
       "post": {
+        "description": "The version can then be published and never changes again.",
         "operationId": "finalizeVersion",
         "parameters": [
           {
@@ -2966,15 +4312,94 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `STALE_EDIT`, `VERSION_NOT_DRAFT`"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowInvalidProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content: `FLOW_INVALID`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Save an editing session as a finalized version",
         "tags": [
-          "editor-session-controller"
+          "Editing sessions"
         ]
       }
     },
     "/api/v1/editor-sessions/{id}/graph": {
       "put": {
+        "description": "Every change raises the `editRevision`. Send the one that the change is based on.",
         "operationId": "replaceGraph",
         "parameters": [
           {
@@ -3007,16 +4432,85 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `STALE_EDIT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Store the stages and connectors of an editing session",
         "tags": [
-          "editor-session-controller"
+          "Editing sessions"
         ]
       }
     },
     "/api/v1/editor-sessions/{id}/save": {
       "post": {
-        "operationId": "save",
+        "description": "The first save of a new flow creates the flow.",
+        "operationId": "saveDraft",
         "parameters": [
           {
             "in": "path",
@@ -3048,16 +4542,85 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `STALE_EDIT`, `VERSION_NOT_DRAFT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Save an editing session as a draft",
         "tags": [
-          "editor-session-controller"
+          "Editing sessions"
         ]
       }
     },
     "/api/v1/editor-sessions/{id}/validate": {
       "post": {
-        "operationId": "validate",
+        "description": "Finds what would stop it from being finalized. Changes nothing.",
+        "operationId": "validateGraph",
         "parameters": [
           {
             "in": "path",
@@ -3079,16 +4642,84 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Check the graph of an editing session",
         "tags": [
-          "editor-session-controller"
+          "Editing sessions"
         ]
       }
     },
     "/api/v1/environments": {
       "get": {
-        "operationId": "list_4",
+        "operationId": "listEnvironments",
         "responses": {
           "200": {
             "content": {
@@ -3099,14 +4730,45 @@
               }
             },
             "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List all environments",
         "tags": [
-          "environment-controller"
+          "Environments"
         ]
       },
       "post": {
-        "operationId": "create_3",
+        "operationId": "createEnvironment",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3127,16 +4789,74 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Add a staging environment",
         "tags": [
-          "environment-controller"
+          "Environments"
         ]
       }
     },
     "/api/v1/environments/{id}": {
       "delete": {
-        "operationId": "delete_1",
+        "operationId": "deleteEnvironment",
         "parameters": [
           {
             "in": "path",
@@ -3151,14 +4871,89 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EnvironmentInUseProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `ENVIRONMENT_FIXED`, `ENVIRONMENT_IN_USE`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Delete a staging environment that was never used",
         "tags": [
-          "environment-controller"
+          "Environments"
         ]
       },
       "get": {
-        "operationId": "get_4",
+        "operationId": "getEnvironment",
         "parameters": [
           {
             "in": "path",
@@ -3180,14 +4975,66 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Get an environment",
         "tags": [
-          "environment-controller"
+          "Environments"
         ]
       },
       "patch": {
-        "operationId": "update_5",
+        "description": "Only the description of Development and Production can change.",
+        "operationId": "updateEnvironment",
         "parameters": [
           {
             "in": "path",
@@ -3219,10 +5066,85 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EnvironmentInUseProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `ENVIRONMENT_FIXED`, `ENVIRONMENT_IN_USE`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Change an environment",
         "tags": [
-          "environment-controller"
+          "Environments"
         ]
       }
     },
@@ -3250,16 +5172,67 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Suggest audience IDs that were already used in an environment",
         "tags": [
-          "environment-controller"
+          "Environments"
         ]
       }
     },
     "/api/v1/flows": {
       "get": {
-        "operationId": "list_7",
+        "operationId": "listFlows",
         "parameters": [
           {
             "description": "Part of the flow name, ignoring case",
@@ -3410,16 +5383,64 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Search the flows that the caller can see",
         "tags": [
-          "flow-controller"
+          "Flows"
         ]
       }
     },
     "/api/v1/flows/{flowId}": {
       "get": {
-        "operationId": "get_3",
+        "operationId": "getFlow",
         "parameters": [
           {
             "in": "path",
@@ -3441,14 +5462,66 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Get a flow with its current settings",
         "tags": [
-          "flow-controller"
+          "Flows"
         ]
       },
       "patch": {
-        "operationId": "update_4",
+        "description": "Archiving needs the flow to be off everywhere. Moving needs its services in the new project.",
+        "operationId": "updateFlow",
         "parameters": [
           {
             "in": "path",
@@ -3480,16 +5553,181 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ServiceNotInProjectProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `SERVICE_NOT_IN_PROJECT`, `FLOW_ARCHIVED`, `FLOW_PUBLISHED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Rename, describe, archive, restore or move a flow",
         "tags": [
-          "flow-controller"
+          "Flows"
+        ]
+      }
+    },
+    "/api/v1/flows/{flowId}/access": {
+      "get": {
+        "description": "Includes people with access to its project, and administrators.",
+        "operationId": "listFlowAccess",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "List everyone who can see a flow, and why",
+        "tags": [
+          "Flow access"
         ]
       }
     },
     "/api/v1/flows/{flowId}/environments/{environmentId}/settings": {
       "post": {
-        "operationId": "publish",
+        "operationId": "createSetting",
         "parameters": [
           {
             "in": "path",
@@ -3530,72 +5768,109 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SettingExistsProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `SETTING_EXISTS`, `VERSION_NOT_FINALIZED`"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FlowInvalidProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Content: `NOTHING_ENABLED`, `FLOW_INVALID`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Publish a flow to an environment or to some of its audiences",
         "tags": [
-          "flow-setting-controller"
+          "Flow settings"
         ]
       }
     },
     "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}": {
-      "delete": {
-        "operationId": "remove",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "flowId",
-            "required": true,
-            "schema": {
-              "format": "int64",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "path",
-            "name": "environmentId",
-            "required": true,
-            "schema": {
-              "format": "int64",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "path",
-            "name": "settingId",
-            "required": true,
-            "schema": {
-              "format": "int64",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "revision",
-            "required": true,
-            "schema": {
-              "format": "int64",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/FlowResponse"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "tags": [
-          "flow-setting-controller"
-        ]
-      },
       "put": {
-        "operationId": "update",
+        "description": "Send the `revision` that the change is based on. When it is no longer the current one, the answer is `STALE_EDIT`.",
+        "operationId": "updateSetting",
         "parameters": [
           {
             "in": "path",
@@ -3645,16 +5920,236 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SettingExistsProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `SETTING_EXISTS`, `STALE_EDIT`, `VERSION_NOT_FINALIZED`"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FlowInvalidProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Content: `NOTHING_ENABLED`, `FLOW_INVALID`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Change a setting",
         "tags": [
-          "flow-setting-controller"
+          "Flow settings"
+        ]
+      }
+    },
+    "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/remove": {
+      "post": {
+        "description": "The flow no longer runs there, or runs with the setting for the whole environment. The history keeps an entry with the comment.",
+        "operationId": "removeSetting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "environmentId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "settingId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveSettingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `STALE_EDIT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Remove a setting",
+        "tags": [
+          "Flow settings"
         ]
       }
     },
     "/api/v1/flows/{flowId}/member-candidates": {
       "get": {
-        "operationId": "findCandidates_1",
+        "operationId": "findFlowMemberCandidates",
         "parameters": [
           {
             "in": "path",
@@ -3686,16 +6181,74 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Find people to add to a flow",
         "tags": [
-          "flow-member-controller"
+          "Flow access"
         ]
       }
     },
     "/api/v1/flows/{flowId}/members": {
       "get": {
-        "operationId": "list_9",
+        "operationId": "listFlowMembers",
         "parameters": [
           {
             "in": "path",
@@ -3717,16 +6270,74 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List the people who were added to a flow",
         "tags": [
-          "flow-member-controller"
+          "Flow access"
         ]
       }
     },
     "/api/v1/flows/{flowId}/members/{userId}": {
       "delete": {
-        "operationId": "revoke_1",
+        "operationId": "removeFlowMember",
         "parameters": [
           {
             "in": "path",
@@ -3750,14 +6361,82 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Remove someone from a flow",
         "tags": [
-          "flow-member-controller"
+          "Flow access"
         ]
       },
       "put": {
-        "operationId": "grant_1",
+        "operationId": "setFlowMember",
         "parameters": [
           {
             "in": "path",
@@ -3791,15 +6470,84 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Add someone to a flow, or change their level",
         "tags": [
-          "flow-member-controller"
+          "Flow access"
         ]
       }
     },
     "/api/v1/flows/{flowId}/publications": {
       "get": {
+        "description": "Every change of a setting adds an entry, the newest first. Entries never change.",
         "operationId": "listPublications",
         "parameters": [
           {
@@ -3851,16 +6599,74 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List the history of the settings of a flow",
         "tags": [
-          "flow-controller"
+          "Flows"
         ]
       }
     },
     "/api/v1/flows/{flowId}/versions": {
       "get": {
-        "operationId": "list_8",
+        "operationId": "listVersions",
         "parameters": [
           {
             "in": "path",
@@ -3902,16 +6708,74 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List the versions of a flow, the newest first",
         "tags": [
-          "flow-version-controller"
+          "Flow versions"
         ]
       }
     },
     "/api/v1/flows/{flowId}/versions/diff": {
       "get": {
-        "operationId": "diff",
+        "operationId": "compareVersions",
         "parameters": [
           {
             "in": "path",
@@ -3951,10 +6815,61 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Compare two versions of a flow",
         "tags": [
-          "flow-version-controller"
+          "Flow versions"
         ]
       }
     },
@@ -3984,14 +6899,82 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `VERSION_NOT_DRAFT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Delete a draft",
         "tags": [
-          "flow-version-controller"
+          "Flow versions"
         ]
       },
       "get": {
-        "operationId": "get_5",
+        "operationId": "getVersion",
         "parameters": [
           {
             "in": "path",
@@ -4022,16 +7005,67 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Get a version with its stages and connectors",
         "tags": [
-          "flow-version-controller"
+          "Flow versions"
         ]
       }
     },
     "/api/v1/projects": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "listProjects",
         "responses": {
           "200": {
             "content": {
@@ -4042,14 +7076,46 @@
               }
             },
             "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List the projects that the caller can see",
         "tags": [
-          "project-controller"
+          "Projects"
         ]
       },
       "post": {
-        "operationId": "create_2",
+        "description": "The caller becomes its manager.",
+        "operationId": "createProject",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4070,16 +7136,74 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Add a project",
         "tags": [
-          "project-controller"
+          "Projects"
         ]
       }
     },
     "/api/v1/projects/{projectId}": {
       "delete": {
-        "operationId": "delete",
+        "operationId": "deleteProject",
         "parameters": [
           {
             "in": "path",
@@ -4094,14 +7218,82 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `PROJECT_IN_USE`, `LAST_PROJECT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Delete a project without flows",
         "tags": [
-          "project-controller"
+          "Projects"
         ]
       },
       "get": {
-        "operationId": "get_2",
+        "operationId": "getProject",
         "parameters": [
           {
             "in": "path",
@@ -4123,14 +7315,65 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Get a project",
         "tags": [
-          "project-controller"
+          "Projects"
         ]
       },
       "patch": {
-        "operationId": "update_3",
+        "operationId": "updateProject",
         "parameters": [
           {
             "in": "path",
@@ -4162,16 +7405,173 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Change the name or description of a project",
         "tags": [
-          "project-controller"
+          "Projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{projectId}/access": {
+      "get": {
+        "operationId": "listProjectAccess",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "List everyone who can see a project, and why",
+        "tags": [
+          "Project access"
         ]
       }
     },
     "/api/v1/projects/{projectId}/member-candidates": {
       "get": {
-        "operationId": "findCandidates",
+        "operationId": "findProjectMemberCandidates",
         "parameters": [
           {
             "in": "path",
@@ -4203,16 +7603,74 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Find people to add to a project",
         "tags": [
-          "project-member-controller"
+          "Project access"
         ]
       }
     },
     "/api/v1/projects/{projectId}/members": {
       "get": {
-        "operationId": "list_6",
+        "operationId": "listProjectMembers",
         "parameters": [
           {
             "in": "path",
@@ -4234,16 +7692,74 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List the people who were added to a project",
         "tags": [
-          "project-member-controller"
+          "Project access"
         ]
       }
     },
     "/api/v1/projects/{projectId}/members/{userId}": {
       "delete": {
-        "operationId": "revoke",
+        "operationId": "removeProjectMember",
         "parameters": [
           {
             "in": "path",
@@ -4267,14 +7783,82 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Remove someone from a project",
         "tags": [
-          "project-member-controller"
+          "Project access"
         ]
       },
       "put": {
-        "operationId": "grant",
+        "operationId": "setProjectMember",
         "parameters": [
           {
             "in": "path",
@@ -4308,16 +7892,84 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Add someone to a project, or change their level",
         "tags": [
-          "project-member-controller"
+          "Project access"
         ]
       }
     },
     "/api/v1/projects/{projectId}/services": {
       "get": {
-        "operationId": "listServices",
+        "operationId": "listProjectServices",
         "parameters": [
           {
             "in": "path",
@@ -4339,16 +7991,67 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List the services that flows of a project may use",
         "tags": [
-          "project-controller"
+          "Projects"
         ]
       }
     },
     "/api/v1/projects/{projectId}/services/{serviceId}": {
       "delete": {
-        "operationId": "removeService",
+        "operationId": "removeServiceFromProject",
         "parameters": [
           {
             "in": "path",
@@ -4372,14 +8075,89 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ServiceInUseProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `SERVICE_IN_USE`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Stop the flows of a project from using a service",
         "tags": [
-          "project-controller"
+          "Projects"
         ]
       },
       "put": {
-        "operationId": "assignService",
+        "operationId": "assignServiceToProject",
         "parameters": [
           {
             "in": "path",
@@ -4403,16 +8181,85 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Let the flows of a project use a service",
         "tags": [
-          "project-controller"
+          "Projects"
         ]
       }
     },
     "/api/v1/services": {
       "get": {
-        "operationId": "list_1",
+        "description": "With `projectId`, only the ones that flows of this project may use.",
+        "operationId": "listServices",
         "parameters": [
           {
             "in": "query",
@@ -4454,14 +8301,72 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List services",
         "tags": [
-          "managed-service-controller"
+          "Services"
         ]
       },
       "post": {
-        "operationId": "create_1",
+        "operationId": "createService",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4482,16 +8387,74 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Add a service",
         "tags": [
-          "managed-service-controller"
+          "Services"
         ]
       }
     },
     "/api/v1/services/{id}": {
       "get": {
-        "operationId": "get_1",
+        "operationId": "getService",
         "parameters": [
           {
             "in": "path",
@@ -4513,14 +8476,66 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Get a service",
         "tags": [
-          "managed-service-controller"
+          "Services"
         ]
       },
       "patch": {
-        "operationId": "update_2",
+        "description": "A service cannot be deactivated while a flow that uses it is on.",
+        "operationId": "updateService",
         "parameters": [
           {
             "in": "path",
@@ -4552,16 +8567,91 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ServiceInUseProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `SERVICE_IN_USE`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Change a service",
         "tags": [
-          "managed-service-controller"
+          "Services"
         ]
       }
     },
     "/api/v1/services/{serviceId}/credentials": {
       "get": {
-        "operationId": "list_2",
+        "operationId": "listCredentials",
         "parameters": [
           {
             "in": "path",
@@ -4612,14 +8702,80 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List the credentials of a service",
         "tags": [
-          "credential-controller"
+          "Credentials"
         ]
       },
       "post": {
-        "operationId": "generate",
+        "description": "The secret is only returned here.",
+        "operationId": "createCredential",
         "parameters": [
           {
             "in": "path",
@@ -4651,16 +8807,85 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Create the first credential for an environment",
         "tags": [
-          "credential-controller"
+          "Credentials"
         ]
       }
     },
     "/api/v1/services/{serviceId}/credentials/rotate": {
       "post": {
-        "operationId": "rotate",
+        "description": "The earlier credential keeps working for a short time. The secret is only returned here.",
+        "operationId": "rotateCredential",
         "parameters": [
           {
             "in": "path",
@@ -4692,16 +8917,84 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Replace the active credential of an environment",
         "tags": [
-          "credential-controller"
+          "Credentials"
         ]
       }
     },
     "/api/v1/services/{serviceId}/credentials/{credentialId}/revoke": {
       "post": {
-        "operationId": "revoke_2",
+        "operationId": "revokeCredential",
         "parameters": [
           {
             "in": "path",
@@ -4732,16 +9025,299 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "End a credential at once",
         "tags": [
-          "credential-controller"
+          "Credentials"
+        ]
+      }
+    },
+    "/api/v1/services/{serviceId}/environments/{environmentId}/allowed-networks": {
+      "get": {
+        "operationId": "listAllowedNetworks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "serviceId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "environmentId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllowedNetworkListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "List the networks a service may connect from",
+        "tags": [
+          "Allowed networks"
+        ]
+      },
+      "put": {
+        "description": "Applies at once and to all credentials of the environment, also after a rotation.",
+        "operationId": "replaceAllowedNetworks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "serviceId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "environmentId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceNetworksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllowedNetworkListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `STALE_EDIT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Change the networks a service may connect from",
+        "tags": [
+          "Allowed networks"
         ]
       }
     },
     "/api/v1/users": {
       "get": {
-        "operationId": "list",
+        "operationId": "listUsers",
         "parameters": [
           {
             "in": "query",
@@ -4774,14 +9350,70 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "List all users",
         "tags": [
-          "user-controller"
+          "Users"
         ]
       },
       "post": {
-        "operationId": "create",
+        "description": "When email is set up, the user gets a link to set the password. Then, or to add an administrator, the caller must have confirmed the password recently.",
+        "operationId": "inviteUser",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4802,16 +9434,74 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Add a user",
         "tags": [
-          "user-controller"
+          "Users"
         ]
       }
     },
     "/api/v1/users/{id}": {
       "get": {
-        "operationId": "get",
+        "operationId": "getUser",
         "parameters": [
           {
             "in": "path",
@@ -4833,14 +9523,73 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Get a user",
         "tags": [
-          "user-controller"
+          "Users"
         ]
       },
       "patch": {
-        "operationId": "update_1",
+        "description": "A change of role or status needs a recently confirmed password and ends the sessions of the user.",
+        "operationId": "updateUser",
         "parameters": [
           {
             "in": "path",
@@ -4872,16 +9621,85 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`, `LAST_ADMIN`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Change the name, role or status of a user",
         "tags": [
-          "user-controller"
+          "Users"
         ]
       }
     },
     "/api/v1/users/{id}/password-link": {
       "post": {
-        "operationId": "issueLink",
+        "description": "Earlier links of the user stop working. The link is sent by email, or returned when email is not set up.",
+        "operationId": "createPasswordLink",
         "parameters": [
           {
             "in": "path",
@@ -4903,17 +9721,85 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "summary": "Create a link with which a user sets a password",
         "tags": [
-          "password-controller"
+          "Users"
         ]
       }
     },
     "/sdk/v1/flow-versions": {
       "get": {
-        "description": "Returns every version that was ever published in the environment of the credential, for the whole environment or for the audience in X-Audience-ID, and has a stage in the calling service. flow.enabled, flow.enforcementMode and flow.publishedVersionId are the current setting for the caller. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.",
-        "operationId": "getPage",
+        "description": "Returns every version that was ever published in the environment of the credential, for the whole environment or for the audience in X-Audience-ID, and has a stage in the calling service. flow.enabled, flow.enforcementMode and flow.publishedVersionId are the current setting for the caller. New runs use the published version from flow.effectiveAt on, and flow.previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock. Send the snapshotId as If-None-Match on the first page to receive 304 when nothing changed. A 409 SNAPSHOT_CHANGED means the configuration changed during the pull: restart without a cursor. flow.publishedVersionId can name a version that is not listed, when the newest version no longer includes the calling service.",
+        "operationId": "pullFlowVersions",
         "parameters": [
           {
             "in": "query",
@@ -4946,19 +9832,134 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `SDK_AUTHENTICATION_FAILED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `SNAPSHOT_CHANGED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
+        "security": [
+          {
+            "sdkSignature": []
+          }
+        ],
         "summary": "Pull the flow versions that involve the calling service",
         "tags": [
-          "sdk-configuration-controller"
+          "SDK"
         ]
       }
     }
   },
+  "security": [
+    {
+      "session": []
+    }
+  ],
   "servers": [
     {
       "description": "Generated server url",
-      "url": "http://localhost:8080"
+      "url": "https://127.0.0.1"
+    }
+  ],
+  "tags": [
+    {
+      "description": "From where a service may use its credentials in an environment",
+      "name": "Allowed networks"
+    },
+    {
+      "description": "Who can see and change a single flow",
+      "name": "Flow access"
+    },
+    {
+      "description": "Groups of flows, and the services that these flows may use",
+      "name": "Projects"
+    },
+    {
+      "description": "Delivers flows to the SDK",
+      "name": "SDK"
+    },
+    {
+      "description": "Development, Production and any number of staging environments",
+      "name": "Environments"
+    },
+    {
+      "description": "Who can see and change a project and all its flows",
+      "name": "Project access"
+    },
+    {
+      "description": "Backend services that use the SDK",
+      "name": "Services"
+    },
+    {
+      "description": "Business processes that Guardian enforces",
+      "name": "Flows"
+    },
+    {
+      "description": "Secrets with which a service signs its requests. There is one active credential per environment",
+      "name": "Credentials"
+    },
+    {
+      "description": "Which version of a flow runs where, how, and for whom",
+      "name": "Flow settings"
+    },
+    {
+      "description": "Sessions and passwords",
+      "name": "Sign-in"
+    },
+    {
+      "description": "Saved states of a flow. A finalized version never changes",
+      "name": "Flow versions"
+    },
+    {
+      "description": "Unsaved work on a flow, which only the person who started it can see",
+      "name": "Editing sessions"
+    },
+    {
+      "description": "Accounts of people, for administrators",
+      "name": "Users"
     }
   ]
 }

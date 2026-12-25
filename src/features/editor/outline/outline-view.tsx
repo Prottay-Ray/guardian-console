@@ -112,8 +112,8 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                               Then {nameOf(target)}
                               <span className="text-muted">
                                 {window && ` ${window}`}
-                                {stage.contextStoragePolicy &&
-                                  `, run kept in ${KEPT_IN[stage.contextStoragePolicy]}`}
+                                {stage.storagePolicy &&
+                                  `, run kept in ${KEPT_IN[stage.storagePolicy]}`}
                               </span>
                             </span>
                           </li>

@@ -14,11 +14,11 @@ const UNITS = [
 const DEFAULT_UNIT = 60_000;
 
 /** The largest unit that shows the value as a whole number, so nothing is rounded. */
-function unitFor(ms: number | null): number {
+function unitFor(ms: number | null, units: typeof UNITS): number {
   if (ms === null || ms === 0) {
     return DEFAULT_UNIT;
   }
-  return UNITS.findLast((unit) => ms % unit.value === 0)?.value ?? 1;
+  return units.findLast((unit) => ms % unit.value === 0)?.value ?? 1;
 }
 
 interface DurationInputProps {
@@ -26,6 +26,8 @@ interface DurationInputProps {
   label: string;
   value: number | null;
   onChange: (ms: number | null) => void;
+  /** The longest time that makes sense. Leaves out the units that are only for longer ones. */
+  max?: number;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -39,18 +41,22 @@ export function DurationInput({
   label,
   value,
   onChange,
+  max = Infinity,
   placeholder,
   disabled,
   className,
   ...aria
 }: DurationInputProps) {
-  const [unit, setUnit] = useState(() => unitFor(value));
+  const units = UNITS.filter((it) => it.value < max);
+  const [unit, setUnit] = useState(() => unitFor(value, units));
   const [text, setText] = useState(() => (value === null ? '' : String(value / unit)));
   const [known, setKnown] = useState(value);
 
-  // The value changed outside this input, for example through undo.
-  if (value !== known) {
-    const nextUnit = value !== null && value % unit === 0 ? unit : unitFor(value);
+  // The value or its limit changed outside this input, for example through undo.
+  const hasUnit = units.some((it) => it.value === unit);
+  if (value !== known || !hasUnit) {
+    const fits = hasUnit && value !== null && value % unit === 0;
+    const nextUnit = fits ? unit : unitFor(value, units);
     setKnown(value);
     setUnit(nextUnit);
     setText(value === null ? '' : String(value / nextUnit));
@@ -82,7 +88,7 @@ export function DurationInput({
       <Select
         aria-label={`${label} unit`}
         value={unit}
-        options={UNITS}
+        options={units}
         disabled={disabled ?? false}
         onChange={(next) => commit(text, next)}
         className="w-26 shrink-0"

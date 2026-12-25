@@ -1,9 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { settingsApi } from '@/api/endpoints';
 import { failureText } from '@/api/errors';
+import { COMMENT_LENGTH } from '@/api/limits';
 import type { Environment, Flow, FlowSetting } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Field, Textarea } from '@/components/ui/field';
 import { audienceText, flowQuery, refreshFlows } from '@/features/flows';
 import { explainStale } from './switch-setting';
 
@@ -17,11 +20,12 @@ interface RemoveSettingDialogProps {
 export function RemoveSettingDialog(props: RemoveSettingDialogProps) {
   const { flow, environment, setting, onClose } = props;
   const queryClient = useQueryClient();
+  const [comment, setComment] = useState('');
   const isWhole = setting.audienceIds.length === 0;
   const remove = useMutation({
     mutationFn: async () => {
       try {
-        return await settingsApi.remove(flow.id, setting);
+        return await settingsApi.remove(flow.id, setting, comment.trim() || undefined);
       } catch (error) {
         throw explainStale(error);
       }
@@ -47,6 +51,18 @@ export function RemoveSettingDialog(props: RemoveSettingDialogProps) {
       pending={remove.isPending}
       error={failureText(remove.error)}
       onConfirm={() => remove.mutate()}
+      field={
+        <Field label="Comment (optional)" hint="Shown in the history.">
+          {(control) => (
+            <Textarea
+              {...control}
+              maxLength={COMMENT_LENGTH}
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+            />
+          )}
+        </Field>
+      }
     >
       <p>
         {isWhole

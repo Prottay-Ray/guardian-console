@@ -99,9 +99,7 @@ export function RunSection({ stage }: { stage: Stage }) {
                 onClick={() =>
                   editor.goTo(
                     source.stageKey,
-                    source.contextStoragePolicy === 'SERVER'
-                      ? 'identifier.indexParams'
-                      : 'contextStoragePolicy',
+                    source.storagePolicy === 'SERVER' ? 'identifier.indexParams' : 'storagePolicy',
                   )
                 }
               >

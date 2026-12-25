@@ -37,6 +37,9 @@ export type ProjectService = Schemas['ProjectServiceResponse'];
 export type Member = Schemas['MemberResponse'];
 /** An `accessLevel` of `null` means that the person is not a member yet. */
 export type MemberCandidate = Schemas['MemberCandidateResponse'];
+/** Everything that gives a person access, not only what was given to them here. */
+export type PersonAccess = Schemas['PersonAccessResponse'];
+export type AccessSource = PersonAccess['grants'][number]['source'];
 
 export type Flow = Schemas['FlowResponse'];
 export type FlowStatus = Flow['status'];
@@ -61,7 +64,7 @@ export type FlowGraph = Schemas['FlowGraph'];
 export type Connector = Schemas['Connector'];
 /** A `contextWhitelist` of `null` keeps all context, an empty list keeps none. */
 export type Stage = Schemas['StageNode'];
-export type ContextStoragePolicy = NonNullable<Stage['contextStoragePolicy']>;
+export type StoragePolicy = NonNullable<Stage['storagePolicy']>;
 export type Identifier = Schemas['IdentifierSpec'];
 export type ResolutionPolicy = NonNullable<Identifier['resolutionPolicy']>;
 /** A `repeatMax` of `null` means unlimited, and so does leaving it out, so it must always be sent. */

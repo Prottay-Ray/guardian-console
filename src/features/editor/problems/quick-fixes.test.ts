@@ -30,13 +30,13 @@ describe('quick fixes', () => {
   it('clears everything about storage on an end stage', () => {
     const graph = updateStage(bookingFlow(), KEYS.complete, (stage) => ({
       ...stage,
-      contextStoragePolicy: 'SERVER',
+      storagePolicy: 'SERVER',
       ttlMs: 1000,
       contextWhitelist: [],
     }));
-    const fixed = apply(graph, issue('INVALID_STORAGE', 'contextStoragePolicy', KEYS.complete));
+    const fixed = apply(graph, issue('INVALID_STORAGE', 'storagePolicy', KEYS.complete));
     expect(stageOf(fixed, KEYS.complete)).toMatchObject({
-      contextStoragePolicy: null,
+      storagePolicy: null,
       ttlMs: null,
       contextWhitelist: null,
     });
@@ -45,11 +45,11 @@ describe('quick fixes', () => {
   it('keeps an index by moving its context to Redis', () => {
     const graph = updateStage(bookingFlow(), KEYS.initiate, (stage) => ({
       ...stage,
-      contextStoragePolicy: 'CLIENT',
+      storagePolicy: 'CLIENT',
     }));
     const fixed = apply(graph, issue('INVALID_STORAGE', 'identifier.indexParams', KEYS.initiate));
     const stage = stageOf(fixed, KEYS.initiate);
-    expect(stage.contextStoragePolicy).toBe('SERVER');
+    expect(stage.storagePolicy).toBe('SERVER');
     expect(stage.identifier?.indexParams).toContain('booking_user');
   });
 
@@ -71,6 +71,16 @@ describe('quick fixes', () => {
       resolutionPolicy: 'INITIALIZE',
       lookupParams: null,
     });
+  });
+
+  it('keeps the run in Redis when a cookie cannot do what somebody chose', () => {
+    const graph = bookingFlow();
+    for (const wrong of [
+      issue('INVALID_STORAGE', 'ttlMs', KEYS.create),
+      issue('INEXACT_REPETITION', 'validator.repeatMax', KEYS.create),
+    ]) {
+      expect(stageOf(apply(graph, wrong), KEYS.create).storagePolicy).toBe('SERVER');
+    }
   });
 
   it('removes a loop and its limits together', () => {

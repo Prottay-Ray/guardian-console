@@ -80,7 +80,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
         ) : (
           <>
             <Fact label="Kept in">
-              {stage.contextStoragePolicy ? STORAGE_LABELS[stage.contextStoragePolicy] : 'Not set'}
+              {stage.storagePolicy ? STORAGE_LABELS[stage.storagePolicy] : 'Not set'}
             </Fact>
             <Fact label="Kept for">
               {stage.ttlMs === null ? 'Not set' : formatDuration(stage.ttlMs)}
