@@ -47,6 +47,26 @@ test('a failed refresh does not take the new secret away', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: /^Connect / });
   await expect(dialog).toBeVisible();
 
+test('limits from which networks a service connects', async ({ page }) => {
+  const service = await new TestApi(page).createService(unique('sdk'));
+  await page.goto(`/services/${service.id}`);
+  const staging = page.getByRole('region', { name: 'Staging' });
+  await staging.getByRole('button', { name: /^Change allowed networks/ }).click();
+  const network = page.getByLabel('Network 1', { exact: true });
+  await network.fill('10.1.2.3/8');
+  await save();
+  await expect(network).toHaveAccessibleDescription(/10\.0\.0\.0\/8/);
+
+  await network.fill('10.0.0.0/8');
+  await save();
+  await expect(staging.getByText('10.0.0.0/8')).toBeVisible();
+
+  async function save() {
+    await page.getByRole('button', { name: 'Review change' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+  }
+});
+
   let refused = 0;
   await page.route(`**/api/v1/services/${service.id}`, (route) => {
     refused += 1;
