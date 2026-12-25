@@ -190,6 +190,18 @@ it('says when a run was over, and when a body cannot be read', async () => {
   expect(await panel.findByText(/Guardian cannot read the body of the answer/)).toBeVisible();
 });
 
+it('says that a path with dots cannot be read', async () => {
+  answer({
+    outcome: 'BLOCKED',
+    rule: 'MATCHER',
+    blockedReason: 'FLOW_VIOLATION',
+    request: { ...NOTHING.request, path: null },
+  });
+  const panel = await openPanel();
+  await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+  expect(await panel.findByText(/does not read a path with “.” or “..” in it/)).toBeVisible();
+});
+
 describe('a lookup', () => {
   const values = (name: string, value: unknown) => ({
     groups: [{ name, values: [value] }],

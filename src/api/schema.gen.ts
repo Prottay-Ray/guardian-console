@@ -348,6 +348,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/editor-sessions/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start to edit a flow from a file
+         * @description Reads a file that `exportVersion` returned or a person wrote, as a new flow or as the next draft of an existing one. The answer is an editing session with changes that are not saved. Mistakes in the file are in `errors`, and their `field` starts with `file`.
+         */
+        post: operations["importFlow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/editor-sessions/{id}": {
         parameters: {
             query?: never;
@@ -1805,6 +1825,21 @@ export interface components {
             /** @enum {string|null} */
             resolutionPolicy?: "INITIALIZE" | "COOKIE_ONLY" | "IDENTIFIER_ONLY" | "COOKIE_OR_IDENTIFIER" | null;
         };
+        ImportFlowRequest: {
+            description?: string;
+            /** @description The text of the file, unchanged. docs/flow-file.md of the SDK describes it */
+            file: string;
+            /** Format: int64 */
+            flowId?: number;
+            /** @description For a new flow. Without it, the flow gets the name from the file */
+            name?: string;
+            /** Format: int64 */
+            projectId?: number;
+            /** @description IDs of the services to use, by their name in the file. Only needed for names that no service of the project has */
+            services?: {
+                [key: string]: number;
+            };
+        };
         InvalidRequestProblem: {
             /** @enum {string} */
             code: "INVALID_REQUEST";
@@ -2150,7 +2185,8 @@ export interface components {
                 [key: string]: string;
             };
             method: string;
-            path: string;
+            /** @description Repeated slashes count as one. Null for a path with . or .. in it, also when they are encoded. Every expression that reads it then fails */
+            path: string | null;
             query: {
                 [key: string]: string;
             };
@@ -2240,7 +2276,7 @@ export interface components {
             detail: string;
             /** @description The path of the request */
             instance?: string;
-            /** @description Names of the services that are not assigned */
+            /** @description Names of the services that the project does not have */
             services: string[];
             /** Format: int32 */
             status: number;
@@ -3849,6 +3885,84 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    importFlow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportFlowRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EditorSessionResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `SERVICE_NOT_IN_PROJECT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["ServiceNotInProjectProblem"];
                 };
             };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */

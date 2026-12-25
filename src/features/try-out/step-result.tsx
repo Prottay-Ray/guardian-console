@@ -10,13 +10,13 @@ import { Evaluation, showValue } from './evaluation';
 import { LookupResult } from './lookup-result';
 import type { StepDraft } from './model/steps';
 import {
-  bodyProblems,
   explanation,
   headline,
   lookOf,
   MATCHER_SETTING,
   settingFor,
   stageIn,
+  unreadableParts,
 } from './words';
 
 interface StepResultProps {
@@ -43,7 +43,7 @@ export function StepResult({ graph, step, result, onChange, onGoTo }: StepResult
           <h3 className="text-base wrap-anywhere">{headline(result, graph)}</h3>
           <p>{explanation(result, graph, step)}</p>
         </div>
-        {bodyProblems(result).map((problem) => (
+        {unreadableParts(result).map((problem) => (
           <p key={problem}>{problem}</p>
         ))}
         {lookup && <LookupResult graph={graph} lookup={lookup} onGoTo={onGoTo} />}

@@ -120,9 +120,14 @@ function cannotTry(rule: TryRule | null): string {
   }
 }
 
-/** Why an expression could not read a body. It decides nothing when no expression reads it. */
-export function bodyProblems({ outcome, rule, request, response }: TryStepResult): string[] {
+/** Why an expression could not read a part of a request. It decides nothing when no expression reads that. */
+export function unreadableParts({ outcome, rule, request, response }: TryStepResult): string[] {
   return [
+    ...(outcome !== 'DONE' && request.path === null
+      ? [
+          'Guardian does not read a path with “.” or “..” in it, so every expression about the path fails.',
+        ]
+      : []),
     ...(outcome !== 'DONE' && request.bodyProblem !== null
       ? [bodyProblem('request', request.bodyProblem)]
       : []),
