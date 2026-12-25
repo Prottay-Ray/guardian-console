@@ -149,7 +149,8 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 - Rename: click the name on the selected stage. The first click only selects, so that Delete and the other shortcuts work on the stage.
 - Repeat: one switch creates the self-connector **and** raises `repeatMax` together. The server rejects either one alone. It is unavailable on Start and End, with the reason shown.
 - Delete: the bin on the stage, or the Delete key. It removes the stage and its connectors, reconnects nothing, and offers Undo.
-- A stage that becomes an End keeps its storage values until the user accepts "Clear storage settings". They are never dropped silently.
+- A stage that gets its first successor keeps its context in the browser cookie for 30 minutes, until someone chooses otherwise. Without this, every new connector would begin with two problems. The default goes away again with the last successor.
+- A stage that becomes an End keeps storage values that someone chose until the user accepts "Clear storage settings". They are never dropped silently.
 - Undo and redo, multi-select, copy and paste (new stage keys), Tidy up, minimap, zoom to fit, `Cmd/Ctrl+K` command menu.
 - **Outline view:** the same flow as an editable list, so it can be built entirely by keyboard or screen reader.
 - Below 1024 px wide the editor is read-only. A canvas with settings beside it does not fit a phone, and building a flow is not urgent. All other screens work down to 375 px, above all what is urgent: switching a flow off, lowering its mode and publishing another version.

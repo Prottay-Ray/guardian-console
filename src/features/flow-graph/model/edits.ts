@@ -1,5 +1,14 @@
 import type { Connector, FlowGraph, Stage } from '@/api/types';
-import { DEFAULT_VALIDATOR, LIMITS, validatorOf, withValidator } from './stage';
+import {
+  DEFAULT_STORAGE,
+  DEFAULT_VALIDATOR,
+  hasDefaultStorage,
+  hasStorageSettings,
+  LIMITS,
+  validatorOf,
+  withoutStorage,
+  withValidator,
+} from './stage';
 
 /* Every edit returns a new graph and leaves the old one untouched, which makes undo trivial. */
 
@@ -67,19 +76,38 @@ export function connect(graph: FlowGraph, from: string, to: string): FlowGraph {
   if (from === to) {
     return setRepetition(graph, from, { min: 1, max: null });
   }
-  return { ...graph, connectors: [...graph.connectors, { fromStageKey: from, toStageKey: to }] };
+  // From now on the stage passes something on, so it needs a place and a time for that.
+  const ready = updateStage(graph, from, (stage) =>
+    hasStorageSettings(stage) ? stage : { ...stage, ...DEFAULT_STORAGE },
+  );
+  return { ...ready, connectors: [...graph.connectors, { fromStageKey: from, toStageKey: to }] };
+}
+
+/** An end stage must not have these settings. Those that somebody chose stay until they decide. */
+function clearUnusedDefaults(graph: FlowGraph): FlowGraph {
+  const leading = new Set(
+    graph.connectors.filter((it) => it.fromStageKey !== it.toStageKey).map((it) => it.fromStageKey),
+  );
+  return {
+    ...graph,
+    stages: graph.stages.map((stage) =>
+      hasDefaultStorage(stage) && !leading.has(stage.stageKey)
+        ? withoutStorage(graph, stage)
+        : stage,
+    ),
+  };
 }
 
 export function disconnect(graph: FlowGraph, connector: Connector): FlowGraph {
   if (connector.fromStageKey === connector.toStageKey) {
     return setRepetition(graph, connector.fromStageKey, null);
   }
-  return {
+  return clearUnusedDefaults({
     ...graph,
     connectors: graph.connectors.filter(
       (it) => it.fromStageKey !== connector.fromStageKey || it.toStageKey !== connector.toStageKey,
     ),
-  };
+  });
 }
 
 export interface Repetition {
@@ -131,13 +159,13 @@ export function updateStage(
 /** Removes the stages with their connectors. Nothing is reconnected. */
 export function removeStages(graph: FlowGraph, stageKeys: readonly string[]): FlowGraph {
   const removed = new Set(stageKeys);
-  return {
+  return clearUnusedDefaults({
     ...graph,
     stages: graph.stages.filter((stage) => !removed.has(stage.stageKey)),
     connectors: graph.connectors.filter(
       (it) => !removed.has(it.fromStageKey) && !removed.has(it.toStageKey),
     ),
-  };
+  });
 }
 
 export type Positions = ReadonlyMap<string, { x: number; y: number }>;

@@ -25,6 +25,18 @@ export const DEFAULT_VALIDATOR: Validator = {
   responseValidator: null,
 };
 
+/** What a stage begins with once another one follows it. The canvas shows the time at once. */
+export const DEFAULT_STORAGE = { contextStoragePolicy: 'CLIENT', ttlMs: 30 * 60_000 } as const;
+
+export function hasDefaultStorage(stage: Stage): boolean {
+  return (
+    stage.contextStoragePolicy === DEFAULT_STORAGE.contextStoragePolicy &&
+    stage.ttlMs === DEFAULT_STORAGE.ttlMs &&
+    stage.contextWhitelist === null &&
+    !stage.identifier?.indexParams
+  );
+}
+
 export function validatorOf(stage: Stage): Validator {
   return stage.validator ?? DEFAULT_VALIDATOR;
 }

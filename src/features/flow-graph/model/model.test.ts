@@ -104,6 +104,36 @@ describe('edits', () => {
     expect(successorsOf(stage.stageKey)).toEqual([KEYS.initiate]);
   });
 
+  describe('the place for the context', () => {
+    const add = (graph: FlowGraph, name: string) => {
+      const stage = createStage({ serviceId: 1, name, position: { x: 0, y: 0 } });
+      return { graph: { ...graph, stages: [...graph.stages, stage] }, key: stage.stageKey };
+    };
+    const first = add({ ...bookingFlow(), stages: [], connectors: [] }, 'First');
+    const second = add(first.graph, 'Second');
+    const link = { fromStageKey: first.key, toStageKey: second.key };
+    const connected = connect(second.graph, first.key, second.key);
+
+    it('is the browser cookie as soon as something follows', () => {
+      expect(stageOf(connected, first.key)).toMatchObject({
+        contextStoragePolicy: 'CLIENT',
+        ttlMs: 1_800_000,
+      });
+      expect(stageOf(connected, second.key).contextStoragePolicy).toBeNull();
+    });
+
+    it('goes away again when nothing follows any more', () => {
+      expect(disconnect(connected, link).stages).toEqual(second.graph.stages);
+      expect(removeStages(connected, [second.key]).stages).toEqual(first.graph.stages);
+    });
+
+    it('stays when somebody chose it', () => {
+      const chosen = updateStage(connected, first.key, (stage) => ({ ...stage, ttlMs: 60_000 }));
+      expect(stageOf(connect(chosen, second.key, first.key), first.key).ttlMs).toBe(60_000);
+      expect(stageOf(disconnect(chosen, link), first.key).ttlMs).toBe(60_000);
+    });
+  });
+
   it('ignores a connector that already exists', () => {
     const graph = bookingFlow();
     expect(connect(graph, KEYS.create, KEYS.initiate)).toBe(graph);
