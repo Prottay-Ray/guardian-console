@@ -21,14 +21,15 @@ export function NotFoundPage() {
   );
 }
 
+/** Beside the navigation, which has the main part of the page already. */
 export function ForbiddenPage() {
   return (
-    <main>
+    <>
       <title>No access · Guardian</title>
       <EmptyState title="You do not have access to this page" action={<BackHome />}>
         Only administrators of Guardian can open it.
       </EmptyState>
-    </main>
+    </>
   );
 }
 

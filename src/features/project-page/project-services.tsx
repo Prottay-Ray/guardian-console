@@ -11,16 +11,11 @@ import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
-import { Notice } from '@/components/ui/notice';
-import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { useActorName, useIsAdmin } from '@/features/auth';
-import { assignedServicesQuery, useAssignService, useRemoveService } from '@/features/projects';
-import { servicesQuery } from '@/features/services';
+import { useActorName } from '@/features/auth';
+import { AssignServiceDialog, assignedServicesQuery, useRemoveService } from '@/features/services';
 import { formatDateTime } from '@/lib/format';
 
 export function ProjectServices({ project }: { project: Project }) {
@@ -54,13 +49,7 @@ export function ProjectServices({ project }: { project: Project }) {
           )
         }
       </QueryPanel>
-      {isAssigning && (
-        <AssignDialog
-          project={project}
-          assigned={services.data ?? []}
-          onClose={() => setAssigning(false)}
-        />
-      )}
+      {isAssigning && <AssignServiceDialog project={project} onClose={() => setAssigning(false)} />}
       {removing && (
         <RemoveDialog project={project} service={removing} onClose={() => setRemoving(null)} />
       )}
@@ -105,10 +94,10 @@ function AssignedTable({ services, onRemove }: AssignedTableProps) {
               <p className="line-clamp-2 break-words text-muted">{service.description}</p>
             )}
           </Td>
-          <Td>
+          <Td label="Status">
             <StatusBadge status={service.status} />
           </Td>
-          <Td className="whitespace-nowrap">
+          <Td label="Assigned" className="whitespace-nowrap">
             {formatDateTime(service.assignedAt)}
             <div className="text-xs text-muted">
               {actorName(service.assignedBy, service.assignedByName)}
@@ -128,71 +117,6 @@ function AssignedTable({ services, onRemove }: AssignedTableProps) {
         </Tr>
       ))}
     </Table>
-  );
-}
-
-interface AssignDialogProps {
-  project: Project;
-  assigned: ProjectService[];
-  onClose: () => void;
-}
-
-function AssignDialog({ project, assigned, onClose }: AssignDialogProps) {
-  const isAdmin = useIsAdmin();
-  const services = useQuery(servicesQuery);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const assign = useAssignService(project.id);
-  const others = services.data?.filter(
-    (service) => !assigned.some((it) => it.serviceId === service.id),
-  );
-  const failure = failureText(assign.error) ?? failureText(services.error);
-  return (
-    <Dialog
-      open
-      onOpenChange={onClose}
-      title="Assign a service"
-      description={`Flows in ${project.name} can use it at once.`}
-      footer={
-        <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button
-            variant="primary"
-            disabled={chosen === null}
-            pending={assign.isPending}
-            onClick={() => chosen !== null && assign.mutate(chosen, { onSuccess: onClose })}
-          >
-            Assign
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        {failure && <Notice tone="danger">{failure}</Notice>}
-        {others?.length === 0 ? (
-          <Notice>
-            {isAdmin
-              ? 'Every service is assigned already. Add another one on the page Services.'
-              : 'Every service is assigned already. An administrator can add another one.'}
-          </Notice>
-        ) : (
-          <Field label="Service">
-            {(control) => (
-              <Select
-                {...control}
-                value={chosen}
-                options={(others ?? []).map((service) => ({
-                  value: service.id,
-                  label: service.name,
-                  note: service.status === 'INACTIVE' ? 'inactive' : undefined,
-                }))}
-                placeholder={services.isPending ? 'Loading…' : 'Choose a service'}
-                onChange={setChosen}
-              />
-            )}
-          </Field>
-        )}
-      </div>
-    </Dialog>
   );
 }
 

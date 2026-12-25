@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 import { hasAccess } from '@/api/access';
 import { failureText } from '@/api/errors';
 import { Button } from '@/components/ui/button';
-import { projectQuery, useAssignService } from '@/features/projects';
+import { projectQuery } from '@/features/projects';
+import { useAssignService } from '@/features/services';
 import { useEditor, useEditorState } from '../editor-context';
 
 /** Fixes the project instead of the flow, so only its managers can do it. */

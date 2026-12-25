@@ -16,6 +16,8 @@ it('is only for administrators', async () => {
   openPage('/environments');
   expect(await screen.findByText('You do not have access to this page')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Environments' })).not.toBeInTheDocument();
+  // The way on from here.
+  expect(screen.getByRole('link', { name: 'Flows' })).toBeInTheDocument();
 });
 
 it('keeps the name of Production, which cannot be switched off either', async () => {

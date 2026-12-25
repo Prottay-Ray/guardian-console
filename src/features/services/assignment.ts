@@ -1,12 +1,11 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { projectsApi } from '@/api/endpoints';
-import { refreshServices } from '@/features/services';
-import { projectQuery } from './queries';
+import { refreshServices, SERVICES_KEY } from './queries';
 
 /** The services that the flows of a project may use, with who assigned them. */
 export const assignedServicesQuery = (projectId: number) =>
   queryOptions({
-    queryKey: [...projectQuery(projectId).queryKey, 'services'],
+    queryKey: [...SERVICES_KEY, 'assigned', projectId],
     queryFn: async () => (await projectsApi.listServices(projectId)).items,
   });
 
@@ -17,12 +16,7 @@ function useServiceChange(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (serviceId: number) => send(projectId, serviceId),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: assignedServicesQuery(projectId).queryKey }),
-        // The editor offers the services of the project.
-        refreshServices(queryClient),
-      ]),
+    onSuccess: () => refreshServices(queryClient),
   });
 }
 

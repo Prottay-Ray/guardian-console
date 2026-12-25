@@ -38,7 +38,7 @@ Left sidebar: Projects, Flows, Services, and for administrators Environments and
 | `/sign-in`                           | Email and password                                                     | Public                                                   |
 | `/forgot-password`                   | Ask for an email with a link, when the server sends emails             | Public                                                   |
 | `/set-password`                      | Set or reset a password from a link, with a code if it was emailed     | Public                                                   |
-| `/projects`                          | The projects someone is in. New project                                | Everyone; creating needs Manager of any project          |
+| `/projects`                          | The projects someone is in, and the first steps. New project           | Everyone; creating needs Manager of any project          |
 | `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                | Viewer; People and Settings need Manager                 |
 | `/flows`                             | Flow list: search, filters and order are kept in the address. New flow | Everyone, with the flows they may see                    |
 | `/flows/$flowId`                     | Tabs: Versions, History, People, Environments, Settings                | Viewer; People needs Manager                             |
@@ -62,6 +62,13 @@ An account is an administrator or a member. What a member can do depends on thei
 - Someone without any access is told whom to ask, and which address to give them.
 
 Every screen has designed loading, empty, error, forbidden and not-found states.
+
+### From an empty installation to the first flow
+
+Until a flow is published, the home page of an administrator shows four steps: add a service, connect it with a credential, build a flow, publish it to Development. Each is ticked off by what the server knows, so nothing is stored and the guide goes away by itself. Only administrators see it, because the first two steps are theirs.
+
+- Adding a service asks for its project right away, because a service without a project cannot be used. With one project, it is chosen already. The rotation grace period is not asked: it starts with the server's default and is on the page of the service.
+- Whoever needs a service can get one on the spot: an empty project, its Services tab and the empty canvas offer to assign one, and administrators can add a new one in the same dialog.
 
 ### Screen details that matter
 
@@ -87,6 +94,7 @@ Every screen has designed loading, empty, error, forbidden and not-found states.
 - **Environments:** only staging environments can be added, renamed, switched off and deleted. Development and Production always exist.
 - **Credentials:** grouped by environment, because each has its own. Generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
+- **Connecting a service:** a new credential opens a dialog with everything the SDK needs for this service and environment. It is the place for the configuration to copy, once the names of the SDK's settings are final.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.
 - **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. The email address is only chosen once, so the form says so and the drawer shows it as text. Changing your own role or status warns that it signs you out. The last-administrator error is explained in place.
 
@@ -228,6 +236,7 @@ src/
     flow-page/    the page of one flow
     publishing/   the publish dialog and the actions of a version
     versions/     version page and comparison
+    home/         the list of projects and the first steps
     projects/ project-page/ people/ environments/
     services/ users/ auth/ account/
 ```

@@ -1,31 +1,24 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Plus, Server } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { servicesApi } from '@/api/endpoints';
 import type { Service } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
-import { DurationInput } from '@/components/ui/duration-input';
-import { Field, Input, Textarea } from '@/components/ui/field';
-import { Notice } from '@/components/ui/notice';
 import { Page } from '@/components/ui/page';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin } from '@/features/auth';
 import { cn } from '@/lib/cn';
-import { showFieldErrors } from '@/lib/form-errors';
 import { formatDateTime } from '@/lib/format';
-import { refreshServices, servicesQuery } from './queries';
-import { DEFAULT_GRACE_PERIOD_MS, GRACE_PERIOD_HINT, newServiceSchema } from './service-form';
+import { AddServiceDialog } from './add-service-dialog';
+import { servicesQuery } from './queries';
 
 export function ServicesPage() {
   const isAdmin = useIsAdmin();
+  const navigate = useNavigate();
   const services = useQuery(servicesQuery);
   const [isAdding, setAdding] = useState(false);
   const addButton = isAdmin && (
@@ -52,7 +45,12 @@ export function ServicesPage() {
           )
         }
       </QueryPanel>
-      {isAdding && <AddServiceDialog onClose={() => setAdding(false)} />}
+      {isAdding && (
+        <AddServiceDialog
+          onAdded={({ id }) => navigate({ to: '/services/$serviceId', params: { serviceId: id } })}
+          onClose={() => setAdding(false)}
+        />
+      )}
     </Page>
   );
 }
@@ -83,98 +81,14 @@ function ServiceTable({ services }: { services: Service[] }) {
               <p className="line-clamp-2 break-words text-muted">{service.description}</p>
             )}
           </Td>
-          <Td>
+          <Td label="Status">
             <StatusBadge status={service.status} />
           </Td>
-          <Td className="whitespace-nowrap text-muted">{formatDateTime(service.createdAt)}</Td>
+          <Td label="Added" className="whitespace-nowrap text-muted">
+            {formatDateTime(service.createdAt)}
+          </Td>
         </Tr>
       ))}
     </Table>
-  );
-}
-
-function AddServiceDialog({ onClose }: { onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const [failure, setFailure] = useState<string | null>(null);
-  const form = useForm({
-    resolver: zodResolver(newServiceSchema),
-    defaultValues: {
-      name: '',
-      description: '',
-      credentialRotationGracePeriodMs: DEFAULT_GRACE_PERIOD_MS,
-    },
-  });
-  const create = useMutation({
-    mutationFn: servicesApi.create,
-    onMutate: () => setFailure(null),
-    onError: (error) => setFailure(showFieldErrors(form, error)),
-    onSuccess: async (service) => {
-      await refreshServices(queryClient);
-      await navigate({ to: '/services/$serviceId', params: { serviceId: service.id } });
-    },
-  });
-  const { errors } = form.formState;
-  return (
-    <Dialog
-      open
-      onOpenChange={onClose}
-      title="Add a service"
-      footer={
-        <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="add-service" variant="primary" pending={create.isPending}>
-            Add service
-          </Button>
-        </>
-      }
-    >
-      <form
-        id="add-service"
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={form.handleSubmit((values) => create.mutate(values))}
-      >
-        {failure && <Notice tone="danger">{failure}</Notice>}
-        <Field
-          label="Name"
-          hint="The SDK uses this name, and it cannot be changed later."
-          error={errors.name?.message}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="payment-service"
-              {...form.register('name')}
-            />
-          )}
-        </Field>
-        <Field label="Description (optional)" error={errors.description?.message}>
-          {(control) => <Textarea {...control} {...form.register('description')} />}
-        </Field>
-        <Controller
-          control={form.control}
-          name="credentialRotationGracePeriodMs"
-          render={({ field, fieldState }) => (
-            <Field
-              label="Rotation grace period"
-              hint={GRACE_PERIOD_HINT}
-              error={fieldState.error?.message}
-            >
-              {(control) => (
-                <DurationInput
-                  {...control}
-                  label="Rotation grace period"
-                  value={Number.isNaN(field.value) ? null : field.value}
-                  onChange={(value) => field.onChange(value ?? Number.NaN)}
-                />
-              )}
-            </Field>
-          )}
-        />
-      </form>
-    </Dialog>
   );
 }

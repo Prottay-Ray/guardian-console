@@ -6,6 +6,7 @@ import {
   lazyRouteComponent,
   Outlet,
   redirect,
+  type ErrorComponentProps,
 } from '@tanstack/react-router';
 import { hasCode } from '@/api/errors';
 import type { User } from '@/api/types';
@@ -22,7 +23,8 @@ import { EnvironmentsPage } from '@/features/environments';
 import { FlowPage, parseFlowSearch } from '@/features/flow-page';
 import { FlowsPage, parseFlowsSearch } from '@/features/flows';
 import { parseProjectSearch, ProjectPage } from '@/features/project-page';
-import { ProjectsPage } from '@/features/projects';
+import { ProjectsPage } from '@/features/home';
+import { projectsQuery } from '@/features/projects';
 import { ServicePage, ServicesPage } from '@/features/services';
 import { UsersPage } from '@/features/users';
 import { parseId } from '@/lib/ids';
@@ -88,21 +90,22 @@ const layoutRoute = createRoute({
   id: 'layout',
   component: AppLayout,
   notFoundComponent: NotFoundPage,
-  errorComponent: ({ error, reset }) =>
-    error instanceof ForbiddenError ? (
-      <ForbiddenPage />
-    ) : (
-      <RouteErrorPage error={error} reset={reset} />
-    ),
+  errorComponent: RouteErrorPage,
 });
 
-/** The home page. Whatever leads home links to "/", so that only this decides where that is. */
+/**
+ * The home page. Whatever leads home links to "/", so that only this decides where that is. Someone
+ * who only has single flows would find an empty list of projects, so they start at their flows.
+ */
 const indexRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: '/',
-  beforeLoad: () => {
+  beforeLoad: async ({ context: { me, queryClient } }) => {
+    // The page itself says so when the projects cannot be loaded.
+    const projects = await queryClient.query(projectsQuery).catch(() => null);
+    const to = projects?.length === 0 && me.role !== 'ADMIN' ? '/flows' : '/projects';
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's API.
-    throw redirect({ to: '/projects', replace: true });
+    throw redirect({ to, replace: true });
   },
 });
 
@@ -185,6 +188,7 @@ const environmentsRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: '/environments',
   beforeLoad: ({ context }) => requireAdmin(context.me),
+  errorComponent: AdminErrorPage,
   component: EnvironmentsPage,
 });
 
@@ -192,6 +196,7 @@ const usersRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: '/users',
   beforeLoad: ({ context }) => requireAdmin(context.me),
+  errorComponent: AdminErrorPage,
   component: UsersPage,
 });
 
@@ -237,6 +242,11 @@ declare module '@tanstack/react-router' {
   interface Register {
     router: ReturnType<typeof createAppRouter>;
   }
+}
+
+/** Keeps the navigation, so that people can go on from here. */
+function AdminErrorPage(props: ErrorComponentProps) {
+  return props.error instanceof ForbiddenError ? <ForbiddenPage /> : <RouteErrorPage {...props} />;
 }
 
 /** What people may do elsewhere depends on their access to a project or a flow, not on their role. */

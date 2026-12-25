@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -81,6 +81,32 @@ describe('the services of a project', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
     await waitFor(() => expect(isAssigned).toBe(true));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('are what a project without any needs before its first flow', async () => {
+    server.use(get('/projects/1/services', { items: [] }), get('/flows', page([])));
+    show('MANAGER');
+    expect(await screen.findByText('Assign a service first')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Assign a service' }));
+    expect(await screen.findByRole('combobox', { name: 'Service' })).toBeInTheDocument();
+  });
+
+  it('say so when there is none, and only an administrator can add one', async () => {
+    server.use(get('/projects/1/services', { items: [] }), get('/services', page([])));
+    show('MANAGER', 'services');
+    const open = async () => {
+      await screen.findByText('No services yet');
+      await userEvent.click(screen.getByRole('button', { name: 'Assign a service' }));
+    };
+    await open();
+    expect(await screen.findByText(/There is no service yet. An admin/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    server.use(get('/auth/me', user({ role: 'ADMIN' })));
+    cleanup();
+    show('MANAGER', 'services');
+    await open();
+    expect(await screen.findByRole('dialog', { name: 'Add a service' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Project' })).not.toBeInTheDocument();
   });
 
   it('cannot be removed while flows run with them', async () => {

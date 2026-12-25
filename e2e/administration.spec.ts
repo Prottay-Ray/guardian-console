@@ -30,7 +30,7 @@ test('generates, rotates and revokes a credential', async ({ page }) => {
   secrets.forEach((secret) => expect(traces).not.toContain(secret));
 
   async function storeSecret(): Promise<string> {
-    const dialog = page.getByRole('dialog', { name: 'Store the new secret' });
+    const dialog = page.getByRole('dialog', { name: /^Connect / });
     const secret = await dialog.getByLabel('Secret', { exact: true }).inputValue();
     await expect(dialog.getByRole('button', { name: 'Done' })).toBeDisabled();
     await dialog.getByLabel('I have stored the secret').check();
@@ -44,7 +44,7 @@ test('a failed refresh does not take the new secret away', async ({ page }) => {
   await page.clock.install();
   await page.goto(`/services/${service.id}`);
   await page.getByRole('button', { name: 'Generate credential for Staging' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Store the new secret' });
+  const dialog = page.getByRole('dialog', { name: /^Connect / });
   await expect(dialog).toBeVisible();
 
   let refused = 0;
@@ -64,17 +64,13 @@ test('a failed refresh does not take the new secret away', async ({ page }) => {
   await expect(dialog.getByLabel('Secret', { exact: true })).not.toHaveValue('');
 });
 
-test('clearing the grace period of a new service is an error, not a crash', async ({ page }) => {
-  await page.goto('/services');
-  await page.getByRole('button', { name: 'Add service' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Name').fill(unique('service'));
-  await dialog.getByLabel('Rotation grace period', { exact: true }).fill('');
-  await dialog.getByRole('button', { name: 'Add service' }).click();
-  await expect(dialog.getByLabel('Rotation grace period', { exact: true })).toHaveAttribute(
-    'aria-invalid',
-    'true',
-  );
+test('clearing the grace period of a service is an error, not a crash', async ({ page }) => {
+  const service = await new TestApi(page).createService(unique('service'));
+  await page.goto(`/services/${service.id}`);
+  const period = page.getByLabel('Rotation grace period', { exact: true });
+  await period.fill('');
+  await page.getByRole('button', { name: /^Save/ }).click();
+  await expect(period).toHaveAttribute('aria-invalid', 'true');
 });
 
 test('an invited member sets a password, signs in and sees nothing yet', async ({
@@ -112,9 +108,6 @@ test('an invited member sets a password, signs in and sees nothing yet', async (
   await guest.getByLabel('Email').fill(`${id}@example.test`);
   await guest.getByLabel('Password').fill(password);
   await guest.getByRole('button', { name: 'Sign in' }).click();
-  await expect(guest.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
-  await expect(guest.getByText('You are not in a project yet')).toBeVisible();
-  await guest.getByRole('link', { name: 'Go to flows' }).click();
   await expect(guest.getByText('You have no access to a flow yet')).toBeVisible();
   await expect(guest.getByRole('button', { name: 'New flow' })).toHaveCount(0);
   await expect(guest.getByRole('link', { name: 'Users' })).toHaveCount(0);

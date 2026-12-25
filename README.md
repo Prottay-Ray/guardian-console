@@ -106,3 +106,4 @@ e2e/                   end-to-end tests
 When the API of the server changes, sign in, save its document from `/v3/api-docs` as
 `openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
 that no longer fits.
+    home/              the list of projects and the first steps

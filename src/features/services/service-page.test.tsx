@@ -102,7 +102,7 @@ describe('credentials', () => {
     const production = await inEnvironment('Production');
     await userEvent.click(production.getByRole('button', { name: /^Generate/ }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'Store the new secret for Production',
+      name: 'Connect booking-service to Production',
     });
     expect(within(dialog).getByDisplayValue('only-once')).toBeInTheDocument();
     expect(sent).toEqual([{ environmentId: 3 }]);

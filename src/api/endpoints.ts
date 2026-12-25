@@ -115,11 +115,8 @@ export const servicesApi = {
   list: (page: PageRequest & { projectId?: number }) =>
     request<Page<Service>>('GET', '/api/v1/services', { query: { ...page } }),
   get: (id: number) => request<Service>('GET', '/api/v1/services/{id}', { path: { id } }),
-  create: (service: {
-    name: string;
-    description: string;
-    credentialRotationGracePeriodMs: number;
-  }) => request<Service>('POST', '/api/v1/services', { json: service }),
+  create: (service: { name: string; description: string }) =>
+    request<Service>('POST', '/api/v1/services', { json: service }),
   update: (id: number, changes: ServiceChanges) =>
     request<Service>('PATCH', '/api/v1/services/{id}', { path: { id }, json: changes }),
   listCredentials: (serviceId: number, page: PageRequest) =>

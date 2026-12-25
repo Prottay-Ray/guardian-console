@@ -13,8 +13,9 @@ import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin, useMe } from '@/features/auth';
+import { projectsQuery, refreshProjects } from '@/features/projects';
 import { formatDateTime } from '@/lib/format';
-import { projectsQuery, refreshProjects } from './queries';
+import { FirstSteps } from './first-steps';
 
 export function ProjectsPage() {
   const me = useMe();
@@ -36,6 +37,7 @@ export function ProjectsPage() {
         )
       }
     >
+      {isAdmin && <FirstSteps />}
       <QueryPanel query={projects}>
         {(items) =>
           items.length === 0 ? (
@@ -104,8 +106,10 @@ function ProjectTable({ projects }: { projects: Project[] }) {
               <p className="line-clamp-2 break-words text-muted">{project.description}</p>
             )}
           </Td>
-          <Td>{ACCESS_LABELS[project.accessLevel]}</Td>
-          <Td className="whitespace-nowrap text-muted">{formatDateTime(project.createdAt)}</Td>
+          <Td label="Your access">{ACCESS_LABELS[project.accessLevel]}</Td>
+          <Td label="Created" className="whitespace-nowrap text-muted">
+            {formatDateTime(project.createdAt)}
+          </Td>
         </Tr>
       ))}
     </Table>

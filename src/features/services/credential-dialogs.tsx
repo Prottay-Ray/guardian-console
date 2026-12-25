@@ -60,14 +60,17 @@ interface SecretDialogProps {
 export function SecretDialog({ issued, environment, onClose }: SecretDialogProps) {
   return (
     <OneTimeDialog
-      title={`Store the new secret for ${environment.name}`}
-      description="Guardian shows this secret only now. If you lose it, rotate the credential to get another one."
+      title={`Connect ${issued.serviceName} to ${environment.name}`}
+      description="Give these values to the Guardian SDK in this service. The secret is shown only now. If you lose it, rotate the credential to get another one."
       confirmation="I have stored the secret"
       onClose={onClose}
     >
       <CopyField label="Service name" value={issued.serviceName} />
       <CopyField label="Credential ID" value={String(issued.credentialId)} />
       <CopyField label="Secret" value={issued.secret} />
+      <p className="text-muted">
+        Keep the secret where the service keeps its other secrets, and never in its code.
+      </p>
     </OneTimeDialog>
   );
 }

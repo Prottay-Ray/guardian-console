@@ -2,7 +2,7 @@ import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react';
 import { loadAll, servicesApi } from '@/api/endpoints';
 
-const SERVICES_KEY = ['services'] as const;
+export const SERVICES_KEY = ['services'] as const;
 
 export const servicesQuery = queryOptions({
   queryKey: [...SERVICES_KEY, 'list'],

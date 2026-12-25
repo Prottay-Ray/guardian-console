@@ -12,7 +12,6 @@ async function signInAs(browser: Browser, { email, password }: Account): Promise
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
   await page.getByRole('navigation').getByRole('link', { name: 'Flows' }).click();
   await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
   return page;
