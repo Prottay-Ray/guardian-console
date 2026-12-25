@@ -38,7 +38,7 @@ module.exports = {
     },
     {
       name: 'server-through-endpoints',
-      comment: 'Every request is a function in src/api/endpoints.ts.',
+      comment: 'Every request is a function in src/api/endpoints/.',
       severity: 'error',
       from: { path: '^src/(features|components|lib)/' },
       to: { path: '^src/api/client\\.ts$' },

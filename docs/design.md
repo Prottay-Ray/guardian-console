@@ -94,6 +94,10 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Projects:** the list says how many flows, services and people each one has, and when something last happened in it. A project assigns the services that its flows may use. When flows still use one that should be removed, the dialog links to them.
 - **Environments:** only staging environments can be added, renamed, switched off and deleted. Development and Production always exist.
 - **Credentials:** grouped by environment, because each has its own. Generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
+- **Allowed networks:** next to the credentials of each environment, because they limit who can use them. An empty list allows every network, and says so.
+  - A wrong list shuts out a running service, so a second step says who can and can no longer connect. If the service has a working credential and the list gets narrower, someone has to confirm that they checked its addresses.
+  - The dialog says that Guardian sees the address of a load balancer or NAT. The console cannot know which address that is.
+  - Wrong entries get the message of the server beside them. If someone else changed the list, nothing is overwritten.
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
 - **Connecting a service:** a new credential opens a dialog with everything the SDK needs for this service and environment. It is the place for the configuration to copy, once the names of the SDK's settings are final.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.

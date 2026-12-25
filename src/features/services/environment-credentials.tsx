@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Notice } from '@/components/ui/notice';
 import { formatDuration } from '@/lib/format';
 import { useNow } from '@/lib/use-now';
+import { AllowedNetworks } from './allowed-networks';
 import { RevokeDialog, SecretDialog } from './credential-dialogs';
 import { credentialState } from './credential-state';
 import { CredentialTable } from './credential-table';
@@ -31,6 +32,9 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: credentialsQuery(service.id).queryKey });
   const hasActive = credentials.some((it) => credentialState(it, now) === 'Active');
+  const canSignIn = credentials.some((it) =>
+    ['Active', 'Retiring'].includes(credentialState(it, now)),
+  );
   const issue = useMutation({
     mutationFn: () =>
       hasActive
@@ -82,6 +86,7 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
           onRevoke={setRevoking}
         />
       )}
+      <AllowedNetworks service={service} environment={environment} isConnected={canSignIn} />
       <ConfirmDialog
         open={isRotating}
         onOpenChange={(open) => {

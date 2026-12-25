@@ -1,0 +1,95 @@
+import { request } from '../client';
+import type {
+  EnforcementMode,
+  Flow,
+  FlowListRequest,
+  FlowSetting,
+  FlowStatus,
+  FlowVersion,
+  Page,
+  Publication,
+  VersionDetail,
+  VersionDiff,
+} from '../types';
+import type { PageRequest } from './paging';
+
+export interface FlowChanges {
+  name?: string;
+  description?: string;
+  status?: FlowStatus;
+  /** Moves the flow. */
+  projectId?: number;
+}
+
+/** What a flow does in an environment. No `audienceIds` means the whole environment. */
+export interface SettingRequest {
+  versionId: number;
+  audienceIds: string[];
+  enforcementMode: EnforcementMode;
+  enabled: boolean;
+  comment?: string;
+}
+
+type SettingReference = Pick<FlowSetting, 'id' | 'environmentId' | 'revision'>;
+
+export const flowsApi = {
+  /** A cursor only works with the `sort` and `direction` it came from. */
+  list: (list: FlowListRequest & PageRequest) =>
+    request<Page<Flow>>('GET', '/api/v1/flows', { query: { ...list } }),
+  get: (flowId: number) => request<Flow>('GET', '/api/v1/flows/{flowId}', { path: { flowId } }),
+  update: (flowId: number, changes: FlowChanges) =>
+    request<Flow>('PATCH', '/api/v1/flows/{flowId}', { path: { flowId }, json: changes }),
+  listPublications: (flowId: number, page: PageRequest & { environmentId?: number }) =>
+    request<Page<Publication>>('GET', '/api/v1/flows/{flowId}/publications', {
+      path: { flowId },
+      query: { ...page },
+    }),
+  listVersions: (flowId: number, page: PageRequest) =>
+    request<Page<FlowVersion>>('GET', '/api/v1/flows/{flowId}/versions', {
+      path: { flowId },
+      query: { ...page },
+    }),
+  getVersion: (flowId: number, versionId: number) =>
+    request<VersionDetail>('GET', '/api/v1/flows/{flowId}/versions/{versionId}', {
+      path: { flowId, versionId },
+    }),
+  compareVersions: (flowId: number, from: number, to: number) =>
+    request<VersionDiff>('GET', '/api/v1/flows/{flowId}/versions/diff', {
+      path: { flowId },
+      query: { from, to },
+    }),
+  deleteDraft: (flowId: number, versionId: number) =>
+    request<unknown>('DELETE', '/api/v1/flows/{flowId}/versions/{versionId}', {
+      path: { flowId, versionId },
+    }),
+};
+
+/** Every request answers with the updated flow. */
+export const settingsApi = {
+  add: (flowId: number, environmentId: number, setting: SettingRequest) =>
+    request<Flow>('POST', '/api/v1/flows/{flowId}/environments/{environmentId}/settings', {
+      path: { flowId, environmentId },
+      json: setting,
+    }),
+  /** Replaces all of it, if nobody changed it since that revision. */
+  replace: (
+    flowId: number,
+    { id, environmentId, revision }: SettingReference,
+    setting: SettingRequest,
+  ) =>
+    request<Flow>(
+      'PUT',
+      '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}',
+      { path: { flowId, environmentId, settingId: id }, json: { revision, ...setting } },
+    ),
+  remove: (
+    flowId: number,
+    { id, environmentId, revision }: SettingReference,
+    comment: string | undefined,
+  ) =>
+    request<Flow>(
+      'POST',
+      '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/remove',
+      { path: { flowId, environmentId, settingId: id }, json: { revision, comment } },
+    ),
+};

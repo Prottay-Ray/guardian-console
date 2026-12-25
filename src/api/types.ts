@@ -17,6 +17,8 @@ export type Service = Schemas['ManagedServiceResponse'];
 export type EntityStatus = Service['status'];
 export type Credential = Schemas['CredentialResponse'];
 export type CredentialStatus = Credential['status'];
+export type AllowedNetworks = Schemas['AllowedNetworkListResponse'];
+export type AllowedNetwork = AllowedNetworks['networks'][number];
 export type IssuedCredential = Schemas['IssuedCredentialResponse'];
 /** The `url` is `null` once it was emailed. Otherwise the administrator passes it on. */
 export type PasswordLink = Schemas['PasswordLinkResponse'];

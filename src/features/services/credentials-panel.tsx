@@ -19,10 +19,10 @@ export function CredentialsPanel({ service }: { service: Service }) {
   return (
     <Panel>
       <div className="p-5">
-        <h2 className="text-base">Credentials</h2>
+        <h2 className="text-base">Connection to Guardian</h2>
         <p className="text-muted">
           {service.status === 'ACTIVE'
-            ? 'The SDK signs in to Guardian with these. Each environment has its own.'
+            ? 'The SDK of this service signs in with a credential. Each environment has its own, and can limit from which networks the service connects.'
             : 'Activate the service to generate or rotate credentials.'}
         </p>
       </div>

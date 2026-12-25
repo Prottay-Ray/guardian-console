@@ -14,6 +14,7 @@ beforeEach(() => {
     get('/auth/me', user({ role: 'ADMIN', displayName: 'Asha Admin' })),
     get('/services/5', service()),
     get('/services/5/credentials', page([])),
+    get('/services/5/environments/:id/allowed-networks', { revision: 'r1', networks: [] }),
   );
 });
 
@@ -112,6 +113,8 @@ describe('credentials', () => {
     server.use(get('/auth/me', user()));
     openPage('/services/5');
     expect(await screen.findByText(/Only administrators can see credentials/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Credentials' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Connection to Guardian' }),
+    ).not.toBeInTheDocument();
   });
 });

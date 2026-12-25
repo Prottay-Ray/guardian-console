@@ -28,6 +28,12 @@ export const credentialsQuery = (serviceId: number) =>
     queryFn: () => loadAll((page) => servicesApi.listCredentials(serviceId, page)),
   });
 
+export const allowedNetworksQuery = (serviceId: number, environmentId: number) =>
+  queryOptions({
+    queryKey: [...SERVICES_KEY, 'allowed-networks', serviceId, environmentId],
+    queryFn: () => servicesApi.listNetworks(serviceId, environmentId),
+  });
+
 /** Call this after any change to a service, or to the services of a project. */
 export function refreshServices(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: SERVICES_KEY });

@@ -10,7 +10,7 @@ author and the reviewer. [README.md](README.md) shows the folders, and
 | ---------------------------------------------------- | ----------------------------------------------------- |
 | A page                                               | Its feature, with the route in `src/app/router.tsx`   |
 | A new area of the product                            | A new folder in `src/features/` with an `index.ts`    |
-| A request to the server                              | `src/api/endpoints.ts`                                |
+| A request to the server                              | `src/api/endpoints/`                                  |
 | Cached server data                                   | `queries.ts` of the feature that owns the data        |
 | A rule about flows, such as an edit or a calculation | `src/features/flow-graph/model/`, as a pure function  |
 | A form for an expression                             | `src/features/flow-graph/expressions/` for its syntax |
@@ -29,7 +29,7 @@ before.
 - ✔ The gallery uses only shared parts, and nothing else uses the gallery. The build leaves it out.
 - ✔ `src/api`, `src/lib` and `src/components` know nothing about features.
 - ✔ The flow model, the expressions and the autosave engine do not use React.
-- ✔ Only `src/api/endpoints.ts` sends requests. Features call its functions.
+- ✔ Only `src/api/endpoints/` sends requests. Features call its functions.
 
 ## Size
 
