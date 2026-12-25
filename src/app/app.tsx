@@ -1,10 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
-import { Toaster } from 'sonner';
 import { configureClient } from '@/api/client';
+import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { askForPassword, meQuery, useSession } from '@/features/auth';
-import { useTheme } from '@/lib/theme';
 import { createQueryClient } from './query-client';
 import { createAppRouter } from './router';
 
@@ -12,12 +11,11 @@ import { createAppRouter } from './router';
 const { queryClient, router } = createApp();
 
 export function App() {
-  const theme = useTheme((state) => state.choice);
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>
         <RouterProvider router={router} />
-        <Toaster position="bottom-center" theme={theme} closeButton />
+        <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
   );

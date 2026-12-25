@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { Panel, SettingsSection } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { SortableTh, Table, Td, Th, Tr } from '@/components/ui/table';
 import { Tabs } from '@/components/ui/tabs';
+import { Toaster } from '@/components/ui/toaster';
 import type { PartGroup } from './part';
 
 function Badges() {
@@ -35,6 +37,18 @@ function Notices() {
         This stage still has storage settings from before.
       </Notice>
       <Notice tone="danger">The draft could not be saved.</Notice>
+    </>
+  );
+}
+
+function MessageDemo() {
+  return (
+    <>
+      <div className="flex gap-2">
+        <Button onClick={() => toast.success('Version 1 is finalized')}>Show a message</Button>
+        <Button onClick={() => toast.error('Fix the problems first')}>Show an error</Button>
+      </div>
+      <Toaster />
     </>
   );
 }
@@ -209,6 +223,12 @@ export const SURFACES: readonly PartGroup[] = [
         file: 'states',
         use: 'Every list and page has all three. An empty state says what to do next.',
         Demo: States,
+      },
+      {
+        name: 'Toaster',
+        file: 'toaster',
+        use: 'Short messages about what just happened. The app has it once.',
+        Demo: MessageDemo,
       },
     ],
   },
