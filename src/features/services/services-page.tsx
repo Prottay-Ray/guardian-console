@@ -45,6 +45,14 @@ export function ServicesPage() {
           )
         }
       </QueryPanel>
+      {isAdmin && (
+        <Link
+          to="/master-keys"
+          className={cn(textLink({ variant: 'muted' }), 'self-start text-xs')}
+        >
+          Master keys
+        </Link>
+      )}
       {isAdding && (
         <AddServiceDialog
           onAdded={({ id }) => navigate({ to: '/services/$serviceId', params: { serviceId: id } })}

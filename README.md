@@ -181,7 +181,7 @@ src/
     try-out/           what Guardian would do with requests
     home/              the list of projects and the first steps
     projects/ project-page/ people/ environments/
-    services/ users/ audit/ auth/ account/ agent-tokens/
+    services/ master-keys/ users/ audit/ auth/ account/ agent-tokens/
 e2e/                   end-to-end tests
 ```
 

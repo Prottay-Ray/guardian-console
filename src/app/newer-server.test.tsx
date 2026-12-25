@@ -122,6 +122,9 @@ beforeEach(() => {
         auditEvent({ actorType: invented('SCHEDULED_JOB'), objectType: invented('REPORT_PLAN') }),
       ]),
     ),
+    get('/master-keys', {
+      items: [{ id: 'k9', status, credentials: 2, removable: false }],
+    }),
   );
 });
 
@@ -142,6 +145,7 @@ it.each([
   ['/environments', 'Sales demo'],
   ['/users', 'Security auditor'],
   ['/audit', 'Asha Admin'],
+  ['/master-keys', 'Frozen for review'],
 ])('shows %s with values that only a newer server knows', async (path, text) => {
   openPage(path);
   await waitFor(() => expect(document.body).toHaveTextContent(text));

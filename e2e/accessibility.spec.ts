@@ -69,6 +69,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ['/services', 'Services'],
         [`/services/${service.id}`, service.name],
         ['/environments', 'Environments'],
+        ['/master-keys', 'Master keys'],
         ['/users', 'Users'],
         ['/audit', 'Audit log'],
         ['/agent-tokens', 'Agent tokens'],

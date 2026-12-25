@@ -5,6 +5,7 @@ export * from './audit';
 export * from './editor';
 export * from './environments';
 export * from './flows';
+export * from './master-keys';
 export * from './paging';
 export * from './projects';
 export * from './services';

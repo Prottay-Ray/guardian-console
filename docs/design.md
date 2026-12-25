@@ -33,25 +33,26 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 Left sidebar: Projects, Flows, Services, and for administrators Environments, Users and the Audit log. Below it is the account menu with the theme and the agent tokens, which are not in the sidebar because many people never use a coding agent. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows would find an empty list there, so for them the list of flows is home. On a phone the pages are behind a Menu button at the top. The editor is full screen without the sidebar.
 
-| Route                                | Screen                                                                                | Who                                                      |
-| ------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `/sign-in`                           | Single sign-on when the server offers it, otherwise email and password                | Public                                                   |
-| `/sign-in/done`                      | The end of the second tab in which people sign in or confirm at the identity provider | Public                                                   |
-| `/forgot-password`                   | Ask for an email with a link, when the server sends emails                            | Public                                                   |
-| `/set-password`                      | Set or reset a password from a link, with a code if it was emailed                    | Public                                                   |
-| `/projects`                          | The projects someone is in, and the first steps. New project                          | Everyone; creating needs Manager of any project          |
-| `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                               | Viewer; People and Settings need Manager                 |
-| `/flows`                             | Flow list: search, filters and order are kept in the address. New flow                | Everyone, with the flows they may see                    |
-| `/flows/$flowId`                     | Tabs: Overview, Versions, History, People, Environments, Settings                     | Viewer; People needs Manager                             |
-| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details, and trying it out                                 | Viewer                                                   |
-| `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                                      | Viewer                                                   |
-| `/editor/$sessionId`                 | Flow builder                                                                          | Editor                                                   |
-| `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                                | Everyone; changes and credentials are for administrators |
-| `/environments`                      | Environments with a detail drawer                                                     | Administrators                                           |
-| `/users`                             | User list with a detail drawer                                                        | Administrators                                           |
-| `/audit`                             | Audit log with filters                                                                | Administrators                                           |
-| `/agent-tokens`                      | Tokens for coding agents: create, connect, revoke                                     | Everyone; those of others are for administrators         |
-| `/account`                           | Profile, theme, change or reset password                                              | Everyone                                                 |
+| Route                                | Screen                                                                                  | Who                                                      |
+| ------------------------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `/sign-in`                           | Single sign-on when the server offers it, otherwise email and password                  | Public                                                   |
+| `/sign-in/done`                      | The end of the second tab in which people sign in or confirm at the identity provider   | Public                                                   |
+| `/forgot-password`                   | Ask for an email with a link, when the server sends emails                              | Public                                                   |
+| `/set-password`                      | Set or reset a password from a link, with a code if it was emailed                      | Public                                                   |
+| `/projects`                          | The projects someone is in, and the first steps. New project                            | Everyone; creating needs Manager of any project          |
+| `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                                 | Viewer; People and Settings need Manager                 |
+| `/flows`                             | Flow list: search, filters and order are kept in the address. New flow                  | Everyone, with the flows they may see                    |
+| `/flows/$flowId`                     | Tabs: Overview, Versions, History, People, Environments, Settings                       | Viewer; People needs Manager                             |
+| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details, and trying it out                                   | Viewer                                                   |
+| `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                                        | Viewer                                                   |
+| `/editor/$sessionId`                 | Flow builder                                                                            | Editor                                                   |
+| `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                                  | Everyone; changes and credentials are for administrators |
+| `/environments`                      | Environments with a detail drawer                                                       | Administrators                                           |
+| `/master-keys`                       | Which keys encrypt the secrets of credentials, and moving all secrets to the active one | Administrators                                           |
+| `/users`                             | User list with a detail drawer                                                          | Administrators                                           |
+| `/audit`                             | Audit log with filters                                                                  | Administrators                                           |
+| `/agent-tokens`                      | Tokens for coding agents: create, connect, revoke                                       | Everyone; those of others are for administrators         |
+| `/account`                           | Profile, theme, change or reset password                                                | Everyone                                                 |
 
 Words that only Guardian uses, such as stage, run and context, are explained in a few words where somebody meets them for the first time: at the first stage, in "Find the run" and in the settings of the flow.
 
@@ -124,6 +125,16 @@ Until a flow is published, the home page of an administrator shows four steps: a
   - The version of the SDK is the one of the console, because both are released together.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation beside "Done", because nobody finds a box below a long text that a disabled button waits for. Held only in component state, never in the query cache, storage or logs.
 - **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. The email address is only chosen once, so the form says so and the drawer shows it as text. Changing your own role or status warns that it signs you out. The last-administrator error is explained in place.
+
+### Master keys
+
+guardian-server encrypts the secrets of all credentials with a master key, which operators set in its configuration. Replacing that key takes them years apart, if they ever do it.
+
+- **It is out of the way.** Only administrators see it, as a quiet link below the list of services, because services own the secrets. A place in the sidebar would make everybody else wonder what it is.
+- **The usual case is one key and "There is nothing to do."** The first sentence of the page says what it is for.
+- **Every status says what it means and what follows**, such as whether an old key can be removed yet, and that a copy of it is needed for as long as there are backups from before.
+- **"Move all secrets to the active key" is only there while an old key is still used.** It needs a recent confirmation, as every sensitive change does.
+- Only the ID of a key is ever shown. The console never gets the key itself.
 
 ### The audit log
 
@@ -350,7 +361,7 @@ src/
     try-out/      what Guardian would do with requests, for the editor and a version
     home/         the list of projects and the first steps
     projects/ project-page/ people/ environments/
-    services/ users/ audit/ auth/ account/ agent-tokens/
+    services/ master-keys/ users/ audit/ auth/ account/ agent-tokens/
 ```
 
 The flow model is its own feature because the version page and the comparison draw the same canvas as the builder. Publishing is one because it starts from the page of a flow and from that of a version. The pages of a flow and of a project are separate from the lists, because each combines several features that need the lists themselves. Features do not import each other's internals, and the model, the expressions and the autosave engine import no React. dependency-cruiser enforces both. [CONTRIBUTING.md](../CONTRIBUTING.md) lists all rules for the code.

@@ -22,6 +22,9 @@ export type ServiceConnection = ServiceConnections['items'][number];
 export type ServiceInstance = Schemas['ServiceInstanceResponse'];
 export type Credential = Schemas['CredentialResponse'];
 export type CredentialStatus = Credential['status'];
+/** What the secrets of credentials are encrypted with. Only its ID ever leaves the server. */
+export type MasterKey = Schemas['MasterKeyResponse'];
+export type MasterKeyStatus = MasterKey['status'];
 export type AllowedNetworks = Schemas['AllowedNetworkListResponse'];
 export type AllowedNetwork = AllowedNetworks['networks'][number];
 export type IssuedCredential = Schemas['IssuedCredentialResponse'];

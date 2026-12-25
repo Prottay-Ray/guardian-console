@@ -28,6 +28,7 @@ import { FlowPage, parseFlowSearch } from '@/features/flow-page';
 import { FlowsPage, parseFlowsSearch } from '@/features/flows';
 import { parseProjectSearch, ProjectPage } from '@/features/project-page';
 import { ProjectsPage } from '@/features/home';
+import { MasterKeysPage } from '@/features/master-keys';
 import { projectsQuery } from '@/features/projects';
 import { ServicePage, ServicesPage } from '@/features/services';
 import { UsersPage } from '@/features/users';
@@ -209,6 +210,14 @@ const environmentsRoute = createRoute({
   component: EnvironmentsPage,
 });
 
+const masterKeysRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/master-keys',
+  beforeLoad: ({ context }) => requireAdmin(context.me),
+  errorComponent: AdminErrorPage,
+  component: MasterKeysPage,
+});
+
 const usersRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: '/users',
@@ -261,6 +270,7 @@ const routeTree = rootRoute.addChildren([
       servicesRoute,
       serviceRoute,
       environmentsRoute,
+      masterKeysRoute,
       usersRoute,
       auditRoute,
       accountRoute,
