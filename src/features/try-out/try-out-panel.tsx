@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { BusyNotice } from '@/components/busy-notice';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -122,6 +123,12 @@ function Panel({ tryOut, selectedStageKey, onGoTo, className }: TryOutPanelProps
             >
               {pasted && <PastedNotice pasted={pasted} />}
               {tryOut.failure !== null && <Notice tone="danger">{tryOut.failure}</Notice>}
+              {tryOut.busy && (
+                <BusyNotice
+                  error={tryOut.busy}
+                  retry={{ label: 'Try again', onRetry: tryOut.tryAgain }}
+                />
+              )}
               {selectedId === START && <StartForm tryOut={tryOut} />}
               {selected && (
                 <Step key={selected.id} tryOut={tryOut} step={selected} onGoTo={onGoTo} />

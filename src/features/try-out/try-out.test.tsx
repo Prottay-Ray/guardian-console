@@ -1,12 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TryRequest, TryStepResult } from '@/api/types';
 import { background, get, openPage } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { editorSession, flow, flowVersion } from '@/test/records';
-import { api, problem, startMockServer } from '@/test/server';
+import { api, problem, serverBusy, startMockServer } from '@/test/server';
 
 const server = startMockServer();
 
@@ -238,4 +238,72 @@ it('says so when the server is too old for it', async () => {
   const panel = await openPanel();
   await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
   expect(await panel.findByText(/This guardian-server cannot try out a flow/)).toBeVisible();
+});
+
+describe('while the server is busy', () => {
+  /** Refuses this many calls, and answers the ones after them. */
+  function refuse(path: string, count: number, answer: () => Response) {
+    let calls = 0;
+    server.use(
+      http.post(api(path), () => {
+        calls += 1;
+        return calls > count ? answer() : serverBusy(0.05);
+      }),
+    );
+    return () => calls;
+  }
+
+  it('says nothing about a trial that works the second time', async () => {
+    const calls = refuse(TRY, 1, () =>
+      HttpResponse.json({ editRevision: 1, steps: [{ ...NOTHING, stageKey: null }] }),
+    );
+    const panel = await openPanel();
+    await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+    await waitFor(() => expect(calls()).toBe(2));
+    expect(panel.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('offers to try again, and does not call it a mistake', async () => {
+    const calls = refuse(TRY, 2, () => HttpResponse.json({ editRevision: 1, steps: [NOTHING] }));
+    const panel = await openPanel();
+    await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+    const again = await panel.findByRole('button', { name: 'Try again' });
+    expect(panel.getByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(panel.queryByRole('alert')).not.toBeInTheDocument();
+    expect(again).toHaveAttribute('aria-disabled', 'true');
+    await waitFor(() => expect(again).not.toHaveAttribute('aria-disabled'));
+    await userEvent.click(again);
+    await waitFor(() => expect(calls()).toBe(3));
+    await waitFor(() => expect(again).not.toBeInTheDocument());
+  });
+
+  it('says that the flow is not checked, without calling it a problem', async () => {
+    refuse('/editor-sessions/:id/validate', 2, () =>
+      HttpResponse.json({ valid: true, errors: [], warnings: [] }),
+    );
+    openPage('/editor/session-1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Not checked' }));
+    const problems = within(screen.getByRole('region', { name: 'Problems' }));
+    expect(problems.getByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    const again = problems.getByRole('button', { name: 'Check again' });
+    await waitFor(() => expect(again).not.toHaveAttribute('aria-disabled'));
+    await userEvent.click(again);
+    expect(await problems.findByText(/No problems/)).toBeInTheDocument();
+  });
+
+  it('keeps the question about finalizing open, and never repeats it itself', async () => {
+    const calls = refuse('/editor-sessions/:id/finalize', 1, () => problem(409, 'CONFLICT'));
+    openPage('/editor/session-1');
+    await screen.findByRole('button', { name: 'No problems' });
+    await userEvent.click(screen.getByRole('button', { name: 'Finalize' }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    const finalize = dialog.getByRole('button', { name: 'Finalize' });
+    await userEvent.click(finalize);
+    expect(await dialog.findByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() => expect(finalize).not.toHaveAttribute('aria-disabled'));
+    expect(calls()).toBe(1);
+    await userEvent.click(finalize);
+    await waitFor(() => expect(calls()).toBe(2));
+  });
 });

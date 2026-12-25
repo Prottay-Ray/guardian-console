@@ -4,6 +4,7 @@ import { settingsApi } from '@/api/endpoints';
 import { ApiError, hasCode } from '@/api/errors';
 import type { Environment, Flow, FlowSetting } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useMustWait } from '@/components/use-must-wait';
 import { audienceText, flowQuery, MODE_LABELS, refreshFlows } from '@/features/flows';
 import { PublishFailure } from '@/features/publishing';
 
@@ -55,6 +56,7 @@ interface SwitchDialogProps {
 /** Asks first, because real users notice this at once. */
 export function SwitchDialog({ flow, environment, setting, onClose }: SwitchDialogProps) {
   const change = useSwitchSetting(flow, environment);
+  const mustWait = useMustWait(change.error);
   const verb = setting.enabled ? 'off' : 'on';
   return (
     <ConfirmDialog
@@ -63,8 +65,8 @@ export function SwitchDialog({ flow, environment, setting, onClose }: SwitchDial
       title={`Switch ${flow.name} ${verb} in ${environment.name}?`}
       confirmLabel={`Switch ${verb}`}
       tone="warning"
-      pending={change.isPending}
-      error={
+      pending={change.isPending || mustWait}
+      notice={
         change.error && (
           <PublishFailure error={change.error} flow={flow} versionId={setting.versionId} />
         )

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ApiError, failureText } from '@/api/errors';
+import { ApiError, failureText, isServerBusy } from '@/api/errors';
 import type { Flow } from '@/api/types';
+import { BusyNotice } from '@/components/busy-notice';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
 import { versionQuery } from '@/features/flows';
@@ -21,6 +22,9 @@ export function PublishFailure({ error, flow, versionId }: PublishFailureProps) 
   const text = failureText(error);
   if (!text) {
     return null;
+  }
+  if (isServerBusy(error)) {
+    return <BusyNotice error={error} />;
   }
   const stageName = (key: string | null) =>
     version.data?.graph.stages.find((it) => it.stageKey === key)?.name;

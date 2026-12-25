@@ -15,7 +15,7 @@ import {
   publicationState,
   setting,
 } from '@/test/records';
-import { api, problem, startMockServer } from '@/test/server';
+import { api, problem, serverBusy, startMockServer } from '@/test/server';
 
 const server = startMockServer();
 const everywhere = [
@@ -216,6 +216,19 @@ describe('switching a setting', () => {
     expect(within(dialog).getByText(/change its mode to Monitor/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Switch off' }));
     await waitFor(() => expect(sent).toHaveLength(1));
+  });
+
+  it('stays as it was while the server is busy, and says so calmly', async () => {
+    show({ accessLevel: 'MANAGER' });
+    answerWith(3, 13, () => serverBusy(0.05));
+    await userEvent.click((await settingsIn('Production')).getByRole('switch'));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    const button = dialog.getByRole('button', { name: 'Switch off' });
+    await userEvent.click(button);
+    expect(await dialog.findByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'));
+    expect(sent).toHaveLength(1);
   });
 
   it('shows the current state when someone else was faster', async () => {

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { failureText, hasCode } from '@/api/errors';
+import { failureText, hasCode, isServerBusy } from '@/api/errors';
 import type { FlowGraph, TryRequest, TryResponse, TryStepResult } from '@/api/types';
 import type { TryMark } from '@/features/flow-graph';
 import { useSettled } from '@/lib/use-settled';
@@ -35,7 +35,7 @@ export function useTryOut(target: TryTarget) {
   );
   const settled = useSettled(written);
   const isTyping = settled !== written;
-  const { data, error, isFetching } = useQuery({
+  const { data, error, isFetching, refetch } = useQuery({
     queryKey: ['try-out', target.id, target.revision, settled],
     queryFn: async ({ signal }) => {
       const { ids, ...request } = JSON.parse(settled) as TryRequest & { ids: string[] };
@@ -63,8 +63,14 @@ export function useTryOut(target: TryTarget) {
     attempt,
     results,
     marks,
-    isWaiting: attempt.steps.length > 0 && !error && (isFetching || !target.isStored || isTyping),
-    failure: hasCode(error, 'NOT_FOUND') ? NOT_SUPPORTED : failureText(error),
+    isWaiting:
+      attempt.steps.length > 0 &&
+      (!error || isServerBusy(error)) &&
+      (isFetching || !target.isStored || isTyping),
+    failure: failureOf(error),
+    /** Set instead of a failure when the server has too much to do. */
+    busy: isServerBusy(error) && !isFetching ? error : null,
+    tryAgain: () => void refetch(),
     selectedId,
     select: setSelectedId,
     /** Replaces everything that was there. */
@@ -91,6 +97,13 @@ export function useTryOut(target: TryTarget) {
 }
 
 export type TryOut = ReturnType<typeof useTryOut>;
+
+function failureOf(error: Error | null): string | null {
+  if (isServerBusy(error)) {
+    return null;
+  }
+  return hasCode(error, 'NOT_FOUND') ? NOT_SUPPORTED : failureText(error);
+}
 
 const NO_RESULTS: ReadonlyMap<string, TryStepResult> = new Map();
 const NO_MARKS: ReadonlyMap<string, TryMark> = new Map();

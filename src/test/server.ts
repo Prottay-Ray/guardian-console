@@ -43,3 +43,10 @@ export function csrfTokens() {
     return new HttpResponse(null, { status: 204 });
   });
 }
+
+/** Guardian has too much to check at the moment. */
+export function serverBusy(retryAfterSeconds: number) {
+  const response = problem(429, 'SERVER_BUSY');
+  response.headers.set('Retry-After', String(retryAfterSeconds));
+  return response;
+}

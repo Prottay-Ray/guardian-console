@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   /** `danger` for what loses something, `warning` for what reaches real users. */
   tone?: 'primary' | 'warning' | 'danger';
   error?: ReactNode;
+  /** Something to say that is no error, or that already looks like one. */
+  notice?: ReactNode;
 }
 
 export function ConfirmDialog({
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   pending = false,
   tone = 'primary',
   error,
+  notice,
 }: ConfirmDialogProps) {
   useClearMessages(open);
   const focus = useFocusReturn();
@@ -48,6 +51,7 @@ export function ConfirmDialog({
               <div className="mt-1.5 flex flex-col gap-2 text-muted">{children}</div>
             </Primitive.Description>
             {field && <div className="mt-4">{field}</div>}
+            {notice && <div className="mt-3 empty:hidden">{notice}</div>}
             {error && (
               <div role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-danger">
                 {error}

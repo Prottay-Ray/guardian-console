@@ -21,7 +21,7 @@ export interface FieldRequest {
 export type Validation =
   | { kind: 'checking'; report: ValidationReport | null }
   | { kind: 'done'; report: ValidationReport }
-  | { kind: 'failed'; report: ValidationReport | null };
+  | { kind: 'failed'; report: ValidationReport | null; error: unknown };
 
 export interface EditorState {
   sessionId: string;

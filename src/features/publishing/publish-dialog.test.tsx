@@ -6,7 +6,7 @@ import type { Flow, FlowSetting } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { flow, flowVersion, serviceRollout, setting } from '@/test/records';
-import { api, problem, startMockServer } from '@/test/server';
+import { api, problem, serverBusy, startMockServer } from '@/test/server';
 
 const server = startMockServer();
 let current: Flow;
@@ -88,6 +88,21 @@ const addAudience = (id: string) =>
   userEvent.type(dialog().getByRole('combobox', { name: /Audiences/ }), `${id}{Enter}`);
 
 describe('publishing a version', () => {
+  it('keeps everything while the server is busy, and waits for the person', async () => {
+    refuse = () => serverBusy(0.05);
+    const form = await publishTo('Development');
+    await userEvent.type(form.getByRole('textbox', { name: /Comment/ }), 'First try');
+    await click('Publish to Development');
+    expect(await form.findByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(form.queryByRole('alert')).not.toBeInTheDocument();
+    const button = form.getByRole('button', { name: 'Publish to Development' });
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'));
+    expect(sent).toHaveLength(1);
+    await userEvent.click(button);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.body).toMatchObject({ comment: 'First try' });
+  });
+
   it('suggests the newest finalized version for everyone, in Monitor mode', async () => {
     const form = await publishTo('Development');
     expect(form.getByRole('combobox', { name: 'Version' })).toHaveTextContent('Version 2');

@@ -3,6 +3,7 @@ import type { Flow, FlowSetting, FlowVersion } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
+import { useMustWait } from '@/components/use-must-wait';
 import { PublishConflict } from './publish-conflict';
 import { PublishFailure } from './publish-failure';
 import { PlannedChanges, PublishForm } from './publish-form';
@@ -63,6 +64,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
   const [isReviewing, setReviewing] = useState(false);
   const publishing = usePublish({ flow, versions, start, onPublished });
   const { environment, isProduction, isPending, conflict } = publishing;
+  const isBlocked = useMustWait(publishing.error) || isPending;
   // A conflict needs the form again, because the plan has changed.
   const isReview = isReviewing && isProduction && !conflict;
   const place = environment?.name ?? '';
@@ -77,7 +79,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
       <Button disabled={isPending} onClick={() => setReviewing(false)}>
         Back
       </Button>
-      <Button variant="warning" pending={isPending} onClick={publishing.send}>
+      <Button variant="warning" pending={isBlocked} onClick={publishing.send}>
         Publish to {place}
       </Button>
     </>
@@ -101,7 +103,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
         <Button
           variant="primary"
           disabled={!canPublish}
-          pending={isPending}
+          pending={isBlocked}
           onClick={publishing.send}
         >
           Publish to {place}

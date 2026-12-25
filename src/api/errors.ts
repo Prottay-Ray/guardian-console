@@ -51,7 +51,11 @@ interface ApiErrorDetails {
   requiredLevel?: AccessLevel | null;
   audienceIds?: string[];
   services?: string[];
+  retryAfterSeconds?: number;
 }
+
+/** What to wait when the server does not say it. */
+const DEFAULT_RETRY_SECONDS = 2;
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
@@ -66,6 +70,8 @@ export class ApiError extends Error {
   readonly audienceIds: string[];
   /** Names of the services that the other project does not have. */
   readonly services: string[];
+  /** When trying again makes sense, in milliseconds since 1970. Only of use when the server is busy. */
+  readonly retryAt: number;
 
   constructor(details: ApiErrorDetails) {
     super(details.message);
@@ -79,6 +85,7 @@ export class ApiError extends Error {
     this.requiredLevel = details.requiredLevel ?? null;
     this.audienceIds = details.audienceIds ?? [];
     this.services = details.services ?? [];
+    this.retryAt = Date.now() + (details.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS) * 1000;
   }
 
   /** True when trying the same request again later can succeed. */
@@ -97,6 +104,11 @@ export class ActionCancelledError extends Error {
 
 export function hasCode(error: unknown, ...codes: ErrorCode[]): error is ApiError {
   return error instanceof ApiError && codes.includes(error.code);
+}
+
+/** Guardian has too much to check at the moment. Nothing is wrong with what was sent. */
+export function isServerBusy(error: unknown): error is ApiError {
+  return hasCode(error, 'SERVER_BUSY');
 }
 
 export function messageOf(error: unknown): string {
@@ -135,6 +147,7 @@ export async function toApiError(response: Response): Promise<ApiError> {
     status: response.status,
     message: problem.detail ?? 'The server could not complete the request. Try again.',
     requestId: response.headers.get('X-Request-ID'),
+    retryAfterSeconds: Number(response.headers.get('Retry-After')) || undefined,
     fieldErrors: isFlowInvalid ? [] : ((problem.errors ?? []) as FieldError[]),
     flowIssues: isFlowInvalid
       ? {

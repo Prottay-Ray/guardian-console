@@ -271,6 +271,8 @@ A stage that was just added has done nothing wrong yet. What it still needs is c
 
 The server returns only the basic problems while any exist, so the drawer then says "More checks run after these are fixed". Problems that the server describes with the names of its fields are shown in the words of the settings, such as "Set how long to keep the run". One-click fixes are keyed on issue code and field, never on message text. A service that the project may not use can be assigned right there by a manager of the project; everyone else reads whom to ask.
 
+The server only checks a few flows at the same moment, and refuses more with `SERVER_BUSY`. So a page runs one check or trial at a time, and the next one waits until it has ended. What nobody needs any more gives way. When the server is busy, the console asks once more after the time in `Retry-After` without a word. Only then a neutral notice says so and offers to try again. It never looks like a problem of the flow, because nobody made a mistake. Finalizing and publishing change something, so they are never repeated without the person. Their dialogs stay open with everything that was entered.
+
 ### Trying a flow out
 
 "Try it out" opens a panel at the place of the problems, in the editor and on the page of a version. Someone writes requests, or pastes `curl` commands, and sees for each one what Guardian would do and why. The server decides, the console only finds the words. No application is called and nothing is stored.
@@ -349,6 +351,8 @@ The flow model is its own feature because the version page and the comparison dr
 - **CSRF.** Call `/auth/csrf` at start and again after sign-in; send `X-XSRF-TOKEN` on writes. On a 403 `ACCESS_DENIED` for a write, refresh the token and retry once, unless it names a `requiredLevel`: then the access is missing, not the token.
 - **Sign-in** is form-encoded, unlike every other endpoint.
 - **401 has two meanings.** `UNAUTHENTICATED` opens sign-in. `INVALID_CREDENTIALS` is a wrong password and stays on the field.
+- **429 has two meanings.** `SERVER_BUSY` is about the load of the server, see "Validation". `RATE_LIMITED` is about one person who tried too often.
+- **503 is an outage** and says nothing about the session. The page shows it with a way to try again, and never leads to the sign-in page.
 - **`errors` has two shapes.** `FLOW_INVALID` carries validation issues, `INVALID_REQUEST` carries field messages. The client separates them by `code`.
 - **The one-time code** is a secret like the token of the link. Both stay in component state, and are not even arguments of a mutation, because its cache would keep them.
 - **`REAUTHENTICATION_REQUIRED`** opens a password dialog and then repeats the original action. People who use single sign-on confirm at the identity provider, see "Single sign-on".

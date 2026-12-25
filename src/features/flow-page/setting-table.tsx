@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
+import { useMustWait } from '@/components/use-must-wait';
 import { ActorName } from '@/features/auth';
 import {
   audienceText,
@@ -33,6 +34,7 @@ export function SettingTable(props: SettingTableProps) {
     null,
   );
   const change = useSwitchSetting(flow, environment);
+  const mustWait = useMustWait(change.error);
   const close = () => setAsked(null);
   return (
     <>
@@ -64,7 +66,7 @@ export function SettingTable(props: SettingTableProps) {
             key={setting.id}
             flow={flow}
             setting={setting}
-            isSwitching={change.isPending && change.variables.id === setting.id}
+            isSwitching={(change.isPending || mustWait) && change.variables?.id === setting.id}
             onSwitch={
               canChange
                 ? () => {

@@ -1,4 +1,5 @@
 import { request } from '../client';
+import { inTurn } from '../in-turn';
 import type {
   EditorSession,
   EditorSessionSummary,
@@ -23,8 +24,14 @@ export const editorApi = {
       path: { id },
       json: { editRevision, graph },
     }),
-  validate: (id: string) =>
-    request<ValidationReport>('POST', '/api/v1/editor-sessions/{id}/validate', { path: { id } }),
+  validate: (id: string, signal: AbortSignal) =>
+    inTurn(
+      () =>
+        request<ValidationReport>('POST', '/api/v1/editor-sessions/{id}/validate', {
+          path: { id },
+        }),
+      signal,
+    ),
   save: (id: string, editRevision: number) =>
     request<FlowVersion>('POST', '/api/v1/editor-sessions/{id}/save', {
       path: { id },

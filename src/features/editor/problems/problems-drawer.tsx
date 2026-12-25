@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
+import { isServerBusy } from '@/api/errors';
 import type { ValidationIssue } from '@/api/types';
+import { BusyNotice } from '@/components/busy-notice';
 import { Button } from '@/components/ui/button';
 import { TextButton } from '@/components/ui/text-link';
 import { nameOf } from '@/features/flow-graph';
@@ -19,7 +21,6 @@ interface ProblemsDrawerProps {
 }
 
 export function ProblemsDrawer({ stageKey, onShowAll, onClose }: ProblemsDrawerProps) {
-  const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   // A stage that was deleted meanwhile has no problems left to show.
   const stage = graph.stages.find((it) => it.stageKey === stageKey);
@@ -45,12 +46,7 @@ export function ProblemsDrawer({ stageKey, onShowAll, onClose }: ProblemsDrawerP
         </Button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {kind === 'failed' && (
-          <p className="px-2 py-1.5">
-            The flow could not be checked.{' '}
-            <TextButton onClick={() => editor.checkAgain()}>Check again</TextButton>
-          </p>
-        )}
+        <CheckFailure />
         {kind === 'checking' && count === 0 && (
           <p className="px-2 py-1.5 text-muted">Checking the flow</p>
         )}
@@ -77,6 +73,28 @@ export function ProblemsDrawer({ stageKey, onShowAll, onClose }: ProblemsDrawerP
         )}
       </div>
     </section>
+  );
+}
+
+/** The problems below it are those of the last check that worked. */
+function CheckFailure() {
+  const editor = useEditor();
+  const validation = useEditorState((state) => state.validation);
+  if (validation.kind !== 'failed') {
+    return null;
+  }
+  const again = () => editor.checkAgain();
+  if (isServerBusy(validation.error)) {
+    return (
+      <div className="p-1">
+        <BusyNotice error={validation.error} retry={{ label: 'Check again', onRetry: again }} />
+      </div>
+    );
+  }
+  return (
+    <p className="px-2 py-1.5">
+      The flow could not be checked. <TextButton onClick={again}>Check again</TextButton>
+    </p>
   );
 }
 

@@ -89,7 +89,7 @@ export class Editor {
         this.store.setState({ expiresAt, projectId, editRevision }),
     });
     this.validation = new ValidationRunner({
-      validate: () => editorApi.validate(session.id),
+      validate: (signal) => editorApi.validate(session.id, signal),
       getLast: () => this.store.getState().validation.report,
       onResult: (validation) => this.store.setState({ validation }),
       onRefused: () => void this.autosave.investigate(),

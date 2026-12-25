@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { hasCode, messageOf } from '@/api/errors';
+import { hasCode, isServerBusy, messageOf } from '@/api/errors';
 import type { FlowVersion } from '@/api/types';
 import { refreshFlows } from '@/features/flows';
 import { FinalizeDialog } from './dialogs/finalize-dialog';
@@ -26,6 +26,10 @@ export function useSaving({ onProblems }: { onProblems: () => void }): Saving {
   const [isFinalizing, setFinalizing] = useState(false);
 
   const explain = (error: Error) => {
+    if (isServerBusy(error)) {
+      // Only finalizing gets this answer, and its dialog says so.
+      return;
+    }
     if (hasCode(error, 'FLOW_INVALID')) {
       setFinalizing(false);
       onProblems();
@@ -95,7 +99,11 @@ export function useSaving({ onProblems }: { onProblems: () => void }): Saving {
     dialog: isFinalizing && (
       <FinalizeDialog
         pending={finalize.isPending}
-        onCancel={() => setFinalizing(false)}
+        error={finalize.error}
+        onCancel={() => {
+          setFinalizing(false);
+          finalize.reset();
+        }}
         onConfirm={() => finalize.mutate()}
       />
     ),
