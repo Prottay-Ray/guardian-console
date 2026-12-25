@@ -25,6 +25,8 @@ function textWith(
 it('uses the words of the settings, and otherwise those of the server', () => {
   const graph = bookingFlow();
   expect(problemText(issue({ field: 'ttlMs' }), graph)).toMatch(/^Set how long to keep the run/);
+  const atStart = issue({ code: 'SERVER_STORAGE_AT_START', field: 'storagePolicy' });
+  expect(problemText(atStart, graph)).toMatch(/can fill Redis/);
   expect(problemText(issue({ code: 'START_COUNT' }), graph)).toBe('What the server says');
 });
 
