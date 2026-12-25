@@ -1,5 +1,6 @@
-import type { FlowGraph, ValidationIssue } from '@/api/types';
+import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
 import {
+  freeStageName,
   repetitionOf,
   setRepetition,
   topologyOf,
@@ -30,6 +31,31 @@ function keepInRedis(stageKey: string): QuickFix {
     label: 'Keep the run in Redis',
     apply: (graph) => updateStage(graph, stageKey, (it) => withStorage(graph, it, 'SERVER')),
   };
+}
+
+function anotherName({ stages }: FlowGraph, stage: Stage): QuickFix {
+  const others = stages.filter((it) => it !== stage);
+  const name = freeStageName(others, stage.name ?? undefined);
+  return {
+    label: `Call this one “${name}”`,
+    apply: (graph) => updateStage(graph, stage.stageKey, (it) => ({ ...it, name })),
+  };
+}
+
+function repetitionFix(stage: Stage, repeats: boolean): QuickFix | null {
+  if (hasReversedLimits(stage)) {
+    return null;
+  }
+  const { stageKey } = stage;
+  return repeats
+    ? {
+        label: 'Do not repeat this stage',
+        apply: (graph) => setRepetition(graph, stageKey, null),
+      }
+    : {
+        label: 'Allow the repeat',
+        apply: (graph) => setRepetition(graph, stageKey, repetitionOf(stage)),
+      };
 }
 
 /**
@@ -69,6 +95,8 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
             withIdentifier(current, it, { lookupParams: null }),
           ),
       };
+    case 'DUPLICATE_NAME name':
+      return anotherName(graph, stage);
     case 'INVALID_STORAGE storagePolicy':
       return {
         label: 'Clear storage settings',
@@ -82,18 +110,7 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
           }
         : keepInRedis(stageKey);
     case 'INVALID_REPETITION validator.repeatMax':
-      if (hasReversedLimits(stage)) {
-        return null;
-      }
-      return topology.repeats(stageKey)
-        ? {
-            label: 'Do not repeat this stage',
-            apply: (current) => setRepetition(current, stageKey, null),
-          }
-        : {
-            label: 'Allow the repeat',
-            apply: (current) => setRepetition(current, stageKey, repetitionOf(stage)),
-          };
+      return repetitionFix(stage, topology.repeats(stageKey));
     case 'INVALID_TIMING validator.delayMinMs':
       return isStart
         ? {

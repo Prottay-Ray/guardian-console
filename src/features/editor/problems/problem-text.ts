@@ -7,6 +7,8 @@ import { LIMITS, repetitionOf, topologyOf, validatorOf } from '@/features/flow-g
  */
 const TEXTS: Record<string, string> = {
   'REQUIRED name': 'Give this stage a name',
+  'DUPLICATE_NAME name':
+    'Another stage has the same name. The tests of an application find a stage by its name',
   'REQUIRED serviceId': 'Choose the service that receives this request',
   'REQUIRED identifier': 'Say which request this stage is, with its method and path',
   'REQUIRED identifier.requestMatcher': 'Say which request this stage is, with its method and path',

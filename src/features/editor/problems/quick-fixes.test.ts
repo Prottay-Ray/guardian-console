@@ -42,6 +42,16 @@ describe('quick fixes', () => {
     });
   });
 
+  it('gives one of two stages with the same name another one', () => {
+    const graph = updateStage(bookingFlow(), KEYS.verify, (stage) => ({
+      ...stage,
+      name: 'create booking ',
+    }));
+    const problem = issue('DUPLICATE_NAME', 'name', KEYS.create);
+    expect(quickFix(problem, graph)?.label).toBe('Call this one “Create booking 2”');
+    expect(stageOf(apply(graph, problem), KEYS.create).name).toBe('Create booking 2');
+  });
+
   it('keeps an index by moving its context to Redis', () => {
     const graph = updateStage(bookingFlow(), KEYS.initiate, (stage) => ({
       ...stage,

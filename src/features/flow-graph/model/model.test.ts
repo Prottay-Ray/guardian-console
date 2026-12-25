@@ -15,7 +15,14 @@ import {
 } from './edits';
 import { tidyPositions, withVisiblePositions } from './layout';
 import { lookupSources, matchingStages } from './lookup';
-import { sameGraph, withIdentifier, withPolicy, withStorage, withValidator } from './stage';
+import {
+  sameGraph,
+  withIdentifier,
+  withPolicy,
+  withStorage,
+  withValidator,
+  freeStageName,
+} from './stage';
 import { repetitionLabel, timeWindowLabel } from './timing';
 import { stagesInOrder, topologyOf } from './topology';
 
@@ -198,6 +205,21 @@ describe('edits', () => {
       );
     },
   );
+
+  it('never gives a new or a copied stage a name that another one has', () => {
+    const graph = bookingFlow();
+    const once = pasteStages(graph, copyStages(graph, [KEYS.create]));
+    const twice = pasteStages(once.graph, copyStages(graph, [KEYS.create]));
+    const again = pasteStages(twice.graph, copyStages(twice.graph, twice.stageKeys));
+    expect(again.graph.stages.slice(-3).map(({ name }) => name)).toEqual([
+      'Create booking copy',
+      'Create booking copy 2',
+      'Create booking copy 3',
+    ]);
+    const named = (name: string) => ({ ...stageOf(graph, KEYS.create), name });
+    expect(freeStageName([named(' new STAGE ')])).toBe('New stage 2');
+    expect(freeStageName([named('x'.repeat(128))], 'x'.repeat(128))).toHaveLength(128);
+  });
 
   it('gives pasted stages new keys and keeps the connectors between them', () => {
     const graph = bookingFlow();

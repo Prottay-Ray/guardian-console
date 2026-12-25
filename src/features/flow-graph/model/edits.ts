@@ -2,6 +2,7 @@ import type { Connector, FlowGraph, Stage } from '@/api/types';
 import {
   DEFAULT_VALIDATOR,
   defaultStorage,
+  freeStageName,
   hasDefaultStorage,
   hasStorageSettings,
   LIMITS,
@@ -209,13 +210,16 @@ export function pasteStages(
 ): { graph: FlowGraph; stageKeys: string[] } {
   const keys = new Map(clip.stages.map((stage) => [stage.stageKey, crypto.randomUUID() as string]));
   const newKey = (key: string) => keys.get(key) ?? key;
-  const stages = clip.stages.map((stage) => ({
-    ...stage,
-    stageKey: newKey(stage.stageKey),
-    name: copyName(stage.name ?? 'Stage'),
-    positionX: stage.positionX + PASTE_OFFSET,
-    positionY: stage.positionY + PASTE_OFFSET,
-  }));
+  const stages: Stage[] = [];
+  for (const stage of clip.stages) {
+    stages.push({
+      ...stage,
+      stageKey: newKey(stage.stageKey),
+      name: freeStageName([...graph.stages, ...stages], copyName(stage.name ?? 'Stage')),
+      positionX: stage.positionX + PASTE_OFFSET,
+      positionY: stage.positionY + PASTE_OFFSET,
+    });
+  }
   const connectors = clip.connectors.map((it) => ({
     fromStageKey: newKey(it.fromStageKey),
     toStageKey: newKey(it.toStageKey),
@@ -231,7 +235,7 @@ export function pasteStages(
 }
 
 function copyName(name: string): string {
-  return name.endsWith(COPY_SUFFIX)
+  return / copy(?: \d+)?$/.test(name)
     ? name
     : `${name.slice(0, LIMITS.nameLength - COPY_SUFFIX.length)}${COPY_SUFFIX}`;
 }

@@ -238,7 +238,7 @@ export class Editor {
     if (source) {
       const stage = createStage({
         serviceId: serviceId ?? source.serviceId,
-        name: freeStageName(graph),
+        name: freeStageName(graph.stages),
         position: position ?? positionBelow(graph, source),
       });
       this.put(stage, (current) => addStageAfter(current, sourceKey, stage));
@@ -259,7 +259,7 @@ export class Editor {
     if (source && target) {
       const stage = createStage({
         serviceId: source.serviceId,
-        name: freeStageName(graph),
+        name: freeStageName(graph.stages),
         position: { x: target.positionX, y: target.positionY },
       });
       this.put(stage, (current) => insertStage(current, connector, stage));
@@ -331,7 +331,7 @@ export class Editor {
 
   private add(serviceId: number, position: Point): void {
     const { graph } = this.store.getState();
-    const stage = createStage({ serviceId, name: freeStageName(graph), position });
+    const stage = createStage({ serviceId, name: freeStageName(graph.stages), position });
     this.put(stage, (current) => addStage(current, stage));
   }
 

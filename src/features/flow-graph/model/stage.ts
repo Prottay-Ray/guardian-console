@@ -201,12 +201,17 @@ function canonicalStage(stage: Stage): string {
   ]);
 }
 
-/** A name for a new stage that no other one has. */
-export function freeStageName(graph: FlowGraph): string {
-  const names = new Set(graph.stages.map((stage) => stage.name));
-  let name = 'New stage';
-  for (let number = 2; names.has(name); number += 1) {
-    name = `New stage ${number}`;
+/** The server and the tests of an application see no difference between names that agree in this. */
+const comparable = (name: string | null) => (name ?? '').trim().toLowerCase();
+
+/** A name that no other stage has. It is the wanted one, with a number when that is taken. */
+export function freeStageName(stages: readonly Stage[], wanted = 'New stage'): string {
+  const taken = new Set(stages.map(({ name }) => comparable(name)));
+  const base = wanted.trim().replace(/ \d+$/, '');
+  let name = wanted.trim();
+  for (let number = 2; taken.has(comparable(name)); number += 1) {
+    const suffix = ` ${number}`;
+    name = `${base.slice(0, LIMITS.nameLength - suffix.length)}${suffix}`;
   }
   return name;
 }

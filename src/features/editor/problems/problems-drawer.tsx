@@ -121,11 +121,12 @@ function IssueRow({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) 
   const fix = quickFix(issue, graph);
   const { Icon, color, label } = ISSUE_LOOKS[kind];
   return (
-    <li className="flex items-center gap-2 rounded-md px-2 hover:bg-hover">
+    // On a phone the fix goes below the text.
+    <li className="flex flex-wrap items-center gap-x-2 rounded-md px-2 pb-1 hover:bg-hover sm:pb-0">
       <button
         type="button"
         onClick={() => editor.goTo(issue.stageKey, issue.field ?? undefined)}
-        className="flex min-w-0 flex-1 items-start gap-2 py-1.5 text-left"
+        className="flex min-w-0 flex-1 basis-60 items-start gap-2 py-1.5 text-left"
       >
         <Icon className={cn('mt-0.5 size-4 shrink-0', color)} aria-label={label} />
         <span className="min-w-0 break-words whitespace-pre-line">
