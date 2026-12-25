@@ -1,3 +1,4 @@
+export { ActorName } from './actor-name';
 export { SessionDialogs, askForPassword } from './session-dialogs';
 export { IdleWarning, noteAnswer } from './idle-warning';
 export { ForgotPasswordPage } from './forgot-password-page';

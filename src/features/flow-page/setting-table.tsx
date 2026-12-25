@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { useActorName } from '@/features/auth';
+import { ActorName } from '@/features/auth';
 import {
   audienceText,
   effectiveFrom,
@@ -113,7 +113,6 @@ interface SettingRowProps {
 }
 
 function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }: SettingRowProps) {
-  const actorName = useActorName();
   const target = audienceText(setting);
   return (
     <Tr>
@@ -155,10 +154,14 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
           <span className="text-muted">Off</span>
         )}
       </Td>
-      <Td label="Last change" className="whitespace-nowrap">
-        {formatDateTime(setting.modifiedAt)}
+      <Td label="Last change">
+        <span className="whitespace-nowrap">{formatDateTime(setting.modifiedAt)}</span>
         <div className="text-xs text-muted">
-          {actorName(setting.modifiedBy, setting.modifiedByName)}
+          <ActorName
+            id={setting.modifiedBy}
+            name={setting.modifiedByName}
+            agent={setting.modifiedByAgent}
+          />
         </div>
       </Td>
       {onSwitch && (

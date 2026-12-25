@@ -7,7 +7,7 @@ import { Select, type SelectOption } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { useActorName, useIsAdmin } from '@/features/auth';
+import { ActorName, useIsAdmin } from '@/features/auth';
 import { environmentsQuery, useEnvironmentName } from '@/features/environments';
 import { audienceText, ModeLabel, publicationsQuery } from '@/features/flows';
 import { cn } from '@/lib/cn';
@@ -67,7 +67,6 @@ export function PublishHistory({ flow, environmentId, onEnvironmentChange }: Pub
 }
 
 function HistoryTable({ flow, publications }: { flow: Flow; publications: Publication[] }) {
-  const actorName = useActorName();
   const environmentName = useEnvironmentName();
   return (
     <Table
@@ -84,10 +83,14 @@ function HistoryTable({ flow, publications }: { flow: Flow; publications: Public
     >
       {publications.map(({ id, before, after, ...publication }) => (
         <Tr key={id} className="align-top">
-          <Td label="When" className="whitespace-nowrap">
-            {formatDateTime(publication.publishedAt)}
+          <Td label="When">
+            <span className="whitespace-nowrap">{formatDateTime(publication.publishedAt)}</span>
             <div className="text-xs text-muted">
-              {actorName(publication.publishedBy, publication.publishedByName)}
+              <ActorName
+                id={publication.publishedBy}
+                name={publication.publishedByName}
+                agent={publication.publishedByAgent}
+              />
             </div>
           </Td>
           <Td label="Environment" className="whitespace-nowrap">

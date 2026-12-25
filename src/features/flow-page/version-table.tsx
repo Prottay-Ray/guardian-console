@@ -3,13 +3,12 @@ import type { Flow, FlowVersion } from '@/api/types';
 import { Panel } from '@/components/ui/page';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { useActorName } from '@/features/auth';
+import { ActorName } from '@/features/auth';
 import { VersionActions, VersionBadges } from '@/features/publishing';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 
 export function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVersion[] }) {
-  const actorName = useActorName();
   return (
     <Panel>
       <Table
@@ -36,10 +35,14 @@ export function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVer
               </Link>
               <VersionBadges flow={flow} version={version} />
             </Td>
-            <Td label="Last change" className="whitespace-nowrap">
-              {formatDateTime(version.modifiedAt)}
+            <Td label="Last change">
+              <span className="whitespace-nowrap">{formatDateTime(version.modifiedAt)}</span>
               <div className="text-xs text-muted">
-                {actorName(version.modifiedBy, version.modifiedByName)}
+                <ActorName
+                  id={version.modifiedBy}
+                  name={version.modifiedByName}
+                  agent={version.modifiedByAgent}
+                />
               </div>
             </Td>
             <Td className="py-1.5 text-right">

@@ -64,6 +64,41 @@ const settingsIn = async (environment: string) =>
 const publishButtons = () =>
   screen.queryAllByRole('button', { name: /^Publish to/ }).map((it) => it.ariaLabel);
 
+describe('what a coding agent did', () => {
+  // Eli Editor is signed in, and would be "You" for what they did themselves.
+  const agent = { tokenId: 6, name: 'Claude on my laptop' };
+  const text = 'The coding agent Claude on my laptop of Eli Editor';
+  const mine = { modifiedBy: 1, modifiedByName: 'Eli Editor' };
+
+  it('names it beside the person for a version', async () => {
+    const byAgent = flowVersion({ id: 8, version: 2, ...mine, modifiedByAgent: agent });
+    server.use(get('/flows/3/versions', page([byAgent, flowVersion(mine)])));
+    show({}, '?tab=versions');
+    const second = await screen.findByRole('row', { name: /^Version 2/ });
+    expect(second).toHaveTextContent(text);
+    const first = screen.getByRole('row', { name: /^Version 1/ });
+    expect(first).toHaveTextContent('You');
+    expect(first).not.toHaveTextContent('coding agent');
+  });
+
+  it('names it for what runs, and in the history', async () => {
+    server.use(
+      get(
+        '/flows/3/publications',
+        page([
+          publication({ publishedBy: 1, publishedByName: 'Eli Editor', publishedByAgent: agent }),
+        ]),
+      ),
+    );
+    show({ settings: [setting({ ...mine, modifiedByAgent: agent })] });
+    expect((await settingsIn('Development')).getByText(/^The coding agent/)).toHaveTextContent(
+      text,
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    expect(await screen.findByText(/^The coding agent/)).toHaveTextContent(text);
+  });
+});
+
 describe('what someone sees of a flow', () => {
   it('starts with the overview, and keeps the chosen tab in the address', async () => {
     const router = show({ accessLevel: 'MANAGER' }, '');

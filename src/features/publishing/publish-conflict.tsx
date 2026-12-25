@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
-import { useActorName } from '@/features/auth';
+import { ActorName } from '@/features/auth';
 import { audienceText } from '@/features/flows';
 import { settingChanges } from './publish-plan';
 import { SettingChangeList } from './setting-change-list';
@@ -8,7 +8,6 @@ import type { Publishing } from './use-publish';
 
 /** Someone else published in the meantime. Says what they did, before it is replaced. */
 export function PublishConflict({ publishing }: { publishing: Publishing }) {
-  const actorName = useActorName();
   const { conflict, change } = publishing;
   if (!conflict) {
     return null;
@@ -47,13 +46,17 @@ export function PublishConflict({ publishing }: { publishing: Publishing }) {
       </Notice>
     );
   }
-  const who = actorName(after.modifiedBy, after.modifiedByName);
   return (
     <Notice tone="warning">
       <p className="mb-2">
+        <ActorName
+          id={after.modifiedBy}
+          name={after.modifiedByName}
+          agent={after.modifiedByAgent}
+        />{' '}
         {before
-          ? `${who} changed this setting while you had it open:`
-          : `${who} published here while you had this open:`}
+          ? 'changed this setting while you had it open:'
+          : 'published here while you had this open:'}
       </p>
       <SettingChangeList changes={settingChanges(before, after)} />
       <p className="mt-2">Your input is still here. Publishing now replaces that change.</p>

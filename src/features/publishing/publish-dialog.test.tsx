@@ -269,6 +269,24 @@ describe('publishing while someone else does', () => {
     });
   });
 
+  it('says that a coding agent changed it, also when it is their own', async () => {
+    current = { ...current, settings: [setting()] };
+    await publishTo('Development');
+    refuse = () => {
+      const byAgent = {
+        modifiedBy: 1,
+        modifiedByName: 'Eli Editor',
+        modifiedByAgent: { tokenId: 6, name: 'Claude on my laptop' },
+      };
+      current = { ...current, settings: [setting({ revision: 1, enabled: false, ...byAgent })] };
+      return problem(409, 'STALE_EDIT');
+    };
+    await click('Publish to Development');
+    expect(await dialog().findByRole('alert')).toHaveTextContent(
+      'The coding agent Claude on my laptop of Eli Editor changed this setting',
+    );
+  });
+
   it('replaces a setting that they added for the whole environment', async () => {
     await publishTo('Development');
     await fill();
