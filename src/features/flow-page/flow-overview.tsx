@@ -134,7 +134,13 @@ function Overview({ flow, versions, environments, shown, runsIn }: OverviewProps
         ) : (
           <>
             <WhereItRuns flow={flow} environments={environments} />
-            <WhatComesNext flow={flow} versions={versions} shown={shown} />
+            <WhatComesNext
+              flow={flow}
+              versions={versions}
+              shown={shown}
+              environments={environments}
+              runs={runsIn !== undefined}
+            />
           </>
         )}
       </div>

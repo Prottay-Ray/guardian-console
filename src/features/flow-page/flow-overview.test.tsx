@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, FlowVersion } from '@/api/types';
@@ -92,6 +93,39 @@ describe('the first view of a flow', () => {
     expect(
       (await section('What comes next')).getByText('Nothing is prepared. Version 2 is the newest.'),
     ).toBeInTheDocument();
+  });
+
+  it('offers to choose where a finalized version runs, when it runs nowhere', async () => {
+    show(finalized(1));
+    const next = await section('What comes next');
+    expect(
+      next.getByText('Version 1 is finalized, but does not run anywhere.'),
+    ).toBeInTheDocument();
+    await userEvent.click(next.getByRole('button', { name: 'Choose where it runs' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Publish a version' }));
+    expect(dialog.getByRole('combobox', { name: 'Version' })).toHaveTextContent('Version 1');
+  });
+
+  it('tells a viewer who can publish it', async () => {
+    show(finalized(1), { accessLevel: 'VIEWER' });
+    const next = await section('What comes next');
+    expect(next.getByText(/An editor or manager of this flow can publish it/)).toBeInTheDocument();
+    expect(next.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('names the coding agent that prepared a version', async () => {
+    const agent = { tokenId: 6, name: 'Claude on my laptop' };
+    show(
+      [
+        flowVersion({ id: 2, version: 2, status: 'DRAFT', modifiedBy: 1, modifiedByAgent: agent }),
+        ...finalized(1),
+      ],
+      { settings: [setting({ versionId: 1 })] },
+    );
+    const next = await section('What comes next');
+    expect(next.getByRole('listitem')).toHaveTextContent(
+      'The coding agent Claude on my laptop of Asha Admin',
+    );
   });
 
   it('shortens a long list of audiences', async () => {

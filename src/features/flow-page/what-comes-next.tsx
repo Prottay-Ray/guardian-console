@@ -1,8 +1,11 @@
 import { Link } from '@tanstack/react-router';
-import type { Flow, FlowVersion } from '@/api/types';
+import { Rocket } from 'lucide-react';
+import { useState } from 'react';
+import type { Environment, Flow, FlowVersion } from '@/api/types';
+import { Button } from '@/components/ui/button';
 import { textLink } from '@/components/ui/text-link';
-import { useActorName } from '@/features/auth';
-import { VersionBadges } from '@/features/publishing';
+import { ActorName } from '@/features/auth';
+import { canPublishTo, PublishDialog, VersionBadges } from '@/features/publishing';
 import { formatDateTime } from '@/lib/format';
 
 const SHOWN_VERSIONS = 3;
@@ -12,11 +15,14 @@ interface WhatComesNextProps {
   /** Newest first. */
   versions: readonly FlowVersion[];
   shown: FlowVersion;
+  environments: readonly Environment[];
+  /** Whether the version that is shown is on somewhere. */
+  runs: boolean;
 }
 
 /** The versions after the one that is shown, which people will meet once they are published. */
-export function WhatComesNext({ flow, versions, shown }: WhatComesNextProps) {
-  const actorName = useActorName();
+export function WhatComesNext(props: WhatComesNextProps) {
+  const { flow, versions, shown } = props;
   const newer = versions.filter((it) => it.version > shown.version);
   const newest = newer[0];
   return (
@@ -34,13 +40,7 @@ export function WhatComesNext({ flow, versions, shown }: WhatComesNextProps) {
           </Link>
         )}
       </div>
-      {!newest && (
-        <p className="mt-2 text-muted">
-          {shown.status === 'DRAFT'
-            ? 'This draft can change until it is finalized. Then it can be published.'
-            : `Nothing is prepared. Version ${shown.version} is the newest.`}
-        </p>
-      )}
+      {!newest && <NothingNewer {...props} />}
       <ul className="mt-2 flex flex-col gap-2.5">
         {newer.slice(0, SHOWN_VERSIONS).map((version) => (
           <li key={version.id}>
@@ -53,8 +53,12 @@ export function WhatComesNext({ flow, versions, shown }: WhatComesNextProps) {
             </Link>
             <VersionBadges flow={flow} version={version} />
             <div className="text-xs text-muted">
-              {actorName(version.modifiedBy, version.modifiedByName)},{' '}
-              {formatDateTime(version.modifiedAt)}
+              <ActorName
+                id={version.modifiedBy}
+                name={version.modifiedByName}
+                agent={version.modifiedByAgent}
+              />
+              , {formatDateTime(version.modifiedAt)}
             </div>
           </li>
         ))}
@@ -70,5 +74,44 @@ export function WhatComesNext({ flow, versions, shown }: WhatComesNextProps) {
         </Link>
       )}
     </section>
+  );
+}
+
+/** What to do with the version that is shown, when it is the newest one. */
+function NothingNewer({ flow, versions, shown, environments, runs }: WhatComesNextProps) {
+  const [isPublishing, setPublishing] = useState(false);
+  if (shown.status === 'DRAFT') {
+    return (
+      <p className="mt-2 text-muted">
+        This draft can change until it is finalized. Then it can be published.
+      </p>
+    );
+  }
+  if (runs || flow.status !== 'ACTIVE') {
+    return (
+      <p className="mt-2 text-muted">Nothing is prepared. Version {shown.version} is the newest.</p>
+    );
+  }
+  const canPublish = environments.some((it) => canPublishTo(flow, it));
+  return (
+    <>
+      <p className="mt-2 text-muted">
+        Version {shown.version} is finalized, but does not run anywhere.
+        {!canPublish && ' An editor or manager of this flow can publish it.'}
+      </p>
+      {canPublish && (
+        <Button className="mt-3" onClick={() => setPublishing(true)}>
+          <Rocket aria-hidden /> Choose where it runs
+        </Button>
+      )}
+      {isPublishing && (
+        <PublishDialog
+          flow={flow}
+          versions={versions}
+          start={{ versionId: shown.id }}
+          onClose={() => setPublishing(false)}
+        />
+      )}
+    </>
   );
 }
