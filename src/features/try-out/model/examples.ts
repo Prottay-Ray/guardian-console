@@ -19,6 +19,7 @@ import {
 /** Stands for every value that the flow leaves open. The same everywhere, so that values agree. */
 const EXAMPLE = 'example';
 
+const NAMED_VALUE = /\brequest\.(query|headers)(?:\.([A-Za-z_]\w*)|\["([^"\\]+)"\])/g;
 const TEXT = /"(?:[^"\\]|\\.)*"/g;
 const CONTEXT_NAME = /\bcontext\.([A-Za-z_]\w*)/g;
 const BODY_FIELD = /\brequest\.body((?:\.[A-Za-z_]\w*)+)/g;
@@ -26,16 +27,30 @@ const BODY_FIELD = /\brequest\.body((?:\.[A-Za-z_]\w*)+)/g;
 /** One request for each stage on the shortest way from a start to an end. */
 export function wholeFlow(graph: FlowGraph): Attempt {
   const way = shortestWay(graph).slice(0, MAX_STEPS);
-  const names = contextNames(way);
+  const placeOf = new Map(contextNames(way).map((name) => [name, storedAt(name, way)]));
   return {
     startAfter: null,
     steps: way.map((stage, index) => ({
       ...exampleStep(stage),
       afterMs: index === 0 ? 0 : validatorOf(stage).delayMinMs,
-      // The first request is as good as any, because the flow does not say who stores what.
-      stores: index === 0 ? exampleValues(names, way) : [],
+      stores: exampleValues(
+        [...placeOf].flatMap(([name, at]) => (at === index ? [name] : [])),
+        way,
+      ),
     })),
   };
+}
+
+/**
+ * The flow does not say who stores what. A value that a stage makes its run findable by is mostly new
+ * there, such as a payment ID. Any other is there from the first request on.
+ */
+function storedAt(name: string, way: readonly Stage[]): number {
+  const indexing = way.findIndex(({ identifier }) => namesIn([identifier?.indexParams]).has(name));
+  const checking = way.findIndex((stage) =>
+    namesIn([validatorOf(stage).requestValidator]).has(name),
+  );
+  return indexing > 0 && (checking < 0 || checking > indexing) ? indexing : 0;
 }
 
 /** Only one stage, with a run that arrived just before it. */
@@ -47,8 +62,10 @@ export function onlyStage(graph: FlowGraph, stage: Stage): Attempt {
   if (before === undefined) {
     return { startAfter: null, steps: [{ ...step, afterMs: 0 }] };
   }
+  // A lookup finds the run by what the stage before made it findable by.
+  const read = graph.stages.filter((it) => it === stage || it.stageKey === before);
   return {
-    startAfter: { stageKey: before, context: exampleValues(contextNames([stage]), [stage]) },
+    startAfter: { stageKey: before, context: exampleValues(contextNames(read), [stage]) },
     steps: [step],
   };
 }
@@ -80,9 +97,10 @@ function shortestWay(graph: FlowGraph): Stage[] {
 /** A request that the stage matches, as far as its matcher is one that the form can show. */
 export function exampleStep(stage: Stage): StepDraft {
   const match = parseMatcher(stage.identifier?.requestMatcher ?? '');
-  const conditions = (match?.conditions ?? []).filter(
+  const matched = (match?.conditions ?? []).filter(
     ({ test }) => test !== 'missing' && test !== 'differs',
   );
+  const conditions = [...matched, ...lookedUp(stage, matched)];
   const of = (part: RequestCondition['part']) => conditions.filter((it) => it.part === part);
   const query = of('query').map(
     ({ name, ...it }) => `${encodeURIComponent(name)}=${encodeURIComponent(valueOf(it))}`,
@@ -99,6 +117,20 @@ export function exampleStep(stage: Stage): StepDraft {
       ...(cookies.length > 0 ? [{ name: 'Cookie', value: cookies.join('; ') }] : []),
     ]),
     body,
+    // Whoever only looks up runs is called by another system, such as a payment provider.
+    sendsCookie: stage.identifier?.resolutionPolicy !== 'IDENTIFIER_ONLY',
+  });
+}
+
+/** What a lookup reads from the query and the headers, unless the matcher asks for it anyway. */
+function lookedUp(stage: Stage, matched: readonly RequestCondition[]): RequestCondition[] {
+  const read = [...(stage.identifier?.lookupParams ?? '').matchAll(NAMED_VALUE)];
+  return read.flatMap(([, field, plain, quoted]) => {
+    const part = field === 'query' ? 'query' : 'header';
+    const name = plain ?? quoted ?? '';
+    return matched.some((it) => it.part === part && it.name === name)
+      ? []
+      : [{ part, name, test: 'present', value: '' } as const];
   });
 }
 
@@ -106,11 +138,12 @@ function valueOf({ test, value }: Pick<RequestCondition, 'test' | 'value'>): str
   return test === 'equals' ? value : EXAMPLE;
 }
 
-/** The fields that the matcher and the request check read. */
+/** The fields that the matcher, the lookup and the request check read. */
 function exampleBody(stage: Stage, conditions: readonly RequestCondition[]): string {
   const fields: Record<string, unknown> = {};
   const check = validatorOf(stage).requestValidator ?? '';
-  for (const [, path = ''] of check.replace(TEXT, '""').matchAll(BODY_FIELD)) {
+  const readers = `${check} ${stage.identifier?.lookupParams ?? ''}`;
+  for (const [, path = ''] of readers.replace(TEXT, '""').matchAll(BODY_FIELD)) {
     setField(fields, path.slice(1), literalFor(`request.body${path}`, check));
   }
   for (const { name, ...condition } of conditions) {
@@ -155,10 +188,14 @@ export function contextNames(stages: readonly Stage[]): string[] {
     const { requestValidator, responseValidator } = validatorOf(stage);
     return [requestValidator, responseValidator, stage.identifier?.indexParams];
   });
+  return [...namesIn(sources)];
+}
+
+function namesIn(sources: readonly (string | null | undefined)[]): ReadonlySet<string> {
   const names = sources.flatMap((source) =>
     [...(source ?? '').replace(TEXT, '""').matchAll(CONTEXT_NAME)].map(([, name = '']) => name),
   );
-  return [...new Set(names)];
+  return new Set(names);
 }
 
 function exampleValues(names: readonly string[], stages: readonly Stage[]): NamedText[] {

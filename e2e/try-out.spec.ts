@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { FlowGraph } from '../src/api/types';
 import { bookingFlow, KEYS } from '../src/test/booking-flow';
-import { TestApi, unique } from './support/api';
+import { flowFor, TestApi, unique } from './support/api';
 
 /** Every stage finds its run in the cookie, and the payment has to have the price of the booking. */
 function checkedFlow(serviceId: number): FlowGraph {
@@ -162,4 +162,35 @@ test('has the full width of a small laptop, so that its tabs stay in one line', 
     const tops = await tabs.evaluateAll((all) => all.map((it) => it.getBoundingClientRect().top));
     expect(new Set(tops).size, path).toBe(1);
   }
+});
+
+test('a webhook finds its run by a value, and the panel says why when it does not', async ({
+  page,
+}) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('webhook'));
+  const { session } = await api.createDraft(unique('Webhook'), flowFor(service.id));
+  await page.goto(`/editor/${session.id}`);
+  await page.getByRole('button', { name: 'Try it out' }).click();
+  const panel = panelOf(page);
+  await panel.getByRole('button', { name: 'Try the whole flow' }).click();
+  const canvas = page.getByLabel('Flow canvas');
+  // Nobody had to write a value or switch off the cookie for it.
+  await expect(canvas.getByText('Done', { exact: true })).toHaveCount(5);
+
+  await panel.getByRole('button', { name: /Verify payment/ }).click();
+  await expect(panel.getByText('A lookup found the run, and this stage counts.')).toBeVisible();
+  await expect(panel.getByRole('checkbox', { name: /Sent by the browser/ })).not.toBeChecked();
+  await panel.getByRole('button', { name: /Process payment/ }).click();
+  await panel.getByRole('tab', { name: 'Stored in the context' }).click();
+  await panel.getByLabel('Value 1').fill('5');
+  await panel.getByRole('button', { name: /Verify payment/ }).click();
+  await panel.getByLabel('Body').fill('{"paymentId": "5"}');
+  await expect(panel.getByText('No run has the values of this request.')).toBeVisible();
+  await expect(panel.getByText('payment: "5"')).toBeVisible();
+  await expect(panel.getByText(/the text "5", and in the run the number 5/)).toBeVisible();
+  await panel.getByLabel('Body').fill('{}');
+  await expect(panel.getByText('request.body.paymentId is missing')).toBeVisible();
+  await panel.getByLabel('Body').fill('{"paymentId": 5}');
+  await expect(panel.getByText('A lookup found the run, and this stage counts.')).toBeVisible();
 });

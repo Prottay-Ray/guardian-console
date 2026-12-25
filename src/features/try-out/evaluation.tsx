@@ -33,7 +33,7 @@ export function Evaluation({ source, evaluation }: { source: string; evaluation:
   );
 }
 
-function Reads({ reads }: { reads: TryRead[] }) {
+export function Reads({ reads }: { reads: TryRead[] }) {
   return (
     <ul className="mt-0.5 font-mono text-xs wrap-anywhere text-muted">
       {reads.map((read) => (

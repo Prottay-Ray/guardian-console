@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react';
-import type { FlowGraph, TryEvaluation, TryStepResult } from '@/api/types';
+import type { FlowGraph, Stage, TryEvaluation, TryStepResult } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { nameOf, STORAGE_LABELS, validatorOf } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { formatDuration } from '@/lib/format';
 import { Evaluation, showValue } from './evaluation';
-import { statusOf, type StepDraft } from './model/steps';
+import { LookupResult } from './lookup-result';
+import type { StepDraft } from './model/steps';
 import {
   bodyProblems,
   explanation,
   headline,
   lookOf,
   MATCHER_SETTING,
-  RULE_SETTINGS,
+  settingFor,
   stageIn,
 } from './words';
 
@@ -29,9 +30,9 @@ interface StepResultProps {
 /** What Guardian would do with one request, and why. */
 export function StepResult({ graph, step, result, onChange, onGoTo }: StepResultProps) {
   const { Icon, color } = lookOf(result);
-  const { stageKey, rule, outcome } = result;
+  const { stageKey, rule, outcome, lookup } = result;
   const stage = stageIn(graph, stageKey);
-  const setting = rule === 'MATCHER' ? MATCHER_SETTING : rule && RULE_SETTINGS[rule];
+  const setting = settingFor(result, stage, step);
   const validator = stage && validatorOf(stage);
   return (
     <div className="flex gap-2.5">
@@ -39,11 +40,20 @@ export function StepResult({ graph, step, result, onChange, onGoTo }: StepResult
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div>
           <h3 className="text-base wrap-anywhere">{headline(result, graph)}</h3>
-          <p>{explanation(result, graph, statusOf(step))}</p>
+          <p>{explanation(result, graph, step)}</p>
         </div>
         {bodyProblems(result).map((problem) => (
           <p key={problem}>{problem}</p>
         ))}
+        {lookup && <LookupResult graph={graph} lookup={lookup} onGoTo={onGoTo} />}
+        {!lookup && step.sendsCookie && outcome !== 'CANNOT_TRY' && canDoWithoutCookie(stage) && (
+          <div className="flex flex-col items-start gap-1.5">
+            <p>The request has the cookie, so Guardian did not look up the run.</p>
+            <Button size="sm" onClick={() => onChange({ sendsCookie: false })}>
+              Try it without the cookie
+            </Button>
+          </div>
+        )}
         <Check
           title="Request check"
           source={validator?.requestValidator}
@@ -69,6 +79,9 @@ export function StepResult({ graph, step, result, onChange, onGoTo }: StepResult
     </div>
   );
 }
+
+const canDoWithoutCookie = (stage: Stage | undefined) =>
+  stage?.identifier?.resolutionPolicy === 'COOKIE_OR_IDENTIFIER';
 
 interface CheckProps {
   title: string;
@@ -144,19 +157,28 @@ function ServiceChoice({
 /** What the run is like after the request. */
 export function RunAfter({
   graph,
+  step,
   result,
 }: {
   graph: FlowGraph;
+  step: StepDraft;
   result: TryStepResult | undefined;
 }) {
   const run = result?.runAfter;
   if (!run) {
-    return <p className="text-muted">No run is left after this request.</p>;
+    return (
+      <p className="text-muted">
+        {step.sendsCookie
+          ? 'No run is left after this request.'
+          : 'The browser of the user has no run after this request.'}
+      </p>
+    );
   }
   const stage = stageIn(graph, run.stageKey);
   const context = Object.entries(run.context);
   return (
     <dl className="flex flex-col gap-3">
+      {!step.sendsCookie && <Fact label="Whose">The one of the browser of the user</Fact>}
       <Fact label="At">{stage ? nameOf(stage) : 'A stage'}</Fact>
       <Fact label="Kept in">{STORAGE_LABELS[run.storagePolicy]}</Fact>
       <Fact label="Kept for">{formatDuration(run.expiresAfterMs)}</Fact>

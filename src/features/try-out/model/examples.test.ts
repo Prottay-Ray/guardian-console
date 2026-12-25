@@ -67,6 +67,36 @@ it('begins with the first stage itself', () => {
   expect(onlyStage(graph, stageIn(graph, KEYS.create)).startAfter).toBeNull();
 });
 
+it('gives a webhook the values that find the run, and no cookie', () => {
+  const { steps } = toRequest(wholeFlow(bookingFlow()));
+  expect(steps.map(({ sendsCookie }) => sendsCookie)).toEqual([true, true, false, false, true]);
+  // Where the run becomes findable by it, because a stage before could drop it again.
+  expect(steps[1]?.stores).toEqual({ bookingId: 'example', userId: 'example' });
+  expect(steps[2]?.stores).toEqual({ paymentId: 'example' });
+  expect(JSON.parse(steps[2]?.request.body ?? '')).toEqual({
+    bookingId: 'example',
+    userId: 'example',
+  });
+  const graph = bookingFlow();
+  expect(toRequest(onlyStage(graph, stageIn(graph, KEYS.verify)))).toMatchObject({
+    startAfter: { stageKey: KEYS.process, context: { paymentId: 'example' } },
+    steps: [{ sendsCookie: false }],
+  });
+});
+
+it('writes what a lookup reads from the query and the headers', () => {
+  const graph = withStage(KEYS.verify, ({ identifier }) => ({
+    identifier: identifier && {
+      ...identifier,
+      lookupParams: '{"payment": [request.query.id, request.headers["x-user"]]}',
+    },
+  }));
+  expect(exampleStep(stageIn(graph, KEYS.verify))).toMatchObject({
+    target: '/payments/verify?id=example',
+    headers: 'x-user: example',
+  });
+});
+
 it('writes a request that has what the matcher asks for', () => {
   const matcher =
     'request.method == "PUT" && request.path.matches("^/bookings/[^/]+$") && ' +

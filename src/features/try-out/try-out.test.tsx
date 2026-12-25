@@ -18,6 +18,7 @@ const NOTHING: TryStepResult = {
   blockedReason: null,
   rule: null,
   matchers: [],
+  lookup: null,
   requestCheck: null,
   responseCheck: null,
   request: { method: 'POST', path: '/', query: {}, headers: {}, body: {}, bodyProblem: null },
@@ -187,6 +188,106 @@ it('says when a run was over, and when a body cannot be read', async () => {
   expect(await panel.findByText('The time of the run was over before this request.')).toBeVisible();
   await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
   expect(await panel.findByText(/Guardian cannot read the body of the answer/)).toBeVisible();
+});
+
+describe('a lookup', () => {
+  const values = (name: string, value: unknown) => ({
+    groups: [{ name, values: [value] }],
+    problem: null,
+    reads: [],
+  });
+
+  it('shows what a webhook looked for, and why no run has it', async () => {
+    answer({
+      outcome: 'BLOCKED',
+      stageKey: KEYS.verify,
+      rule: 'RUN',
+      blockedReason: 'FLOW_RUN_NOT_FOUND',
+      lookup: {
+        result: 'NO_RUN',
+        searches: [{ stageKey: KEYS.verify, values: values('payment', 5) }],
+        runs: [
+          { stageKey: KEYS.process, ofBrowser: true, found: false, values: values('payment', '5') },
+          {
+            stageKey: KEYS.create,
+            ofBrowser: false,
+            found: false,
+            values: { groups: [], problem: 'IN_COOKIE', reads: [] },
+          },
+        ],
+      },
+    });
+    const panel = await openPanel();
+    await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+    expect(await panel.findByText('No run has the values of this request.')).toBeVisible();
+    expect(panel.getByText('payment: 5')).toBeVisible();
+    expect(panel.getByText('payment: "5"')).toBeVisible();
+    expect(panel.getByText(/At Process payment, the run of the browser/)).toBeVisible();
+    expect(panel.getByText(/the number 5, and in the run the text "5"/)).toBeVisible();
+    expect(panel.getByText(/kept in the cookie of the browser/)).toBeVisible();
+    await userEvent.click(panel.getByRole('button', { name: 'Go to the lookup, Verify payment' }));
+    const settings = within(screen.getByRole('complementary', { name: 'Settings' }));
+    expect(await settings.findByDisplayValue('Verify payment')).toBeVisible();
+  });
+
+  it('says which value was missing', async () => {
+    const read = { name: 'request.body.paymentId', value: null, missing: true, shortened: false };
+    answer({
+      outcome: 'BLOCKED',
+      stageKey: KEYS.verify,
+      rule: 'RUN',
+      blockedReason: 'FLOW_RUN_NOT_FOUND',
+      lookup: {
+        result: 'NO_VALUES',
+        searches: [
+          {
+            stageKey: KEYS.verify,
+            values: { groups: [], problem: 'EXPRESSION_FAILED', reads: [read] },
+          },
+        ],
+        runs: [],
+      },
+    });
+    const panel = await openPanel();
+    await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+    expect(await panel.findByText(/There was nothing to look up/)).toBeVisible();
+    expect(panel.getByText(/request.body.paymentId is/)).toHaveTextContent(/missing/);
+  });
+
+  it('says the real reason, and what the sender gets instead', async () => {
+    const found = { ofBrowser: true, found: true, values: values('payment', 'p1') };
+    answer({
+      outcome: 'BLOCKED',
+      stageKey: KEYS.verify,
+      rule: 'ORDER',
+      blockedReason: 'FLOW_RUN_NOT_FOUND',
+      lookup: {
+        result: 'FOUND',
+        searches: [{ stageKey: KEYS.verify, values: values('payment', 'p1') }],
+        runs: [{ stageKey: KEYS.initiate, ...found }],
+      },
+    });
+    const panel = await openPanel();
+    await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+    const reason = await panel.findByText(/The run is at a stage that does not lead here/);
+    expect(reason).toHaveTextContent(/The sender only gets FLOW_RUN_NOT_FOUND/);
+  });
+
+  it('explains a webhook at a stage that needs the cookie', async () => {
+    answer({
+      outcome: 'BLOCKED',
+      stageKey: KEYS.complete,
+      rule: 'RUN',
+      blockedReason: 'FLOW_RUN_NOT_FOUND',
+    });
+    const panel = await openPanel();
+    await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+    await userEvent.click(await panel.findByRole('checkbox', { name: /Sent by the browser/ }));
+    expect(await panel.findByText(/For a webhook, let it look up the run/)).toBeVisible();
+    expect(panel.getByText('from another system, without the cookie')).toBeVisible();
+    await waitFor(() => expect(tried.at(-1)?.steps[0]?.sendsCookie).toBe(false));
+    expect(panel.getByRole('button', { name: 'Go to this setting' })).toBeVisible();
+  });
 });
 
 it('keeps an error in the panel, so that the flow stays on the screen', async () => {

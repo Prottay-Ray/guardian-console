@@ -255,7 +255,7 @@ function Step({ tryOut, step, onGoTo }: StepProps) {
           {
             value: 'run',
             label: 'Run after it',
-            content: <RunAfter graph={graph} result={result} />,
+            content: <RunAfter graph={graph} step={step} result={result} />,
           },
         ]}
       />
