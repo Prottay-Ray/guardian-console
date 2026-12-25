@@ -183,27 +183,30 @@ The storage of a stage decides where the whole run is until the next stage, not 
 - A stage that becomes an End keeps storage values that someone chose until the user accepts "Clear storage settings". They are never dropped silently.
 - Undo and redo, multi-select, copy and paste (new stage keys), Tidy up, minimap, zoom to fit, `Cmd/Ctrl+K` command menu.
 - **Outline view:** the same flow as an editable list, so it can be built entirely by keyboard or screen reader.
-- Below 1024 px wide the editor is read-only. A canvas with settings beside it does not fit a phone, and building a flow is not urgent. All other screens work down to 375 px, above all what is urgent: switching a flow off, lowering its mode and publishing another version.
+- Below 1024 px wide the editor starts in the outline, with the settings below it. A canvas with settings beside it does not fit there. It was read-only at first, but someone who enlarges the page to 200 % has such a window too, and must be able to build a flow. All screens work down to 320 px.
+- Enter on a stage in the outline leads to its settings, and Escape leads back. Without that, each stage would cost a walk through the whole page.
+- The selected stages have buttons that move them, for people who cannot drag.
 - Where the columns of a table do not fit, each row becomes a block with one line for each cell. Nothing is cut off, so no button can be missed.
 
 ### Saving, conflicts and recovery
 
 The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and the **draft** (saved by the user, permanent).
 
-| Situation                            | Behaviour                                                                                                                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Editing                              | Changes go to `PUT /graph` after a short pause, one request at a time, always with the latest `editRevision`. The response updates the revision but never overwrites newer local edits |
-| Save or Finalize                     | Waits for the pending update first, then sends that revision                                                                                                                           |
-| Lost response, then `STALE_EDIT`     | Fetch the session. If it holds exactly what was sent, adopt its revision and carry on                                                                                                  |
-| `STALE_EDIT` from another tab        | Choose "Load the other copy" or "Keep this copy"                                                                                                                                       |
-| `stale: true` (the flow was changed) | Editing stops. Choose "Edit the newest version" or "Download my copy" as JSON. No automatic merge. If the flow was deleted, only the download is left                                  |
-| Access lowered to Viewer             | Editing stops. Choose "Download my copy", "Try again" once a manager has given access back, or leave                                                                                   |
-| Access removed                       | Says that the access was removed or the flow deleted, because the server cannot say which, and offers the download                                                                     |
-| Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the home page                                                                          |
-| Network refused while editing        | A page over the canvas says so. After "Try again" works, the pending update is retried                                                                                                 |
-| Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                     |
-| Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept), "Discard changes and leave" (deletes the working copy) or "Stay". Signing out asks the same first            |
-| Offline or 503                       | A persistent "Not saved, retrying" state with backoff                                                                                                                                  |
+| Situation                            | Behaviour                                                                                                                                                                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editing                              | Changes go to `PUT /graph` after a short pause, one request at a time, always with the latest `editRevision`. The response updates the revision but never overwrites newer local edits                                                                           |
+| Save or Finalize                     | Waits for the pending update first, then sends that revision                                                                                                                                                                                                     |
+| Lost response, then `STALE_EDIT`     | Fetch the session. If it holds exactly what was sent, adopt its revision and carry on                                                                                                                                                                            |
+| `STALE_EDIT` from another tab        | Choose "Load the other copy" or "Keep this copy"                                                                                                                                                                                                                 |
+| `stale: true` (the flow was changed) | Editing stops. Choose "Edit the newest version" or "Download my copy" as JSON. No automatic merge. If the flow was deleted, only the download is left                                                                                                            |
+| Access lowered to Viewer             | Editing stops. Choose "Download my copy", "Try again" once a manager has given access back, or leave                                                                                                                                                             |
+| Access removed                       | Says that the access was removed or the flow deleted, because the server cannot say which, and offers the download                                                                                                                                               |
+| Nothing used for 28 minutes          | A dialog offers to stay signed in, because the server ends the session after 30. Someone who typed or clicked since the last request stays signed in without being asked. The server does not say how long its limit is, so the console has it as a fixed number |
+| Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the home page                                                                                                                                                    |
+| Network refused while editing        | A page over the canvas says so. After "Try again" works, the pending update is retried                                                                                                                                                                           |
+| Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                                                                                               |
+| Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept), "Discard changes and leave" (deletes the working copy) or "Stay". Signing out asks the same first                                                                                      |
+| Offline or 503                       | A persistent "Not saved, retrying" state with backoff                                                                                                                                                                                                            |
 
 ### Validation
 
@@ -229,7 +232,7 @@ The server returns only the basic problems while any exist, so the drawer then s
 - **Motion:** it shows what a click changed, within 200 ms. What opens appears, the mark of a chosen tab slides there, and a number rolls up or down. Changing the theme fades the page. Nothing moves by itself, and nothing at all when the system asks for less motion.
 - **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for where the run is kept. All as tokens, in light and dark themes. Lint rejects any other colour, and the gallery page shows them all.
 - **Wording:** plain labels on screen ("By lookup"), with the technical name (`IDENTIFIER_ONLY`) in the field help so it can be matched with SDK logs.
-- **Accessibility:** WCAG 2.2 AA, visible focus, full keyboard use, announced save and validation results, reduced motion respected.
+- **Accessibility:** WCAG 2.2 AA. [accessibility.md](accessibility.md) says for each criterion how it is met and how it was checked.
 
 ## 5. Technology
 

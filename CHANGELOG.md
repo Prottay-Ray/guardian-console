@@ -20,7 +20,9 @@ The first release will be 1.0.0.
 - Services with credentials, allowed networks and the configuration to paste for each environment, staging environments, and users
 - Password links by email when the server can send them
 - A guide from an empty installation to the first published flow
-- Everything except building a flow also works on a phone
+- Everything also works on a phone, where a flow is built in the outline
+- A review of all criteria of WCAG 2.2 A and AA, in [docs/accessibility.md](docs/accessibility.md)
+- A question before the session ends, for people who read or need more time
 - Light and dark themes
 - A page that says so when Guardian does not accept the network of the browser
 - A container image that runs without root and with a read-only file system, with a health check
