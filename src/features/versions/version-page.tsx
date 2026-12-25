@@ -24,6 +24,7 @@ import { TryOutPanel, useTryOut } from '@/features/try-out';
 import { PublishDialog, VersionActions, VersionBadges } from '@/features/publishing';
 import { useServiceNames } from '@/features/services';
 import { drawnVersionQuery } from './queries';
+import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 
 export function BackToFlowLink({ flow }: { flow: Flow }) {
@@ -120,42 +121,49 @@ function LoadedVersion({ flow, versions, detail: { version, graph } }: LoadedVer
         </>
       }
     >
-      <Panel className="grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-120 lg:grid-cols-[1fr_20rem]">
-        <div className="flex min-w-0 flex-col lg:min-h-0">
-          <div className="h-[60dvh] min-h-80 lg:h-auto lg:min-h-0 lg:flex-1">
-            {graph.stages.length === 0 ? (
-              <EmptyState title="This version has no stages" />
-            ) : (
-              <FlowCanvas
-                label={`Stages of version ${version.version}`}
-                graph={graph}
-                serviceNames={serviceNames}
-                tries={tryOut.marks}
-                selection={selection}
-                onSelectionChange={setSelection}
-                focus={focus}
-                sharesSpace={tryOut.isOpen}
-              />
-            )}
-          </div>
-          {tryOut.isOpen && (
-            <TryOutPanel
-              tryOut={tryOut}
-              selectedStageKey={selected?.stageKey}
-              onGoTo={(stageKey) => {
-                setSelection({ ...NO_SELECTION, stageKeys: [stageKey] });
-                setFocus({ stageKey, nonce: Date.now() });
-                // On a phone the details are below everything else.
-                details.current?.scrollIntoView({ block: 'nearest' });
-              }}
-              className="shrink-0 lg:h-1/2"
+      <Panel
+        className={cn(
+          'grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-120 lg:grid-cols-[1fr_20rem]',
+          tryOut.isOpen && 'lg:grid-rows-2',
+        )}
+      >
+        <div className="h-[60dvh] min-h-80 min-w-0 lg:h-auto lg:min-h-0">
+          {graph.stages.length === 0 ? (
+            <EmptyState title="This version has no stages" />
+          ) : (
+            <FlowCanvas
+              label={`Stages of version ${version.version}`}
+              graph={graph}
+              serviceNames={serviceNames}
+              tries={tryOut.marks}
+              selection={selection}
+              onSelectionChange={setSelection}
+              focus={focus}
+              sharesSpace={tryOut.isOpen}
             />
           )}
         </div>
+        {tryOut.isOpen && (
+          <TryOutPanel
+            tryOut={tryOut}
+            selectedStageKey={selected?.stageKey}
+            onGoTo={(stageKey) => {
+              setSelection({ ...NO_SELECTION, stageKeys: [stageKey] });
+              setFocus({ stageKey, nonce: Date.now() });
+              // On a phone the details are below everything else.
+              details.current?.scrollIntoView({ block: 'nearest' });
+            }}
+            // Without much room, the details are only beside the canvas and not beside the panel.
+            className="min-w-0 lg:col-span-2 lg:row-start-2 lg:min-h-0 xl:col-span-1"
+          />
+        )}
         <aside
           ref={details}
           aria-label="Details"
-          className="overflow-y-auto border-t border-line p-5 lg:border-t-0 lg:border-l"
+          className={cn(
+            'overflow-y-auto border-t border-line p-5 lg:col-start-2 lg:row-start-1 lg:border-t-0 lg:border-l',
+            tryOut.isOpen && 'xl:row-span-2',
+          )}
         >
           {selected ? (
             <StageDetails

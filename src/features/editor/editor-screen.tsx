@@ -62,6 +62,9 @@ function Workspace() {
   const isWide = useMediaQuery('(min-width: 64rem)');
   // Beside the settings, a canvas needs more room than a phone or a zoomed page has.
   const view = chosenView ?? (isWide ? 'canvas' : 'outline');
+  // Between the services and the settings, the panel for trying out needs more room than the canvas.
+  const isRoomy = useMediaQuery('(min-width: 80rem)');
+  const isBelowAll = isWide && !isRoomy;
   const main = useKeptFocus();
   const saving = useSaving({
     onProblems: () => {
@@ -93,6 +96,15 @@ function Workspace() {
     onSave: saving.saveDraft,
     onCommands: () => setShowsCommands(true),
   });
+
+  const tryOutPanel = tryOut.isOpen && (
+    <TryOutPanel
+      tryOut={tryOut}
+      selectedStageKey={selectedKey}
+      onGoTo={(stageKey, field) => editor.goTo(stageKey, field)}
+      className="shrink-0 lg:h-[45%] lg:min-h-60"
+    />
+  );
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
@@ -137,17 +149,11 @@ function Workspace() {
               onClose={() => setProblems(null)}
             />
           )}
-          {tryOut.isOpen && (
-            <TryOutPanel
-              tryOut={tryOut}
-              selectedStageKey={selectedKey}
-              onGoTo={(stageKey, field) => editor.goTo(stageKey, field)}
-              className="shrink-0 lg:h-[45%] lg:min-h-60"
-            />
-          )}
+          {!isBelowAll && tryOutPanel}
         </main>
         <Inspector />
       </div>
+      {isBelowAll && tryOutPanel}
       <CommandMenu
         open={showsCommands}
         onOpenChange={setShowsCommands}

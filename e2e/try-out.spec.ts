@@ -143,3 +143,23 @@ test('a narrow window shows the whole flow, too', async ({ page }) => {
   await panelOf(page).getByRole('button', { name: 'Try the whole flow' }).click();
   await expectAllInside(canvas, 5);
 });
+
+test('has the full width of a small laptop, so that its tabs stay in one line', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const api = new TestApi(page);
+  const service = await api.createService(unique('try'));
+  const graph = checkedFlow(service.id);
+  const { session } = await api.createDraft(unique('Try'), graph);
+  const version = await api.createFinalized(unique('Try'), graph);
+  for (const path of [`/editor/${session.id}`, `/flows/${version.flowId}/versions/${version.id}`]) {
+    await page.goto(path);
+    await page.getByRole('button', { name: 'Try it out' }).click();
+    await panelOf(page).getByRole('button', { name: 'Try the whole flow' }).click();
+    const tabs = panelOf(page).getByRole('tab');
+    await expect(tabs).toHaveCount(4);
+    const tops = await tabs.evaluateAll((all) => all.map((it) => it.getBoundingClientRect().top));
+    expect(new Set(tops).size, path).toBe(1);
+  }
+});
