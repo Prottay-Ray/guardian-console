@@ -149,10 +149,32 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     },
   ],
   [
+    'Guardian added the user Vera ViewerRole: Administrator',
+    {
+      action: 'USER_CREATED',
+      ...bySystem,
+      systemPart: 'SERVER_START',
+      ...toVera,
+      changes: [{ field: 'role', before: null, after: 'ADMIN' }],
+    },
+  ],
+  [
+    'Asha Admin encrypted 3 secrets of services again, with the master key k2',
+    {
+      action: 'SECRETS_RE_ENCRYPTED',
+      objectType: 'MASTER_KEY',
+      changes: [
+        { field: 'credentials', before: null, after: '3' },
+        { field: 'masterKeyId', before: 'k1', after: 'k2' },
+      ],
+    },
+  ],
+  [
     'Single sign-on changed the user Vera ViewerRole: Member → changed to AdministratorEmail changed',
     {
       action: 'USER_UPDATED',
       ...bySystem,
+      systemPart: 'IDENTITY_PROVIDER',
       ...toVera,
       changes: [
         { field: 'email', before: null, after: null },
@@ -174,6 +196,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
       action: 'FLOW_DELETED',
       ...onFlow,
       objectName: null,
+      objectDeleted: true,
       changes: [{ field: 'name', before: 'Old checkout', after: null }],
     },
   ],
@@ -183,6 +206,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
       action: 'VERSION_FINALIZED',
       ...onFlow,
       objectName: null,
+      objectDeleted: true,
       changes: [{ field: 'version', before: null, after: '1' }],
     },
   ],
@@ -292,8 +316,14 @@ describe('an entry', () => {
 
   it('names what was deleted, without a link to nowhere', async () => {
     answerWith(() => [
-      auditEvent({ id: 9, action: 'FLOW_DELETED', ...onFlow }),
-      auditEvent({ id: 8, action: 'SETTING_CREATED', ...inProduction, version: 2 }),
+      auditEvent({ id: 9, action: 'FLOW_DELETED', ...onFlow, objectDeleted: true }),
+      auditEvent({
+        id: 8,
+        action: 'SETTING_CREATED',
+        ...inProduction,
+        version: 2,
+        objectDeleted: true,
+      }),
       auditEvent({ id: 7, action: 'FLOW_UPDATED', ...onFlow, objectId: 4, objectName: 'Refunds' }),
       auditEvent({
         id: 6,
@@ -301,15 +331,14 @@ describe('an entry', () => {
         objectType: 'PROJECT',
         objectId: 99,
         objectName: 'Old project',
+        objectDeleted: true,
       }),
     ]);
     openPage('/audit');
     expect(await screen.findByRole('link', { name: 'Refunds' })).toBeInTheDocument();
     expect(screen.getAllByText('Checkout')).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'Checkout' })).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByRole('link', { name: 'Old project' })).not.toBeInTheDocument(),
-    );
+    expect(screen.queryByRole('link', { name: 'Old project' })).not.toBeInTheDocument();
   });
 
   it('leads to what it is about', async () => {

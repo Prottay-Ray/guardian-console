@@ -307,6 +307,8 @@ export function auditEvent(changes: Partial<AuditEvent> = {}): AuditEvent {
     objectType: 'USER',
     objectId: null,
     objectName: null,
+    objectDeleted: false,
+    systemPart: null,
     environmentId: null,
     environmentName: null,
     version: null,

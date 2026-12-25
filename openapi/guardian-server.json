@@ -339,6 +339,7 @@
               "ENVIRONMENT_DELETED",
               "AGENT_TOKEN_CREATED",
               "AGENT_TOKEN_REVOKED",
+              "SECRETS_RE_ENCRYPTED",
               "SIGN_IN_FAILURES_OMITTED",
               "AUDIT_EVENTS_REMOVED"
             ],
@@ -430,6 +431,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "objectDeleted": {
+            "description": "Whether the object does not exist any more, so that nothing can link to it",
+            "type": "boolean"
+          },
           "objectId": {
             "format": "int64",
             "type": [
@@ -451,6 +456,7 @@
               "SERVICE",
               "ENVIRONMENT",
               "AGENT_TOKEN",
+              "MASTER_KEY",
               "AUDIT_LOG"
             ],
             "type": "string"
@@ -465,6 +471,19 @@
           },
           "requestId": {
             "description": "Finds the lines of this request in the log of the server",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "systemPart": {
+            "description": "Which part of Guardian acted, for SYSTEM. SERVER_START is the first or an emergency administrator from the variables, IDENTITY_PROVIDER what single sign-on decided. Null in entries of earlier releases",
+            "enum": [
+              "SERVER_START",
+              "IDENTITY_PROVIDER",
+              "SCHEDULE",
+              null
+            ],
             "type": [
               "string",
               "null"
@@ -494,11 +513,13 @@
           "environmentId",
           "environmentName",
           "id",
+          "objectDeleted",
           "objectId",
           "objectName",
           "objectType",
           "publicationId",
           "requestId",
+          "systemPart",
           "version"
         ],
         "type": "object"
@@ -2063,6 +2084,67 @@
         ],
         "type": "object"
       },
+      "LookupSearch": {
+        "properties": {
+          "stageKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "values": {
+            "$ref": "#/components/schemas/LookupValues",
+            "description": "From the lookupParams of the stage"
+          }
+        },
+        "required": [
+          "stageKey",
+          "values"
+        ],
+        "type": "object"
+      },
+      "LookupValues": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ValueGroup"
+            },
+            "type": "array"
+          },
+          "problem": {
+            "description": "Why there are no groups. Null when there are some",
+            "enum": [
+              "EXPRESSION_FAILED",
+              "NO_GROUPS",
+              "TOO_MANY_GROUPS",
+              "EMPTY_GROUP",
+              "EMPTY_TEXT",
+              "UNSUPPORTED_VALUE",
+              "INVALID_EXPRESSION",
+              "NO_INDEX_PARAMS",
+              "IN_COOKIE",
+              "EXPIRED",
+              "ENDED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reads": {
+            "description": "What the expression read",
+            "items": {
+              "$ref": "#/components/schemas/ExpressionRead"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "problem",
+          "reads"
+        ],
+        "type": "object"
+      },
       "ManagedServiceResponse": {
         "properties": {
           "createdAt": {
@@ -2105,6 +2187,54 @@
           "id",
           "modifiedAt",
           "name",
+          "status"
+        ],
+        "type": "object"
+      },
+      "MasterKeyListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MasterKeyResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MasterKeyResponse": {
+        "description": "A key that encrypts the secrets of services",
+        "properties": {
+          "credentials": {
+            "description": "How many credentials that services can still use are encrypted with it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "removable": {
+            "description": "Whether the key can be removed from the configuration of all instances",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "New secrets are encrypted with the ACTIVE key. This instance can read those of an OLD one, but not those of a LOST or MISSING one",
+            "enum": [
+              "ACTIVE",
+              "OLD",
+              "LOST",
+              "MISSING"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "credentials",
+          "id",
+          "removable",
           "status"
         ],
         "type": "object"
@@ -2878,6 +3008,33 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "SearchedRun": {
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "ofBrowser": {
+            "description": "Whether it is the run in the cookie of the browser",
+            "type": "boolean"
+          },
+          "stageKey": {
+            "description": "The last stage of the run that was done",
+            "format": "uuid",
+            "type": "string"
+          },
+          "values": {
+            "$ref": "#/components/schemas/LookupValues",
+            "description": "From the indexParams of the last stage"
+          }
+        },
+        "required": [
+          "found",
+          "ofBrowser",
+          "stageKey",
+          "values"
         ],
         "type": "object"
       },
@@ -3786,6 +3943,40 @@
         ],
         "type": "object"
       },
+      "TriedLookup": {
+        "description": "How Guardian looked for the run with values of the request",
+        "properties": {
+          "result": {
+            "enum": [
+              "FOUND",
+              "NO_RUN",
+              "SEVERAL_RUNS",
+              "NO_VALUES"
+            ],
+            "type": "string"
+          },
+          "runs": {
+            "description": "The runs of all steps until now, and by which values each could be found. One group that is the same is enough",
+            "items": {
+              "$ref": "#/components/schemas/SearchedRun"
+            },
+            "type": "array"
+          },
+          "searches": {
+            "description": "What each stage that matches looked for. Usually there is one",
+            "items": {
+              "$ref": "#/components/schemas/LookupSearch"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "result",
+          "runs",
+          "searches"
+        ],
+        "type": "object"
+      },
       "TriedRun": {
         "properties": {
           "context": {
@@ -3826,7 +4017,7 @@
       "TriedStep": {
         "properties": {
           "blockedReason": {
-            "description": "The code that a blocked request is answered with",
+            "description": "The code that a blocked request is answered with. After a lookup it is always FLOW_RUN_NOT_FOUND, so that nobody can try out values, and the rule says what really failed",
             "enum": [
               "FLOW_VIOLATION",
               "FLOW_RUN_NOT_FOUND",
@@ -3835,6 +4026,17 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "lookup": {
+            "description": "Null when Guardian did not search for a run, for example because the cookie had it",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TriedLookup"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "matchers": {
@@ -3897,7 +4099,7 @@
             ]
           },
           "rule": {
-            "description": "What failed. For CANNOT_TRY, the setting of the stage that is missing, has a mistake or cannot be tried yet",
+            "description": "What failed. For CANNOT_TRY, the setting of the stage that is missing, or has a mistake",
             "enum": [
               "MATCHER",
               "RUN",
@@ -3942,6 +4144,7 @@
         },
         "required": [
           "blockedReason",
+          "lookup",
           "matchers",
           "outcome",
           "removedFromContext",
@@ -4211,6 +4414,7 @@
             "enum": [
               "REQUIRED",
               "INVALID_VALUE",
+              "DUPLICATE_NAME",
               "UNKNOWN_SERVICE",
               "INACTIVE_SERVICE",
               "SERVICE_NOT_IN_PROJECT",
@@ -4371,6 +4575,24 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "ValueGroup": {
+        "description": "Values that together say which run is meant. The number 5 is not the text \"5\"",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "values": {
+            "description": "Texts, whole numbers, true and false. A long text ends after 500 characters, and a long list after 20 values",
+            "items": {},
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ],
         "type": "object"
       },
       "VersionDetailResponse": {
@@ -5090,6 +5312,7 @@
                   "ENVIRONMENT_DELETED",
                   "AGENT_TOKEN_CREATED",
                   "AGENT_TOKEN_REVOKED",
+                  "SECRETS_RE_ENCRYPTED",
                   "SIGN_IN_FAILURES_OMITTED",
                   "AUDIT_EVENTS_REMOVED"
                 ],
@@ -5157,6 +5380,7 @@
                 "SERVICE",
                 "ENVIRONMENT",
                 "AGENT_TOKEN",
+                "MASTER_KEY",
                 "AUDIT_LOG"
               ],
               "type": "string"
@@ -6033,6 +6257,16 @@
               }
             },
             "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
         "security": [],
@@ -9540,6 +9774,118 @@
         ]
       }
     },
+    "/api/v1/flows/{flowId}/versions/{versionId}/file": {
+      "get": {
+        "description": "The flow file that guardian-spring-boot-test reads, described in docs/flow-file.md of the SDK. The same version always gives the same bytes, until somebody renames the flow",
+        "operationId": "exportVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "versionId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The file. The header Content-Disposition suggests its name, such as booking.json"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `VERSION_NOT_FINALIZED`"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowInvalidProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content: `FLOW_INVALID`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Export a finalized version as a file for tests",
+        "tags": [
+          "Flow versions"
+        ]
+      }
+    },
     "/api/v1/flows/{flowId}/versions/{versionId}/try": {
       "post": {
         "operationId": "tryVersion",
@@ -9684,6 +10030,134 @@
         "summary": "Try requests against a version of a flow",
         "tags": [
           "Trying out flows"
+        ]
+      }
+    },
+    "/api/v1/master-keys": {
+      "get": {
+        "description": "The keys themselves are never returned.",
+        "operationId": "listMasterKeys",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterKeyListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "List the master keys, and what is still encrypted with each",
+        "tags": [
+          "Master keys"
+        ]
+      }
+    },
+    "/api/v1/master-keys/re-encrypt": {
+      "post": {
+        "description": "The secrets stay the same, so services notice nothing. Every instance has to have the active key before.",
+        "operationId": "reEncryptSecrets",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterKeyListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Encrypt all secrets with the active master key",
+        "tags": [
+          "Master keys"
         ]
       }
     },
@@ -12750,6 +13224,10 @@
     {
       "description": "Groups of flows, and the services that these flows may use",
       "name": "Projects"
+    },
+    {
+      "description": "The keys that encrypt the secrets of services. The deployment configures them",
+      "name": "Master keys"
     },
     {
       "description": "Who did what, when and from where, for administrators",

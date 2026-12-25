@@ -130,6 +130,16 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
       )}
     </>
   ),
+  SECRETS_RE_ENCRYPTED: (event) => {
+    const { after: keyId } = valuesOf(event, 'masterKeyId');
+    const { before, after } = valuesOf(event, 'credentials');
+    return (
+      <>
+        <Actor event={event} /> encrypted {plural(Number(after ?? before), 'secret')} of services
+        again, with the master key <code className="font-mono text-xs">{keyId}</code>
+      </>
+    );
+  },
   SIGN_IN_FAILURES_OMITTED: () =>
     'So many sign-ins failed that Guardian does not list the others of this hour',
   AUDIT_EVENTS_REMOVED: (event) => {

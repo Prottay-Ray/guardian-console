@@ -124,4 +124,6 @@ export type BlockedReason = NonNullable<TryStepResult['blockedReason']>;
 export type TryRun = Schemas['TriedRun'];
 export type TryEvaluation = Schemas['Evaluation'];
 export type TryTruth = TryEvaluation['result'];
+export type TryLookup = Schemas['TriedLookup'];
+export type TryLookupValues = Schemas['LookupValues'];
 export type TryRead = Schemas['ExpressionRead'];

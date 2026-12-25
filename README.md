@@ -180,6 +180,6 @@ e2e/                   end-to-end tests
 Server, console and SDK are released together under one version number. [CHANGELOG.md](CHANGELOG.md)
 says what changed, and [SECURITY.md](SECURITY.md) how to report a vulnerability.
 
-When the API of the server changes, sign in, save its document from `/v3/api-docs` as
-`openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
+When the API of the server changes, start a server with `GUARDIAN_API_DOCS_ENABLED=true`, sign in, save
+its document from `/v3/api-docs` as `openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
 that no longer fits.

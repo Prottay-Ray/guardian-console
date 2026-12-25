@@ -7,15 +7,12 @@ import { projectsQuery } from '@/features/projects';
 import { servicesQuery } from '@/features/services';
 import { known } from '@/lib/known';
 import { valuesOf } from './changes';
-import { useIsDeleted } from './deleted';
 
 /** Who did it, as the beginning of a sentence. Never "You", because entries are also copied. */
 export function Actor({ event }: { event: AuditEvent }) {
   switch (event.actorType) {
     case 'SYSTEM':
-      // The provider's changes come with a sign-in, so they have an address. The first administrator,
-      // whom Guardian adds when it starts, has none.
-      return event.objectType === 'USER' && event.address !== null ? 'Single sign-on' : 'Guardian';
+      return isBySingleSignOn(event) ? 'Single sign-on' : 'Guardian';
     case 'UNKNOWN':
       return 'Someone';
     case 'AGENT':
@@ -29,6 +26,13 @@ export function Actor({ event }: { event: AuditEvent }) {
     default:
       return <Person id={event.actorId} name={event.actorName} />;
   }
+}
+
+/** Entries from before the server said it: only what single sign-on changed has an address. */
+function isBySingleSignOn({ systemPart, objectType, address }: AuditEvent): boolean {
+  return systemPart === null
+    ? objectType === 'USER' && address !== null
+    : systemPart === 'IDENTITY_PROVIDER';
 }
 
 export function AffectedUser({ event }: { event: AuditEvent }) {
@@ -61,7 +65,6 @@ const KINDS: Record<string, string> = {
 /** What the entry is about, with its kind. It has a link while it still exists. */
 export function Thing({ event }: { event: AuditEvent }) {
   const { objectType, objectId, objectName } = event;
-  const isDeleted = useIsDeleted(event);
   if (objectType === 'USER' || objectType === 'AUDIT_LOG') {
     return null;
   }
@@ -73,7 +76,7 @@ export function Thing({ event }: { event: AuditEvent }) {
       </>
     );
   }
-  if (objectId !== null && objectName !== null && !isDeleted) {
+  if (objectId !== null && objectName !== null && !event.objectDeleted) {
     return (
       <>
         the {kind} <ThingLink type={objectType} id={objectId} name={objectName} />

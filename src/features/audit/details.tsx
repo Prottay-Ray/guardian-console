@@ -7,7 +7,6 @@ import { ROLES } from '@/features/users';
 import { formatDateTime, formatDuration } from '@/lib/format';
 import { known } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
-import { useIsDeleted } from './deleted';
 import { ProjectNameOf } from './names';
 import { hasSentence } from './sentence';
 
@@ -178,8 +177,7 @@ interface VersionLinkProps {
 }
 
 function VersionLink({ event, versionId, children }: VersionLinkProps) {
-  const isDeleted = useIsDeleted(event);
-  if (event.objectId === null || isDeleted) {
+  if (event.objectId === null || event.objectDeleted) {
     return 'deleted with the flow';
   }
   return (

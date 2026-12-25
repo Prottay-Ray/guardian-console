@@ -779,6 +779,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flows/{flowId}/versions/{versionId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export a finalized version as a file for tests
+         * @description The flow file that guardian-spring-boot-test reads, described in docs/flow-file.md of the SDK. The same version always gives the same bytes, until somebody renames the flow
+         */
+        get: operations["exportVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flows/{flowId}/versions/{versionId}/try": {
         parameters: {
             query?: never;
@@ -790,6 +810,46 @@ export interface paths {
         put?: never;
         /** Try requests against a version of a flow */
         post: operations["tryVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the master keys, and what is still encrypted with each
+         * @description The keys themselves are never returned.
+         */
+        get: operations["listMasterKeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master-keys/re-encrypt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Encrypt all secrets with the active master key
+         * @description The secrets stay the same, so services notice nothing. Every instance has to have the active key before.
+         */
+        post: operations["reEncryptSecrets"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1305,7 +1365,7 @@ export interface components {
         /** @description Names are those of today. Something that was deleted keeps its last name */
         AuditEventResponse: {
             /** @enum {string} */
-            action: "SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
+            action: "SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SECRETS_RE_ENCRYPTED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
             /** Format: int64 */
             actorId: number | null;
             actorName: string | null;
@@ -1337,11 +1397,13 @@ export interface components {
             environmentName: string | null;
             /** Format: int64 */
             id: number;
+            /** @description Whether the object does not exist any more, so that nothing can link to it */
+            objectDeleted: boolean;
             /** Format: int64 */
             objectId: number | null;
             objectName: string | null;
             /** @enum {string} */
-            objectType: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AGENT_TOKEN" | "AUDIT_LOG";
+            objectType: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AGENT_TOKEN" | "MASTER_KEY" | "AUDIT_LOG";
             /**
              * Format: int64
              * @description The entry in the history of the flow
@@ -1349,6 +1411,11 @@ export interface components {
             publicationId: number | null;
             /** @description Finds the lines of this request in the log of the server */
             requestId: string | null;
+            /**
+             * @description Which part of Guardian acted, for SYSTEM. SERVER_START is the first or an emergency administrator from the variables, IDENTITY_PROVIDER what single sign-on decided. Null in entries of earlier releases
+             * @enum {string|null}
+             */
+            systemPart: "SERVER_START" | "IDENTITY_PROVIDER" | "SCHEDULE" | null;
             /**
              * Format: int32
              * @description The number of the version of the flow, for entries about versions and settings. A setting has it after the change, and one that was removed had it before
@@ -1795,6 +1862,22 @@ export interface components {
             secret: string;
             serviceName: string;
         };
+        LookupSearch: {
+            /** Format: uuid */
+            stageKey: string;
+            /** @description From the lookupParams of the stage */
+            values: components["schemas"]["LookupValues"];
+        };
+        LookupValues: {
+            groups: components["schemas"]["ValueGroup"][];
+            /**
+             * @description Why there are no groups. Null when there are some
+             * @enum {string|null}
+             */
+            problem: "EXPRESSION_FAILED" | "NO_GROUPS" | "TOO_MANY_GROUPS" | "EMPTY_GROUP" | "EMPTY_TEXT" | "UNSUPPORTED_VALUE" | "INVALID_EXPRESSION" | "NO_INDEX_PARAMS" | "IN_COOKIE" | "EXPIRED" | "ENDED" | null;
+            /** @description What the expression read */
+            reads: components["schemas"]["ExpressionRead"][];
+        };
         ManagedServiceResponse: {
             /** Format: date-time */
             createdAt: string;
@@ -1808,6 +1891,25 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "ACTIVE" | "INACTIVE";
+        };
+        MasterKeyListResponse: {
+            items: components["schemas"]["MasterKeyResponse"][];
+        };
+        /** @description A key that encrypts the secrets of services */
+        MasterKeyResponse: {
+            /**
+             * Format: int64
+             * @description How many credentials that services can still use are encrypted with it
+             */
+            credentials: number;
+            id: string;
+            /** @description Whether the key can be removed from the configuration of all instances */
+            removable: boolean;
+            /**
+             * @description New secrets are encrypted with the ACTIVE key. This instance can read those of an OLD one, but not those of a LOST or MISSING one
+             * @enum {string}
+             */
+            status: "ACTIVE" | "OLD" | "LOST" | "MISSING";
         };
         MatcherEvaluation: {
             evaluation: components["schemas"]["Evaluation"];
@@ -2022,6 +2124,18 @@ export interface components {
         };
         SdkVersionsResponse: {
             items: components["schemas"]["FlowVersionConfigurationResponse"][];
+        };
+        SearchedRun: {
+            found: boolean;
+            /** @description Whether it is the run in the cookie of the browser */
+            ofBrowser: boolean;
+            /**
+             * Format: uuid
+             * @description The last stage of the run that was done
+             */
+            stageKey: string;
+            /** @description From the indexParams of the last stage */
+            values: components["schemas"]["LookupValues"];
         };
         /** @description What expressions see as request */
         SeenRequest: {
@@ -2323,6 +2437,15 @@ export interface components {
             editRevision: number | null;
             steps: components["schemas"]["TriedStep"][];
         };
+        /** @description How Guardian looked for the run with values of the request */
+        TriedLookup: {
+            /** @enum {string} */
+            result: "FOUND" | "NO_RUN" | "SEVERAL_RUNS" | "NO_VALUES";
+            /** @description The runs of all steps until now, and by which values each could be found. One group that is the same is enough */
+            runs: components["schemas"]["SearchedRun"][];
+            /** @description What each stage that matches looked for. Usually there is one */
+            searches: components["schemas"]["LookupSearch"][];
+        };
         TriedRun: {
             context: {
                 [key: string]: unknown;
@@ -2344,10 +2467,12 @@ export interface components {
         };
         TriedStep: {
             /**
-             * @description The code that a blocked request is answered with
+             * @description The code that a blocked request is answered with. After a lookup it is always FLOW_RUN_NOT_FOUND, so that nobody can try out values, and the rule says what really failed
              * @enum {string|null}
              */
             blockedReason: "FLOW_VIOLATION" | "FLOW_RUN_NOT_FOUND" | null;
+            /** @description Null when Guardian did not search for a run, for example because the cookie had it */
+            lookup: components["schemas"]["TriedLookup"] | null;
             /** @description The matchers that came closest: those that failed, those that matched, and then the others by the number of conditions that are true */
             matchers: components["schemas"]["MatcherEvaluation"][];
             /** @enum {string} */
@@ -2360,7 +2485,7 @@ export interface components {
             response: components["schemas"]["SeenResponse"] | null;
             responseCheck: components["schemas"]["Evaluation"] | null;
             /**
-             * @description What failed. For CANNOT_TRY, the setting of the stage that is missing, has a mistake or cannot be tried yet
+             * @description What failed. For CANNOT_TRY, the setting of the stage that is missing, or has a mistake
              * @enum {string|null}
              */
             rule: "MATCHER" | "RUN" | "ORDER" | "REPETITION" | "TOO_EARLY" | "TOO_LATE" | "REQUEST_CHECK" | "RESPONSE_CHECK" | "RESPONSE_STATUS" | "RESOLUTION" | "STORAGE" | null;
@@ -2445,7 +2570,7 @@ export interface components {
         };
         ValidationIssue: {
             /** @enum {string} */
-            code: "REQUIRED" | "INVALID_VALUE" | "UNKNOWN_SERVICE" | "INACTIVE_SERVICE" | "SERVICE_NOT_IN_PROJECT" | "START_COUNT" | "NO_END" | "UNREACHABLE" | "NO_PATH_TO_END" | "INVALID_RESOLUTION" | "INVALID_STORAGE" | "INVALID_REPETITION" | "INEXACT_REPETITION" | "INEXACT_BRANCH" | "COOKIE_AFTER_LOOKUP" | "SERVER_STORAGE_AT_START" | "INVALID_TIMING" | "INVALID_EXPRESSION" | "CONTEXT_NOT_PROPAGATED" | "UNRESOLVABLE_LOOKUP" | "UNVERIFIED_GROUPS" | "BROAD_MATCHER" | "AMBIGUOUS_MATCHER";
+            code: "REQUIRED" | "INVALID_VALUE" | "DUPLICATE_NAME" | "UNKNOWN_SERVICE" | "INACTIVE_SERVICE" | "SERVICE_NOT_IN_PROJECT" | "START_COUNT" | "NO_END" | "UNREACHABLE" | "NO_PATH_TO_END" | "INVALID_RESOLUTION" | "INVALID_STORAGE" | "INVALID_REPETITION" | "INEXACT_REPETITION" | "INEXACT_BRANCH" | "COOKIE_AFTER_LOOKUP" | "SERVER_STORAGE_AT_START" | "INVALID_TIMING" | "INVALID_EXPRESSION" | "CONTEXT_NOT_PROPAGATED" | "UNRESOLVABLE_LOOKUP" | "UNVERIFIED_GROUPS" | "BROAD_MATCHER" | "AMBIGUOUS_MATCHER";
             field: string | null;
             message: string;
             /** Format: uuid */
@@ -2485,6 +2610,12 @@ export interface components {
             repeatMin?: number;
             requestValidator?: string | null;
             responseValidator?: string | null;
+        };
+        /** @description Values that together say which run is meant. The number 5 is not the text "5" */
+        ValueGroup: {
+            name: string;
+            /** @description Texts, whole numbers, true and false. A long text ends after 500 characters, and a long list after 20 values */
+            values: unknown[];
         };
         VersionDetailResponse: {
             graph: components["schemas"]["FlowGraph"];
@@ -2867,7 +2998,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: ("SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
+                action?: ("SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SECRETS_RE_ENCRYPTED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
                 actorType?: "PERSON" | "AGENT" | "SYSTEM" | "UNKNOWN";
                 /** @description Who did it */
                 actorId?: number;
@@ -2875,7 +3006,7 @@ export interface operations {
                 agentTokenId?: number;
                 /** @description Whose account or access changed */
                 affectedUserId?: number;
-                objectType?: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AGENT_TOKEN" | "AUDIT_LOG";
+                objectType?: "USER" | "PROJECT" | "FLOW" | "SERVICE" | "ENVIRONMENT" | "AGENT_TOKEN" | "MASTER_KEY" | "AUDIT_LOG";
                 /** @description Use it together with objectType */
                 objectId?: number;
                 environmentId?: number;
@@ -3528,6 +3659,15 @@ export interface operations {
             };
             /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6000,6 +6140,92 @@ export interface operations {
             };
         };
     };
+    exportVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                versionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. The header Content-Disposition suggests its name, such as booking.json */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `VERSION_NOT_FINALIZED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content: `FLOW_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["FlowInvalidProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     tryVersion: {
         parameters: {
             query?: never;
@@ -6084,6 +6310,109 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait after `SERVER_BUSY` */
                     "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMasterKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MasterKeyListResponse"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reEncryptSecrets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MasterKeyListResponse"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content: {
