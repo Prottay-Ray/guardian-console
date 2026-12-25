@@ -2,7 +2,7 @@
 
 ## Context
 
-This document was written before the first line of code and is kept up to date with what was built. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
+This document says how the console works and why. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
 
 This design is based on the implementation spec and on `guardian-server` branch `main` at commit `653a82c`. Where they differ, the server wins, because that is what the console will call.
 
@@ -76,6 +76,7 @@ Until a flow is published, the home page of an administrator shows four steps: a
   - The server searches, filters and sorts, because a page of the list does not hold every flow. "Load more" adds the next page. A change of the search, a filter or the order starts at the first page again.
   - The most recently edited flows come first, because people mostly return to what they were working on. The headers of Name, Runs in and Newest change the order.
   - The search waits until the typing pauses. The current rows stay, dimmed, until the new ones arrive.
+  - On a phone the filters are behind a button that counts those in use. The search stays visible.
   - One filter picks a project or "Shared with me". Another asks whether a flow runs, anywhere or in one environment.
   - The empty state offers New flow, "Add a service first" when no service exists, or says whom to ask for access. It only appears without any filter. With one, the list says "No flow matches" and offers to clear the filters.
   - Changes to a flow are only called changes to a deleted flow after the server has answered that this flow does not exist. That it is missing from the list proves nothing.
@@ -83,7 +84,6 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Environments tab:** one card per environment, in the order the server gives, with a row for each setting: whom it applies to, version, mode, on or off, and who changed it last. The columns line up between the cards. Change and Remove are buttons of their own and not in a menu, because they are what someone looks for in an incident. Switching a setting in Production asks first, and says that people in the middle of the flow lose their context. When the flow is enforcing, it names the gentler way: the mode Monitor. The page of a flow opens on its versions, whose badges say where each of them runs. Whatever asks to switch a flow off leads straight to this tab.
 - **Settings tab:** name and description, moving to another project, archiving. A flow has to be off everywhere before it can be archived, so the page says where it still runs instead of offering a button that fails.
 - **Compare:** a summary sentence, then changes per stage with old and new values, plus a canvas with added, removed and changed stages marked. Stages that only moved are folded into one line.
-  - On a phone the filters are behind a button that counts those in use. The search stays visible.
 - **Publish dialog:** version, environment, whole environment or some audiences, mode and comment, and what this changes compared with the current setting.
   - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
   - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
@@ -252,46 +252,20 @@ The flow model is its own feature because the version page and the comparison dr
 - **`errors` has two shapes.** `FLOW_INVALID` carries validation issues, `INVALID_REQUEST` carries field messages. The client separates them by `code`.
 - **The one-time code** is a secret like the token of the link. Both stay in component state, and are not even arguments of a mutation, because its cache would keep them.
 - **`REAUTHENTICATION_REQUIRED`** opens a password dialog and then repeats the original action.
+- The additional fields of errors, such as `requiredLevel`, `audienceIds` and `flows`, are not in the OpenAPI document. `api/errors.ts` describes them by hand.
+- `hasUnsavedChanges` of a session counts edits and does not compare content, so it stays true after an edit is undone. The editor therefore compares the flow with its draft itself.
 - Unexpected errors show the `X-Request-ID` for support.
 - Strict content security policy, no external requests, `no-referrer`, and no tokens or secrets in logs, storage or URLs.
 
-## 6. Server changes that were requested
+## 6. Not in the first version
 
-The first version of the console worked around five gaps in the server. All five are closed since commit `5ba7320`, and the workarounds are gone.
+Run monitoring and expression testing (the server has no API for either), flow templates, merging conflicting edits, real-time collaboration.
 
-| #   | Change                                                                      | How the console uses it                                                                     |
-| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 1   | Display names are returned with actor IDs, for all roles                    | Everyone sees names, with "You" for the signed-in user and "System" when nobody did it      |
-| 2   | Flows include what runs and the newest version                              | The flow list needs no request per row                                                      |
-| 3   | `GET /editor-sessions` lists the caller's open sessions                     | "Continue editing" works from any browser. Only sessions with `hasUnsavedChanges` are shown |
-| 4   | Response fields are marked as required and nullable in the OpenAPI document | `api/types.ts` only gives the generated types their names                                   |
-| 5   | The `SERVICE_IN_USE` error names the flows                                  | The dialog links to them                                                                    |
-
-Since then the server also searches, filters and sorts the list of flows, and says when the newest version of each was last saved. Commit `ae99c1f` added environments, audiences, projects and access levels. Commit `653a82c` added password links by email.
-
-The additional fields of errors, such as `requiredLevel`, `audienceIds` and `flows`, are not in the OpenAPI document. `api/errors.ts` therefore describes them by hand.
-
-`hasUnsavedChanges` counts edits and does not compare content, so it stays true after an edit is undone. Inside the editor the console therefore still compares the flow with its draft.
-
-## 7. Build order
-
-Each step ends in something usable, with its tests.
-
-1. **Foundation and sign-in:** project setup, CI checks, design tokens, layout, API client, sign-in, set password, account. Also save this design as `docs/design.md` for reviewers.
-2. **Flows, read-only:** list, flow page, version canvas, publish history.
-3. **Builder core:** canvas, stage settings, undo, autosave, conflicts, Save draft, outline view.
-4. **Conditions and validation:** form and expression modes, lookup pairing, problems drawer, Finalize.
-5. **Compare and publish:** comparison, publish and go-back, delete draft.
-6. **Administration:** services, credentials, users.
-7. **Hardening:** accessibility pass, 200-stage performance, nginx image, full end-to-end run.
-
-**Not in the first version:** run monitoring and expression testing (the server has no API for either), flow templates, merging conflicting edits, real-time collaboration.
-
-## 8. Verification
+## 7. Verification
 
 - **Unit:** graph edits, time windows, payload rules. Property tests that form → CEL → form gives the same result and that foreign expressions are never rewritten.
 - **Component (MSW):** every row of the saving and recovery table, both `errors` shapes, both 401 meanings, what each access level sees, and conflicts while publishing.
 - **End to end:** Playwright against the real `guardian-server` with its `compose.yaml`. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, what a viewer, an editor, a manager and someone with a single flow can do, and the urgent tasks on a phone.
 - **Accessibility:** axe on every screen, and the booking flow built with the keyboard only.
 - **Performance:** dragging stays smooth and typing does not lag with 200 stages.
-- **Visual:** I check each screen in the browser in light and dark themes before calling a step done.
+- **Visual:** each changed screen is checked in the browser, in light and dark themes and at 375, 1024 and 1440 px.
