@@ -1,6 +1,7 @@
 import { Command } from 'cmdk';
 import { Dialog as Primitive } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { useFocusReturn } from '@/components/ui/use-focus-return';
 import { nameOf, stagesInOrder } from '@/features/flow-graph';
 import { useEditor, useEditorState } from './editor-context';
 import type { EditorView } from './editor-view';
@@ -18,12 +19,15 @@ interface CommandMenuProps {
 }
 
 export function CommandMenu(props: CommandMenuProps) {
+  const focus = useFocusReturn();
   return (
     <Primitive.Root open={props.open} onOpenChange={props.onOpenChange}>
       <Primitive.Portal>
         <Primitive.Overlay className="fixed inset-0 z-50 animate-appear bg-overlay" />
         <Primitive.Content
           aria-describedby={undefined}
+          onOpenAutoFocus={focus.remember}
+          onCloseAutoFocus={focus.giveBack}
           className="fixed top-24 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 animate-pop overflow-hidden rounded-xl border border-line bg-surface shadow-floating"
         >
           <Primitive.Title className="sr-only">Commands</Primitive.Title>
@@ -37,7 +41,6 @@ export function CommandMenu(props: CommandMenuProps) {
 function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: CommandMenuProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
-  const isReadOnly = useEditorState((state) => state.isReadOnly);
   const hasSelection = useEditorState(
     ({ selection }) => selection.stageKeys.length + selection.connectorIds.length > 0,
   );
@@ -45,7 +48,7 @@ function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: 
   const removeSelection = useRemoveSelection();
   const run = (action: () => void) => () => {
     onOpenChange(false);
-    // The dialog gives the focus back when it closes. The action runs after that.
+    // An action can put the cursor into a field, which the closing menu then leaves there.
     setTimeout(action, 0);
   };
   return (
@@ -55,20 +58,20 @@ function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: 
         className="h-11 w-full border-b border-line bg-transparent px-4 text-base outline-none placeholder:text-muted"
       />
       <Command.List className="max-h-80 overflow-y-auto p-1.5">
-        <Command.Empty className="px-3 py-6 text-center text-muted">Nothing found</Command.Empty>
-        {!isReadOnly && (
-          <Group heading="Add a stage">
-            {services.map((service) => (
-              <Item
-                key={service.id}
-                value={`add ${service.name}`}
-                onSelect={run(() => editor.addForService(service.id))}
-              >
-                Add a stage for {service.name}
-              </Item>
-            ))}
-          </Group>
-        )}
+        <Command.Empty className="px-3 py-6 text-center text-muted">
+          <span role="status">Nothing found</span>
+        </Command.Empty>
+        <Group heading="Add a stage">
+          {services.map((service) => (
+            <Item
+              key={service.id}
+              value={`add ${service.name}`}
+              onSelect={run(() => editor.addForService(service.id))}
+            >
+              Add a stage for {service.name}
+            </Item>
+          ))}
+        </Group>
         <Group heading="Go to a stage">
           {stagesInOrder(graph).map((stage) => (
             <Item
@@ -81,29 +84,25 @@ function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: 
           ))}
         </Group>
         <Group heading="Actions">
-          {!isReadOnly && (
-            <>
-              <Item value="save draft" onSelect={run(saving.saveDraft)}>
-                Save draft
-              </Item>
-              <Item value="finalize" onSelect={run(saving.startFinalize)}>
-                Finalize
-              </Item>
-              <Item value="undo" onSelect={run(() => editor.history.undo())}>
-                Undo
-              </Item>
-              <Item value="redo" onSelect={run(() => editor.history.redo())}>
-                Redo
-              </Item>
-              <Item value="tidy up arrange" onSelect={run(() => editor.tidy())}>
-                Tidy up the canvas
-              </Item>
-              {hasSelection && (
-                <Item value="delete selection" onSelect={run(removeSelection)}>
-                  Delete the selection
-                </Item>
-              )}
-            </>
+          <Item value="save draft" onSelect={run(saving.saveDraft)}>
+            Save draft
+          </Item>
+          <Item value="finalize" onSelect={run(saving.startFinalize)}>
+            Finalize
+          </Item>
+          <Item value="undo" onSelect={run(() => editor.history.undo())}>
+            Undo
+          </Item>
+          <Item value="redo" onSelect={run(() => editor.history.redo())}>
+            Redo
+          </Item>
+          <Item value="tidy up arrange" onSelect={run(() => editor.tidy())}>
+            Tidy up the canvas
+          </Item>
+          {hasSelection && (
+            <Item value="delete selection" onSelect={run(removeSelection)}>
+              Delete the selection
+            </Item>
           )}
           <Item value="problems" onSelect={run(onShowProblems)}>
             Show problems

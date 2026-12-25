@@ -8,7 +8,6 @@ export function FlowInspector() {
   const passesContext = useEditorState((state) => state.graph.contextPropagationEnabled);
   // An empty canvas is a beginning, not a mistake.
   const hasStages = useEditorState((state) => state.graph.stages.length > 0);
-  const disabled = useEditorState((state) => state.isReadOnly);
   return (
     <div className="flex flex-col gap-5 px-4 pb-4">
       {hasStages && <p className="text-muted">Select a stage to change it.</p>}
@@ -26,7 +25,6 @@ export function FlowInspector() {
           <Switch
             aria-labelledby="passes-context"
             checked={passesContext}
-            disabled={disabled}
             onCheckedChange={(on) =>
               editor.edit((graph) => ({ ...graph, contextPropagationEnabled: on }))
             }

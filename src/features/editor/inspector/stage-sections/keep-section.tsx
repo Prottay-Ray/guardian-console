@@ -27,7 +27,7 @@ import { useStageEditing } from './use-stage-editing';
 const STORAGES = ['CLIENT', 'SERVER'] as const;
 
 export function KeepSection({ stage }: { stage: Stage }) {
-  const { editor, graph, disabled, edit } = useStageEditing(stage);
+  const { editor, graph, edit } = useStageEditing(stage);
   const { stageKey, storagePolicy: storage } = stage;
   const index = stage.identifier?.indexParams ?? null;
   if (topologyOf(graph).roleOf(stageKey) === 'end') {
@@ -42,11 +42,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
             <Notice
               tone="warning"
               action={
-                <Button
-                  size="sm"
-                  disabled={disabled}
-                  onClick={() => edit((it) => withoutStorage(graph, it))}
-                >
+                <Button size="sm" onClick={() => edit((it) => withoutStorage(graph, it))}>
                   Clear storage settings
                 </Button>
               }
@@ -79,7 +75,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
       hint="Where is the run until the next stage, and for how long?"
     >
       <FieldBlock stageKey={stageKey} fields={['storagePolicy']}>
-        <RadioGroup legend="Keep it in" disabled={disabled}>
+        <RadioGroup legend="Keep it in">
           {STORAGES.map((policy) => (
             <Radio
               key={policy}
@@ -109,7 +105,6 @@ export function KeepSection({ stage }: { stage: Stage }) {
               value={stage.ttlMs}
               max={storage === 'CLIENT' ? LIMITS.cookieTtlMs : LIMITS.runMs}
               placeholder="For example 15"
-              disabled={disabled}
               onChange={(ttlMs) => edit((it) => ({ ...it, ttlMs }), 'ttlMs')}
             />
           )}
@@ -118,7 +113,6 @@ export function KeepSection({ stage }: { stage: Stage }) {
       <FieldBlock stageKey={stageKey} fields={['contextWhitelist']}>
         <WhitelistField
           value={stage.contextWhitelist}
-          disabled={disabled}
           onChange={(contextWhitelist) =>
             edit((it) => ({ ...it, contextWhitelist }), 'contextWhitelist')
           }
@@ -136,7 +130,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
           fitsForm={(source) => groupsFit(source, 'context')}
           example={'{"booking": [context.bookingId]}'}
         >
-          <GroupsForm value={index} onChange={changeIndex} disabled={disabled} variable="context" />
+          <GroupsForm value={index} onChange={changeIndex} variable="context" />
         </ExpressionField>
       )}
     </Section>

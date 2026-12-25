@@ -205,12 +205,12 @@ export class Editor {
   }
 
   /** Selects a stage, moves the canvas to it and puts the cursor into one of its fields. */
-  goTo(stageKey: string | null, field?: string, { opensSettings = true } = {}): void {
+  goTo(stageKey: string | null, field = 'name', { opensSettings = true } = {}): void {
     const nonce = Date.now();
     this.select(stageKey === null ? [] : [stageKey]);
     this.store.setState({
       canvasFocus: stageKey === null ? null : { stageKey, nonce },
-      fieldRequest: field === undefined ? null : { stageKey, field, opensSettings, nonce },
+      fieldRequest: { stageKey, field, opensSettings, nonce },
     });
   }
 

@@ -62,13 +62,13 @@ const theme = EditorView.theme({
     borderRadius: '6px',
     backgroundColor: 'var(--surface)',
     color: 'var(--ink)',
-    fontSize: '12px',
+    fontSize: 'var(--text-xs)',
   },
   '&.cm-focused': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
   // It is as tall as the form it takes the place of, so that nothing below it moves.
   '.cm-scroller': {
     fontFamily: 'var(--font-mono)',
-    lineHeight: '20px',
+    lineHeight: '1.25rem',
     maxHeight: 'max(12rem, var(--form-height, 0px))',
   },
   '.cm-content': {
@@ -132,17 +132,9 @@ interface ExpressionEditorProps {
   value: string;
   onChange: (value: string) => void;
   example: string;
-  isReadOnly: boolean;
 }
 
-export function ExpressionEditor({
-  kind,
-  label,
-  value,
-  onChange,
-  example,
-  isReadOnly,
-}: ExpressionEditorProps) {
+export function ExpressionEditor({ kind, label, value, onChange, example }: ExpressionEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const latest = useRef({ onChange, value });
@@ -174,7 +166,6 @@ export function ExpressionEditor({
           theme,
           placeholder(example),
           EditorView.lineWrapping,
-          EditorState.readOnly.of(isReadOnly),
           EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
           EditorView.updateListener.of((update) => {
             const text = update.state.doc.toString();
@@ -190,7 +181,7 @@ export function ExpressionEditor({
       view.current = null;
       created.destroy();
     };
-  }, [kind, label, example, isReadOnly]);
+  }, [kind, label, example]);
 
   // The expression changed outside this editor, for example through undo.
   useEffect(() => {

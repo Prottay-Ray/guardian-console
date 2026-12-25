@@ -45,7 +45,6 @@ export interface EditorState {
   clip: StageClip | null;
   save: SaveState;
   validation: Validation;
-  isReadOnly: boolean;
 }
 
 export type EditorStore = StoreApi<EditorState>;
@@ -83,7 +82,6 @@ export function createEditorStore(initial: InitialState): EditorStore {
     clip: null,
     save: { kind: 'saved' },
     validation: { kind: 'checking', report: null },
-    isReadOnly: false,
   }));
   store.subscribe(({ newStageKey, selection }) => {
     if (newStageKey !== null && !selection.stageKeys.includes(newStageKey)) {
@@ -109,10 +107,7 @@ export class EditHistory {
   ) {}
 
   edit(change: (graph: FlowGraph) => FlowGraph, { key, select }: EditOptions = {}): void {
-    const { graph, past, isReadOnly } = this.store.getState();
-    if (isReadOnly) {
-      return;
-    }
+    const { graph, past } = this.store.getState();
     const next = change(graph);
     if (next === graph) {
       return;
@@ -132,25 +127,22 @@ export class EditHistory {
   }
 
   undo(): void {
-    const { graph, past, future, isReadOnly } = this.store.getState();
+    const { graph, past, future } = this.store.getState();
     const previous = past.at(-1);
-    if (previous && !isReadOnly) {
+    if (previous) {
       this.restore(previous, past.slice(0, -1), [graph, ...future]);
     }
   }
 
   redo(): void {
-    const { graph, past, future, isReadOnly } = this.store.getState();
+    const { graph, past, future } = this.store.getState();
     const [next, ...rest] = future;
-    if (next && !isReadOnly) {
+    if (next) {
       this.restore(next, [...past, graph], rest);
     }
   }
 
-  /**
-   * Replaces everything with the copy from another tab. This also works while the editor is
-   * read-only, because the canvas must never show something else than what is saved next.
-   */
+  /** Replaces everything with the copy from another tab. */
   reset(graph: FlowGraph): void {
     this.restore(graph, [], []);
   }

@@ -1,4 +1,3 @@
-import { MousePointerClick } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import {
   FlowCanvas,
@@ -9,10 +8,11 @@ import {
 } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { AddStageButton, AddStageHere } from './add-stage-menu';
-import { AssignServiceButton } from './assign-service';
 import { useEditor, useEditorState } from './editor-context';
+import { FirstStage } from './first-stage';
+import { MoveButtons } from './move-buttons';
 import { offerUndo } from './offer-undo';
-import { NO_SERVICE_HINT, useActiveServices, useProjectServices } from './project-services';
+import { useActiveServices, useProjectServices } from './project-services';
 import { serviceOptions } from './service-options';
 import { useRemoveSelection } from './use-remove-selection';
 
@@ -26,7 +26,6 @@ export function EditorCanvas({ issues, onShowIssues }: EditorCanvasProps) {
   const graph = useEditorState((state) => state.graph);
   const selection = useEditorState((state) => state.selection);
   const focus = useEditorState((state) => state.canvasFocus);
-  const isReadOnly = useEditorState((state) => state.isReadOnly);
   const serviceNames = useServiceNames();
   const removeSelection = useRemoveSelection();
   const services = useActiveServices();
@@ -88,19 +87,20 @@ export function EditorCanvas({ issues, onShowIssues }: EditorCanvasProps) {
             fieldRequest: null,
           }))
         }
-        editing={isReadOnly ? null : editing}
+        editing={editing}
         focus={focus}
       />
       {graph.stages.length === 0 ? (
-        <EmptyCanvas isReadOnly={isReadOnly} />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+          <FirstStage hint="You can also double-click the canvas, or drag a service onto it." />
+        </div>
       ) : (
-        !isReadOnly && (
-          <div className="absolute top-3 left-3 z-10">
-            <AddStageButton isFirst={false} />
-          </div>
-        )
+        <div className="absolute top-3 left-3 z-10">
+          <AddStageButton isFirst={false} />
+        </div>
       )}
-      {place && !isReadOnly && (
+      {selection.stageKeys.length > 0 && <MoveButtons />}
+      {place && (
         <AddStageHere
           at={place.at}
           services={services}
@@ -108,41 +108,6 @@ export function EditorCanvas({ issues, onShowIssues }: EditorCanvasProps) {
           onClose={() => setPlace(null)}
         />
       )}
-    </div>
-  );
-}
-
-function EmptyCanvas({ isReadOnly }: { isReadOnly: boolean }) {
-  const services = useProjectServices().data;
-  const hasService = !services || services.some((service) => service.status === 'ACTIVE');
-  return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-      <div className="max-w-md rounded-xl border-2 border-dashed border-line-medium bg-surface px-10 py-9 text-center">
-        <MousePointerClick className="mx-auto mb-3 size-6 text-muted" aria-hidden />
-        <h2 className="text-base">Start with the first request</h2>
-        <p className="mt-1 text-muted">
-          Then add the requests that may follow, each connected to the one before.
-        </p>
-        {!isReadOnly && !hasService && (
-          <>
-            <p className="mt-3">{NO_SERVICE_HINT}</p>
-            <div className="pointer-events-auto mx-auto mt-4 w-fit">
-              <AssignServiceButton />
-            </div>
-          </>
-        )}
-        {!isReadOnly && hasService && (
-          <>
-            {/* The rest of the card lets the pointer through to the canvas below it. */}
-            <div className="pointer-events-auto mx-auto mt-4 w-fit">
-              <AddStageButton isFirst />
-            </div>
-            <p className="mt-3 text-xs text-muted">
-              You can also double-click the canvas, or drag a service onto it.
-            </p>
-          </>
-        )}
-      </div>
     </div>
   );
 }

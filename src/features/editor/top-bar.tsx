@@ -46,7 +46,6 @@ export function TopBar({
   const draftVersion = useEditorState((state) => state.draftVersion);
   const canUndo = useEditorState((state) => state.past.length > 0);
   const canRedo = useEditorState((state) => state.future.length > 0);
-  const isReadOnly = useEditorState((state) => state.isReadOnly);
   const versionText =
     draftVersion !== null
       ? `Draft version ${draftVersion}`
@@ -88,50 +87,42 @@ export function TopBar({
         ]}
         onChange={onViewChange}
       />
-      {!isReadOnly && (
-        <>
-          <div className="flex">
-            <Tooltip label="Undo">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Undo"
-                disabled={!canUndo}
-                onClick={() => editor.history.undo()}
-              >
-                <Undo2 aria-hidden />
-              </Button>
-            </Tooltip>
-            <Tooltip label="Redo">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Redo"
-                disabled={!canRedo}
-                onClick={() => editor.history.redo()}
-              >
-                <Redo2 aria-hidden />
-              </Button>
-            </Tooltip>
-            <Tooltip label="Commands (Cmd or Ctrl + K)">
-              <Button variant="ghost" size="icon" aria-label="Commands" onClick={onCommands}>
-                <Command aria-hidden />
-              </Button>
-            </Tooltip>
-          </div>
-          <Divider />
+      <div className="flex">
+        <Tooltip label="Undo">
           <Button
-            pending={saving.isSavingDraft}
-            disabled={saving.isBusy}
-            onClick={saving.saveDraft}
+            variant="ghost"
+            size="icon"
+            aria-label="Undo"
+            disabled={!canUndo}
+            onClick={() => editor.history.undo()}
           >
-            Save draft
+            <Undo2 aria-hidden />
           </Button>
-          <Button variant="primary" disabled={saving.isBusy} onClick={saving.startFinalize}>
-            Finalize
+        </Tooltip>
+        <Tooltip label="Redo">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Redo"
+            disabled={!canRedo}
+            onClick={() => editor.history.redo()}
+          >
+            <Redo2 aria-hidden />
           </Button>
-        </>
-      )}
+        </Tooltip>
+        <Tooltip label="Commands (Cmd or Ctrl + K)">
+          <Button variant="ghost" size="icon" aria-label="Commands" onClick={onCommands}>
+            <Command aria-hidden />
+          </Button>
+        </Tooltip>
+      </div>
+      <Divider />
+      <Button pending={saving.isSavingDraft} disabled={saving.isBusy} onClick={saving.saveDraft}>
+        Save draft
+      </Button>
+      <Button variant="primary" disabled={saving.isBusy} onClick={saving.startFinalize}>
+        Finalize
+      </Button>
     </header>
   );
 }

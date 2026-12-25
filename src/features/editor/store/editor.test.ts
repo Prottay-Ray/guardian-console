@@ -115,15 +115,6 @@ describe('building', () => {
     const places = stages.slice(-4).map((stage) => `${stage.positionX} ${stage.positionY}`);
     expect(new Set(places).size).toBe(4);
   });
-
-  it('changes nothing while it is read-only', () => {
-    editor.store.setState({ isReadOnly: true });
-    const before = state().graph;
-    rename('Changed');
-    editor.addAfter(KEYS.create);
-    editor.history.undo();
-    expect(state().graph).toBe(before);
-  });
 });
 
 describe('a new stage', () => {
@@ -169,17 +160,6 @@ describe('moving', () => {
     expect(place()).toBe(200);
     editor.history.undo();
     expect(place()).toBe(100);
-  });
-});
-
-describe('the copy of another tab', () => {
-  it('replaces the canvas even while the editor is read-only', () => {
-    const graph = bookingFlow();
-    graph.stages.splice(4);
-    editor.store.setState({ save: { kind: 'conflict', theirs: { ...session, graph } } });
-    editor.store.setState({ isReadOnly: true });
-    editor.takeTheirs();
-    expect(state().graph.stages).toHaveLength(4);
   });
 });
 

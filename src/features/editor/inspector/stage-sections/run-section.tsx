@@ -32,7 +32,7 @@ const LATER_POLICIES: readonly ResolutionPolicy[] = [
 ];
 
 export function RunSection({ stage }: { stage: Stage }) {
-  const { editor, graph, disabled, edit } = useStageEditing(stage);
+  const { editor, graph, edit } = useStageEditing(stage);
   const { stageKey } = stage;
   const stored = stage.identifier?.resolutionPolicy ?? null;
   const suggestion = suggestedPolicy(graph, stageKey);
@@ -56,7 +56,7 @@ export function RunSection({ stage }: { stage: Stage }) {
   return (
     <Section icon={Search} title="Find the run" hint="Which run does the request continue?">
       <FieldBlock stageKey={stageKey} fields={['identifier.resolutionPolicy']}>
-        <RadioGroup legend="Find the run" hideLegend disabled={disabled}>
+        <RadioGroup legend="Find the run" hideLegend>
           {choices.map((policy) => (
             <Radio
               key={policy}
@@ -85,13 +85,7 @@ export function RunSection({ stage }: { stage: Stage }) {
           fitsForm={(source) => groupsFit(source, 'request')}
           example={'{"booking": [request.body.bookingId]}'}
         >
-          <GroupsForm
-            value={lookup}
-            onChange={changeLookup}
-            disabled={disabled}
-            variable="request"
-            sources={sources}
-          />
+          <GroupsForm value={lookup} onChange={changeLookup} variable="request" sources={sources} />
           {sources.withoutIndex.map((source) => (
             <p key={source.stageKey} className="text-xs text-muted">
               {nameOf(source)} does not make its runs findable yet.{' '}

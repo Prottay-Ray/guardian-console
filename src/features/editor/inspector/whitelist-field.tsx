@@ -8,13 +8,12 @@ type Choice = 'all' | 'some' | 'none';
 interface WhitelistFieldProps {
   value: string[] | null;
   onChange: (value: string[] | null) => void;
-  disabled: boolean;
 }
 
 const choiceOf = (value: string[] | null): Choice =>
   value === null ? 'all' : value.length === 0 ? 'none' : 'some';
 
-export function WhitelistField({ value, onChange, disabled }: WhitelistFieldProps) {
+export function WhitelistField({ value, onChange }: WhitelistFieldProps) {
   const [known, setKnown] = useState(value);
   const [choice, setChoice] = useState(() => choiceOf(value));
   // Another choice keeps the list, so that coming back to it does not start again.
@@ -46,7 +45,6 @@ export function WhitelistField({ value, onChange, disabled }: WhitelistFieldProp
       <Segmented
         label="Context to keep"
         value={choice}
-        disabled={disabled}
         options={[
           { value: 'all', label: 'Everything' },
           { value: 'some', label: 'Only these' },
@@ -63,7 +61,6 @@ export function WhitelistField({ value, onChange, disabled }: WhitelistFieldProp
               aria-invalid={isMissing || undefined}
               itemName="field"
               values={fields}
-              disabled={disabled}
               placeholder="bookingId, userId"
               className="min-h-18.5"
               onChange={(next) => {

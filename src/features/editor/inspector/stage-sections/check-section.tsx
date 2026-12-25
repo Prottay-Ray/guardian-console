@@ -10,7 +10,7 @@ import { Section } from './section';
 import { useStageEditing } from './use-stage-editing';
 
 export function CheckSection({ stage }: { stage: Stage }) {
-  const { editor, graph, disabled, edit } = useStageEditing(stage);
+  const { editor, graph, edit } = useStageEditing(stage);
   const { stageKey } = stage;
   const role = topologyOf(graph).roleOf(stageKey);
   const validator = validatorOf(stage);
@@ -32,7 +32,6 @@ export function CheckSection({ stage }: { stage: Stage }) {
                   label="Earliest"
                   value={validator.delayMinMs === 0 ? null : validator.delayMinMs}
                   placeholder="At once"
-                  disabled={disabled}
                   onChange={(ms) =>
                     edit((it) => withValidator(it, { delayMinMs: ms ?? 0 }), 'delayMinMs')
                   }
@@ -49,7 +48,6 @@ export function CheckSection({ stage }: { stage: Stage }) {
                   value={validator.delayMaxMs}
                   max={LIMITS.runMs}
                   placeholder="No limit"
-                  disabled={disabled}
                   onChange={(ms) =>
                     edit((it) => withValidator(it, { delayMaxMs: ms }), 'delayMaxMs')
                   }
@@ -63,7 +61,6 @@ export function CheckSection({ stage }: { stage: Stage }) {
       <RequestCheck
         stageKey={stageKey}
         value={validator.requestValidator}
-        disabled={disabled}
         onChange={(requestValidator) =>
           editor.editStage(
             stageKey,
@@ -75,7 +72,6 @@ export function CheckSection({ stage }: { stage: Stage }) {
       <ResponseCheckField
         stageKey={stageKey}
         value={validator.responseValidator}
-        disabled={disabled}
         onChange={(responseValidator) =>
           editor.editStage(
             stageKey,

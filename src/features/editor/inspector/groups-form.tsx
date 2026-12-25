@@ -14,7 +14,6 @@ import { useFormRows } from './use-form-rows';
 interface GroupsFormProps {
   value: string | null;
   onChange: (value: string | null) => void;
-  disabled: boolean;
   /** Where the values come from: the request for a lookup, the context for an index. */
   variable: 'request' | 'context';
   /** Only for lookups: the groups that earlier stages offer. */
@@ -38,7 +37,7 @@ export function groupsFit(source: string, variable: string): boolean {
   return parseGroups(source)?.every((group) => isComplete(group, variable)) ?? false;
 }
 
-export function GroupsForm({ value, onChange, disabled, variable, sources }: GroupsFormProps) {
+export function GroupsForm({ value, onChange, variable, sources }: GroupsFormProps) {
   const { rows, add, change, remove } = useFormRows<ValueGroup>({
     stored: parseGroups(value ?? '') ?? [],
     isComplete: (group) => isComplete(group, variable),
@@ -56,7 +55,6 @@ export function GroupsForm({ value, onChange, disabled, variable, sources }: Gro
             <Input
               aria-label={`Group ${index + 1}, name`}
               value={group.name}
-              disabled={disabled}
               placeholder="Group name"
               autoComplete="off"
               spellCheck={false}
@@ -65,7 +63,6 @@ export function GroupsForm({ value, onChange, disabled, variable, sources }: Gro
             <Button
               variant="ghost"
               size="icon"
-              disabled={disabled}
               aria-label={`Remove group ${index + 1}`}
               onClick={() => remove(id)}
             >
@@ -78,7 +75,6 @@ export function GroupsForm({ value, onChange, disabled, variable, sources }: Gro
                 aria-label={`Group ${index + 1}, value ${at + 1}`}
                 aria-invalid={(text !== '' && !isValue(text, variable)) || undefined}
                 value={text}
-                disabled={disabled}
                 placeholder={placeholder}
                 autoComplete="off"
                 spellCheck={false}
@@ -90,7 +86,7 @@ export function GroupsForm({ value, onChange, disabled, variable, sources }: Gro
               <Button
                 variant="ghost"
                 size="icon"
-                disabled={disabled || group.values.length === 1}
+                disabled={group.values.length === 1}
                 aria-label={`Remove value ${at + 1} of group ${index + 1}`}
                 onClick={() => change(id, { ...group, values: group.values.toSpliced(at, 1) })}
               >
@@ -102,7 +98,6 @@ export function GroupsForm({ value, onChange, disabled, variable, sources }: Gro
             variant="ghost"
             size="sm"
             className="ml-2 self-start"
-            disabled={disabled}
             onClick={() => change(id, { ...group, values: [...group.values, ''] })}
           >
             <Plus aria-hidden /> Add a value
@@ -128,14 +123,13 @@ export function GroupsForm({ value, onChange, disabled, variable, sources }: Gro
           <Button
             key={`${stageName} ${group.name}`}
             size="sm"
-            disabled={disabled}
             className="h-auto min-h-7 py-1 text-left whitespace-normal"
             onClick={() => add(suggestLookup(group))}
           >
             <Plus aria-hidden /> Use “{group.name}” from {stageName}
           </Button>
         ))}
-        <Button size="sm" disabled={disabled} onClick={() => add({ name: '', values: [''] })}>
+        <Button size="sm" onClick={() => add({ name: '', values: [''] })}>
           <Plus aria-hidden /> Add a group
         </Button>
       </div>

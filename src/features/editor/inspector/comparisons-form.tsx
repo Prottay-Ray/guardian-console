@@ -58,18 +58,11 @@ interface ComparisonsFormProps {
   kind: ExpressionKind;
   comparisons: readonly Comparison[];
   onChange: (comparisons: Comparison[]) => void;
-  disabled: boolean;
   /** What it means that there is no condition. */
   emptyText?: string;
 }
 
-export function ComparisonsForm({
-  kind,
-  comparisons,
-  onChange,
-  disabled,
-  emptyText,
-}: ComparisonsFormProps) {
+export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: ComparisonsFormProps) {
   const suggestions = VARIABLES[kind].flatMap((variable) => SUGGESTIONS[variable]);
   const { rows, add, change, remove } = useFormRows({
     stored: comparisons,
@@ -78,7 +71,7 @@ export function ComparisonsForm({
     onChange,
   });
   const addButton = (
-    <Button size="sm" disabled={disabled} onClick={() => add(NEW_COMPARISON)}>
+    <Button size="sm" onClick={() => add(NEW_COMPARISON)}>
       <Plus aria-hidden /> Add a condition
     </Button>
   );
@@ -102,7 +95,6 @@ export function ComparisonsForm({
               aria-invalid={(value !== '' && !isOperand(value, kind)) || undefined}
               suggestions={suggestions}
               value={value}
-              disabled={disabled}
               placeholder={placeholder}
               spellCheck={false}
               className="font-mono text-xs"
@@ -119,7 +111,6 @@ export function ComparisonsForm({
                   aria-label={`${position}, comparison`}
                   value={comparison.operator}
                   options={OPERATOR_OPTIONS}
-                  disabled={disabled}
                   onChange={(operator) => change(id, { ...comparison, operator })}
                 />
                 {operand('right', 'second value', 'context.amount')}
@@ -127,7 +118,6 @@ export function ComparisonsForm({
               <Button
                 variant="ghost"
                 size="icon"
-                disabled={disabled}
                 aria-label={`Remove ${position.toLowerCase()}`}
                 onClick={() => remove(id)}
               >

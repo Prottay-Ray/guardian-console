@@ -13,7 +13,7 @@ import { FieldBlock } from '../field-issues';
 import { useStageEditing } from './use-stage-editing';
 
 export function Basics({ stage }: { stage: Stage }) {
-  const { editor, graph, disabled, edit } = useStageEditing(stage);
+  const { editor, graph, edit } = useStageEditing(stage);
   const services = useProjectServices().data;
   const serviceNames = useServiceNames();
   const { stageKey } = stage;
@@ -36,7 +36,6 @@ export function Basics({ stage }: { stage: Stage }) {
               {...control}
               value={stage.name ?? ''}
               maxLength={LIMITS.nameLength}
-              disabled={disabled}
               autoComplete="off"
               onChange={(event) =>
                 edit((it) => ({ ...it, name: event.target.value || null }), 'name')
@@ -53,7 +52,6 @@ export function Basics({ stage }: { stage: Stage }) {
               value={stage.serviceId}
               options={serviceOptions(services, stage.serviceId, serviceNames)}
               placeholder="Choose a service"
-              disabled={disabled}
               onChange={(serviceId) => edit((it) => ({ ...it, serviceId }))}
             />
           )}
@@ -75,7 +73,6 @@ export function Basics({ stage }: { stage: Stage }) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  disabled={disabled}
                   aria-label={`Disconnect from ${stageName(key)}`}
                   onClick={() => editor.disconnect({ fromStageKey: stageKey, toStageKey: key })}
                 >
@@ -89,7 +86,7 @@ export function Basics({ stage }: { stage: Stage }) {
           <Menu
             align="start"
             trigger={
-              <Button size="sm" className="self-start" disabled={disabled}>
+              <Button size="sm" className="self-start">
                 <Plus aria-hidden />{' '}
                 {next.length > 0 ? 'Add another next stage' : 'Choose the next stage'}
               </Button>

@@ -97,9 +97,8 @@ function useShownIssues(stageKey: string | null) {
 function IssueRow({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
-  const isReadOnly = useEditorState((state) => state.isReadOnly);
   const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
-  const fix = isReadOnly ? null : quickFix(issue, graph);
+  const fix = quickFix(issue, graph);
   const { Icon, color, label } = ISSUE_LOOKS[kind];
   return (
     <li className="flex items-center gap-2 rounded-md px-2 hover:bg-hover">
@@ -119,7 +118,7 @@ function IssueRow({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) 
           {fix.label}
         </Button>
       )}
-      {issue.code === 'SERVICE_NOT_IN_PROJECT' && stage?.serviceId && !isReadOnly && (
+      {issue.code === 'SERVICE_NOT_IN_PROJECT' && stage?.serviceId && (
         <AssignServiceFix serviceId={stage.serviceId} />
       )}
     </li>

@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SkipLink } from '@/components/skip-link';
 import type { IssueCounts } from '@/features/flow-graph';
 import { useSession } from '@/features/auth';
+import { cn } from '@/lib/cn';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { CommandMenu } from './command-menu';
 import { useLeaveGuard } from './dialogs/leave-guard';
@@ -49,12 +51,16 @@ export function EditorScreen({ source }: { source: EditorSource }) {
 
 function Workspace() {
   const editor = useEditor();
-  const [view, setView] = useState<EditorView>('canvas');
+  const [chosenView, setView] = useState<EditorView | null>(null);
   /** The problems that are open: of one stage, or of the whole flow. */
   const [problems, setProblems] = useState<{ stageKey: string | null } | null>(null);
   const [showsCommands, setShowsCommands] = useState(false);
   const flowName = useEditorState((state) => state.flowName);
-  const isWide = useMediaQuery('(min-width: 1024px)');
+  // The same width as "lg", which also depends on the text size of the browser.
+  const isWide = useMediaQuery('(min-width: 64rem)');
+  // Beside the settings, a canvas needs more room than a phone or a zoomed page has.
+  const view = chosenView ?? (isWide ? 'canvas' : 'outline');
+  const main = useKeptFocus();
   const saving = useSaving({
     onProblems: () => {
       editor.store.setState({ newStageKey: null });
@@ -65,15 +71,15 @@ function Workspace() {
   const issues = useIssueCounts();
   const showIssues = useCallback((stageKey: string) => setProblems({ stageKey }), []);
 
-  useEffect(() => editor.store.setState({ isReadOnly: !isWide }), [editor, isWide]);
   useShortcuts({
     onSave: saving.saveDraft,
     onCommands: () => setShowsCommands(true),
   });
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
       <title>{`${flowName} · Editor · Guardian`}</title>
+      <SkipLink target="stages">Skip to the stages</SkipLink>
       <TopBar
         view={view}
         onViewChange={setView}
@@ -82,10 +88,15 @@ function Workspace() {
         onCommands={() => setShowsCommands(true)}
         saving={saving}
       />
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
         {isWide && <ServicePalette askToLeave={leaving.askToLeave} />}
-        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1">
+        <main
+          ref={main}
+          id="stages"
+          tabIndex={-1}
+          className="relative flex min-w-0 flex-col outline-none lg:min-h-0 lg:flex-1"
+        >
+          <div className={cn('lg:h-auto lg:min-h-0 lg:flex-1', view === 'canvas' && 'h-[70dvh]')}>
             {view === 'canvas' ? (
               <EditorCanvas issues={issues} onShowIssues={showIssues} />
             ) : (
@@ -115,6 +126,24 @@ function Workspace() {
       {leaving.dialog}
     </div>
   );
+}
+
+/**
+ * A control that disappears takes the focus with it, such as the button that deletes a stage.
+ * Without this, the next Tab would start again at the top of the page.
+ */
+function useKeptFocus() {
+  const main = useRef<HTMLElement>(null);
+  const graph = useEditorState((state) => state.graph);
+  const selection = useEditorState((state) => state.selection);
+  const [start] = useState({ graph, selection });
+  useEffect(() => {
+    const hasChanged = graph !== start.graph || selection !== start.selection;
+    if (hasChanged && document.activeElement === document.body) {
+      main.current?.focus({ preventScroll: true });
+    }
+  }, [graph, selection, start]);
+  return main;
 }
 
 function useIssueCounts(): ReadonlyMap<string, IssueCounts> {

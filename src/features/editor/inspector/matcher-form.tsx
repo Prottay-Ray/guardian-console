@@ -9,10 +9,9 @@ const EMPTY: RequestMatch = { method: 'POST', path: '', conditions: [] };
 interface MatcherFormProps {
   value: string | null;
   onChange: (value: string | null) => void;
-  disabled: boolean;
 }
 
-export function MatcherForm({ value, onChange, disabled }: MatcherFormProps) {
+export function MatcherForm({ value, onChange }: MatcherFormProps) {
   const [match, update] = useFormValue<RequestMatch>({
     value,
     onChange,
@@ -32,7 +31,6 @@ export function MatcherForm({ value, onChange, disabled }: MatcherFormProps) {
               {...control}
               value={match.method}
               options={methods.map((method) => ({ value: method, label: method }))}
-              disabled={disabled}
               onChange={(method) => update({ ...match, method })}
             />
           )}
@@ -47,7 +45,6 @@ export function MatcherForm({ value, onChange, disabled }: MatcherFormProps) {
             <Input
               {...control}
               value={match.path}
-              disabled={disabled}
               placeholder="/bookings/{}"
               autoComplete="off"
               spellCheck={false}
@@ -59,7 +56,6 @@ export function MatcherForm({ value, onChange, disabled }: MatcherFormProps) {
       </div>
       <RequestConditions
         conditions={match.conditions}
-        disabled={disabled}
         onChange={(conditions) => update({ ...match, conditions })}
       />
     </div>

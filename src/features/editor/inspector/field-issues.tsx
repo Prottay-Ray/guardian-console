@@ -39,9 +39,8 @@ export function FieldBlock({ fields, stageKey, className, children }: FieldBlock
 function IssueLine({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
-  const isReadOnly = useEditorState((state) => state.isReadOnly);
   const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
-  const fix = isReadOnly ? null : quickFix(issue, graph);
+  const fix = quickFix(issue, graph);
   const { Icon, color, label } = ISSUE_LOOKS[kind];
   return (
     <div data-issue className={cn('flex items-start gap-1.5 text-xs', color)}>

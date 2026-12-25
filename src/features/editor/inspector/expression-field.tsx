@@ -1,7 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Segmented } from '@/components/ui/segmented';
 import { LIMITS, type ExpressionKind } from '@/features/flow-graph';
-import { useEditorState } from '../editor-context';
 import { ExpressionEditor } from './expression-editor';
 import { FieldBlock } from './field-issues';
 
@@ -34,7 +33,6 @@ export function ExpressionField({
   example,
   children,
 }: ExpressionFieldProps) {
-  const isReadOnly = useEditorState((state) => state.isReadOnly);
   const canUseForm = value === null || fitsForm(value);
   const [mode, setMode] = useState<Mode>('form');
   const form = useRef<HTMLDivElement>(null);
@@ -80,7 +78,6 @@ export function ExpressionField({
             value={value ?? ''}
             onChange={(next) => onChange(next.trim() ? next : null)}
             example={example}
-            isReadOnly={isReadOnly}
           />
           {!canUseForm && (
             <p className="text-xs text-muted">

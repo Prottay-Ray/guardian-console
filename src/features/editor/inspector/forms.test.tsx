@@ -30,7 +30,7 @@ describe('request form', () => {
     const onChange = vi.fn();
     render(
       <Holder<string | null> initial={null} onChange={onChange}>
-        {(value, change) => <MatcherForm value={value} onChange={change} disabled={false} />}
+        {(value, change) => <MatcherForm value={value} onChange={change} />}
       </Holder>,
     );
     const user = userEvent.setup();
@@ -49,7 +49,7 @@ describe('conditions of the request form', () => {
     const onChange = vi.fn();
     render(
       <Holder<string | null> initial={initial} onChange={onChange}>
-        {(value, change) => <MatcherForm value={value} onChange={change} disabled={false} />}
+        {(value, change) => <MatcherForm value={value} onChange={change} />}
       </Holder>,
     );
     return { user: userEvent.setup(), onChange };
@@ -83,7 +83,6 @@ describe('groups form', () => {
           <GroupsForm
             value={value}
             onChange={change}
-            disabled={false}
             variable="request"
             sources={{
               offered: [{ stageName: 'Create booking', group }],
@@ -130,7 +129,6 @@ describe('conditions form', () => {
             kind="requestValidator"
             comparisons={parseComparisons(value) ?? []}
             onChange={(rows) => change(writeComparisons(rows))}
-            disabled={false}
           />
         )}
       </Holder>,
@@ -171,7 +169,7 @@ describe('context to keep', () => {
     const onChange = vi.fn();
     render(
       <Holder<string[] | null> initial={null} onChange={onChange}>
-        {(value, change) => <WhitelistField value={value} onChange={change} disabled={false} />}
+        {(value, change) => <WhitelistField value={value} onChange={change} />}
       </Holder>,
     );
     const user = userEvent.setup();

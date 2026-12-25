@@ -69,3 +69,110 @@ test('builds and finalizes a flow without a mouse', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: /Version 1/ })).toBeVisible();
 });
+
+test('builds a flow in the outline, runs it and switches it off without a mouse', async ({
+  page,
+}) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('outline'));
+  await page.goto(`/flows?project=${await api.mainProject()}`);
+  await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
+  await tabTo(page, 'New flow');
+  await page.keyboard.press('Enter');
+  const flow = unique('Outline');
+  await page.keyboard.type(flow);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Flow settings' })).toBeVisible();
+
+  await tabTo(page, 'Canvas');
+  // A person holds the key for a moment, and the choice needs that.
+  await page.keyboard.press('ArrowRight', { delay: 50 });
+  await expect(page.getByRole('radio', { name: 'Outline' })).toBeChecked();
+  // The list of services has a stop for each of them, which the first link of the page skips.
+  await tabTo(page, 'Skip to the stages', 'Shift+Tab');
+  await page.keyboard.press('Enter');
+  await tabTo(page, 'Add the first stage');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type(service.name);
+  await page.keyboard.press('Enter');
+
+  const settings = page.getByRole('complementary', { name: 'Settings' });
+  const name = settings.getByLabel('Name', { exact: true });
+  const stages = ['Create order', 'Pay', 'Confirm payment', 'Complete order'];
+  for (const [index, stage] of stages.entries()) {
+    await expect(name).toBeFocused();
+    await page.keyboard.type(stage);
+    await tabTo(page, 'Path');
+    await page.keyboard.type(`/orders/${index + 1}`);
+    if (index < stages.length - 1) {
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button', { name: stage, exact: true })).toBeFocused();
+      await tabTo(page, `Add a stage after ${stage}`);
+      await page.keyboard.press('Enter');
+    }
+  }
+  await expect(page.getByRole('button', { name: 'No problems' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('finalize');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await tabTo(page, 'Finalize');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: /Version 1/ })).toBeVisible();
+
+  await tabTo(page, 'Publish version 1');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await tabTo(page, 'Environment');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Dev');
+  await page.keyboard.press('Enter');
+  await tabTo(page, 'Publish to Development');
+  await page.keyboard.press('Enter');
+  await tabTo(page, 'Done');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+
+  await tabTo(page, flow, 'Shift+Tab');
+  await page.keyboard.press('Enter');
+  await tabTo(page, 'Versions');
+  for (const tab of ['History', 'People', 'Environments']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: tab, selected: true })).toBeFocused();
+  }
+  await tabTo(page, 'On for Whole environment');
+  await page.keyboard.press('Space');
+  const toggle = page.getByRole('switch', { name: 'On for Whole environment' });
+  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toBeFocused();
+});
+
+test('adds a person and creates a credential without a mouse', async ({ page }) => {
+  await page.goto('/users');
+  await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+  await tabTo(page, 'Add user');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Name')).toBeFocused();
+  const person = unique('Person');
+  await page.keyboard.type(person);
+  await tabTo(page, 'Email');
+  await page.keyboard.type(`${person.toLowerCase()}@example.test`);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: `${person} was added` })).toBeVisible();
+  await tabTo(page, 'Done');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Add user' })).toBeFocused();
+
+  const service = await new TestApi(page).createService(unique('keys'));
+  await page.goto(`/services/${service.id}`);
+  await expect(page.getByRole('heading', { name: service.name })).toBeVisible();
+  await tabTo(page, 'Generate credential for Development');
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByLabel('Secret', { exact: true })).toBeVisible();
+  await tabTo(page, 'I have stored the secret');
+  await page.keyboard.press('Space');
+  await tabTo(page, 'Done');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('table', { name: 'Credentials for Development' })).toBeVisible();
+});

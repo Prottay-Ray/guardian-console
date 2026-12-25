@@ -8,7 +8,7 @@ import { FieldBlock } from '../field-issues';
 import { useStageEditing } from './use-stage-editing';
 
 export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: boolean }) {
-  const { editor, graph, disabled } = useStageEditing(stage);
+  const { editor, graph } = useStageEditing(stage);
   const { stageKey } = stage;
   const repeats = topologyOf(graph).repeats(stageKey);
   const { min, max } = repetitionOf(stage);
@@ -33,7 +33,7 @@ export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: bool
         <Switch
           aria-labelledby={label}
           checked={repeats}
-          disabled={disabled || (!canRepeat && !repeats)}
+          disabled={!canRepeat && !repeats}
           onCheckedChange={(on) => change(on ? { min: 1, max: 3 } : null)}
         />
       </div>
@@ -44,7 +44,6 @@ export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: bool
               <CountInput
                 {...control}
                 value={min}
-                disabled={disabled}
                 onChange={(next) => next !== null && change({ min: next, max }, 'repeatMin')}
               />
             )}
@@ -56,7 +55,6 @@ export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: bool
                   {...control}
                   value={max}
                   placeholder="No limit"
-                  disabled={disabled}
                   onChange={(next) => change({ min, max: next }, 'repeatMax')}
                 />
               )}
@@ -73,7 +71,6 @@ interface CountInputProps {
   value: number | null;
   onChange: (value: number | null) => void;
   placeholder?: string;
-  disabled: boolean;
 }
 
 /** Shows what is typed, and goes back to the stored number when the text is left unusable. */

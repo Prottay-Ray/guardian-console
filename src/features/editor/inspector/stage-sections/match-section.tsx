@@ -8,7 +8,7 @@ import { Section } from './section';
 import { useStageEditing } from './use-stage-editing';
 
 export function MatchSection({ stage }: { stage: Stage }) {
-  const { graph, disabled, edit } = useStageEditing(stage);
+  const { graph, edit } = useStageEditing(stage);
   const value = stage.identifier?.requestMatcher ?? null;
   const change = (requestMatcher: string | null) =>
     edit((it) => withIdentifier(graph, it, { requestMatcher }), 'requestMatcher');
@@ -25,7 +25,7 @@ export function MatchSection({ stage }: { stage: Stage }) {
           fitsForm={(source) => parseMatcher(source) !== null}
           example={'request.method == "POST" && request.path == "/bookings"'}
         >
-          <MatcherForm value={value} onChange={change} disabled={disabled} />
+          <MatcherForm value={value} onChange={change} />
         </ExpressionField>
       </FieldBlock>
     </Section>

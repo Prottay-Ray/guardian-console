@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { flowFor, TestApi, unique } from './support/api';
+import { Builder } from './support/builder';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -38,13 +39,16 @@ test('a flow can be stopped, changed and published on a phone', async ({ page })
   await expect(page.getByRole('table', { name: 'Settings in Staging' })).toBeVisible();
 });
 
-test('no page is wider than a phone', async ({ page }) => {
+// 320 pixels is also what is left of a window of 1280 pixels when someone zooms to 400 %.
+test('no page is wider than the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   const api = new TestApi(page);
   const service = await api.createService(unique('phone'));
   const version = await api.createFinalized(unique('Phone'), flowFor(service.id));
   await api.publish(version, 'Staging', { audienceIds: ['team-a', 'team-b'] });
   const { id: environmentId } = await api.environment('Development');
   await api.send('POST', `/services/${service.id}/credentials`, { environmentId });
+  const { session } = await api.createDraft(unique('Phone'), flowFor(service.id));
   const flow = `/flows/${version.flowId}`;
   const project = `/projects/${await api.mainProject()}`;
   const pages = [
@@ -60,6 +64,7 @@ test('no page is wider than a phone', async ({ page }) => {
     '/environments',
     '/users',
     '/account',
+    `/editor/${session.id}`,
   ];
   for (const path of pages) {
     await page.goto(path);
@@ -73,4 +78,22 @@ test('no page is wider than a phone', async ({ page }) => {
     );
     expect.soft(cutOff, path).toBe(false);
   }
+});
+
+test('a flow can be built in the outline of a narrow window', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('phone'));
+  const { session } = await api.createDraft(unique('Narrow'), flowFor(service.id));
+  const builder = new Builder(page);
+  const outline = page.getByRole('list', { name: 'Stages' });
+  await page.goto(`/editor/${session.id}`);
+  const last = outline.getByRole('listitem').filter({ hasText: 'End' }).first();
+  await last.getByRole('button', { name: /^Add a stage after/ }).click();
+  await builder.describeStage('Added on a phone', '/orders/phone');
+  await expect(builder.field('Name')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(
+    outline.getByRole('button', { name: 'Added on a phone', exact: true }),
+  ).toBeFocused();
+  await builder.expectNoProblems();
 });

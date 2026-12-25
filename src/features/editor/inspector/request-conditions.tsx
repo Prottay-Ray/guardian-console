@@ -42,11 +42,10 @@ const NAME_PROBLEMS = {
 interface RequestConditionsProps {
   conditions: readonly RequestCondition[];
   onChange: (conditions: RequestCondition[]) => void;
-  disabled: boolean;
 }
 
 /** What else a request must have, for requests that share a method and path. */
-export function RequestConditions({ conditions, onChange, disabled }: RequestConditionsProps) {
+export function RequestConditions({ conditions, onChange }: RequestConditionsProps) {
   const { rows, add, change, remove } = useFormRows<RequestCondition>({
     stored: conditions,
     isComplete: (condition) => conditionProblem(condition) === null,
@@ -68,17 +67,11 @@ export function RequestConditions({ conditions, onChange, disabled }: RequestCon
           key={row.id}
           row={row}
           label={`Condition ${index + 1}`}
-          disabled={disabled}
           onChange={(condition) => change(row.id, condition)}
           onRemove={() => remove(row.id)}
         />
       ))}
-      <Button
-        size="sm"
-        className="self-start"
-        disabled={disabled}
-        onClick={() => add(NEW_CONDITION)}
-      >
+      <Button size="sm" className="self-start" onClick={() => add(NEW_CONDITION)}>
         <Plus aria-hidden /> Add a condition
       </Button>
     </div>
@@ -88,18 +81,11 @@ export function RequestConditions({ conditions, onChange, disabled }: RequestCon
 interface ConditionRowProps {
   row: FormRow<RequestCondition>;
   label: string;
-  disabled: boolean;
   onChange: (condition: RequestCondition) => void;
   onRemove: () => void;
 }
 
-function ConditionRow({
-  row: { draft, stored },
-  label,
-  disabled,
-  onChange,
-  onRemove,
-}: ConditionRowProps) {
+function ConditionRow({ row: { draft, stored }, label, onChange, onRemove }: ConditionRowProps) {
   const { part, name, test, value } = draft;
   const problem = problemText(draft);
   return (
@@ -110,13 +96,11 @@ function ConditionRow({
             aria-label={`${label}, part of the request`}
             value={part}
             options={PART_OPTIONS}
-            disabled={disabled}
             onChange={(next) => onChange({ ...draft, part: next, name: '' })}
           />
           <Input
             aria-label={`${label}, name`}
             value={name}
-            disabled={disabled}
             placeholder={NAME_EXAMPLES[part]}
             autoComplete="off"
             spellCheck={false}
@@ -127,14 +111,12 @@ function ConditionRow({
             aria-label={`${label}, comparison`}
             value={test}
             options={TEST_OPTIONS}
-            disabled={disabled}
             onChange={(next) => onChange({ ...draft, test: next })}
           />
           {needsValue(test) && (
             <Input
               aria-label={`${label}, value`}
               value={value}
-              disabled={disabled}
               placeholder={test === 'matches' ? '[0-9]+' : 'card'}
               autoComplete="off"
               spellCheck={false}
@@ -146,7 +128,6 @@ function ConditionRow({
         <Button
           variant="ghost"
           size="icon"
-          disabled={disabled}
           aria-label={`Remove ${label.toLowerCase()}`}
           onClick={onRemove}
         >

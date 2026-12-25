@@ -1,6 +1,5 @@
 import { ArrowDown, CircleAlert, Plus, Repeat, Trash2, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/states';
 import { TextButton } from '@/components/ui/text-link';
 import {
   countingOf,
@@ -17,7 +16,9 @@ import {
 import { useServiceNames } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
+import { AddStageButton } from '../add-stage-menu';
 import { useEditor, useEditorState } from '../editor-context';
+import { FirstStage } from '../first-stage';
 import { useRemoveSelection } from '../use-remove-selection';
 
 const ROLE_TEXT = {
@@ -39,7 +40,6 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const selected = useEditorState((state) => state.selection.stageKeys);
-  const isReadOnly = useEditorState((state) => state.isReadOnly);
   const serviceNames = useServiceNames();
   const removeSelection = useRemoveSelection();
   const topology = topologyOf(graph);
@@ -47,13 +47,19 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
   const byKey = new Map(graph.stages.map((stage) => [stage.stageKey, stage]));
   if (graph.stages.length === 0) {
     return (
-      <EmptyState title="Start with the first request">
-        Select the service that receives it in the list on the left.
-      </EmptyState>
+      <div className="flex justify-center p-6">
+        <FirstStage />
+      </div>
     );
   }
   return (
-    <div className="h-full overflow-y-auto p-5">
+    <div className="p-5 lg:h-full lg:overflow-y-auto">
+      <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted">
+          Select a stage to change its settings. Escape brings you back to it here.
+        </p>
+        <AddStageButton isFirst={false} />
+      </div>
       <ol aria-label="Stages" className="mx-auto flex max-w-3xl flex-col gap-2">
         {stagesInOrder(graph).map((stage) => {
           const { stageKey } = stage;
@@ -75,6 +81,7 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                 <TextButton
                   variant="title"
                   aria-pressed={isSelected}
+                  data-id={stageKey}
                   onClick={() => editor.goTo(stageKey)}
                   className="block max-w-full truncate"
                 >
@@ -106,9 +113,9 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                       const window = target && timeWindowLabel(stage, target);
                       return (
                         target && (
-                          <li key={key} className="flex items-center gap-1.5">
+                          <li key={key} className="flex items-start gap-1.5">
                             <ArrowDown aria-hidden />
-                            <span className="min-w-0 truncate">
+                            <span className="min-w-0 break-words">
                               Then {nameOf(target)}
                               <span className="text-muted">
                                 {window && ` ${window}`}
@@ -123,32 +130,34 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                   </ul>
                 )}
                 {issueCounts && (
-                  <Issues counts={issueCounts} onShow={() => onShowIssues(stageKey)} />
+                  <Issues
+                    counts={issueCounts}
+                    stageName={name}
+                    onShow={() => onShowIssues(stageKey)}
+                  />
                 )}
               </div>
-              {!isReadOnly && (
-                <div className="flex">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Add a stage after ${name}`}
-                    onClick={() => editor.addAfter(stageKey)}
-                  >
-                    <Plus aria-hidden />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Delete ${name}`}
-                    onClick={() => {
-                      editor.select([stageKey]);
-                      removeSelection();
-                    }}
-                  >
-                    <Trash2 aria-hidden />
-                  </Button>
-                </div>
-              )}
+              <div className="flex">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Add a stage after ${name}`}
+                  onClick={() => editor.addAfter(stageKey)}
+                >
+                  <Plus aria-hidden />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete ${name}`}
+                  onClick={() => {
+                    editor.select([stageKey]);
+                    removeSelection();
+                  }}
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              </div>
             </li>
           );
         })}
@@ -159,10 +168,11 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
 
 interface IssuesProps {
   counts: IssueCounts;
+  stageName: string;
   onShow: () => void;
 }
 
-function Issues({ counts: { errors, warnings }, onShow }: IssuesProps) {
+function Issues({ counts: { errors, warnings }, stageName, onShow }: IssuesProps) {
   const Icon = errors > 0 ? CircleAlert : TriangleAlert;
   return (
     <TextButton
@@ -178,6 +188,7 @@ function Issues({ counts: { errors, warnings }, onShow }: IssuesProps) {
       {[errors > 0 && plural(errors, 'problem'), warnings > 0 && plural(warnings, 'warning')]
         .filter(Boolean)
         .join(', ')}
+      <span className="sr-only"> in {stageName}</span>
     </TextButton>
   );
 }

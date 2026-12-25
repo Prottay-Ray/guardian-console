@@ -1,18 +1,9 @@
 import { CopyPlus, PanelRightClose, PanelRightOpen, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Connector, FlowGraph, Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
 import { TextButton } from '@/components/ui/text-link';
-import {
-  connectorId,
-  nameOf,
-  serviceNameOf,
-  StageDetails,
-  STORAGE_LABELS,
-  timeWindowLabel,
-} from '@/features/flow-graph';
-import { useServiceNames } from '@/features/services';
+import { connectorId, nameOf, STORAGE_LABELS, timeWindowLabel } from '@/features/flow-graph';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { useEditor, useEditorState } from '../editor-context';
@@ -24,17 +15,15 @@ import { StageInspector } from './stage-inspector';
 export function Inspector() {
   const graph = useEditorState((state) => state.graph);
   const selection = useEditorState((state) => state.selection);
-  const isReadOnly = useEditorState((state) => state.isReadOnly);
   const root = useRequestedField();
-  const [isWanted, setWanted] = useOpenSettings();
-  // In a narrow window the settings are below the canvas, where they take no width from it.
-  const isOpen = isWanted || isReadOnly;
+  const [isOpen, setOpen] = useOpenSettings();
+  const onKeyDown = useWayBack();
   const ToggleIcon = isOpen ? PanelRightClose : PanelRightOpen;
   return (
     <aside
       aria-label="Settings"
       className={cn(
-        'relative flex max-h-[45dvh] shrink-0 flex-col overflow-hidden border-t border-line bg-surface transition-[width] duration-200 lg:max-h-none lg:border-t-0 lg:border-l',
+        'relative flex min-h-12 shrink-0 flex-col border-t border-line bg-surface transition-[width] duration-200 lg:min-h-0 lg:overflow-hidden lg:border-t-0 lg:border-l',
         isOpen ? 'lg:w-90' : 'lg:w-12',
       )}
     >
@@ -42,32 +31,44 @@ export function Inspector() {
         // Keeps its width while the panel opens, so that no text wraps on the way.
         <div
           ref={root}
-          className="min-h-0 flex-1 animate-appear scroll-pt-16 overflow-x-hidden overflow-y-auto lg:w-90"
+          role="presentation"
+          onKeyDown={onKeyDown}
+          className="min-h-0 flex-1 animate-appear lg:w-90 lg:scroll-pt-16 lg:overflow-x-hidden lg:overflow-y-auto"
         >
-          {isReadOnly && (
-            <Notice className="m-4 mb-0">
-              This window is too narrow for editing. Use one that is at least 1024 pixels wide.
-            </Notice>
-          )}
-          <Content graph={graph} selection={selection} isReadOnly={isReadOnly} />
+          <Content graph={graph} selection={selection} />
         </div>
       )}
-      {!isReadOnly && (
-        // One button for both, so that it stays under the pointer and keeps the focus.
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={isOpen ? 'Hide settings' : 'Show settings'}
-          title={isOpen ? 'Hide settings' : 'Show settings'}
-          aria-expanded={isOpen}
-          onClick={() => setWanted(!isWanted)}
-          className="absolute top-2 right-2 z-20"
-        >
-          <ToggleIcon aria-hidden />
-        </Button>
-      )}
+      {/* One button for both, so that it stays under the pointer and keeps the focus. */}
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={isOpen ? 'Hide settings' : 'Show settings'}
+        title={isOpen ? 'Hide settings' : 'Show settings'}
+        aria-expanded={isOpen}
+        onClick={() => setOpen(!isOpen)}
+        className="absolute top-2 right-2 z-20"
+      >
+        <ToggleIcon aria-hidden />
+      </Button>
     </aside>
   );
+}
+
+/** Escape leads back to the stage, on the canvas or in the outline. */
+function useWayBack() {
+  const editor = useEditor();
+  return (event: KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    // A list that is open uses Escape itself. It can be a part of the page elsewhere.
+    const isFree =
+      !event.defaultPrevented &&
+      event.currentTarget.contains(target) &&
+      target.getAttribute('aria-expanded') !== 'true';
+    const [stageKey] = editor.store.getState().selection.stageKeys;
+    if (event.key === 'Escape' && isFree && stageKey !== undefined) {
+      document.querySelector<HTMLElement>(`main [data-id="${CSS.escape(stageKey)}"]`)?.focus();
+    }
+  };
 }
 
 /** Hidden settings come back when something points at one of them. */
@@ -87,13 +88,11 @@ function useOpenSettings() {
 interface ContentProps {
   graph: FlowGraph;
   selection: { stageKeys: readonly string[]; connectorIds: readonly string[] };
-  isReadOnly: boolean;
 }
 
-function Content({ graph, selection, isReadOnly }: ContentProps) {
+function Content({ graph, selection }: ContentProps) {
   const editor = useEditor();
   const removeSelection = useRemoveSelection();
-  const serviceNames = useServiceNames();
   const count = selection.stageKeys.length;
   const stage = graph.stages.find((it) => it.stageKey === selection.stageKeys[0]);
   if (count > 1) {
@@ -102,7 +101,6 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
         <Header title={plural(count, 'stage')} />
         <div className="flex flex-wrap gap-2 px-4">
           <Button
-            disabled={isReadOnly}
             onClick={() => {
               editor.copy();
               editor.paste();
@@ -110,22 +108,11 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
           >
             <CopyPlus aria-hidden /> Duplicate
           </Button>
-          <Button disabled={isReadOnly} onClick={removeSelection}>
+          <Button onClick={removeSelection}>
             <Trash2 aria-hidden /> Delete
           </Button>
         </div>
       </>
-    );
-  }
-  if (stage && isReadOnly) {
-    return (
-      <div className="p-4">
-        <StageDetails
-          graph={graph}
-          stage={stage}
-          serviceName={serviceNameOf({ serviceNames }, stage.serviceId)}
-        />
-      </div>
     );
   }
   if (stage) {
@@ -160,7 +147,7 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
   }
   const connector = graph.connectors.find((it) => connectorId(it) === selection.connectorIds[0]);
   if (connector) {
-    return <ConnectorPanel graph={graph} connector={connector} isReadOnly={isReadOnly} />;
+    return <ConnectorPanel graph={graph} connector={connector} />;
   }
   return (
     <>
@@ -172,7 +159,7 @@ function Content({ graph, selection, isReadOnly }: ContentProps) {
 
 function Header({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 mb-4 flex min-h-12 items-center border-b border-line bg-surface py-2 pr-11 pl-4">
+    <header className="top-0 z-10 mb-4 flex min-h-12 items-center border-b border-line bg-surface py-2 pr-11 pl-4 lg:sticky">
       <h2 className="min-w-0 flex-1 truncate text-base">{title}</h2>
       {children}
     </header>
@@ -182,10 +169,9 @@ function Header({ title, children }: { title: string; children?: ReactNode }) {
 interface ConnectorPanelProps {
   graph: FlowGraph;
   connector: Connector;
-  isReadOnly: boolean;
 }
 
-function ConnectorPanel({ graph, connector, isReadOnly }: ConnectorPanelProps) {
+function ConnectorPanel({ graph, connector }: ConnectorPanelProps) {
   const editor = useEditor();
   const removeSelection = useRemoveSelection();
   const from = graph.stages.find((it) => it.stageKey === connector.fromStageKey);
@@ -228,11 +214,11 @@ function ConnectorPanel({ graph, connector, isReadOnly }: ConnectorPanelProps) {
         <CountingNote stage={to} />
         <div className="flex flex-wrap gap-2">
           {!isLoop && (
-            <Button disabled={isReadOnly} onClick={() => editor.insert(connector)}>
+            <Button onClick={() => editor.insert(connector)}>
               <Plus aria-hidden /> Add a stage here
             </Button>
           )}
-          <Button disabled={isReadOnly} onClick={removeSelection}>
+          <Button onClick={removeSelection}>
             <Trash2 aria-hidden /> {isLoop ? 'Stop repeating' : 'Delete'}
           </Button>
         </div>
@@ -258,6 +244,7 @@ function controlIn(block: HTMLElement): HTMLElement | undefined {
 
 /** Puts the cursor into the field that a problem or a new stage points at. */
 function useRequestedField() {
+  const editor = useEditor();
   const root = useRef<HTMLDivElement>(null);
   const request = useEditorState((state) => state.fieldRequest);
   const selected = useEditorState(
@@ -278,9 +265,12 @@ function useRequestedField() {
     block?.scrollIntoView({ block: 'center' });
     const control = block && controlIn(block);
     control?.focus();
-    if (control instanceof HTMLInputElement && control.type === 'text') {
+    // Typing replaces the name of a new stage, but never one that somebody chose.
+    const isChosenName =
+      request.field === 'name' && editor.store.getState().newStageKey !== request.stageKey;
+    if (control instanceof HTMLInputElement && control.type === 'text' && !isChosenName) {
       control.select();
     }
-  }, [request]);
+  }, [request, editor]);
   return root;
 }

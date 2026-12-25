@@ -163,25 +163,26 @@ test('choosing a next stage works with the keyboard', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('taking the other copy in a narrow window never overwrites it', async ({ page }) => {
+test('a stage moves with buttons, without dragging it', async ({ page }) => {
   const api = new TestApi(page);
-  const { session } = await openFlow(api, 'Narrow');
+  const { session } = await openFlow(api, 'Buttons');
   const builder = new Builder(page);
+  const place = async () => {
+    const { graph } = await api.send<typeof session>('GET', `/editor-sessions/${session.id}`);
+    const stage = graph.stages.find((it) => it.name === 'Verify payment');
+    return { x: stage?.positionX ?? 0, y: stage?.positionY ?? 0 };
+  };
   await page.goto(`/editor/${session.id}`);
-  await builder.select('Create booking');
-  const current = await api.send<typeof session>('GET', `/editor-sessions/${session.id}`);
-  const [first, ...rest] = current.graph.stages;
-  await api.send('PUT', `/editor-sessions/${session.id}/graph`, {
-    editRevision: current.editRevision,
-    graph: { ...current.graph, stages: [{ ...first, name: 'From the other tab' }, ...rest] },
-  });
-  await builder.field('Name').fill('Mine');
-  await page.setViewportSize({ width: 900, height: 700 });
-  await page.getByRole('button', { name: 'Load the other copy' }).click();
-  await expect(builder.stage('From the other tab')).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await page.reload();
-  await expect(builder.stage('From the other tab')).toBeVisible();
+  await builder.select('Verify payment');
+  const buttons = page.getByRole('group', { name: 'Move the selected stages' });
+  await buttons.getByRole('button', { name: 'Move left' }).click();
+  // The flow had no places before, so the first change stores those that the editor chose.
+  await expect.poll(place).not.toEqual({ x: 0, y: 0 });
+  const { x, y } = await place();
+  await buttons.getByRole('button', { name: 'Move right' }).click();
+  await buttons.getByRole('button', { name: 'Move right' }).click();
+  await buttons.getByRole('button', { name: 'Move down' }).click();
+  await expect.poll(place).toEqual({ x: x + 80, y: y + 40 });
 });
 
 test('shows the problems of one stage from its icon', async ({ page }) => {

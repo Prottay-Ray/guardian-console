@@ -13,10 +13,9 @@ interface CheckFieldProps {
   stageKey: string;
   value: string | null;
   onChange: (value: string | null) => void;
-  disabled: boolean;
 }
 
-export function RequestCheck({ stageKey, value, onChange, disabled }: CheckFieldProps) {
+export function RequestCheck({ stageKey, value, onChange }: CheckFieldProps) {
   return (
     <ExpressionField
       kind="requestValidator"
@@ -33,7 +32,6 @@ export function RequestCheck({ stageKey, value, onChange, disabled }: CheckField
         kind="requestValidator"
         comparisons={parseComparisons(value ?? '') ?? []}
         onChange={(comparisons) => onChange(writeComparisons(comparisons) || null)}
-        disabled={disabled}
         emptyText="Every request passes."
       />
     </ExpressionField>
@@ -42,7 +40,7 @@ export function RequestCheck({ stageKey, value, onChange, disabled }: CheckField
 
 const NO_CHECK: ResponseCheck = { requiresSuccess: false, comparisons: [] };
 
-export function ResponseCheckField({ stageKey, value, onChange, disabled }: CheckFieldProps) {
+export function ResponseCheckField({ stageKey, value, onChange }: CheckFieldProps) {
   const check = parseResponseCheck(value ?? '') ?? NO_CHECK;
   const update = (changes: Partial<ResponseCheck>) =>
     onChange(writeResponseCheck({ ...check, ...changes }) || null);
@@ -63,14 +61,12 @@ export function ResponseCheckField({ stageKey, value, onChange, disabled }: Chec
       <Checkbox
         label="The status is 2xx"
         checked={check.requiresSuccess}
-        disabled={disabled}
         onChange={(event) => update({ requiresSuccess: event.target.checked })}
       />
       <ComparisonsForm
         kind="responseValidator"
         comparisons={check.comparisons}
         onChange={(comparisons) => update({ comparisons })}
-        disabled={disabled}
       />
     </ExpressionField>
   );
