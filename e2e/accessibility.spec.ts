@@ -4,6 +4,7 @@ import { bookingFlow } from '../src/test/booking-flow';
 import type { EditorSession, FlowVersion, Service } from '../src/api/types';
 import { TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
+import { fakeTryOut } from './support/fake-try-out';
 
 const SIGNED_OUT = { cookies: [], origins: [] };
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -145,6 +146,30 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.press('ControlOrMeta+k');
       await expect(page.getByRole('dialog', { name: 'Commands' })).toBeVisible();
       await expectAccessible(page, 'command menu');
+    });
+
+    test('trying a flow out meets WCAG 2.2 AA', async ({ page }) => {
+      const { sessionId } = await prepare(page);
+      const session = await new TestApi(page).send<EditorSession>(
+        'GET',
+        `/editor-sessions/${sessionId}`,
+      );
+      await fakeTryOut(page, session.graph, session.editRevision);
+      await page.goto(`/editor/${sessionId}`);
+      await page.getByRole('button', { name: 'Try it out' }).click();
+      const panel = page.getByRole('region', { name: 'Try it out' });
+      await panel.getByRole('button', { name: 'Try the whole flow' }).click();
+      await expect(panel.getByRole('heading', { name: 'Create booking is done' })).toBeVisible();
+      for (const tab of ['Request', 'Answer', 'Stored in the context', 'Run after it']) {
+        await panel.getByRole('tab', { name: tab }).click();
+        await expectAccessible(page, `try out, ${tab}`);
+      }
+      await panel.getByRole('button', { name: 'Add a request' }).click();
+      await expect(panel.getByRole('heading', { name: 'No stage matches' })).toBeVisible();
+      await expectAccessible(page, 'try out, no stage');
+      await panel.getByRole('button', { name: 'Paste curl' }).click();
+      await page.getByRole('button', { name: 'Add requests' }).click();
+      await expectAccessible(page, 'paste curl');
     });
 
     test('open lists meet WCAG 2.2 AA', async ({ page }) => {

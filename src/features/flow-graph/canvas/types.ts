@@ -17,6 +17,9 @@ export function connectorId(connector: Connector): string {
 /** How something differs from the version it is compared with. */
 export type ChangeMark = 'added' | 'removed' | 'changed';
 
+/** What happened at a stage when someone tried requests. */
+export type TryMark = 'done' | 'blocked' | 'notCounted';
+
 export interface IssueCounts {
   errors: number;
   warnings: number;

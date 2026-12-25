@@ -5,6 +5,7 @@ import {
   type IssueCounts,
   type Point,
   type Selection,
+  type TryMark,
 } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { AddStageButton, AddStageHere } from './add-stage-menu';
@@ -18,10 +19,11 @@ import { useRemoveSelection } from './use-remove-selection';
 
 interface EditorCanvasProps {
   issues: ReadonlyMap<string, IssueCounts>;
+  tries: ReadonlyMap<string, TryMark>;
   onShowIssues: (stageKey: string) => void;
 }
 
-export function EditorCanvas({ issues, onShowIssues }: EditorCanvasProps) {
+export function EditorCanvas({ issues, tries, onShowIssues }: EditorCanvasProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const selection = useEditorState((state) => state.selection);
@@ -80,6 +82,7 @@ export function EditorCanvas({ issues, onShowIssues }: EditorCanvasProps) {
         graph={graph}
         serviceNames={serviceNames}
         issues={issues}
+        tries={tries}
         selection={selection}
         onSelectionChange={(update: (previous: Selection) => Selection) =>
           editor.store.setState((state) => ({

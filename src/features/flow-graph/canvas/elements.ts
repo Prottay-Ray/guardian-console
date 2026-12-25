@@ -12,7 +12,7 @@ import {
   type LabelPlace,
 } from './connector-edge';
 import { describeStage, type StageNodeData, type StageNodeType } from './stage-node';
-import { connectorId, type ChangeMark, type IssueCounts } from './types';
+import { connectorId, type ChangeMark, type IssueCounts, type TryMark } from './types';
 
 const STORAGE_NAMES = { CLIENT: 'run in the cookie', SERVER: 'run in Redis' } as const;
 
@@ -21,6 +21,8 @@ export interface GraphView {
   serviceNames: ReadonlyMap<number, string>;
   issues?: ReadonlyMap<string, IssueCounts>;
   marks?: ReadonlyMap<string, ChangeMark>;
+  /** What happened to the requests that someone tried. */
+  tries?: ReadonlyMap<string, TryMark>;
 }
 
 // Stages have a fixed size, so the handles are known and connectors never wait for a measurement.
@@ -51,7 +53,7 @@ export function buildNodes(view: GraphView, previous: readonly StageNodeType[]):
       countsOnce: counting?.get(stage.stageKey) === 'once',
       errors: counts?.errors ?? 0,
       warnings: counts?.warnings ?? 0,
-      mark: view.marks?.get(stage.stageKey) ?? null,
+      mark: view.marks?.get(stage.stageKey) ?? view.tries?.get(stage.stageKey) ?? null,
     };
     const old = before.get(stage.stageKey);
     const samePosition = old?.position.x === stage.positionX && old.position.y === stage.positionY;

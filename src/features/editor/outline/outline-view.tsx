@@ -1,12 +1,15 @@
 import { CircleAlert, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TextButton } from '@/components/ui/text-link';
 import {
   factsOf,
   nameOf,
+  STAGE_MARKS,
   StageFacts,
   stagesInOrder,
   type IssueCounts,
+  type TryMark,
 } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { cn } from '@/lib/cn';
@@ -18,11 +21,12 @@ import { useRemoveSelection } from '../use-remove-selection';
 
 interface OutlineViewProps {
   issues: ReadonlyMap<string, IssueCounts>;
+  tries: ReadonlyMap<string, TryMark>;
   onShowIssues: (stageKey: string) => void;
 }
 
 /** The same flow as a list. Together with the settings panel it needs no mouse and no canvas. */
-export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
+export function OutlineView({ issues, tries, onShowIssues }: OutlineViewProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const selected = useEditorState((state) => state.selection.stageKeys);
@@ -49,6 +53,7 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
           const { stageKey } = stage;
           const name = nameOf(stage);
           const issueCounts = issues.get(stageKey);
+          const tried = tries.get(stageKey);
           const isSelected = selected.includes(stageKey);
           return (
             <li
@@ -77,6 +82,7 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                   />
                 )}
               </div>
+              {tried && <Badge tone={STAGE_MARKS[tried].tone}>{STAGE_MARKS[tried].label}</Badge>}
               <div className="flex">
                 <Button
                   variant="ghost"

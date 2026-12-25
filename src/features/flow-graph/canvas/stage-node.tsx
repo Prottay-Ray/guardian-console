@@ -2,7 +2,7 @@ import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { CircleAlert, Plus, Server, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
 import { memo, useState } from 'react';
 import type { Stage } from '@/api/types';
-import { Badge, type Tone } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { summarizeMatcher } from '../expressions/matcher';
@@ -11,9 +11,10 @@ import { nameOf } from '../model/stage';
 import type { StageRole } from '../model/topology';
 import { RequestLine } from '../request-line';
 import { useCanvasEditing } from './editing-context';
+import { STAGE_MARKS } from './stage-marks';
 import { StageName } from './stage-name';
 import { StageService } from './stage-service';
-import type { ChangeMark, IssueCounts } from './types';
+import type { ChangeMark, IssueCounts, TryMark } from './types';
 
 export interface StageNodeData extends Record<string, unknown> {
   stage: Stage;
@@ -22,7 +23,7 @@ export interface StageNodeData extends Record<string, unknown> {
   countsOnce: boolean;
   errors: number;
   warnings: number;
-  mark: ChangeMark | null;
+  mark: ChangeMark | TryMark | null;
 }
 
 export type StageNodeType = Node<StageNodeData, 'stage'>;
@@ -34,12 +35,6 @@ const ROLE_LABELS: Record<StageRole, string | null> = {
   unconnected: 'Not connected',
 };
 
-const MARKS: Record<ChangeMark, { label: string; tone: Tone; className: string }> = {
-  added: { label: 'Added', tone: 'success', className: 'border-success' },
-  removed: { label: 'Removed', tone: 'danger', className: 'border-danger border-dashed' },
-  changed: { label: 'Changed', tone: 'warning', className: 'border-warning' },
-};
-
 export function describeStage(data: StageNodeData): string {
   return [
     nameOf(data.stage),
@@ -47,7 +42,7 @@ export function describeStage(data: StageNodeData): string {
     summarizeMatcher(data.stage.identifier?.requestMatcher ?? null) ?? 'request not set',
     data.serviceName,
     data.countsOnce && 'counts exactly once',
-    data.mark && MARKS[data.mark].label,
+    data.mark && STAGE_MARKS[data.mark].label,
     issueText(data),
   ]
     .filter(Boolean)
@@ -74,7 +69,7 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
       style={NODE_SIZE}
       className={cn(
         'group flex flex-col justify-center gap-1.5 rounded-lg border border-line-medium bg-surface px-3 text-left shadow-raised transition-shadow hover:shadow-floating',
-        mark && MARKS[mark].className,
+        mark && STAGE_MARKS[mark].className,
         errors > 0 && 'border-danger',
         selected && 'border-accent shadow-floating ring-1 ring-accent',
         isNew && 'animate-pop',
@@ -88,7 +83,7 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
             editing && selected ? (name) => editing.onRename(stage.stageKey, name) : undefined
           }
         />
-        {mark && <Badge tone={MARKS[mark].tone}>{MARKS[mark].label}</Badge>}
+        {mark && <Badge tone={STAGE_MARKS[mark].tone}>{STAGE_MARKS[mark].label}</Badge>}
         {issues && <IssueMark stage={stage} text={issues} isError={errors > 0} />}
         {editing && (
           <button

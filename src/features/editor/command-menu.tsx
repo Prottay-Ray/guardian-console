@@ -15,6 +15,7 @@ interface CommandMenuProps {
   view: EditorView;
   onViewChange: (view: EditorView) => void;
   onShowProblems: () => void;
+  onTryOut: () => void;
   saving: Saving;
 }
 
@@ -38,7 +39,14 @@ export function CommandMenu(props: CommandMenuProps) {
   );
 }
 
-function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: CommandMenuProps) {
+function Commands({
+  onOpenChange,
+  view,
+  onViewChange,
+  onShowProblems,
+  onTryOut,
+  saving,
+}: CommandMenuProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const hasSelection = useEditorState(
@@ -106,6 +114,9 @@ function Commands({ onOpenChange, view, onViewChange, onShowProblems, saving }: 
           )}
           <Item value="problems" onSelect={run(onShowProblems)}>
             Show problems
+          </Item>
+          <Item value="try it out test curl request" onSelect={run(onTryOut)}>
+            Try it out
           </Item>
           <Item
             value="flow settings context"

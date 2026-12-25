@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SkipLink } from '@/components/skip-link';
 import type { IssueCounts } from '@/features/flow-graph';
 import { useSession } from '@/features/auth';
+import { TryOutPanel, useTryOut, type TryOut } from '@/features/try-out';
 import { cn } from '@/lib/cn';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { CommandMenu } from './command-menu';
@@ -15,7 +16,8 @@ import { OutlineView } from './outline/outline-view';
 import { useIssues } from './problems/issues';
 import { ProblemsDrawer } from './problems/problems-drawer';
 import { ServicePalette } from './service-palette';
-import { Editor, type EditorSource } from './store/editor';
+import { Editor } from './store/editor';
+import type { EditorSource } from './store/editor-source';
 import { TopBar } from './top-bar';
 import { useShortcuts } from './use-shortcuts';
 import { useSaving } from './use-saving';
@@ -64,12 +66,28 @@ function Workspace() {
   const saving = useSaving({
     onProblems: () => {
       editor.store.setState({ newStageKey: null });
+      showTryOut(false);
       setProblems(ALL_PROBLEMS);
     },
   });
   const leaving = useLeaveGuard(saving);
   const issues = useIssueCounts();
-  const showIssues = useCallback((stageKey: string) => setProblems({ stageKey }), []);
+  const tryOut = useEditorTryOut();
+  const selectedKey = useEditorState((state) => state.selection.stageKeys[0]);
+  // Both are below the stages, so only one of them is open.
+  const { setOpen: setTryingOut } = tryOut;
+  const showProblems = useCallback(
+    (next: { stageKey: string | null }) => {
+      setTryingOut(false);
+      setProblems(next);
+    },
+    [setTryingOut],
+  );
+  const showIssues = useCallback((stageKey: string) => showProblems({ stageKey }), [showProblems]);
+  const showTryOut = (isOpen: boolean) => {
+    setProblems(null);
+    setTryingOut(isOpen);
+  };
 
   useShortcuts({
     onSave: saving.saveDraft,
@@ -84,7 +102,11 @@ function Workspace() {
         view={view}
         onViewChange={setView}
         showsProblems={problems !== null}
-        onToggleProblems={() => setProblems(problems?.stageKey === null ? null : ALL_PROBLEMS)}
+        onToggleProblems={() =>
+          problems?.stageKey === null ? setProblems(null) : showProblems(ALL_PROBLEMS)
+        }
+        showsTryOut={tryOut.isOpen}
+        onToggleTryOut={() => showTryOut(!tryOut.isOpen)}
         onCommands={() => setShowsCommands(true)}
         saving={saving}
       />
@@ -98,9 +120,9 @@ function Workspace() {
         >
           <div className={cn('lg:h-auto lg:min-h-0 lg:flex-1', view === 'canvas' && 'h-[70dvh]')}>
             {view === 'canvas' ? (
-              <EditorCanvas issues={issues} onShowIssues={showIssues} />
+              <EditorCanvas issues={issues} tries={tryOut.marks} onShowIssues={showIssues} />
             ) : (
-              <OutlineView issues={issues} onShowIssues={showIssues} />
+              <OutlineView issues={issues} tries={tryOut.marks} onShowIssues={showIssues} />
             )}
           </div>
           {problems && (
@@ -108,6 +130,14 @@ function Workspace() {
               stageKey={problems.stageKey}
               onShowAll={() => setProblems(ALL_PROBLEMS)}
               onClose={() => setProblems(null)}
+            />
+          )}
+          {tryOut.isOpen && (
+            <TryOutPanel
+              tryOut={tryOut}
+              selectedStageKey={selectedKey}
+              onGoTo={(stageKey, field) => editor.goTo(stageKey, field)}
+              className="shrink-0 lg:h-[45%] lg:min-h-60"
             />
           )}
         </main>
@@ -118,7 +148,8 @@ function Workspace() {
         onOpenChange={setShowsCommands}
         view={view}
         onViewChange={setView}
-        onShowProblems={() => setProblems(ALL_PROBLEMS)}
+        onShowProblems={() => showProblems(ALL_PROBLEMS)}
+        onTryOut={() => showTryOut(true)}
         saving={saving}
       />
       {saving.dialog}
@@ -126,6 +157,21 @@ function Workspace() {
       {leaving.dialog}
     </div>
   );
+}
+
+function useEditorTryOut(): TryOut {
+  const editor = useEditor();
+  const id = useEditorState((state) => state.sessionId);
+  const graph = useEditorState((state) => state.graph);
+  const revision = useEditorState((state) => state.editRevision);
+  const isStored = useEditorState((state) => state.save.kind === 'saved');
+  return useTryOut({
+    id,
+    graph,
+    revision,
+    isStored,
+    send: (attempt, signal) => editor.tryOut(attempt, signal),
+  });
 }
 
 /**

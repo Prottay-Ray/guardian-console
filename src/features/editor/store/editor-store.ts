@@ -32,6 +32,8 @@ export interface EditorState {
   /** The version that Save draft writes to, or null before the first save. */
   draftVersion: number | null;
   expiresAt: string;
+  /** Of the graph that the server has. */
+  editRevision: number;
   graph: FlowGraph;
   /** What the saved draft contains, or null when nothing was saved yet. */
   draftGraph: FlowGraph | null;
@@ -66,6 +68,7 @@ type InitialState = Pick<
   | 'projectId'
   | 'draftVersion'
   | 'expiresAt'
+  | 'editRevision'
   | 'graph'
   | 'draftGraph'
 >;

@@ -133,6 +133,7 @@ src/
     flow-page/         the page of one flow
     publishing/        the publish dialog and the actions of a version
     versions/          version page and comparison
+    try-out/           what Guardian would do with requests
     home/              the list of projects and the first steps
     projects/ project-page/ people/ environments/
     services/ users/ audit/ auth/ account/

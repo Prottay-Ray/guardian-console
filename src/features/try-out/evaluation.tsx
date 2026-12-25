@@ -1,0 +1,49 @@
+import { Check, Minus, TriangleAlert, X } from 'lucide-react';
+import type { TryEvaluation, TryRead, TryTruth } from '@/api/types';
+import { ExpressionText } from '@/features/flow-graph';
+
+const LOOKS: Record<TryTruth, { Icon: typeof Check; color: string; label: string }> = {
+  TRUE: { Icon: Check, color: 'text-success', label: 'True:' },
+  FALSE: { Icon: X, color: 'text-danger', label: 'Not true:' },
+  ERROR: { Icon: TriangleAlert, color: 'text-danger', label: 'Could not be read:' },
+  NOT_NEEDED: { Icon: Minus, color: 'text-muted', label: 'Not looked at:' },
+};
+
+/** The conditions of an expression, with the values that decided about those that failed. */
+export function Evaluation({ source, evaluation }: { source: string; evaluation: TryEvaluation }) {
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {evaluation.parts.map(({ start, end, result, reads }) => {
+        const { Icon, color, label } = LOOKS[result];
+        return (
+          <li key={start} className="flex items-start gap-2">
+            <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-label={label} />
+            <div className="min-w-0">
+              <code className="font-mono text-xs">
+                <ExpressionText source={source.slice(start, end)} />
+              </code>
+              {(result === 'FALSE' || result === 'ERROR') && <Reads reads={reads} />}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Reads({ reads }: { reads: TryRead[] }) {
+  return (
+    <ul className="mt-0.5 font-mono text-xs wrap-anywhere text-muted">
+      {reads.map(({ name, value, missing }) => (
+        <li key={name}>
+          {name} is {missing ? <b className="font-medium text-ink">missing</b> : showValue(value)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** As in an expression, so that the text "5" and the number 5 look different. */
+export function showValue(value: unknown): string {
+  return value === undefined ? 'nothing' : JSON.stringify(value);
+}

@@ -1,6 +1,13 @@
-import { editorApi, flowsApi } from '@/api/endpoints';
+import { editorApi, tryOutApi } from '@/api/endpoints';
 import { ApiError, hasCode } from '@/api/errors';
-import type { Connector, EditorSession, FlowGraph, FlowVersion, Stage } from '@/api/types';
+import type {
+  Connector,
+  FlowGraph,
+  FlowVersion,
+  Stage,
+  TryRequest,
+  TryResponse,
+} from '@/api/types';
 import {
   addStage,
   addStageAfter,
@@ -26,30 +33,9 @@ import {
 } from '@/features/flow-graph';
 import { discardSession } from '@/features/flows';
 import { Autosave } from '../sync/autosave';
+import type { EditorSource } from './editor-source';
 import { createEditorStore, EditHistory, type EditOptions, type EditorStore } from './editor-store';
 import { ValidationRunner } from './validation';
-
-export interface EditorSource {
-  session: EditorSession;
-  /** The version the session started from, or null for a new flow. */
-  base: { version: FlowVersion; graph: FlowGraph } | null;
-}
-
-export async function loadEditorSource(sessionId: string): Promise<EditorSource> {
-  const session = await editorApi.get(sessionId);
-  if (session.flowId === null || session.baseVersionId === null) {
-    return { session, base: null };
-  }
-  try {
-    return { session, base: await flowsApi.getVersion(session.flowId, session.baseVersionId) };
-  } catch (error) {
-    // The base was deleted. The session is stale then, and the editor says so.
-    if (hasCode(error, 'NOT_FOUND')) {
-      return { session, base: null };
-    }
-    throw error;
-  }
-}
 
 /** One open editing session: its state, its saving and every action on the canvas. */
 export class Editor {
@@ -69,6 +55,7 @@ export class Editor {
       projectId: session.projectId,
       draftVersion: base?.version.status === 'DRAFT' ? base.version.version : null,
       expiresAt: session.expiresAt,
+      editRevision: session.editRevision,
       graph: withVisiblePositions(session.graph),
       draftGraph: base ? withVisiblePositions(base.graph) : null,
     });
@@ -98,7 +85,8 @@ export class Editor {
           this.validation.request();
         }
       },
-      onStored: ({ expiresAt, projectId }) => this.store.setState({ expiresAt, projectId }),
+      onStored: ({ expiresAt, projectId, editRevision }) =>
+        this.store.setState({ expiresAt, projectId, editRevision }),
     });
     this.validation = new ValidationRunner({
       validate: () => editorApi.validate(session.id),
@@ -143,6 +131,16 @@ export class Editor {
     this.validation.request(0);
   }
 
+  /** Asks what Guardian would do with requests. */
+  async tryOut(attempt: TryRequest, signal: AbortSignal): Promise<TryResponse> {
+    const response = await tryOutApi.inEditor(this.sessionId, attempt, signal);
+    if (response.editRevision !== this.store.getState().editRevision) {
+      // Another window changed the flow, so the result is about one that is not on the screen.
+      void this.autosave.investigate();
+    }
+    return response;
+  }
+
   keepMine(): void {
     this.autosave.keepMine();
   }
@@ -151,6 +149,7 @@ export class Editor {
     const { save } = this.store.getState();
     if (save.kind === 'conflict') {
       this.history.reset(save.theirs.graph);
+      this.store.setState({ editRevision: save.theirs.editRevision });
       this.autosave.takeTheirs(save.theirs.graph);
     }
   }

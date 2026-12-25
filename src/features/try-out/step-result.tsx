@@ -1,0 +1,153 @@
+import type { ReactNode } from 'react';
+import type { FlowGraph, TryRun, TryStepResult } from '@/api/types';
+import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
+import { nameOf, STORAGE_LABELS, validatorOf } from '@/features/flow-graph';
+import { useServiceNames } from '@/features/services';
+import { formatDuration } from '@/lib/format';
+import { Evaluation, showValue } from './evaluation';
+import { statusOf, type StepDraft } from './model/steps';
+import {
+  explanation,
+  headline,
+  MATCHER_SETTING,
+  OUTCOME_LOOKS,
+  RULE_SETTINGS,
+  stageIn,
+} from './words';
+
+interface StepResultProps {
+  graph: FlowGraph;
+  step: StepDraft;
+  result: TryStepResult;
+  onChange: (changes: Partial<StepDraft>) => void;
+  /** Shows a stage, with one of its settings where they can be changed. */
+  onGoTo: (stageKey: string, field: string) => void;
+}
+
+/** What Guardian would do with one request, and why. */
+export function StepResult({ graph, step, result, onChange, onGoTo }: StepResultProps) {
+  const { Icon, color } = OUTCOME_LOOKS[result.outcome];
+  const { stageKey, rule, check, outcome } = result;
+  const stage = stageIn(graph, stageKey);
+  const setting = outcome === 'CANNOT_TRY' ? MATCHER_SETTING : rule && RULE_SETTINGS[rule];
+  const validator = stage && validatorOf(stage);
+  const source =
+    rule === 'RESPONSE_CHECK' ? validator?.responseValidator : validator?.requestValidator;
+  return (
+    <div className="flex gap-2.5">
+      <Icon className={`mt-0.5 size-5 shrink-0 ${color}`} aria-hidden />
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div>
+          <h3 className="text-base wrap-anywhere">{headline(result, graph)}</h3>
+          <p>{explanation(result, graph, statusOf(step))}</p>
+        </div>
+        {check && source && <Evaluation source={source} evaluation={check} />}
+        {(outcome === 'NO_STAGE' || rule === 'MATCHER') && (
+          <Matchers graph={graph} result={result} onGoTo={onGoTo} />
+        )}
+        {outcome === 'SEVERAL_SERVICES' && (
+          <ServiceChoice graph={graph} result={result} step={step} onChange={onChange} />
+        )}
+        {stageKey !== null && setting && (
+          <Button size="sm" className="self-start" onClick={() => onGoTo(stageKey, setting.field)}>
+            {setting.label}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type PartProps = Pick<StepResultProps, 'graph' | 'result' | 'onGoTo'>;
+
+/** Usually one part of a matcher is wrong, so it shows how the closest ones went. */
+function Matchers({ graph, result, onGoTo }: PartProps) {
+  return result.matchers.map(({ stageKey, evaluation }) => {
+    const stage = stageIn(graph, stageKey);
+    const source = stage?.identifier?.requestMatcher;
+    return (
+      stage &&
+      source && (
+        <section key={stageKey} className="flex flex-col gap-1.5">
+          <h4>
+            {result.outcome === 'NO_STAGE'
+              ? `Why not ${nameOf(stage)}?`
+              : `Matcher of ${nameOf(stage)}`}
+          </h4>
+          <Evaluation source={source} evaluation={evaluation} />
+          <Button
+            size="sm"
+            className="self-start"
+            aria-label={`${MATCHER_SETTING.label}, ${nameOf(stage)}`}
+            onClick={() => onGoTo(stageKey, MATCHER_SETTING.field)}
+          >
+            {MATCHER_SETTING.label}
+          </Button>
+        </section>
+      )
+    );
+  });
+}
+
+function ServiceChoice({
+  graph,
+  result,
+  step,
+  onChange,
+}: Pick<StepResultProps, 'graph' | 'result' | 'step' | 'onChange'>) {
+  const names = useServiceNames();
+  const ids = result.matchers.flatMap(({ stageKey }) => stageIn(graph, stageKey)?.serviceId ?? []);
+  return (
+    <Select
+      aria-label="Service that gets the request"
+      className="w-64 max-w-full"
+      value={step.serviceId}
+      placeholder="Choose a service"
+      options={[...new Set(ids)].map((id) => ({ value: id, label: names.get(id) ?? String(id) }))}
+      onChange={(serviceId) => onChange({ serviceId })}
+    />
+  );
+}
+
+/** What the run is like after the request. */
+export function RunAfter({ graph, run }: { graph: FlowGraph; run: TryRun | null }) {
+  if (run === null) {
+    return <p className="text-muted">No run is left after this request.</p>;
+  }
+  const stage = stageIn(graph, run.stageKey);
+  const context = Object.entries(run.context);
+  return (
+    <dl className="flex flex-col gap-3">
+      <Fact label="At">{stage ? nameOf(stage) : 'A stage'}</Fact>
+      <Fact label="Kept in">{STORAGE_LABELS[run.storagePolicy]}</Fact>
+      <Fact label="Kept for">{formatDuration(run.expiresAfterMs)}</Fact>
+      <Fact label="Context">
+        {context.length === 0
+          ? 'Nothing'
+          : context.map(([name, value]) => (
+              <div key={name} className="font-mono text-xs wrap-anywhere">
+                {name}: {showValue(value)}
+              </div>
+            ))}
+      </Fact>
+      {run.removedFromContext.length > 0 && (
+        <Fact label="Not kept">
+          <span className="font-mono text-xs wrap-anywhere">
+            {run.removedFromContext.join(', ')}
+          </span>
+          <p className="text-xs text-muted">The context to keep of this stage leaves them out.</p>
+        </Fact>
+      )}
+    </dl>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[6.5rem_1fr] gap-2">
+      <dt className="text-muted">{label}</dt>
+      <dd className="min-w-0">{children}</dd>
+    </div>
+  );
+}

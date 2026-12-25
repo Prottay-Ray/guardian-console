@@ -6,7 +6,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { forgetOpenSessions } from '@/features/flows';
 import { useEffect } from 'react';
 import { EditorScreen } from './editor-screen';
-import { loadEditorSource } from './store/editor';
+import { loadEditorSource } from './store/editor-source';
 
 export function EditorPage() {
   const { sessionId } = useParams({ from: '/signed-in/editor/$sessionId' });

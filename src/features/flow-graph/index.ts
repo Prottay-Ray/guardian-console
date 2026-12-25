@@ -9,7 +9,9 @@ export {
   type IssueCounts,
   type Point,
   type Selection,
+  type TryMark,
 } from './canvas/types';
+export { STAGE_MARKS } from './canvas/stage-marks';
 export { ExpressionText } from './expression-text';
 export * from './expressions/groups';
 export * from './expressions/matcher';

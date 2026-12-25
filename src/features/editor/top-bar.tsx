@@ -5,6 +5,7 @@ import {
   CircleCheck,
   CircleDashed,
   Command,
+  FlaskConical,
   LoaderCircle,
   Redo2,
   TriangleAlert,
@@ -28,6 +29,8 @@ interface TopBarProps {
   onViewChange: (view: EditorView) => void;
   showsProblems: boolean;
   onToggleProblems: () => void;
+  showsTryOut: boolean;
+  onToggleTryOut: () => void;
   onCommands: () => void;
   saving: Saving;
 }
@@ -37,6 +40,8 @@ export function TopBar({
   onViewChange,
   showsProblems,
   onToggleProblems,
+  showsTryOut,
+  onToggleTryOut,
   onCommands,
   saving,
 }: TopBarProps) {
@@ -78,6 +83,16 @@ export function TopBar({
       <SaveStatus />
       <div className="flex-1" />
       <ProblemsButton isOpen={showsProblems} onToggle={onToggleProblems} />
+      <Button
+        variant="ghost"
+        title="Try it out"
+        aria-expanded={showsTryOut}
+        aria-controls="try-out"
+        onClick={onToggleTryOut}
+      >
+        <FlaskConical aria-hidden />
+        <span className="lg:max-xl:sr-only">Try it out</span>
+      </Button>
       <Segmented
         label="View"
         value={view}

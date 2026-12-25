@@ -1,17 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { useState } from 'react';
+import { FlaskConical } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { hasAccess } from '@/api/access';
+import { tryOutApi } from '@/api/endpoints';
 import { failureText, hasCode } from '@/api/errors';
-import type { Flow, FlowVersion } from '@/api/types';
+import type { Flow, FlowVersion, VersionDetail } from '@/api/types';
 import { MissingState } from '@/components/query-panel';
 import { Button } from '@/components/ui/button';
 import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { textLink } from '@/components/ui/text-link';
-import { FlowCanvas, NO_SELECTION, serviceNameOf, StageDetails } from '@/features/flow-graph';
+import {
+  FlowCanvas,
+  NO_SELECTION,
+  serviceNameOf,
+  StageDetails,
+  type FocusRequest,
+} from '@/features/flow-graph';
 import { flowQuery, useOpenEditor, versionsQuery } from '@/features/flows';
+import { TryOutPanel, useTryOut } from '@/features/try-out';
 import { PublishDialog, VersionActions, VersionBadges } from '@/features/publishing';
 import { useServiceNames } from '@/features/services';
 import { drawnVersionQuery } from './queries';
@@ -36,8 +45,6 @@ export function VersionPage() {
   const flow = useQuery(flowQuery(flowId));
   const versions = useQuery(versionsQuery(flowId));
   const detail = useQuery(drawnVersionQuery(flowId, versionId));
-  const serviceNames = useServiceNames();
-  const [selection, setSelection] = useState(NO_SELECTION);
 
   const failed = [flow, versions, detail].find((query) => query.isLoadingError);
   if (failed) {
@@ -62,42 +69,90 @@ export function VersionPage() {
       </Page>
     );
   }
+  return (
+    <LoadedVersion key={versionId} flow={flow.data} versions={versions.data} detail={detail.data} />
+  );
+}
 
-  const { version, graph } = detail.data;
+interface LoadedVersionProps {
+  flow: Flow;
+  versions: FlowVersion[];
+  detail: VersionDetail;
+}
+
+function LoadedVersion({ flow, versions, detail: { version, graph } }: LoadedVersionProps) {
+  const serviceNames = useServiceNames();
+  const [selection, setSelection] = useState(NO_SELECTION);
+  const details = useRef<HTMLElement>(null);
+  const [focus, setFocus] = useState<FocusRequest | null>(null);
+  const tryOut = useTryOut({
+    id: `version ${version.id}`,
+    graph,
+    revision: version.revision,
+    isStored: true,
+    send: (attempt, signal) => tryOutApi.inVersion(flow.id, version.id, attempt, signal),
+  });
   const selected = graph.stages.find((it) => it.stageKey === selection.stageKeys[0]);
   return (
     <Page
       wide
-      documentTitle={`Version ${version.version} of ${flow.data.name}`}
+      documentTitle={`Version ${version.version} of ${flow.name}`}
       title={
         <span className="flex flex-wrap items-center gap-2">
           Version {version.version}
-          <VersionBadges flow={flow.data} version={version} />
+          <VersionBadges flow={flow} version={version} />
         </span>
       }
-      back={<BackToFlowLink flow={flow.data} />}
+      back={<BackToFlowLink flow={flow} />}
       actions={
         <>
-          <MainAction flow={flow.data} version={version} versions={versions.data} />
-          <VersionActions flow={flow.data} version={version} versions={versions.data} />
+          {graph.stages.length > 0 && (
+            <Button
+              aria-expanded={tryOut.isOpen}
+              aria-controls="try-out"
+              onClick={() => tryOut.setOpen(!tryOut.isOpen)}
+            >
+              <FlaskConical aria-hidden /> Try it out
+            </Button>
+          )}
+          <MainAction flow={flow} version={version} versions={versions} />
+          <VersionActions flow={flow} version={version} versions={versions} />
         </>
       }
     >
       <Panel className="grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-120 lg:grid-cols-[1fr_20rem]">
-        <div className="h-[60dvh] min-h-80 lg:h-auto">
-          {graph.stages.length === 0 ? (
-            <EmptyState title="This version has no stages" />
-          ) : (
-            <FlowCanvas
-              label={`Stages of version ${version.version}`}
-              graph={graph}
-              serviceNames={serviceNames}
-              selection={selection}
-              onSelectionChange={setSelection}
+        <div className="flex min-w-0 flex-col lg:min-h-0">
+          <div className="h-[60dvh] min-h-80 lg:h-auto lg:min-h-0 lg:flex-1">
+            {graph.stages.length === 0 ? (
+              <EmptyState title="This version has no stages" />
+            ) : (
+              <FlowCanvas
+                label={`Stages of version ${version.version}`}
+                graph={graph}
+                serviceNames={serviceNames}
+                tries={tryOut.marks}
+                selection={selection}
+                onSelectionChange={setSelection}
+                focus={focus}
+              />
+            )}
+          </div>
+          {tryOut.isOpen && (
+            <TryOutPanel
+              tryOut={tryOut}
+              selectedStageKey={selected?.stageKey}
+              onGoTo={(stageKey) => {
+                setSelection({ ...NO_SELECTION, stageKeys: [stageKey] });
+                setFocus({ stageKey, nonce: Date.now() });
+                // On a phone the details are below everything else.
+                details.current?.scrollIntoView({ block: 'nearest' });
+              }}
+              className="shrink-0 lg:h-1/2"
             />
           )}
         </div>
         <aside
+          ref={details}
           aria-label="Details"
           className="overflow-y-auto border-t border-line p-5 lg:border-t-0 lg:border-l"
         >

@@ -14,6 +14,8 @@ The first release will be 1.0.0.
   with the keyboard alone
 - Each stage says whether it counts exactly once, which depends on where its run is kept. The choice
   of Redis for the first stage says that anyone could fill it with runs
+- Trying a flow out: what Guardian would do with a request or a pasted `curl` command, and why, while
+  building and on every version
 - Versions that can be compared, published to environments and audiences, and gone back to
 - A flow opens with what it does, where it runs in which mode, and what comes next
 - After publishing, the time until the new version takes effect in all services, and how many of the

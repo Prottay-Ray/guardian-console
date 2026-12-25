@@ -42,7 +42,7 @@ Left sidebar: Projects, Flows, Services, and for administrators Environments, Us
 | `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                | Viewer; People and Settings need Manager                 |
 | `/flows`                             | Flow list: search, filters and order are kept in the address. New flow | Everyone, with the flows they may see                    |
 | `/flows/$flowId`                     | Tabs: Overview, Versions, History, People, Environments, Settings      | Viewer; People needs Manager                             |
-| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details                                     | Viewer                                                   |
+| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details, and trying it out                  | Viewer                                                   |
 | `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                       | Viewer                                                   |
 | `/editor/$sessionId`                 | Flow builder                                                           | Editor                                                   |
 | `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                 | Everyone; changes and credentials are for administrators |
@@ -152,7 +152,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 ### Layout
 
-- **Top bar:** the Guardian sign, which leads home, the flow name, which leads to the page of the flow, version and state, save state, problem count, Save draft, Finalize.
+- **Top bar:** the Guardian sign, which leads home, the flow name, which leads to the page of the flow, version and state, save state, problem count, Try it out, Save draft, Finalize.
 - **Left panel (collapsible):** the active services of the project, with a filter once there are many. Dragging one onto the canvas creates a stage that already has its service, which the server requires before a draft can be saved. The account menu is below, as on every other screen.
 - **Canvas:** top to bottom, so branches spread sideways and time labels fit on the connectors.
 - **Right panel (collapsible):** settings of the selected stage, or of the flow when nothing is selected. While it is hidden, adding a stage leaves it hidden, and a problem that points at a setting brings it back.
@@ -240,6 +240,21 @@ A stage that was just added has done nothing wrong yet. What it still needs is c
 
 The server returns only the basic problems while any exist, so the drawer then says "More checks run after these are fixed". Problems that the server describes with the names of its fields are shown in the words of the settings, such as "Set how long to keep the run". One-click fixes are keyed on issue code and field, never on message text. A service that the project may not use can be assigned right there by a manager of the project; everyone else reads whom to ask.
 
+### Trying a flow out
+
+"Try it out" opens a panel at the place of the problems, in the editor and on the page of a version. Someone writes requests, or pastes `curl` commands, and sees for each one what Guardian would do and why. The server decides, the console only finds the words. No application is called and nothing is stored.
+
+- **Nobody starts with an empty page.** "Try the whole flow" adds a request for each stage on the shortest way to an end. With a stage selected, "Try only" that stage starts with a run that has just reached it, in a context that can be changed. The requests come from the forms of the settings, as far as an expression is one.
+- **"No stage matches" is amber, never green.** A wrong matcher does not block anything, it silently protects nothing. The panel shows which part of the closest matchers did not fit.
+- **A failed check shows its values,** condition by condition, with a button to the setting. On the page of a version the button selects the stage, because nothing can be changed there.
+- **The canvas and the outline mark the stages:** done, blocked or not counted. When several requests reach the same stage, the last one decides.
+- **What only the application knows, people write:** what it answers, which is a 200 at first, and what it stores in the context.
+- **Results come by themselves** after a pause, also when the flow changes, and always for the flow that the server has.
+- **`curl` is read in the browser and never run.** The host is dropped, and the values of `Authorization`, `Cookie` and headers with `token`, `key` or `secret` in their names are taken out before anything is sent. The panel says so. It cannot know what is secret in an address or a body, so it asks for invented values.
+- The panel says that its results are those of Enforce, and that simultaneous requests and other flows are not part of them.
+
+guardian-server does not have these two endpoints yet. Until its OpenAPI document has them, their types are written by hand in `src/api/try-out-types.ts`, and the end-to-end tests answer for the server. An older server gets a message in the panel instead of a result.
+
 ### Payload rules that are easy to get wrong
 
 - A `repeatMax` of `null` means **unlimited** for a stage with a connector to itself, and once for any other, where the server stores 1. The console always sends what it means; when everything is default, `validator` is `null`.
@@ -288,6 +303,7 @@ src/
     flow-page/    the page of one flow
     publishing/   the publish dialog and the actions of a version
     versions/     version page and comparison
+    try-out/      what Guardian would do with requests, for the editor and a version
     home/         the list of projects and the first steps
     projects/ project-page/ people/ environments/
     services/ users/ audit/ auth/ account/
@@ -312,7 +328,7 @@ The flow model is its own feature because the version page and the comparison dr
 
 ## 6. Not in the first version
 
-Run monitoring and expression testing (the server has no API for either), flow templates, merging conflicting edits, real-time collaboration.
+Run monitoring (the server has no API for it), keeping requests that were tried as tests of a flow, flow templates, merging conflicting edits, real-time collaboration.
 
 ## 7. Verification
 
