@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import type { FlowGraph, ResolutionPolicy, Stage } from '@/api/types';
 import { formatDuration } from '@/lib/format';
+import { ExpressionText } from './expression-text';
 import { parseMatcher } from './expressions/matcher';
 import { describeCondition } from './expressions/request-conditions';
-import { countingOf } from './model/counting';
+import { countingOf, type Counting } from './model/counting';
 import { nameOf, validatorOf } from './model/stage';
 import { repetitionLabel } from './model/timing';
 import { topologyOf } from './model/topology';
@@ -36,7 +37,6 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
   const role = topology.roleOf(stage.stageKey);
   const repeats = topology.repeats(stage.stageKey);
   const identifier = stage.identifier;
-  const validator = validatorOf(stage);
   const matcher = identifier?.requestMatcher ?? null;
   const counting = countingOf(graph).get(stage.stageKey);
   return (
@@ -56,24 +56,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
           </Fact>
         )}
       </Question>
-      <Question title="Check it">
-        <Fact label="Earliest">{formatDuration(validator.delayMinMs)}</Fact>
-        <Fact label="Latest">
-          {validator.delayMaxMs === null ? 'No limit' : formatDuration(validator.delayMaxMs)}
-        </Fact>
-        <Fact label="Allowed">{repeats ? repetitionLabel(stage) : 'Once'}</Fact>
-        {counting && <Fact label="Certainty">{countingText(counting, repeats)}</Fact>}
-        {validator.requestValidator && (
-          <Fact label="Request check">
-            <Code>{validator.requestValidator}</Code>
-          </Fact>
-        )}
-        {validator.responseValidator && (
-          <Fact label="Response check">
-            <Code>{validator.responseValidator}</Code>
-          </Fact>
-        )}
-      </Question>
+      <CheckFacts stage={stage} repeats={repeats} counting={counting} />
       <Question title="Keep the run">
         {role === 'end' ? (
           <p className="text-muted">The run ends here.</p>
@@ -98,6 +81,39 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
   );
 }
 
+interface CheckFactsProps {
+  stage: Stage;
+  repeats: boolean;
+  counting: Counting | undefined;
+}
+
+/** Times are only facts when somebody set them. */
+function CheckFacts({ stage, repeats, counting }: CheckFactsProps) {
+  const validator = validatorOf(stage);
+  return (
+    <Question title="Check it">
+      {validator.delayMinMs > 0 && (
+        <Fact label="Earliest">{formatDuration(validator.delayMinMs)}</Fact>
+      )}
+      {validator.delayMaxMs !== null && (
+        <Fact label="Latest">{formatDuration(validator.delayMaxMs)}</Fact>
+      )}
+      <Fact label="Allowed">{repeats ? repetitionLabel(stage) : 'Once'}</Fact>
+      {counting && <Fact label="Certainty">{countingText(counting, repeats)}</Fact>}
+      {validator.requestValidator && (
+        <Fact label="Request check">
+          <Code>{validator.requestValidator}</Code>
+        </Fact>
+      )}
+      {validator.responseValidator && (
+        <Fact label="Response check">
+          <Code>{validator.responseValidator}</Code>
+        </Fact>
+      )}
+    </Question>
+  );
+}
+
 function Question({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-4 border-t border-line pt-3">
@@ -116,8 +132,12 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Code({ children }: { children: ReactNode }) {
-  return <code className="font-mono text-xs break-all">{children}</code>;
+function Code({ children }: { children: string }) {
+  return (
+    <code className="font-mono text-xs">
+      <ExpressionText source={children} />
+    </code>
+  );
 }
 
 function RequestMatcher({ source }: { source: string }) {

@@ -10,6 +10,7 @@ export {
   type Point,
   type Selection,
 } from './canvas/types';
+export { ExpressionText } from './expression-text';
 export * from './expressions/groups';
 export * from './expressions/matcher';
 export {

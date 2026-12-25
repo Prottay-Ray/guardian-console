@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Connector, FlowGraph, FlowVersion, VersionDiff } from '@/api/types';
 import { Badge } from '@/components/ui/badge';
 import { TextButton } from '@/components/ui/text-link';
-import { nameOf } from '@/features/flow-graph';
+import { ExpressionText, nameOf } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
@@ -152,7 +152,7 @@ function Entry({ title, badge, isSelected = false, onSelect, children }: EntryPr
 
 // The sign sits in its own column, so a long value wraps beside it.
 const changeStyles =
-  'relative rounded py-0.5 pr-1.5 pl-5 break-all no-underline before:absolute before:left-1.5 before:font-mono';
+  'relative rounded py-0.5 pr-1.5 pl-5 wrap-anywhere no-underline before:absolute before:left-1.5 before:font-mono';
 
 function Fields({ changes }: { changes: FieldChange[] }) {
   return (
@@ -165,7 +165,7 @@ function Fields({ changes }: { changes: FieldChange[] }) {
               className={cn(changeStyles, 'bg-danger-soft before:text-danger before:content-["−"]')}
             >
               <span className="sr-only">Before: </span>
-              {change.from}
+              {change.isCode ? <ExpressionText source={change.from} /> : change.from}
             </del>
             <ins
               className={cn(
@@ -174,7 +174,7 @@ function Fields({ changes }: { changes: FieldChange[] }) {
               )}
             >
               <span className="sr-only">After: </span>
-              {change.to}
+              {change.isCode ? <ExpressionText source={change.to} /> : change.to}
             </ins>
           </dd>
         </div>
