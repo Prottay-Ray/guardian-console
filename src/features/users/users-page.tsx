@@ -13,7 +13,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { TextButton } from '@/components/ui/text-link';
 import { useMe, useSignInOptions } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
-import { known } from '@/lib/known';
+import { inWords, known } from '@/lib/known';
 import { AddUserDialog } from './add-user-dialog';
 import { usersQuery } from './queries';
 import { UserDrawer } from './user-drawer';
@@ -26,7 +26,7 @@ const STATUSES: Record<UserStatus, { label: string; tone: Tone }> = {
 };
 
 function UserStatusBadge({ status }: { status: UserStatus }) {
-  const { label, tone } = known(STATUSES, status) ?? { label: status, tone: 'neutral' };
+  const { label, tone } = known(STATUSES, status) ?? { label: inWords(status), tone: 'neutral' };
   return <Badge tone={tone}>{label}</Badge>;
 }
 
@@ -111,7 +111,7 @@ export function UsersPage() {
                     </div>
                   </div>
                 </Td>
-                <Td label="Role">{known(ROLES, user.role)?.label ?? user.role}</Td>
+                <Td label="Role">{known(ROLES, user.role)?.label ?? inWords(user.role)}</Td>
                 <Td label="Status">
                   <UserStatusBadge status={user.status} />
                 </Td>

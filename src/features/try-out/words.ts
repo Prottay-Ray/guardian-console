@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck, CircleHelp, CircleX, TriangleAlert } from 'lu
 import type { BlockedReason, FlowGraph, Stage, TryRule, TryStepResult } from '@/api/types';
 import { nameOf, validatorOf } from '@/features/flow-graph';
 import { formatDuration } from '@/lib/format';
-import { known } from '@/lib/known';
+import { inWords, known } from '@/lib/known';
 import { statusOf, type StepDraft } from './model/steps';
 
 const STATUS_CODES: Record<BlockedReason, number> = {
@@ -23,6 +23,8 @@ const OUTCOME_LOOKS = {
 export function lookOf({ outcome }: TryStepResult) {
   return known(OUTCOME_LOOKS, outcome) ?? { Icon: CircleHelp, color: 'text-muted' };
 }
+
+const UNKNOWN_TEXT = 'This console does not know it yet, because guardian-server is newer.';
 
 export function stageIn(graph: FlowGraph, stageKey: string | null): Stage | undefined {
   return graph.stages.find((stage) => stage.stageKey === stageKey);
@@ -49,6 +51,8 @@ export function shortOutcome({ outcome, stageKey }: TryStepResult, graph: FlowGr
       return 'Which service?';
     case 'CANNOT_TRY':
       return 'Cannot be tried';
+    default:
+      return inWords(outcome);
   }
 }
 
@@ -72,6 +76,8 @@ export function headline(result: TryStepResult, graph: FlowGraph): string {
       return 'Stages of several services match';
     case 'CANNOT_TRY':
       return `${name} cannot be tried`;
+    default:
+      return inWords(result.outcome);
   }
 }
 
@@ -92,6 +98,8 @@ export function explanation(result: TryStepResult, graph: FlowGraph, step: StepD
     case 'NOT_DONE':
     case 'BLOCKED':
       return whyNot(result, stageIn(graph, result.stageKey), step);
+    default:
+      return UNKNOWN_TEXT;
   }
 }
 
@@ -187,7 +195,7 @@ function ruleText({ rule }: TryStepResult, stage: Stage | undefined, status: num
     case 'RESPONSE_STATUS':
       return `The application answered ${status}, and only a success counts.`;
     default:
-      return rule ?? '';
+      return rule ? `The rule that decided is “${inWords(rule)}”. ${UNKNOWN_TEXT}` : '';
   }
 }
 

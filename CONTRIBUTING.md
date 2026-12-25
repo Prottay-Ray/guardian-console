@@ -44,9 +44,10 @@ before.
   refresh it through the feature that owns it, such as `refreshFlows`.
 - **Types of the server** come from `src/api/schema.gen.ts`. ✔ Never edit that file. README.md says how
   to generate it.
-- **Values that the server chooses**, such as an action or a status, can be newer than the console. Look
-  them up with `known` from `src/lib/known.ts` and show the value itself when it is missing, so that one
-  unknown value never takes a page down.
+- **Values that the server chooses**, such as an action or a status, can be newer than the console. Get
+  their text with `textFor` from `src/lib/known.ts`, which makes words of a value that is missing. For
+  anything but a text use `known`, and decide what happens without the value, so that it never takes a page
+  down. Compare with the value you mean: "not a draft" does not mean "finalized".
 - **Validity of a flow** is decided by the server. Do not repeat its validation rules here.
 - **Secrets and one-time links** stay in component state. They never go into the query cache, browser
   storage, a URL or a log.

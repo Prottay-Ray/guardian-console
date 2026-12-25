@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { FlowGraph, ResolutionPolicy, Stage } from '@/api/types';
 import { formatDuration } from '@/lib/format';
+import { textFor } from '@/lib/known';
 import { ExpressionText } from './expression-text';
 import { parseMatcher } from './expressions/matcher';
 import { describeCondition } from './expressions/request-conditions';
@@ -48,7 +49,9 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
       </Question>
       <Question title="Find the run">
         <Fact label="How">
-          {identifier?.resolutionPolicy ? POLICY_LABELS[identifier.resolutionPolicy] : 'Not set'}
+          {identifier?.resolutionPolicy
+            ? textFor(POLICY_LABELS, identifier.resolutionPolicy)
+            : 'Not set'}
         </Fact>
         {identifier?.lookupParams && (
           <Fact label="Lookup values">
@@ -63,7 +66,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
         ) : (
           <>
             <Fact label="Kept in">
-              {stage.storagePolicy ? STORAGE_LABELS[stage.storagePolicy] : 'Not set'}
+              {stage.storagePolicy ? textFor(STORAGE_LABELS, stage.storagePolicy) : 'Not set'}
             </Fact>
             <Fact label="Kept for">
               {stage.ttlMs === null ? 'Not set' : formatDuration(stage.ttlMs)}

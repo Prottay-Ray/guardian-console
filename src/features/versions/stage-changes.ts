@@ -7,6 +7,7 @@ import {
   whitelistLabel,
 } from '@/features/flow-graph';
 import { formatDuration } from '@/lib/format';
+import { textFor } from '@/lib/known';
 
 export interface FieldChange {
   label: string;
@@ -48,7 +49,7 @@ const VIEWS: Record<string, FieldView[]> = {
   storagePolicy: [
     {
       label: 'Run kept in',
-      show: ({ storagePolicy: policy }) => (policy ? STORAGE_LABELS[policy] : NOT_SET),
+      show: ({ storagePolicy: policy }) => (policy ? textFor(STORAGE_LABELS, policy) : NOT_SET),
     },
   ],
   ttlMs: [{ label: 'Run kept for', show: (stage) => duration(stage.ttlMs) }],
@@ -60,7 +61,7 @@ const VIEWS: Record<string, FieldView[]> = {
     {
       label: 'Find the run',
       show: ({ identifier: it }) =>
-        it?.resolutionPolicy ? POLICY_LABELS[it.resolutionPolicy] : NOT_SET,
+        it?.resolutionPolicy ? textFor(POLICY_LABELS, it.resolutionPolicy) : NOT_SET,
     },
     identifier('Lookup values', 'lookupParams'),
     identifier('Findable by', 'indexParams'),

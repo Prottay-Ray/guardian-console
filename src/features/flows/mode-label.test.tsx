@@ -4,5 +4,5 @@ import { ModeLabel } from './mode-label';
 
 it('shows a mode that only a newer server knows', () => {
   render(<ModeLabel mode={'SHADOW' as never} />);
-  expect(screen.getByText('SHADOW')).toBeInTheDocument();
+  expect(screen.getByText('Shadow')).toBeInTheDocument();
 });

@@ -5,7 +5,7 @@ import type { AuditEvent } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import { projectsQuery } from '@/features/projects';
 import { servicesQuery } from '@/features/services';
-import { known } from '@/lib/known';
+import { inWords, known } from '@/lib/known';
 import { valuesOf } from './changes';
 
 /** Who did it, as the beginning of a sentence. Never "You", because entries are also copied. */
@@ -68,7 +68,7 @@ export function Thing({ event }: { event: AuditEvent }) {
   if (objectType === 'USER' || objectType === 'AUDIT_LOG') {
     return null;
   }
-  const kind = known(KINDS, objectType) ?? objectType;
+  const kind = known(KINDS, objectType) ?? inWords(objectType).toLowerCase();
   if (objectType === 'AGENT_TOKEN' && objectName !== null) {
     return (
       <>

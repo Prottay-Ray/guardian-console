@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useMustWait } from '@/components/use-must-wait';
 import { audienceText, flowQuery, MODE_LABELS, refreshFlows } from '@/features/flows';
 import { PublishFailure } from '@/features/publishing';
+import { textFor } from '@/lib/known';
 
 /** Turns a setting on or off, and leaves the rest of it as it is. */
 export function useSwitchSetting(flow: Flow, environment: Environment) {
@@ -76,7 +77,7 @@ export function SwitchDialog({ flow, environment, setting, onClose }: SwitchDial
       <p>
         {setting.enabled
           ? 'Guardian ignores the flow from then on. Requests are not checked, and people who are in the middle of it lose their context.'
-          : `Version ${setting.version} runs for real users again, in the mode ${MODE_LABELS[setting.enforcementMode]}.`}
+          : `Version ${setting.version} runs for real users again, in the mode ${textFor(MODE_LABELS, setting.enforcementMode)}.`}
       </p>
       {setting.enabled && setting.enforcementMode === 'ENFORCE' && (
         <p>To only stop blocking, keep it on and change its mode to {MODE_LABELS.MONITOR}.</p>

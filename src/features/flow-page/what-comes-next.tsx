@@ -80,6 +80,8 @@ export function WhatComesNext(props: WhatComesNextProps) {
 /** What to do with the version that is shown, when it is the newest one. */
 function NothingNewer({ flow, versions, shown, environments, runs }: WhatComesNextProps) {
   const [isPublishing, setPublishing] = useState(false);
+  // A newer server may know more than drafts and finalized versions.
+  const isFinalized = shown.status === 'FINALIZED';
   if (shown.status === 'DRAFT') {
     return (
       <p className="mt-2 text-muted">
@@ -87,7 +89,7 @@ function NothingNewer({ flow, versions, shown, environments, runs }: WhatComesNe
       </p>
     );
   }
-  if (runs || flow.status !== 'ACTIVE') {
+  if (runs || flow.status !== 'ACTIVE' || !isFinalized) {
     return (
       <p className="mt-2 text-muted">Nothing is prepared. Version {shown.version} is the newest.</p>
     );

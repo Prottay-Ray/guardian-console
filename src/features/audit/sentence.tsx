@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ACCESS_LABELS } from '@/api/access';
 import type { AuditAction, AuditEvent } from '@/api/types';
 import { formatDateTime, plural } from '@/lib/format';
-import { known } from '@/lib/known';
+import { known, textFor } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
 import { Actor, AffectedUser, EnvironmentName, isOwnAccount, ServiceName, Thing } from './names';
 
@@ -245,5 +245,5 @@ function memberRemoved(event: AuditEvent): ReactNode {
 }
 
 function accessLabel(level: string | null): string {
-  return level === null ? 'unknown' : (known(ACCESS_LABELS, level) ?? level);
+  return level === null ? 'unknown' : textFor(ACCESS_LABELS, level);
 }

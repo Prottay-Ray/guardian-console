@@ -4,6 +4,7 @@ import type { MemberTarget } from '@/api/endpoints';
 import type { AccessSource, PersonAccess } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { textFor } from '@/lib/known';
 import { accessQuery } from './queries';
 import { PersonName } from './person-name';
 
@@ -50,13 +51,14 @@ export function OtherAccess({ target }: { target: MemberTarget }) {
                   <Td>
                     <PersonName person={person} />
                   </Td>
-                  <Td label="Access">{ACCESS_LABELS[person.accessLevel]}</Td>
+                  <Td label="Access">{textFor(ACCESS_LABELS, person.accessLevel)}</Td>
                   <Td label="Because">
                     <ul>
                       {grantsElsewhere(person).map(({ source, accessLevel }) => (
                         <li key={source}>
-                          {SOURCES[source]}
-                          {source !== 'ADMINISTRATOR' && ` as ${ACCESS_LABELS[accessLevel]}`}
+                          {textFor(SOURCES, source)}
+                          {source !== 'ADMINISTRATOR' &&
+                            ` as ${textFor(ACCESS_LABELS, accessLevel)}`}
                         </li>
                       ))}
                     </ul>

@@ -5,6 +5,7 @@ import { Select } from '@/components/ui/select';
 import { nameOf, STORAGE_LABELS, validatorOf } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { formatDuration } from '@/lib/format';
+import { textFor } from '@/lib/known';
 import { Evaluation, showValue } from './evaluation';
 import { LookupResult } from './lookup-result';
 import type { StepDraft } from './model/steps';
@@ -180,7 +181,7 @@ export function RunAfter({
     <dl className="flex flex-col gap-3">
       {!step.sendsCookie && <Fact label="Whose">The one of the browser of the user</Fact>}
       <Fact label="At">{stage ? nameOf(stage) : 'A stage'}</Fact>
-      <Fact label="Kept in">{STORAGE_LABELS[run.storagePolicy]}</Fact>
+      <Fact label="Kept in">{textFor(STORAGE_LABELS, run.storagePolicy)}</Fact>
       <Fact label="Kept for">{formatDuration(run.expiresAfterMs)}</Fact>
       <Fact label="Context">
         {context.length === 0

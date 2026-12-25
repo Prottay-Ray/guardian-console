@@ -7,6 +7,7 @@ import { SortableTh, Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { environmentsQuery } from '@/features/environments';
 import { plural, formatDateTime } from '@/lib/format';
+import { textFor } from '@/lib/known';
 import type { FlowOrder, SortableColumn } from './flows-search';
 import { ModeLabel } from './mode-label';
 import { ProjectName } from './project-name';
@@ -88,7 +89,9 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
       <Td label="Newest" className="@2xl:whitespace-nowrap">
         <span className="flex items-center gap-2">
           Version {newest.version}
-          {newest.status === 'DRAFT' && <Badge tone="warning">Draft</Badge>}
+          {newest.status !== 'FINALIZED' && (
+            <Badge tone="warning">{textFor({ DRAFT: 'Draft' }, newest.status)}</Badge>
+          )}
         </span>
         <div className="text-xs text-muted">edited {formatDateTime(newest.modifiedAt)}</div>
       </Td>

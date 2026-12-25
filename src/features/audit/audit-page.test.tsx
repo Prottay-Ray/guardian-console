@@ -268,7 +268,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     },
   ],
   [
-    'Asha Admin did something that this console does not know yet: TEAM_CREATED the TEAM Payments',
+    'Asha Admin did something that this console does not know yet: TEAM_CREATED the team Payments',
     {
       action: invented('TEAM_CREATED'),
       actorType: invented('PARTNER'),
@@ -278,7 +278,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     },
   ],
   [
-    'Asha Admin changed the user Vera ViewerRole: Member → changed to AUDITOR',
+    'Asha Admin changed the user Vera ViewerRole: Member → changed to Auditor',
     {
       action: 'USER_UPDATED',
       ...toVera,
@@ -286,7 +286,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     },
   ],
   [
-    'Asha Admin gave Vera Viewer OWNER access to the flow Checkout',
+    'Asha Admin gave Vera Viewer Owner access to the flow Checkout',
     {
       action: 'FLOW_MEMBER_SET',
       ...onFlow,
@@ -295,7 +295,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     },
   ],
   [
-    'Asha Admin published the flow Checkout to ProductionMode: SHADOW',
+    'Asha Admin published the flow Checkout to ProductionMode: Shadow',
     {
       action: 'SETTING_CREATED',
       ...inProduction,

@@ -11,6 +11,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { SearchInput } from '@/components/ui/search-input';
 import { useSettled } from '@/lib/use-settled';
+import { textFor } from '@/lib/known';
 import { LEVELS } from './access-levels';
 import { candidatesQuery } from './queries';
 import { useMemberChanges } from './use-member-changes';
@@ -114,7 +115,9 @@ function Candidate({ candidate, level, isAdding, onAdd }: CandidateProps) {
         <div className="truncate font-medium">{displayName}</div>
         <div className="truncate text-xs text-muted">{email}</div>
       </div>
-      {accessLevel && <span className="text-xs text-muted">{ACCESS_LABELS[accessLevel]}</span>}
+      {accessLevel && (
+        <span className="text-xs text-muted">{textFor(ACCESS_LABELS, accessLevel)}</span>
+      )}
       {accessLevel !== level && (
         <Button
           size="sm"

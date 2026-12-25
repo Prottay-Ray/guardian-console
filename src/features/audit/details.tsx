@@ -5,7 +5,7 @@ import { textLink } from '@/components/ui/text-link';
 import { MODE_LABELS } from '@/features/flows';
 import { ROLES } from '@/features/users';
 import { formatDateTime, formatDuration } from '@/lib/format';
-import { known } from '@/lib/known';
+import { inWords, known, textFor } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
 import { ProjectNameOf } from './names';
 import { hasSentence } from './sentence';
@@ -51,10 +51,14 @@ const FIELDS: Record<string, Field> = {
   displayName: { label: 'Name', show: asItIs },
   name: { label: 'Name', show: asItIs },
   description: { label: 'Description', show: asItIs },
-  role: { label: 'Role', show: (role) => known(ROLES, role)?.label ?? role, isSaidWhenNew: true },
+  role: {
+    label: 'Role',
+    show: (role) => known(ROLES, role)?.label ?? inWords(role),
+    isSaidWhenNew: true,
+  },
   email: { label: 'Email', show: asItIs },
   emergency: { label: 'Emergency account', show: yesOrNo, isSaidWhenNew: true },
-  status: { label: 'Status', show: (status) => known(STATUSES, status) ?? status },
+  status: { label: 'Status', show: (status) => textFor(STATUSES, status) },
   credentialRotationGracePeriodMs: {
     label: 'Rotation grace period',
     show: (ms) => formatDuration(Number(ms)),
@@ -76,7 +80,7 @@ const FIELDS: Record<string, Field> = {
   },
   enforcementMode: {
     label: 'Mode',
-    show: (mode) => known(MODE_LABELS, mode) ?? mode,
+    show: (mode) => textFor(MODE_LABELS, mode),
     isSaidWhenNew: true,
   },
   enabled: { label: 'Switched on', show: yesOrNo },

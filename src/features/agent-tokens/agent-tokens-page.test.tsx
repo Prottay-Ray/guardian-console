@@ -65,7 +65,7 @@ describe('the tokens of a person', () => {
     expect(reader.getByText('Also later ones')).toBeInTheDocument();
     expect(reader.getByText('Never')).toBeInTheDocument();
     expect((await row(/^Rested/)).getByText(/You did not sign in for 7 days/)).toBeInTheDocument();
-    expect((await row(/^Newer/)).getByText('LOCKED')).toBeInTheDocument();
+    expect((await row(/^Newer/)).getByText('Locked')).toBeInTheDocument();
     // Members cannot read the audit log, so nothing leads there.
     expect(screen.queryByRole('link', { name: /^Activity/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();

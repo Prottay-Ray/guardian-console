@@ -46,8 +46,8 @@ it('shows a role and a status that only a newer server knows', async () => {
   const other = user({ id: 4, role: 'AUDITOR' as never, status: 'LOCKED' as never });
   server.use(get('/users', page([admin, other])));
   openPage('/users');
-  expect(await screen.findByText('AUDITOR')).toBeInTheDocument();
-  expect(screen.getByText('LOCKED')).toBeInTheDocument();
+  expect(await screen.findByText('Auditor')).toBeInTheDocument();
+  expect(screen.getByText('Locked')).toBeInTheDocument();
 });
 
 describe('adding a user', () => {

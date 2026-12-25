@@ -2,7 +2,7 @@ import { Check, X } from 'lucide-react';
 import type { FlowGraph, TryLookup, TryLookupValues } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { nameOf } from '@/features/flow-graph';
-import { known } from '@/lib/known';
+import { known, textFor } from '@/lib/known';
 import { Reads, showValue } from './evaluation';
 import { lookupHint } from './model/lookup-hint';
 import { stageIn } from './words';
@@ -116,7 +116,7 @@ function Values({ values: { groups, problem, reads } }: { values: TryLookupValue
   if (problem !== null) {
     return (
       <>
-        <p className="text-muted">{known(PROBLEMS, problem) ?? problem}</p>
+        <p className="text-muted">{textFor(PROBLEMS, problem)}</p>
         <Reads reads={reads} />
       </>
     );

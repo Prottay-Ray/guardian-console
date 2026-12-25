@@ -290,6 +290,58 @@ describe('a lookup', () => {
   });
 });
 
+it('shows results that only a newer server knows', async () => {
+  answer(
+    {
+      outcome: 'POSTPONED_BY_LIMIT' as never,
+      stageKey: KEYS.initiate,
+      rule: 'RATE_LIMIT' as never,
+    },
+    {
+      outcome: 'BLOCKED',
+      stageKey: KEYS.initiate,
+      rule: 'RATE_LIMIT' as never,
+      blockedReason: 'TOO_MANY_RUNS' as never,
+      lookup: {
+        result: 'SOMETHING_ELSE' as never,
+        searches: [
+          {
+            stageKey: KEYS.verify,
+            values: { groups: [], problem: 'TOO_LONG_TO_READ' as never, reads: [] },
+          },
+        ],
+        runs: [],
+      },
+    },
+  );
+  const panel = await openPanel();
+  await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+  expect(await panel.findByRole('heading', { name: /Postponed by limit/ })).toBeVisible();
+  await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+  // The code is what the sender gets, so it stays as it is.
+  expect(await panel.findByRole('heading', { name: /TOO_MANY_RUNS/ })).toBeVisible();
+  expect(panel.getByText(/The rule that decided is “Rate limit”/)).toBeVisible();
+  expect(panel.getByText('Too long to read')).toBeVisible();
+});
+
+it('shows a problem of a flow that only a newer server knows, in its words', async () => {
+  const issue = {
+    code: 'TOO_MANY_STAGES_IN_A_ROW',
+    message: 'This flow has too many stages in a row.',
+    stageKey: null,
+    field: null,
+  };
+  server.use(
+    http.post(api('/editor-sessions/:id/validate'), () =>
+      HttpResponse.json({ valid: false, errors: [issue], warnings: [] }),
+    ),
+  );
+  openPage('/editor/session-1');
+  await userEvent.click(await screen.findByRole('button', { name: /1 problem/ }));
+  const problems = within(screen.getByRole('region', { name: 'Problems' }));
+  expect(problems.getByText(/too many stages in a row/)).toBeVisible();
+});
+
 it('keeps an error in the panel, so that the flow stays on the screen', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   answer({ request: undefined });

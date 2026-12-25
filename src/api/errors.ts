@@ -1,6 +1,7 @@
 import { ACCESS_LABELS } from './access';
 import type { components } from './schema.gen';
 import type { AccessLevel, ValidationIssue } from './types';
+import { textFor } from '@/lib/known';
 
 type Schemas = components['schemas'];
 
@@ -114,7 +115,7 @@ export function isServerBusy(error: unknown): error is ApiError {
 export function messageOf(error: unknown): string {
   if (error instanceof ApiError) {
     return error.requiredLevel
-      ? `You need ${ACCESS_LABELS[error.requiredLevel]} access for this. Your access may have changed.`
+      ? `You need ${textFor(ACCESS_LABELS, error.requiredLevel)} access for this. Your access may have changed.`
       : error.message;
   }
   return 'Something went wrong. Try again.';

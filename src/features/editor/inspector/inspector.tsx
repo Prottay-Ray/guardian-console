@@ -6,6 +6,7 @@ import { TextButton } from '@/components/ui/text-link';
 import { connectorId, nameOf, STORAGE_LABELS, timeWindowLabel } from '@/features/flow-graph';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
+import { textFor } from '@/lib/known';
 import { useEditor, useEditorState } from '../editor-context';
 import { useRemoveSelection } from '../use-remove-selection';
 import { CountingNote } from './counting-note';
@@ -202,7 +203,7 @@ function ConnectorPanel({ graph, connector }: ConnectorPanelProps) {
           )}
           <dt className="text-muted">Kept in</dt>
           <dd className="min-w-0">
-            {from.storagePolicy ? STORAGE_LABELS[from.storagePolicy] : 'Not set'}
+            {from.storagePolicy ? textFor(STORAGE_LABELS, from.storagePolicy) : 'Not set'}
           </dd>
         </dl>
         {!isLoop && (

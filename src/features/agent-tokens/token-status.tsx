@@ -2,7 +2,7 @@ import type { AgentToken, AgentTokenStatus } from '@/api/types';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { useMe } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
-import { known } from '@/lib/known';
+import { inWords, known } from '@/lib/known';
 
 interface StatusText {
   label: string;
@@ -47,7 +47,7 @@ export function hasEnded({ status }: AgentToken): boolean {
 export function TokenStatus({ token }: { token: AgentToken }) {
   const isOwn = useMe().id === token.userId;
   const { label, tone, why } = known(STATUSES, token.status) ?? {
-    label: token.status,
+    label: inWords(token.status),
     tone: 'neutral',
   };
   return (

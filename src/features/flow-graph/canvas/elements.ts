@@ -1,5 +1,6 @@
 import { MarkerType, Position, type NodeHandle } from '@xyflow/react';
 import type { Connector, FlowGraph } from '@/api/types';
+import { known } from '@/lib/known';
 import { countingOf } from '../model/counting';
 import { NODE_SIZE } from '../model/edits';
 import { nameOf } from '../model/stage';
@@ -98,7 +99,7 @@ export function buildEdges(
       mark: mark === 'changed' ? null : (mark ?? null),
       labelAt: labelPlace(topology, connector),
     };
-    const suffix = [data.label, data.storage && STORAGE_NAMES[data.storage]]
+    const suffix = [data.label, data.storage && known(STORAGE_NAMES, data.storage)]
       .filter(Boolean)
       .map((it) => `, ${it}`)
       .join('');

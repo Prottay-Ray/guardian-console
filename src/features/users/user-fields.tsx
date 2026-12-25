@@ -3,7 +3,7 @@ import type { User, UserRole } from '@/api/types';
 import { Checkbox, Radio, RadioGroup } from '@/components/ui/choice';
 import { Field, Input } from '@/components/ui/field';
 import { useProviderName, useSignInOptions } from '@/features/auth';
-import { known } from '@/lib/known';
+import { inWords, known } from '@/lib/known';
 import { isRoleManaged, ROLES } from './user-form';
 
 interface NameFieldProps {
@@ -39,7 +39,7 @@ export function AccessFields({ role, roleField, emergencyField, user }: AccessFi
       {isManaged ? (
         <div>
           <span className="font-medium">Role</span>
-          {user && <p>{known(ROLES, user.role)?.label ?? user.role}</p>}
+          {user && <p>{known(ROLES, user.role)?.label ?? inWords(user.role)}</p>}
           <p className="text-xs text-muted">
             A group in {provider} decides who is an administrator, so change it there.
           </p>

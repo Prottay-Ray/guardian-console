@@ -215,6 +215,7 @@ function MainAction({ flow, version, versions }: MainActionProps) {
   if (!hasAccess(flow, 'EDITOR') || flow.status !== 'ACTIVE') {
     return null;
   }
+  const isFinalized = version.status === 'FINALIZED';
   if (version.status === 'DRAFT') {
     return (
       <Button
@@ -225,6 +226,9 @@ function MainAction({ flow, version, versions }: MainActionProps) {
         Edit
       </Button>
     );
+  }
+  if (!isFinalized) {
+    return null;
   }
   return (
     <>

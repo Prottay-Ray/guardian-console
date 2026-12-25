@@ -5,3 +5,15 @@
 export function known<T>(record: Readonly<Record<string, T>>, value: string): T | undefined {
   return Object.hasOwn(record, value) ? record[value] : undefined;
 }
+
+/** The text for a value. One that is not known yet is shown in words, so SOME_NEW_MODE is "Some new mode". */
+export function textFor(texts: Readonly<Record<string, string>>, value: string): string {
+  return known(texts, value) ?? inWords(value);
+}
+
+/** Makes words of a code of the server. Anything else stays as it is. */
+export function inWords(code: string): string {
+  return /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/.test(code)
+    ? code.charAt(0) + code.slice(1).toLowerCase().replaceAll('_', ' ')
+    : code;
+}

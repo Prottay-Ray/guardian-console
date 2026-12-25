@@ -8,6 +8,7 @@ import type {
   PublicationState,
 } from '@/api/types';
 import { audienceText, MODE_LABELS, settingsIn } from '@/features/flows';
+import { textFor } from '@/lib/known';
 
 export function canPublishTo(flow: Flow, environment: Environment): boolean {
   return (
@@ -131,7 +132,7 @@ export interface SettingChange {
 
 const ASPECTS: readonly { label: string; show: (state: PublicationState) => string }[] = [
   { label: 'Version', show: (state) => `Version ${state.version}` },
-  { label: 'Mode', show: (state) => MODE_LABELS[state.enforcementMode] },
+  { label: 'Mode', show: (state) => textFor(MODE_LABELS, state.enforcementMode) },
   { label: 'Applies to', show: audienceText },
   { label: 'State', show: (state) => (state.enabled ? 'On' : 'Off') },
 ];

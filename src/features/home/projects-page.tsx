@@ -15,6 +15,7 @@ import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin, useMe } from '@/features/auth';
 import { projectsQuery, refreshProjects } from '@/features/projects';
 import { formatDateTime } from '@/lib/format';
+import { textFor } from '@/lib/known';
 import { FirstSteps } from './first-steps';
 
 export function ProjectsPage() {
@@ -110,7 +111,7 @@ function ProjectTable({ projects }: { projects: Project[] }) {
               <p className="line-clamp-2 break-words text-muted">{project.description}</p>
             )}
           </Td>
-          <Td label="Your access">{ACCESS_LABELS[project.accessLevel]}</Td>
+          <Td label="Your access">{textFor(ACCESS_LABELS, project.accessLevel)}</Td>
           <Td label="Flows" className="tabular-nums">
             {project.flowCount}
           </Td>

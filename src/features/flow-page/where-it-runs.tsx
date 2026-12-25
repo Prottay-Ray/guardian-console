@@ -12,6 +12,7 @@ import {
   settingsIn,
   TakesEffect,
 } from '@/features/flows';
+import { known } from '@/lib/known';
 
 const SHOWN_SETTINGS = 4;
 
@@ -92,7 +93,7 @@ function Setting({ flow, setting }: { flow: Flow; setting: FlowSetting }) {
         <TakesEffect at={effectiveFrom([setting])} />
       </div>
       {setting.enabled && isForAll && (
-        <p className="text-xs text-muted">{MODE_EFFECTS[setting.enforcementMode]}</p>
+        <p className="text-xs text-muted">{known(MODE_EFFECTS, setting.enforcementMode)}</p>
       )}
       <RolloutState flowId={flow.id} setting={setting} />
     </div>

@@ -34,9 +34,10 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
   const openEditor = useOpenEditor({ onError: (error) => toast.error(failureText(error)) });
   const [open, setOpen] = useState<'delete' | 'download' | 'publish' | null>(null);
   const isDraft = version.status === 'DRAFT';
+  const isFinalized = version.status === 'FINALIZED';
   const search = compareSearch(version, versions, flow);
   const canCompare = search.from !== undefined;
-  if (!canCompare && !canEdit && isDraft) {
+  if (!canCompare && !canEdit && !isFinalized) {
     return null;
   }
   return (
@@ -53,7 +54,7 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
           </Button>
         }
       >
-        {canEdit && !isDraft && (
+        {canEdit && isFinalized && (
           <MenuItem onSelect={() => setOpen('publish')}>
             <Rocket aria-hidden /> Publish version {version.version}
           </MenuItem>
@@ -75,7 +76,7 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
             <GitCompare aria-hidden /> Compare
           </MenuItem>
         )}
-        {!isDraft && (
+        {isFinalized && (
           <MenuItem onSelect={() => setOpen('download')}>
             <Download aria-hidden /> Download for tests
           </MenuItem>

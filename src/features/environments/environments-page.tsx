@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Page } from '@/components/ui/page';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { TextButton } from '@/components/ui/text-link';
+import { textFor } from '@/lib/known';
 import { EnvironmentDrawer } from './environment-drawer';
 import { environmentsQuery, refreshEnvironments } from './queries';
 
@@ -87,7 +88,7 @@ function EnvironmentTable({ environments, onOpen }: EnvironmentTableProps) {
               <p className="line-clamp-2 break-words text-muted">{environment.description}</p>
             )}
           </Td>
-          <Td label="Type">{TYPES[environment.type]}</Td>
+          <Td label="Type">{textFor(TYPES, environment.type)}</Td>
           <Td label="Status">
             <StatusBadge status={environment.status} />
           </Td>

@@ -19,6 +19,7 @@ import {
   useMe,
   useSignInOptions,
 } from '@/features/auth';
+import { textFor } from '@/lib/known';
 import { useTheme } from '@/lib/theme';
 import { ResetPassword } from './reset-password';
 import { THEMES } from './themes';
@@ -63,7 +64,7 @@ export function AccountPage() {
           <dt className="text-muted">Email</dt>
           <dd className="break-all">{me.email}</dd>
           <dt className="text-muted">Role</dt>
-          <dd>{ROLES[me.role]}</dd>
+          <dd>{textFor(ROLES, me.role)}</dd>
         </dl>
       </SettingsSection>
       <SettingsSection title="Theme" hint="Applies to this browser only.">
