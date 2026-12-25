@@ -62,7 +62,15 @@ CI runs everything except the end-to-end tests.
 docker build --tag guardian-console .
 ```
 
-The image serves the app on port 8080 without root, and passes `/api` on to the server.
+The image serves the app on port 8080 without root, and passes `/api` on to the server. It only writes
+below `/tmp`, so it can run with a read-only file system:
+
+```bash
+docker run --read-only --tmpfs /tmp --cap-drop ALL --publish 8080:8080 guardian-console
+```
+
+`/healthz` answers while the console itself runs, and is the health check of the image.
+`docker/smoke-test.sh guardian-console` checks all of this.
 
 | Variable                 | Default                       | Meaning                          |
 | ------------------------ | ----------------------------- | -------------------------------- |
@@ -74,6 +82,9 @@ Set these on `guardian-server`:
 - `GUARDIAN_CONSOLE_URL` to the public address of the console. Setup and reset links start with it.
 - `GUARDIAN_FORWARD_HEADERS_STRATEGY=native`. Otherwise all sign-ins seem to come from the console
   itself and share one rate limit.
+
+The image speaks plain HTTP, so put something in front of it that handles HTTPS and sends
+`Strict-Transport-Security`.
 
 The image tells the server the address that connected to it. Behind another proxy or a load balancer,
 configure nginx's `real_ip` module for that proxy, or everyone shares the rate limit of its address.
@@ -98,15 +109,15 @@ src/
     flow-page/         the page of one flow
     publishing/        the publish dialog and the actions of a version
     versions/          version page and comparison
+    home/              the list of projects and the first steps
     projects/ project-page/ people/ environments/
     services/ users/ auth/ account/
 e2e/                   end-to-end tests
 ```
 
-When the API of the server changes, sign in, save its document from `/v3/api-docs` as
-`openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
-that no longer fits.
-    home/              the list of projects and the first steps
 Server, console and SDK are released together under one version number. [CHANGELOG.md](CHANGELOG.md)
 says what changed, and [SECURITY.md](SECURITY.md) how to report a vulnerability.
 
+When the API of the server changes, sign in, save its document from `/v3/api-docs` as
+`openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
+that no longer fits.

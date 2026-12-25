@@ -38,3 +38,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag guardian-console .
+      - name: Check that the image starts, serves the app and stops cleanly
+        run: ./docker/smoke-test.sh guardian-console

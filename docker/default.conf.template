@@ -11,6 +11,13 @@ server {
 
   include /etc/nginx/security-headers.conf;
 
+  # Says that the console itself runs. guardian-server has its own probes.
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok";
+  }
+
   location /api/ {
     proxy_pass ${GUARDIAN_SERVER_URL};
     proxy_http_version 1.1;
@@ -19,6 +26,8 @@ server {
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto ${GUARDIAN_PUBLIC_SCHEME};
     proxy_read_timeout 30s;
+    # The server sends it too, and once is enough.
+    proxy_hide_header X-Content-Type-Options;
   }
 
   # File names contain a hash of the content, so they never change.
