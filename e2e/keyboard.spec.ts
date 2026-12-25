@@ -178,7 +178,8 @@ test('creates an agent token and revokes it without a mouse', async ({ page }) =
 
   const dialog = page.getByRole('dialog', { name: `Connect ${name}` });
   await expect(dialog).toBeVisible();
-  await tabTo(page, 'Claude Code', 'Shift+Tab');
+  await expect(dialog).toBeFocused();
+  await tabTo(page, 'Claude Code');
   await page.keyboard.press('ArrowRight');
   await expect(dialog.getByRole('tab', { name: 'Codex', selected: true })).toBeFocused();
   await tabTo(page, /^I have connected my agent/);

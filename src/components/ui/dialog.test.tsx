@@ -7,6 +7,7 @@ import { ConfirmDialog } from './confirm-dialog';
 import { Dialog } from './dialog';
 import { Field, Input } from './field';
 import { Menu, MenuItem } from './menu';
+import { OneTimeDialog } from './one-time-dialog';
 
 function Page() {
   const [open, setOpen] = useState<'form' | 'question' | null>(null);
@@ -94,6 +95,80 @@ describe('a button that is busy', () => {
     await userEvent.click(button);
     expect(button).toHaveFocus();
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('a dialog that opens', () => {
+  const field = <Field label="Name">{(control) => <Input {...control} />}</Field>;
+
+  it('has the focus itself when there is nothing to fill in, and Tab leads to what it is for', async () => {
+    render(
+      <Dialog open onOpenChange={vi.fn()} title="Download" footer={<Button>Save</Button>}>
+        Where the file goes
+      </Dialog>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Download' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+  });
+
+  it('leads from its start back to its last control', async () => {
+    render(
+      <OneTimeDialog title="Secret" description="" confirmation="I stored it" onClose={vi.fn()}>
+        <Button>Copy</Button>
+      </OneTimeDialog>,
+    );
+    await userEvent.tab({ shift: true });
+    // "Done" is still disabled, so it is the box beside it.
+    expect(screen.getByRole('checkbox')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Copy' })).toHaveFocus();
+  });
+
+  it('puts the cursor into the first field of a form', () => {
+    render(
+      <Dialog open onOpenChange={vi.fn()} title="Add">
+        {field}
+      </Dialog>,
+    );
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+  });
+
+  it('does not skip a secret to get to a field below it', () => {
+    render(
+      <OneTimeDialog title="Secret" description="" confirmation="I stored it" onClose={vi.fn()}>
+        {field}
+      </OneTimeDialog>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Secret' })).toHaveFocus();
+  });
+
+  it('starts at the top at the side of the page, where people mostly look something up', () => {
+    render(
+      <Dialog open onOpenChange={vi.fn()} title="Eli" placement="right">
+        {field}
+      </Dialog>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Eli' })).toHaveFocus();
+  });
+
+  it('starts at the answer that changes nothing when it is a question', () => {
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        title="Remove?"
+        confirmLabel="Remove"
+        onConfirm={vi.fn()}
+      >
+        Really?
+      </ConfirmDialog>,
+    );
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 });
 

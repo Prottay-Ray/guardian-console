@@ -3,7 +3,7 @@ import { Dialog as Primitive } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Button } from './button';
-import { CLOSE_BUTTON, focusFirstField } from './first-field';
+import { focusField, focusStart, goBackFromStart } from './first-field';
 import { useClearMessages } from './use-clear-messages';
 import { useFocusReturn } from './use-focus-return';
 
@@ -17,6 +17,8 @@ interface DialogProps {
   /** False when closing would lose something, such as a secret that is shown once. */
   dismissible?: boolean;
   placement?: 'center' | 'right';
+  /** For something to read from the top, even if there is a field further down. */
+  startsAtTitle?: boolean;
   className?: string;
 }
 
@@ -29,6 +31,7 @@ export function Dialog({
   footer,
   dismissible = true,
   placement = 'center',
+  startsAtTitle = placement === 'right',
   className,
 }: DialogProps) {
   useClearMessages(open);
@@ -40,8 +43,10 @@ export function Dialog({
   };
   const focusOnOpen = (event: Event) => {
     focus.remember();
-    if (placement === 'center') {
-      focusFirstField(event);
+    if (startsAtTitle) {
+      focusStart(event);
+    } else {
+      focusField(event);
     }
   };
   return (
@@ -53,36 +58,22 @@ export function Dialog({
           onCloseAutoFocus={focus.giveBack}
           onEscapeKeyDown={keepOpen}
           onInteractOutside={keepOpen}
+          onKeyDown={goBackFromStart}
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
-            'fixed z-50 flex flex-col border border-line bg-surface shadow-floating',
+            'fixed z-50 flex flex-col border border-line bg-surface shadow-floating outline-none',
             placement === 'center'
               ? 'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 animate-pop rounded-xl'
               : 'inset-y-0 right-0 w-full max-w-md animate-slide',
             className,
           )}
         >
-          <header className="flex items-start gap-3 px-5 pt-4 pb-3">
-            <div className="min-w-0 flex-1">
-              <Primitive.Title className="text-lg break-words">{title}</Primitive.Title>
-              {description && (
-                <Primitive.Description asChild>
-                  <div className="mt-1 text-muted">{description}</div>
-                </Primitive.Description>
-              )}
-            </div>
-            {dismissible && (
-              <Primitive.Close asChild>
-                <Button
-                  {...CLOSE_BUTTON}
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Close"
-                  className="-mt-1 -mr-2"
-                >
-                  <X aria-hidden />
-                </Button>
-              </Primitive.Close>
+          <header className={cn('px-5 pt-4 pb-3', dismissible && 'pr-14')}>
+            <Primitive.Title className="text-lg break-words">{title}</Primitive.Title>
+            {description && (
+              <Primitive.Description asChild>
+                <div className="mt-1 text-muted">{description}</div>
+              </Primitive.Description>
             )}
           </header>
           {children && (
@@ -92,6 +83,19 @@ export function Dialog({
             <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">
               {footer}
             </footer>
+          )}
+          {/* After everything else, so that the keyboard gets to what the dialog is for first. */}
+          {dismissible && (
+            <Primitive.Close asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Close"
+                className="absolute top-3 right-3"
+              >
+                <X aria-hidden />
+              </Button>
+            </Primitive.Close>
           )}
         </Primitive.Content>
       </Primitive.Portal>

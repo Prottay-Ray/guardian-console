@@ -172,6 +172,7 @@ export function ConfigurationDialog({ onClose, ...connection }: ConfigurationDia
     <Dialog
       open
       onOpenChange={onClose}
+      startsAtTitle
       className="max-w-3xl"
       title={`Connect ${connection.serviceName} to ${connection.environment.name}`}
       description="For a Spring Boot application."

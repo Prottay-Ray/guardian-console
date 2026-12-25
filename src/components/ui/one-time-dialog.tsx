@@ -28,6 +28,7 @@ export function OneTimeDialog({
       open
       onOpenChange={onClose}
       dismissible={false}
+      startsAtTitle
       className={className}
       title={title}
       description={description}
