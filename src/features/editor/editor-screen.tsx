@@ -120,7 +120,12 @@ function Workspace() {
         >
           <div className={cn('lg:h-auto lg:min-h-0 lg:flex-1', view === 'canvas' && 'h-[70dvh]')}>
             {view === 'canvas' ? (
-              <EditorCanvas issues={issues} tries={tryOut.marks} onShowIssues={showIssues} />
+              <EditorCanvas
+                issues={issues}
+                tries={tryOut.marks}
+                sharesSpace={tryOut.isOpen}
+                onShowIssues={showIssues}
+              />
             ) : (
               <OutlineView issues={issues} tries={tryOut.marks} onShowIssues={showIssues} />
             )}

@@ -43,6 +43,8 @@ interface FlowCanvasProps extends GraphView {
   onSelectionChange: (update: (previous: Selection) => Selection) => void;
   editing?: CanvasEditing | null;
   focus?: FocusRequest | null;
+  /** Something below takes space from the canvas, so it shows the whole flow in what is left. */
+  sharesSpace?: boolean;
   /** Controls that lie on the canvas, but not on the legend below it. */
   children?: ReactNode;
 }
@@ -68,9 +70,11 @@ function Canvas({
   onSelectionChange,
   editing = null,
   focus = null,
+  sharesSpace = false,
   children,
 }: FlowCanvasProps) {
-  const { flowToScreenPosition, setCenter, getZoom, getViewport, setViewport } = useReactFlow();
+  const { flowToScreenPosition, setCenter, getZoom, getViewport, setViewport, fitView } =
+    useReactFlow();
   const boardActions = useBoardActions(editing);
   const container = useRef<HTMLDivElement>(null);
   /** Tells a drag from a step with the arrow keys. */
@@ -117,6 +121,23 @@ function Canvas({
     // Only a new request moves the view. Editing the graph must not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus]);
+
+  useEffect(() => {
+    const area = container.current;
+    if (!sharesSpace || !area) {
+      return;
+    }
+    let height: number | null = null;
+    const observer = new ResizeObserver(() => {
+      // Settings that open beside the canvas only change its width, and must not move the view.
+      if (area.clientHeight !== height) {
+        height = area.clientHeight;
+        void fitView({ ...FIT_VIEW, duration: reducedMotion ? 0 : 200 });
+      }
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [sharesSpace, fitView, reducedMotion]);
 
   const onNodesChange = (changes: NodeChangeset<StageNodeType>) => {
     const selected = changes.getByType('select');

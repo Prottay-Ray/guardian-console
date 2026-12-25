@@ -20,10 +20,12 @@ import { useRemoveSelection } from './use-remove-selection';
 interface EditorCanvasProps {
   issues: ReadonlyMap<string, IssueCounts>;
   tries: ReadonlyMap<string, TryMark>;
+  /** While the panel that tries the flow out is below it. */
+  sharesSpace: boolean;
   onShowIssues: (stageKey: string) => void;
 }
 
-export function EditorCanvas({ issues, tries, onShowIssues }: EditorCanvasProps) {
+export function EditorCanvas({ issues, tries, sharesSpace, onShowIssues }: EditorCanvasProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const selection = useEditorState((state) => state.selection);
@@ -92,6 +94,7 @@ export function EditorCanvas({ issues, tries, onShowIssues }: EditorCanvasProps)
         }
         editing={editing}
         focus={focus}
+        sharesSpace={sharesSpace}
       >
         {selection.stageKeys.length > 0 && <MoveButtons />}
       </FlowCanvas>

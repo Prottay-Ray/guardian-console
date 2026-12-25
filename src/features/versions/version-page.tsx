@@ -134,6 +134,7 @@ function LoadedVersion({ flow, versions, detail: { version, graph } }: LoadedVer
                 selection={selection}
                 onSelectionChange={setSelection}
                 focus={focus}
+                sharesSpace={tryOut.isOpen}
               />
             )}
           </div>
