@@ -8,6 +8,7 @@ interface OneTimeDialogProps {
   description: string;
   /** What people confirm before the dialog can be closed. */
   confirmation: string;
+  className?: string;
   onClose: () => void;
   children: ReactNode;
 }
@@ -17,6 +18,7 @@ export function OneTimeDialog({
   title,
   description,
   confirmation,
+  className,
   onClose,
   children,
 }: OneTimeDialogProps) {
@@ -26,6 +28,7 @@ export function OneTimeDialog({
       open
       onOpenChange={onClose}
       dismissible={false}
+      className={className}
       title={title}
       description={description}
       footer={

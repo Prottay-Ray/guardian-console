@@ -106,7 +106,36 @@ describe('credentials', () => {
       name: 'Connect booking-service to Production',
     });
     expect(within(dialog).getByDisplayValue('only-once')).toBeInTheDocument();
+    // The secret has a place of its own, because everything else may be committed.
+    expect(within(dialog).getByRole('group', { name: 'Settings' })).not.toHaveTextContent(
+      'only-once',
+    );
     expect(sent).toEqual([{ environmentId: 3 }]);
+  });
+
+  it('come with everything to paste into the service, also later without the secret', async () => {
+    server.use(
+      get(
+        '/services/5/credentials',
+        page([credential({ id: 8 }), credential({ id: 7, status: 'RETIRING' })]),
+      ),
+    );
+    openPage('/services/5');
+    const development = await inEnvironment('Development');
+    await userEvent.click(development.getByRole('button', { name: /^Configuration/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.type(dialog.getByLabelText('Address of guardian-server'), 'https://g.test');
+    const settings = dialog.getByRole('group', { name: 'Settings' });
+    expect(settings).toHaveTextContent(
+      'guardian.service-name=booking-service guardian.server-url=https://g.test guardian.credential-id=8 guardian.credential-secret=${GUARDIAN_CREDENTIAL_SECRET}',
+    );
+    await userEvent.click(dialog.getByRole('radio', { name: 'Environment' }));
+    expect(settings).toHaveTextContent('GUARDIAN_CREDENTIAL_ID=8');
+    expect(dialog.getByRole('group', { name: 'Command' })).toHaveTextContent(
+      'openssl rand -base64 32',
+    );
+    expect(dialog.getByText(/every service in Development needs the same key/)).toBeVisible();
+    expect(dialog.getByText(/rotate the credential to get another one/)).toBeVisible();
   });
 
   it('are not shown to members', async () => {

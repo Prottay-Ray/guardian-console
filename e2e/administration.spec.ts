@@ -12,6 +12,14 @@ test('generates, rotates and revokes a credential', async ({ page }) => {
   secrets.push(await storeSecret());
   expect(new Set(secrets).size).toBe(2);
 
+  // Everything but the secret can be seen again.
+  await page.getByRole('button', { name: 'Configuration for Staging' }).click();
+  const configuration = page.getByRole('dialog', { name: /^Connect / });
+  await expect(configuration.getByRole('group', { name: 'Settings' })).toContainText(
+    `guardian.service-name=${service.name}`,
+  );
+  await configuration.getByRole('button', { name: 'Done' }).click();
+
   const table = page.getByRole('table', { name: 'Credentials for Staging' });
   await expect(table.getByText('Retiring')).toBeVisible();
   await table
@@ -39,14 +47,6 @@ test('generates, rotates and revokes a credential', async ({ page }) => {
   }
 });
 
-test('a failed refresh does not take the new secret away', async ({ page }) => {
-  const service = await new TestApi(page).createService(unique('sdk'));
-  await page.clock.install();
-  await page.goto(`/services/${service.id}`);
-  await page.getByRole('button', { name: 'Generate credential for Staging' }).click();
-  const dialog = page.getByRole('dialog', { name: /^Connect / });
-  await expect(dialog).toBeVisible();
-
 test('limits from which networks a service connects', async ({ page }) => {
   const service = await new TestApi(page).createService(unique('sdk'));
   await page.goto(`/services/${service.id}`);
@@ -66,6 +66,14 @@ test('limits from which networks a service connects', async ({ page }) => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
   }
 });
+
+test('a failed refresh does not take the new secret away', async ({ page }) => {
+  const service = await new TestApi(page).createService(unique('sdk'));
+  await page.clock.install();
+  await page.goto(`/services/${service.id}`);
+  await page.getByRole('button', { name: 'Generate credential for Staging' }).click();
+  const dialog = page.getByRole('dialog', { name: /^Connect / });
+  await expect(dialog).toBeVisible();
 
   let refused = 0;
   await page.route(`**/api/v1/services/${service.id}`, (route) => {

@@ -99,7 +99,11 @@ Until a flow is published, the home page of an administrator shows four steps: a
   - The dialog says that Guardian sees the address of a load balancer or NAT. The console cannot know which address that is.
   - Wrong entries get the message of the server beside them. If someone else changed the list, nothing is overwritten.
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
-- **Connecting a service:** a new credential opens a dialog with everything the SDK needs for this service and environment. It is the place for the configuration to copy, once the names of the SDK's settings are final.
+- **Connecting a service:** a new credential opens a dialog with everything to paste into the service: the dependency, the settings as properties, YAML or environment variables, the secret, and the key for the cookies. "Configuration" shows the same again later, without the secret.
+  - The secret is only ever shown as an environment variable. The lines for a file refer to that variable, so all of them can be committed.
+  - Services share the key for the cookies, and guardian-server must not know it. The console therefore shows the command that creates one, and does not create one itself.
+  - The console does not know how services reach guardian-server, so it asks for the address. The browser remembers it.
+  - The version of the SDK is the one of the console, because both are released together.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.
 - **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. The email address is only chosen once, so the form says so and the drawer shows it as text. Changing your own role or status warns that it signs you out. The last-administrator error is explained in place.
 

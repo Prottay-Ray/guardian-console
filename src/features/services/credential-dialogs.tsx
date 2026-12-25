@@ -6,6 +6,7 @@ import type { Credential, Environment, IssuedCredential } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CopyField } from '@/components/ui/copy-field';
 import { OneTimeDialog } from '@/components/ui/one-time-dialog';
+import { SdkConfiguration } from './sdk-configuration';
 
 export function RevokeDialog({
   credential,
@@ -61,16 +62,18 @@ export function SecretDialog({ issued, environment, onClose }: SecretDialogProps
   return (
     <OneTimeDialog
       title={`Connect ${issued.serviceName} to ${environment.name}`}
-      description="Give these values to the Guardian SDK in this service. The secret is shown only now. If you lose it, rotate the credential to get another one."
+      description="The secret is shown only now. If you lose it, rotate the credential to get another one. You can see everything else again later."
       confirmation="I have stored the secret"
+      className="max-w-3xl"
       onClose={onClose}
     >
-      <CopyField label="Service name" value={issued.serviceName} />
-      <CopyField label="Credential ID" value={String(issued.credentialId)} />
       <CopyField label="Secret" value={issued.secret} />
-      <p className="text-muted">
-        Keep the secret where the service keeps its other secrets, and never in its code.
-      </p>
+      <SdkConfiguration
+        serviceName={issued.serviceName}
+        environment={environment}
+        credentialId={issued.credentialId}
+        secret={issued.secret}
+      />
     </OneTimeDialog>
   );
 }

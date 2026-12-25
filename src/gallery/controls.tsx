@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChipsInput } from '@/components/ui/chips-input';
 import { Checkbox, Radio, RadioGroup } from '@/components/ui/choice';
 import { CopyButton } from '@/components/ui/copy-button';
+import { CodeBlock } from '@/components/ui/code-block';
 import { CopyField } from '@/components/ui/copy-field';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field, Input, Textarea } from '@/components/ui/field';
@@ -253,6 +254,12 @@ export const CONTROLS: readonly PartGroup[] = [
         file: 'copy-field',
         use: 'A value to take elsewhere, such as a secret.',
         Demo: () => <CopyField label="Access key" value="gk_example_only" />,
+      },
+      {
+        name: 'CodeBlock',
+        file: 'code-block',
+        use: 'Lines to paste into a file or a terminal.',
+        Demo: () => <CodeBlock label="Command" code="openssl rand -base64 32" />,
       },
     ],
   },

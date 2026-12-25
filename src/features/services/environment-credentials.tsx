@@ -14,6 +14,7 @@ import { RevokeDialog, SecretDialog } from './credential-dialogs';
 import { credentialState } from './credential-state';
 import { CredentialTable } from './credential-table';
 import { credentialsQuery } from './queries';
+import { ConfigurationDialog } from './sdk-configuration';
 
 interface EnvironmentCredentialsProps {
   service: Service;
@@ -28,10 +29,15 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
   const [isRotating, setRotating] = useState(false);
   const [revoking, setRevoking] = useState<Credential | null>(null);
   // Kept only here, so the secret is gone from memory once the dialog is closed.
+  const [isConfiguring, setConfiguring] = useState(false);
   const [issued, setIssued] = useState<IssuedCredential | null>(null);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: credentialsQuery(service.id).queryKey });
-  const hasActive = credentials.some((it) => credentialState(it, now) === 'Active');
+  // The newest one, because that is the one to deploy.
+  const active = credentials
+    .filter((it) => credentialState(it, now) === 'Active')
+    .toSorted((a, b) => b.id - a.id)[0];
+  const hasActive = active !== undefined;
   const canSignIn = credentials.some((it) =>
     ['Active', 'Retiring'].includes(credentialState(it, now)),
   );
@@ -62,9 +68,19 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
             No credential yet, so the service cannot connect here.
           </p>
         )}
+        {active && (
+          <Button
+            size="sm"
+            className="ml-auto"
+            aria-label={`Configuration for ${environment.name}`}
+            onClick={() => setConfiguring(true)}
+          >
+            Configuration
+          </Button>
+        )}
         <Button
           size="sm"
-          className="ml-auto"
+          className={hasActive ? undefined : 'ml-auto'}
           aria-label={`${hasActive ? 'Rotate' : 'Generate'} credential for ${environment.name}`}
           pending={issue.isPending && !isRotating}
           disabled={isOff}
@@ -114,6 +130,14 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
           isInUse={['Active', 'Retiring'].includes(credentialState(revoking, now))}
           onClose={() => setRevoking(null)}
           onRevoked={refresh}
+        />
+      )}
+      {isConfiguring && active && (
+        <ConfigurationDialog
+          serviceName={service.name}
+          environment={environment}
+          credentialId={active.id}
+          onClose={() => setConfiguring(false)}
         />
       )}
       {issued && (

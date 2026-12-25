@@ -17,7 +17,7 @@ The first release will be 1.0.0.
 - After publishing, the time until the new version takes effect in all services
 - Projects, with access levels for people on projects and single flows, and a list of everyone who has
   access and why
-- Services with credentials and allowed networks for each environment, staging environments, and users
+- Services with credentials, allowed networks and the configuration to paste for each environment, staging environments, and users
 - Password links by email when the server can send them
 - A guide from an empty installation to the first published flow
 - Everything except building a flow also works on a phone
