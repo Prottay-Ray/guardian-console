@@ -20,7 +20,15 @@ import {
   type FocusRequest,
   type Selection,
 } from '@/features/flow-graph';
-import { BackToFlowsLink, environmentsRunning, flowQuery, versionsQuery } from '@/features/flows';
+import {
+  BackToFlowsLink,
+  effectiveFrom,
+  environmentsRunning,
+  flowQuery,
+  settingsIn,
+  versionsQuery,
+} from '@/features/flows';
+import { useNow } from '@/lib/use-now';
 import { PublishDialog } from '@/features/publishing';
 import { useServiceNames } from '@/features/services';
 import { ChangeList } from './change-list';
@@ -78,11 +86,17 @@ function Comparison({ flow, versions, from, to }: ComparisonProps) {
   const navigate = useNavigate({ from: '/flows/$flowId/compare' });
   const [isPublishing, setPublishing] = useState(false);
   const environments = useQuery(environmentsQuery).data ?? [];
+  const now = useNow(5000);
   const noteOf = (version: FlowVersion) =>
     version.status === 'DRAFT'
       ? 'draft'
       : environmentsRunning(flow, environments, version.id)
-          .map((environment) => environment.name)
+          .map((environment) => {
+            const at = effectiveFrom(
+              settingsIn(flow, environment.id).filter((it) => it.versionId === version.id),
+            );
+            return at && Date.parse(at) > now ? `${environment.name} soon` : environment.name;
+          })
           .join(', ') || undefined;
   const detail = useQuery({
     ...drawnVersionQuery(flow.id, to?.id ?? 0),

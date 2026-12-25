@@ -11,6 +11,7 @@ import type { FlowOrder, SortableColumn } from './flows-search';
 import { ModeLabel } from './mode-label';
 import { ProjectName } from './project-name';
 import { settingsIn } from './settings';
+import { TakesEffect } from './takes-effect';
 
 interface FlowTableProps {
   flows: Flow[];
@@ -110,6 +111,7 @@ function EnvironmentState({ flow, environment }: { flow: Flow; environment: Envi
         <>
           <span className="font-medium">v{whole.version}</span>
           <ModeLabel mode={whole.enforcementMode} />
+          <TakesEffect at={whole.effectiveAt} />
         </>
       ) : (
         (whole ?? running === 0) && <span className="text-muted">Off</span>

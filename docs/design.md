@@ -86,6 +86,7 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Compare:** a summary sentence, then changes per stage with old and new values, plus a canvas with added, removed and changed stages marked. Stages that only moved are folded into one line.
 - **Publish dialog:** version, environment, whole environment or some audiences, mode and comment, and what this changes compared with the current setting.
   - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
+  - A new version takes effect up to 60 seconds later, because all services change at the same moment. The dialog says so, and every place that shows the running version counts the seconds down. Otherwise people would think that publishing had failed.
   - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
   - Publishing to a target that already has a setting changes that setting. People do not have to know whether one exists.
   - When someone else was faster, the dialog stays open with everything that was entered, and says who changed what. An audience that belongs to another setting is named, with a button to change that setting instead.
@@ -190,8 +191,8 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 | Access lowered to Viewer             | Editing stops. Choose "Download my copy", "Try again" once a manager has given access back, or leave                                                                                   |
 | Access removed                       | Says that the access was removed or the flow deleted, because the server cannot say which, and offers the download                                                                     |
 | Signed out while editing             | Sign-in dialog over the canvas, then the pending update is retried. A different user is sent to the home page                                                                          |
-| Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                     |
 | Network refused while editing        | A page over the canvas says so. After "Try again" works, the pending update is retried                                                                                                 |
+| Session expired or gone              | Explains this and offers to open the newest version; local edits can be downloaded                                                                                                     |
 | Leaving with changes not in a draft  | "Save draft and leave", "Leave" (says how long the working copy is kept), "Discard changes and leave" (deletes the working copy) or "Stay". Signing out asks the same first            |
 | Offline or 503                       | A persistent "Not saved, retrying" state with backoff                                                                                                                                  |
 

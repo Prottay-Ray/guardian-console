@@ -8,6 +8,7 @@ import {
   flow,
   flowVersion,
   member,
+  personAccess,
   project,
   publication,
   publicationState,
@@ -28,6 +29,25 @@ beforeEach(() => {
     get('/flows/3/versions', page([flowVersion()])),
     get('/flows/3/publications', page([])),
     get('/flows/3/members', { items: [member()] }),
+    get('/flows/3/access', {
+      items: [
+        personAccess(),
+        personAccess({
+          userId: 4,
+          displayName: 'Vera Viewer',
+          accessLevel: 'EDITOR',
+          grants: [
+            { source: 'PROJECT', accessLevel: 'EDITOR' },
+            { source: 'FLOW', accessLevel: 'VIEWER' },
+          ],
+        }),
+        personAccess({
+          userId: 9,
+          displayName: 'Finn Flow',
+          grants: [{ source: 'FLOW', accessLevel: 'MANAGER' }],
+        }),
+      ],
+    }),
   );
 });
 
@@ -80,7 +100,16 @@ describe('what someone sees of a flow', () => {
     expect((await settingsIn('Production')).getByRole('switch')).toBeChecked();
     expect(publishButtons()).toContain('Publish to Production');
     await userEvent.click(screen.getByRole('tab', { name: 'People' }));
-    expect(await screen.findByRole('row', { name: /Vera Viewer/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('combobox', { name: 'Access of Vera Viewer' }),
+    ).toBeInTheDocument();
+    // Also who has access through something else, and what counts in the end.
+    const others = within(await screen.findByRole('table', { name: 'Also have access' }));
+    expect(
+      others.getByRole('row', { name: /Vera Viewer.*Editor Added to the project as Editor$/ }),
+    ).toBeInTheDocument();
+    expect(others.getByRole('row', { name: /Asha Admin/ })).toBeInTheDocument();
+    expect(others.queryByRole('row', { name: /Finn Flow/ })).not.toBeInTheDocument();
   });
 
   it('when it is archived: nothing to change, except restoring it', async () => {
@@ -159,6 +188,52 @@ describe('switching a setting', () => {
       await screen.findByRole('row', { name: /Whole environment Version 1 Enforce/ }),
     ).toBeInTheDocument();
   });
+});
+
+describe('a version that was just published', () => {
+  const inSeconds = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
+
+  it('says when it takes effect, until it has', async () => {
+    show({ settings: [setting({ effectiveAt: inSeconds(2) })] });
+    const table = await settingsIn('Development');
+    expect(table.getByText(/Takes effect in [12] s/)).toBeInTheDocument();
+    await waitFor(() => expect(table.queryByText(/Takes effect/)).not.toBeInTheDocument(), {
+      timeout: 4000,
+    });
+  });
+
+  it('says so beside the version too, but not while it is off', async () => {
+    show(
+      {
+        settings: [
+          setting({ effectiveAt: inSeconds(50) }),
+          setting({ id: 13, environmentId: 3, enabled: false, effectiveAt: inSeconds(50) }),
+        ],
+      },
+      '',
+    );
+    const versions = within(await screen.findByRole('table', { name: 'Versions' }));
+    expect(await versions.findAllByText(/Takes effect in/)).toHaveLength(1);
+  });
+});
+
+it('removes a setting with a comment for the history', async () => {
+  show({ settings: [setting({ revision: 2 })] });
+  const sent: unknown[] = [];
+  server.use(
+    http.post(api('/flows/3/environments/1/settings/11/remove'), async ({ request }) => {
+      sent.push(await request.json());
+      server.use(get('/flows/3', flow()));
+      return HttpResponse.json(flow());
+    }),
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Remove for Whole environment' }),
+  );
+  const dialog = within(await screen.findByRole('alertdialog'));
+  await userEvent.type(dialog.getByLabelText('Comment (optional)'), ' Not needed ');
+  await userEvent.click(dialog.getByRole('button', { name: 'Remove' }));
+  await waitFor(() => expect(sent).toEqual([{ revision: 2, comment: 'Not needed' }]));
 });
 
 it('shows the history of one environment, with what was there before', async () => {

@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useActorName } from '@/features/auth';
-import { audienceText, ModeLabel } from '@/features/flows';
+import { audienceText, effectiveFrom, ModeLabel, TakesEffect } from '@/features/flows';
 import { PublishFailure } from '@/features/publishing';
 import { formatDateTime } from '@/lib/format';
 import { RemoveSettingDialog } from './remove-setting-dialog';
@@ -129,6 +129,7 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
         >
           Version {setting.version}
         </Link>
+        <TakesEffect at={effectiveFrom([setting])} className="block" />
       </Td>
       <Td label="Mode">
         <ModeLabel mode={setting.enforcementMode} />

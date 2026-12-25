@@ -14,11 +14,13 @@ The first release will be 1.0.0.
   with the keyboard alone
 - Each stage says whether it counts exactly once, which depends on where its run is kept
 - Versions that can be compared, published to environments and audiences, and gone back to
-- Projects, with access levels for people on projects and single flows
+- After publishing, the time until the new version takes effect in all services
+- Projects, with access levels for people on projects and single flows, and a list of everyone who has
+  access and why
 - Services with credentials for each environment, staging environments, and users
 - Password links by email when the server can send them
 - A guide from an empty installation to the first published flow
 - Everything except building a flow also works on a phone
 - Light and dark themes
-- A container image that runs without root and with a read-only file system, with a health check
 - A page that says so when Guardian does not accept the network of the browser
+- A container image that runs without root and with a read-only file system, with a health check

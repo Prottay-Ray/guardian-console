@@ -111,8 +111,9 @@ describe('publishing a version', () => {
     await choose('Version', 'Version 1');
     await click('Publish to Development');
     expect(
-      await screen.findByRole('dialog', { name: 'Version 1 runs in Development' }),
+      await screen.findByRole('dialog', { name: 'Version 1 is published to Development' }),
     ).toBeInTheDocument();
+    expect(dialog().getByText(/New runs use it in about a minute/)).toBeInTheDocument();
     await click('Continue with Staging');
     expect(dialog().getByRole('combobox', { name: 'Version' })).toHaveTextContent('Version 1');
     await click('Publish to Staging');

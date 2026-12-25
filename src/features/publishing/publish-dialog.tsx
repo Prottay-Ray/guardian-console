@@ -14,6 +14,10 @@ import { usePublish, type PublishStart, type Publishing } from './use-publish';
 
 export type { PublishStart };
 
+/** Or people think that publishing failed, because nothing changes at once. */
+const TAKES_EFFECT =
+  'New runs use it in about a minute, because all services change at the same moment.';
+
 interface PublishDialogProps {
   flow: Flow;
   /** Newest first. */
@@ -39,8 +43,16 @@ export function PublishDialog({ flow, versions, start = {}, onClose }: PublishDi
       <Dialog
         open
         onOpenChange={onClose}
-        title={`Version ${version.version} runs in ${environment.name}`}
-        description={`You can publish the same version to ${next.name} now, or later from the page of the flow.`}
+        title={`Version ${version.version} is published to ${environment.name}`}
+        description={
+          <>
+            <p>{TAKES_EFFECT}</p>
+            <p className="mt-2">
+              You can publish the same version to {next.name} now, or later from the page of the
+              flow.
+            </p>
+          </>
+        }
         footer={
           <>
             <Button onClick={onClose}>Done</Button>
@@ -73,7 +85,9 @@ export function PublishDialog({ flow, versions, start = {}, onClose }: PublishDi
         if (next) {
           setFinished({ version, environment, next });
         } else {
-          toast.success(`Version ${version.version} runs in ${environment.name}`);
+          toast.success(`Version ${version.version} is published to ${environment.name}`, {
+            description: TAKES_EFFECT,
+          });
           onClose();
         }
       }}

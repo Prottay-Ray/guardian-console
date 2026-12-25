@@ -1,20 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Flow, FlowVersion } from '@/api/types';
+import type { Environment, Flow, FlowVersion } from '@/api/types';
 import { Badge } from '@/components/ui/badge';
 import { environmentsQuery } from '@/features/environments';
-import { environmentsRunning } from '@/features/flows';
+import { effectiveFrom, environmentsRunning, settingsIn, TakesEffect } from '@/features/flows';
 
 /** Where a version runs. One that runs nowhere shows whether it could. */
 export function VersionBadges({ flow, version }: { flow: Flow; version: FlowVersion }) {
   const environments = useQuery(environmentsQuery).data ?? [];
   const running = environmentsRunning(flow, environments, version.id);
+  const effectiveIn = (environment: Environment) =>
+    effectiveFrom(
+      settingsIn(flow, environment.id).filter((setting) => setting.versionId === version.id),
+    );
   return (
     <span className="inline-flex flex-wrap gap-1.5">
       {running.map((environment) => (
-        <Badge key={environment.id} tone="success">
-          <span className="sr-only">Runs in </span>
-          {environment.name}
-        </Badge>
+        <span key={environment.id} className="inline-flex flex-wrap items-center gap-x-1.5">
+          <Badge tone="success">
+            <span className="sr-only">Runs in </span>
+            {environment.name}
+          </Badge>
+          <TakesEffect at={effectiveIn(environment)} />
+        </span>
       ))}
       {version.status === 'DRAFT' ? (
         <Badge tone="warning">Draft</Badge>

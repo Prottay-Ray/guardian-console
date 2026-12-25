@@ -16,6 +16,12 @@ export function settingsIn(flow: Flow, environmentId: number): FlowSetting[] {
     );
 }
 
+/** When the first of the settings that are on takes effect, or `null` when none is on. */
+export function effectiveFrom(settings: readonly FlowSetting[]): string | null {
+  const times = settings.filter((it) => it.enabled).map((it) => it.effectiveAt);
+  return times.toSorted((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+}
+
 /** The environments that a flow or one of its versions is on in. */
 export function environmentsRunning(
   flow: Flow,
