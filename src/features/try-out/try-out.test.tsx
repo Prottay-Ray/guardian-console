@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type { TryRequest, TryStepResult } from '@/api/types';
 import { background, get, openPage } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
@@ -18,8 +18,13 @@ const NOTHING: TryStepResult = {
   blockedReason: null,
   rule: null,
   matchers: [],
-  check: null,
+  requestCheck: null,
+  responseCheck: null,
+  request: { method: 'POST', path: '/', query: {}, headers: {}, body: {}, bodyProblem: null },
+  response: null,
   runAfter: null,
+  runExpired: false,
+  removedFromContext: [],
 };
 
 /** Every request that was tried, in the order in which the server got them. */
@@ -88,15 +93,15 @@ it('goes through the whole flow, says why a stage is blocked and leads to its ch
         storagePolicy: 'CLIENT',
         expiresAfterMs: 300_000,
         context: { price: 450 },
-        removedFromContext: ['userId'],
       },
+      removedFromContext: ['userId'],
     },
     {
       outcome: 'BLOCKED',
       stageKey: KEYS.initiate,
       blockedReason: 'FLOW_VIOLATION',
       rule: 'REQUEST_CHECK',
-      check: {
+      requestCheck: {
         result: 'FALSE',
         parts: [
           { start: 0, end: 20, result: 'TRUE', reads: [] },
@@ -105,8 +110,8 @@ it('goes through the whole flow, says why a stage is blocked and leads to its ch
             end: 60,
             result: 'FALSE',
             reads: [
-              { name: 'request.body.amount', value: 500 },
-              { name: 'context.price', missing: true },
+              { name: 'request.body.amount', value: 500, missing: false, shortened: false },
+              { name: 'context.price', value: null, missing: true, shortened: false },
             ],
           },
         ],
@@ -147,7 +152,9 @@ it('warns when no stage matches, and shows which part of the closest one did not
               start: 28,
               end: 57,
               result: 'FALSE',
-              reads: [{ name: 'request.path', value: '/payment' }],
+              reads: [
+                { name: 'request.path', value: '/payment', missing: false, shortened: false },
+              ],
             },
           ],
         },
@@ -163,6 +170,34 @@ it('warns when no stage matches, and shows which part of the closest one did not
   await userEvent.click(panel.getByRole('button', { name: 'Go to its request, Initiate payment' }));
   const settings = within(screen.getByRole('complementary', { name: 'Settings' }));
   expect(await settings.findByDisplayValue('Initiate payment')).toBeVisible();
+});
+
+it('says when a run was over, and when a body cannot be read', async () => {
+  const response = { statusCode: 200, headers: {}, body: null, bodyProblem: 'UNSUPPORTED_TYPE' };
+  answer(
+    { outcome: 'BLOCKED', rule: 'RUN', blockedReason: 'FLOW_RUN_NOT_FOUND', runExpired: true },
+    {
+      outcome: 'NOT_DONE',
+      rule: 'RESPONSE_CHECK',
+      response: response as TryStepResult['response'],
+    },
+  );
+  const panel = await openPanel();
+  await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+  expect(await panel.findByText('The time of the run was over before this request.')).toBeVisible();
+  await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+  expect(await panel.findByText(/Guardian cannot read the body of the answer/)).toBeVisible();
+});
+
+it('keeps an error in the panel, so that the flow stays on the screen', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  answer({ request: undefined });
+  const panel = await openPanel();
+  await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
+  expect(await screen.findByText(/The result cannot be shown/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Initiate payment' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+  expect(await screen.findByRole('button', { name: 'Try the whole flow' })).toBeVisible();
 });
 
 it('never sends the secrets of a pasted command', async () => {

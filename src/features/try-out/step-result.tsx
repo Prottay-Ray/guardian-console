@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { FlowGraph, TryRun, TryStepResult } from '@/api/types';
+import type { FlowGraph, TryEvaluation, TryStepResult } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { nameOf, STORAGE_LABELS, validatorOf } from '@/features/flow-graph';
@@ -7,7 +7,15 @@ import { useServiceNames } from '@/features/services';
 import { formatDuration } from '@/lib/format';
 import { Evaluation, showValue } from './evaluation';
 import { statusOf, type StepDraft } from './model/steps';
-import { explanation, headline, lookOf, MATCHER_SETTING, RULE_SETTINGS, stageIn } from './words';
+import {
+  bodyProblems,
+  explanation,
+  headline,
+  lookOf,
+  MATCHER_SETTING,
+  RULE_SETTINGS,
+  stageIn,
+} from './words';
 
 interface StepResultProps {
   graph: FlowGraph;
@@ -21,12 +29,10 @@ interface StepResultProps {
 /** What Guardian would do with one request, and why. */
 export function StepResult({ graph, step, result, onChange, onGoTo }: StepResultProps) {
   const { Icon, color } = lookOf(result);
-  const { stageKey, rule, check, outcome } = result;
+  const { stageKey, rule, outcome } = result;
   const stage = stageIn(graph, stageKey);
-  const setting = outcome === 'CANNOT_TRY' ? MATCHER_SETTING : rule && RULE_SETTINGS[rule];
+  const setting = rule === 'MATCHER' ? MATCHER_SETTING : rule && RULE_SETTINGS[rule];
   const validator = stage && validatorOf(stage);
-  const source =
-    rule === 'RESPONSE_CHECK' ? validator?.responseValidator : validator?.requestValidator;
   return (
     <div className="flex gap-2.5">
       <Icon className={`mt-0.5 size-5 shrink-0 ${color}`} aria-hidden />
@@ -35,8 +41,20 @@ export function StepResult({ graph, step, result, onChange, onGoTo }: StepResult
           <h3 className="text-base wrap-anywhere">{headline(result, graph)}</h3>
           <p>{explanation(result, graph, statusOf(step))}</p>
         </div>
-        {check && source && <Evaluation source={source} evaluation={check} />}
-        {(outcome === 'NO_STAGE' || rule === 'MATCHER') && (
+        {bodyProblems(result).map((problem) => (
+          <p key={problem}>{problem}</p>
+        ))}
+        <Check
+          title="Request check"
+          source={validator?.requestValidator}
+          evaluation={result.requestCheck}
+        />
+        <Check
+          title="Response check"
+          source={validator?.responseValidator}
+          evaluation={result.responseCheck}
+        />
+        {(outcome === 'NO_STAGE' || (outcome === 'BLOCKED' && rule === 'MATCHER')) && (
           <Matchers graph={graph} result={result} onGoTo={onGoTo} />
         )}
         {outcome === 'SEVERAL_SERVICES' && (
@@ -49,6 +67,24 @@ export function StepResult({ graph, step, result, onChange, onGoTo }: StepResult
         )}
       </div>
     </div>
+  );
+}
+
+interface CheckProps {
+  title: string;
+  source: string | null | undefined;
+  evaluation: TryEvaluation | null;
+}
+
+function Check({ title, source, evaluation }: CheckProps) {
+  return (
+    source &&
+    evaluation && (
+      <section className="flex flex-col gap-1.5">
+        <h4>{title}</h4>
+        <Evaluation source={source} evaluation={evaluation} />
+      </section>
+    )
   );
 }
 
@@ -90,7 +126,9 @@ function ServiceChoice({
   onChange,
 }: Pick<StepResultProps, 'graph' | 'result' | 'step' | 'onChange'>) {
   const names = useServiceNames();
-  const ids = result.matchers.flatMap(({ stageKey }) => stageIn(graph, stageKey)?.serviceId ?? []);
+  const ids = result.matchers
+    .filter(({ evaluation }) => evaluation.result === 'TRUE')
+    .flatMap(({ stageKey }) => stageIn(graph, stageKey)?.serviceId ?? []);
   return (
     <Select
       aria-label="Service that gets the request"
@@ -104,8 +142,15 @@ function ServiceChoice({
 }
 
 /** What the run is like after the request. */
-export function RunAfter({ graph, run }: { graph: FlowGraph; run: TryRun | null }) {
-  if (run === null) {
+export function RunAfter({
+  graph,
+  result,
+}: {
+  graph: FlowGraph;
+  result: TryStepResult | undefined;
+}) {
+  const run = result?.runAfter;
+  if (!run) {
     return <p className="text-muted">No run is left after this request.</p>;
   }
   const stage = stageIn(graph, run.stageKey);
@@ -124,10 +169,10 @@ export function RunAfter({ graph, run }: { graph: FlowGraph; run: TryRun | null 
               </div>
             ))}
       </Fact>
-      {run.removedFromContext.length > 0 && (
+      {result.removedFromContext.length > 0 && (
         <Fact label="Not kept">
           <span className="font-mono text-xs wrap-anywhere">
-            {run.removedFromContext.join(', ')}
+            {result.removedFromContext.join(', ')}
           </span>
           <p className="text-xs text-muted">The context to keep of this stage leaves them out.</p>
         </Fact>

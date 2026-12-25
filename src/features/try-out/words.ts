@@ -7,9 +7,6 @@ import { known } from '@/lib/known';
 const STATUS_CODES: Record<BlockedReason, number> = {
   FLOW_VIOLATION: 409,
   FLOW_RUN_NOT_FOUND: 409,
-  FLOW_RUN_BUSY: 409,
-  FLOW_BODY_TOO_LARGE: 413,
-  FLOW_UNAVAILABLE: 503,
 };
 
 const OUTCOME_LOOKS = {
@@ -63,7 +60,10 @@ export function headline(result: TryStepResult, graph: FlowGraph): string {
       return `${name}: the request goes through, but does not count`;
     case 'BLOCKED': {
       const reason = result.blockedReason;
-      return `${name} is blocked${reason ? `: ${STATUS_CODES[reason]} ${reason}` : ''}`;
+      const status = reason && known(STATUS_CODES, reason);
+      return [`${name} is blocked`, reason && [status, reason].filter(Boolean).join(' ')]
+        .filter(Boolean)
+        .join(': ');
     }
     case 'NO_STAGE':
       return 'No stage matches';
@@ -77,33 +77,70 @@ export function headline(result: TryStepResult, graph: FlowGraph): string {
 export function explanation(result: TryStepResult, graph: FlowGraph, status: number): string {
   switch (result.outcome) {
     case 'DONE':
-      return 'The run goes on from here.';
+      return result.runAfter ? 'The run goes on from here.' : 'No run goes on after it.';
     case 'NO_STAGE':
       return 'Guardian lets this request through unchecked, so the flow does not protect it.';
     case 'SEVERAL_SERVICES':
       return 'Each service only knows its own stages. Choose the one that gets this request.';
     case 'CANNOT_TRY':
-      return cannotTry(stageIn(graph, result.stageKey));
+      return cannotTry(result.rule, stageIn(graph, result.stageKey));
     case 'NOT_DONE':
     case 'BLOCKED':
-      return result.rule ? ruleText(result.rule, stageIn(graph, result.stageKey), status) : '';
+      return ruleText(result, stageIn(graph, result.stageKey), status);
   }
 }
 
-function cannotTry(stage: Stage | undefined): string {
+function cannotTry(rule: TryRule | null, stage: Stage | undefined): string {
   const policy = stage?.identifier?.resolutionPolicy;
-  return policy && usesLookup(policy)
-    ? 'It finds its run by lookup, which cannot be tried yet.'
-    : 'It has a mistake. Fix the problems of this stage first.';
+  switch (rule) {
+    case 'RESOLUTION':
+      return policy && usesLookup(policy)
+        ? 'It finds its run by lookup, which cannot be tried yet.'
+        : 'It does not say yet how it finds its run.';
+    case 'STORAGE':
+      return 'Another stage follows, but it does not say yet where and how long the run is kept.';
+    case 'MATCHER':
+      return 'The expression that recognizes its request has a mistake.';
+    case 'REQUEST_CHECK':
+      return 'Its request check has a mistake.';
+    case 'RESPONSE_CHECK':
+      return 'Its response check has a mistake.';
+    default:
+      return 'It has a mistake. Fix the problems of this stage first.';
+  }
 }
 
-function ruleText(rule: TryRule, stage: Stage | undefined, status: number): string {
+/** Why an expression could not read a body. It decides nothing when no expression reads it. */
+export function bodyProblems({ outcome, rule, request, response }: TryStepResult): string[] {
+  return [
+    ...(outcome !== 'DONE' && request.bodyProblem !== null
+      ? [bodyProblem('request', request.bodyProblem)]
+      : []),
+    ...(rule === 'RESPONSE_CHECK' && response && response.bodyProblem !== null
+      ? [bodyProblem('answer', response.bodyProblem)]
+      : []),
+  ];
+}
+
+function bodyProblem(of: 'request' | 'answer', problem: 'UNSUPPORTED_TYPE' | 'INVALID_JSON') {
+  return problem === 'INVALID_JSON'
+    ? `The body of the ${of} is not valid JSON, so no expression can read it.`
+    : `Guardian cannot read the body of the ${of}. The header Content-Type has to say that it is JSON${of === 'request' ? ' or a form' : ''}.`;
+}
+
+function ruleText(
+  { rule, runExpired }: TryStepResult,
+  stage: Stage | undefined,
+  status: number,
+): string {
   const { delayMinMs, delayMaxMs } = stage ? validatorOf(stage) : { delayMinMs: 0, delayMaxMs: 0 };
   switch (rule) {
     case 'MATCHER':
       return 'A matcher could not read the request. Then Guardian blocks it, even when another stage matches.';
     case 'RUN':
-      return 'There is no run to go on with. It has not started or has expired, or the request has no cookie.';
+      return runExpired
+        ? 'The time of the run was over before this request.'
+        : 'There is no run to go on with. It has not started, or the request has no cookie.';
     case 'ORDER':
       return 'The run is at a stage that does not lead here.';
     case 'REPETITION':
@@ -120,6 +157,8 @@ function ruleText(rule: TryRule, stage: Stage | undefined, status: number): stri
       return 'The response check failed.';
     case 'RESPONSE_STATUS':
       return `The application answered ${status}, and only a success counts.`;
+    default:
+      return rule ?? '';
   }
 }
 
@@ -130,5 +169,7 @@ export const RULE_SETTINGS: Partial<Record<TryRule, { field: string; label: stri
   TOO_LATE: { field: 'validator.delayMaxMs', label: 'Go to the time' },
   REQUEST_CHECK: { field: 'validator.requestValidator', label: 'Go to this check' },
   RESPONSE_CHECK: { field: 'validator.responseValidator', label: 'Go to this check' },
+  RESOLUTION: { field: 'identifier.resolutionPolicy', label: 'Go to this setting' },
+  STORAGE: { field: 'storagePolicy', label: 'Go to this setting' },
 };
 export const MATCHER_SETTING = { field: 'identifier.requestMatcher', label: 'Go to its request' };

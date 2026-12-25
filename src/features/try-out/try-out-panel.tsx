@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { ErrorBoundary } from '@/components/error-boundary';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Tabs } from '@/components/ui/tabs';
@@ -25,7 +26,33 @@ interface TryOutPanelProps {
 }
 
 /** Says what Guardian would do with requests that nobody has to send. */
-export function TryOutPanel({ tryOut, selectedStageKey, onGoTo, className }: TryOutPanelProps) {
+export function TryOutPanel(props: TryOutPanelProps) {
+  const { attempt, target, startOver } = props.tryOut;
+  return (
+    // A mistake in here must not take away the page on which someone builds a flow.
+    <ErrorBoundary
+      resetKey={`${target.id} ${target.revision} ${attempt.steps.length}`}
+      fallback={
+        <section
+          id="try-out"
+          aria-label="Try it out"
+          className={cn('border-t border-line bg-surface p-4', props.className)}
+        >
+          <Notice tone="danger">
+            <p>The result cannot be shown. The flow itself is not affected.</p>
+            <Button size="sm" className="mt-2" onClick={startOver}>
+              Start over
+            </Button>
+          </Notice>
+        </section>
+      }
+    >
+      <Panel {...props} />
+    </ErrorBoundary>
+  );
+}
+
+function Panel({ tryOut, selectedStageKey, onGoTo, className }: TryOutPanelProps) {
   const [isPasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState<PastedRequests | null>(null);
   const { attempt, add, results, selectedId, target, isWaiting } = tryOut;
@@ -225,7 +252,7 @@ function Step({ tryOut, step, onGoTo }: StepProps) {
           {
             value: 'run',
             label: 'Run after it',
-            content: <RunAfter graph={graph} run={result?.runAfter ?? null} />,
+            content: <RunAfter graph={graph} result={result} />,
           },
         ]}
       />

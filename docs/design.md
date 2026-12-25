@@ -246,14 +246,15 @@ The server returns only the basic problems while any exist, so the drawer then s
 
 - **Nobody starts with an empty page.** "Try the whole flow" adds a request for each stage on the shortest way to an end. With a stage selected, "Try only" that stage starts with a run that has just reached it, in a context that can be changed. The requests come from the forms of the settings, as far as an expression is one.
 - **"No stage matches" is amber, never green.** A wrong matcher does not block anything, it silently protects nothing. The panel shows which part of the closest matchers did not fit.
-- **A failed check shows its values,** condition by condition, with a button to the setting. On the page of a version the button selects the stage, because nothing can be changed there.
-- **The canvas and the outline mark the stages:** done, blocked or not counted. When several requests reach the same stage, the last one decides.
+- **A check shows its conditions,** and those that failed show their values, with a button to the setting. On the page of a version the button selects the stage, because nothing can be changed there.
+- **The canvas and the outline mark the stages:** done, blocked or not counted. When several requests reach the same stage, the last one decides. The canvas shows the whole flow in the space that the panel leaves, so that no mark is out of sight.
+- **A mistake in the panel stays in the panel.** Someone may be building a flow above it.
 - **What only the application knows, people write:** what it answers, which is a 200 at first, and what it stores in the context.
 - **Results come by themselves** after a pause, also when the flow changes, and always for the flow that the server has.
 - **`curl` is read in the browser and never run.** The host is dropped, and the values of `Authorization`, `Cookie` and headers with `token`, `key` or `secret` in their names are taken out before anything is sent. The panel says so. It cannot know what is secret in an address or a body, so it asks for invented values.
 - The panel says that its results are those of Enforce, and that simultaneous requests and other flows are not part of them.
 
-guardian-server does not have these two endpoints yet. Until its OpenAPI document has them, their types are written by hand in `src/api/try-out-types.ts`, and the end-to-end tests answer for the server. An older server gets a message in the panel instead of a result.
+An older server without these endpoints gets a message in the panel instead of a result. The types come from the OpenAPI document and the end-to-end tests ask the real server, because a stand-in once kept every test green while the feature was broken.
 
 ### Payload rules that are easy to get wrong
 

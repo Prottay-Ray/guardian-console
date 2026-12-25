@@ -102,4 +102,15 @@ export interface Page<T> {
   nextCursor: string | null;
 }
 
-export type * from './try-out-types';
+/** What trying out a flow sends: requests that nobody has to make. */
+export type TryRequest = Schemas['TryFlowRequest'];
+export type TryStep = Schemas['TrialStep'];
+export type HeaderLine = Schemas['HttpHeader'];
+export type TryResponse = Schemas['TriedFlowResponse'];
+export type TryStepResult = Schemas['TriedStep'];
+export type TryRule = NonNullable<TryStepResult['rule']>;
+export type BlockedReason = NonNullable<TryStepResult['blockedReason']>;
+export type TryRun = Schemas['TriedRun'];
+export type TryEvaluation = Schemas['Evaluation'];
+export type TryTruth = TryEvaluation['result'];
+export type TryRead = Schemas['ExpressionRead'];

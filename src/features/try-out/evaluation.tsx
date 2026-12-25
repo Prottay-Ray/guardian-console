@@ -36,16 +36,27 @@ export function Evaluation({ source, evaluation }: { source: string; evaluation:
 function Reads({ reads }: { reads: TryRead[] }) {
   return (
     <ul className="mt-0.5 font-mono text-xs wrap-anywhere text-muted">
-      {reads.map(({ name, value, missing }) => (
-        <li key={name}>
-          {name} is {missing ? <b className="font-medium text-ink">missing</b> : showValue(value)}
+      {reads.map((read) => (
+        <li key={read.name}>
+          {read.name} is{' '}
+          {read.missing ? <b className="font-medium text-ink">missing</b> : showRead(read)}
         </li>
       ))}
     </ul>
   );
 }
 
+/** The server only sends the beginning of a long text, and nothing of a long list or object. */
+function showRead({ value, shortened }: TryRead): string {
+  if (!shortened) {
+    return showValue(value);
+  }
+  return typeof value === 'string'
+    ? `a long text that begins with ${showValue(value)}`
+    : 'a long list or object';
+}
+
 /** As in an expression, so that the text "5" and the number 5 look different. */
 export function showValue(value: unknown): string {
-  return value === undefined ? 'nothing' : JSON.stringify(value);
+  return JSON.stringify(value);
 }

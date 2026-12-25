@@ -13,7 +13,8 @@ type Problem =
   | Schemas['SettingExistsProblem']
   | Schemas['ServiceInUseProblem']
   | Schemas['EnvironmentInUseProblem']
-  | Schemas['ServiceNotInProjectProblem'];
+  | Schemas['ServiceNotInProjectProblem']
+  | Schemas['TooMuchWorkProblem'];
 
 export type ErrorCode =
   | Problem['code']

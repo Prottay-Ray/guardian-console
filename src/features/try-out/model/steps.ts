@@ -67,10 +67,9 @@ export function titleOf({ method, target }: StepDraft): string {
 
 export function toRequest({ startAfter, steps }: Attempt): TryRequest {
   return {
-    startAfter: startAfter && {
-      stageKey: startAfter.stageKey,
-      context: toValues(startAfter.context),
-    },
+    ...(startAfter && {
+      startAfter: { stageKey: startAfter.stageKey, context: toValues(startAfter.context) },
+    }),
     steps: steps.map(toStep),
   };
 }
@@ -78,11 +77,12 @@ export function toRequest({ startAfter, steps }: Attempt): TryRequest {
 function toStep(draft: StepDraft): TryStep {
   return {
     afterMs: draft.afterMs,
-    serviceId: draft.serviceId,
+    // Without it, the server finds the service.
+    ...(draft.serviceId !== null && { serviceId: draft.serviceId }),
     sendsCookie: draft.sendsCookie,
     request: {
       method: draft.method,
-      target: draft.target.startsWith('/') ? draft.target : `/${draft.target}`,
+      target: targetOf(draft),
       headers: readHeaders(draft.headers),
       body: draft.body,
     },
@@ -95,9 +95,15 @@ function toStep(draft: StepDraft): TryStep {
   };
 }
 
-/** What is not a status yet counts as a success. */
+/** As a browser sends it: from the slash on, without the part after "#", and with encoded spaces. */
+function targetOf({ target }: StepDraft): string {
+  const sent = target.replace(/#.*$/, '').replace(/\s/g, encodeURIComponent);
+  return sent.startsWith('/') ? sent : `/${sent}`;
+}
+
+/** What is not a status that ends a request yet counts as a success. */
 export function statusOf({ status }: StepDraft): number {
-  return /^[1-5]\d\d$/.test(status) ? Number(status) : 200;
+  return /^[2-5]\d\d$/.test(status) ? Number(status) : 200;
 }
 
 export function readHeaders(text: string): HeaderLine[] {
