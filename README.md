@@ -55,8 +55,7 @@ one. To save time, CI runs only the tests with the tag `@every-browser` in these
 what browsers do differently, such as copying, dates, downloads and the second tab of single sign-on. Run
 all of them on your computer before a release, and when you change something of that kind.
 
-When WebKit hangs while it opens a page on a Mac, also without the console, the problem is macOS. The
-image `mcr.microsoft.com/playwright` has the same engine for Linux, as CI uses it. Give it the version of
+WebKit can hang on a Mac while it opens any page, even an empty one. We do not know why. The image `mcr.microsoft.com/playwright` has the same engine for Linux, as CI uses it. Give it the version of
 Playwright in `package.json`.
 
 Start the server without email for them, because they pass on the password links themselves. The
