@@ -52,6 +52,8 @@ const FIELDS: Record<string, Field> = {
   name: { label: 'Name', show: asItIs },
   description: { label: 'Description', show: asItIs },
   role: { label: 'Role', show: (role) => known(ROLES, role)?.label ?? role, isSaidWhenNew: true },
+  email: { label: 'Email', show: asItIs },
+  emergency: { label: 'Emergency account', show: yesOrNo, isSaidWhenNew: true },
   status: { label: 'Status', show: (status) => known(STATUSES, status) ?? status },
   credentialRotationGracePeriodMs: {
     label: 'Rotation grace period',

@@ -163,7 +163,8 @@
               "ACTIVE",
               "EXPIRED",
               "REVOKED",
-              "ACCOUNT_CHANGED"
+              "ACCOUNT_CHANGED",
+              "SIGN_IN_NEEDED"
             ],
             "type": "string"
           },
@@ -298,6 +299,7 @@
           "action": {
             "enum": [
               "SIGNED_IN",
+              "EMERGENCY_SIGNED_IN",
               "SIGN_IN_FAILED",
               "SIGNED_OUT",
               "PASSWORD_CHECK_FAILED",
@@ -307,6 +309,7 @@
               "PASSWORD_SET",
               "USER_CREATED",
               "USER_UPDATED",
+              "USER_LINKED",
               "PROJECT_CREATED",
               "PROJECT_UPDATED",
               "PROJECT_DELETED",
@@ -496,10 +499,23 @@
           "emailEnabled": {
             "description": "Whether the server sends password links by email",
             "type": "boolean"
+          },
+          "rolesManaged": {
+            "description": "Whether the provider decides who is an administrator, so that nobody can change it here",
+            "type": "boolean"
+          },
+          "ssoName": {
+            "description": "What to call single sign-on, such as the name of the provider. Null when it is off",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
-          "emailEnabled"
+          "emailEnabled",
+          "rolesManaged",
+          "ssoName"
         ],
         "type": "object"
       },
@@ -682,6 +698,10 @@
             "maxLength": 320,
             "minLength": 0,
             "type": "string"
+          },
+          "emergency": {
+            "description": "Whether an administrator keeps a password while single sign-on is on. No when it is left out",
+            "type": "boolean"
           },
           "role": {
             "enum": [
@@ -1916,6 +1936,10 @@
           "email": {
             "type": "string"
           },
+          "emergency": {
+            "description": "Keeps a password while single sign-on is on, for when the provider is down",
+            "type": "boolean"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -1926,6 +1950,10 @@
               "string",
               "null"
             ]
+          },
+          "linked": {
+            "description": "Signs in with single sign-on, so there is no password",
+            "type": "boolean"
           },
           "modifiedAt": {
             "format": "date-time",
@@ -1962,8 +1990,10 @@
           "createdAt",
           "displayName",
           "email",
+          "emergency",
           "id",
           "lastLoginAt",
+          "linked",
           "modifiedAt",
           "passwordLink",
           "role",
@@ -2324,6 +2354,9 @@
               "EMAIL_DISABLED",
               "AGENTS_DISABLED",
               "LAST_ADMIN",
+              "LAST_EMERGENCY_ACCOUNT",
+              "ROLES_MANAGED",
+              "SSO_ENABLED",
               "ENVIRONMENT_FIXED",
               "PROJECT_IN_USE",
               "LAST_PROJECT",
@@ -4075,6 +4108,10 @@
             "pattern": ".*\\S.*",
             "type": "string"
           },
+          "emergency": {
+            "description": "Whether an administrator keeps a password while single sign-on is on",
+            "type": "boolean"
+          },
           "role": {
             "enum": [
               "ADMIN",
@@ -4105,6 +4142,10 @@
           "email": {
             "type": "string"
           },
+          "emergency": {
+            "description": "Keeps a password while single sign-on is on, for when the provider is down",
+            "type": "boolean"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -4115,6 +4156,10 @@
               "string",
               "null"
             ]
+          },
+          "linked": {
+            "description": "Signs in with single sign-on, so there is no password",
+            "type": "boolean"
           },
           "modifiedAt": {
             "format": "date-time",
@@ -4140,8 +4185,10 @@
           "createdAt",
           "displayName",
           "email",
+          "emergency",
           "id",
           "lastLoginAt",
+          "linked",
           "modifiedAt",
           "role",
           "status"
@@ -4993,6 +5040,7 @@
               "items": {
                 "enum": [
                   "SIGNED_IN",
+                  "EMERGENCY_SIGNED_IN",
                   "SIGN_IN_FAILED",
                   "SIGNED_OUT",
                   "PASSWORD_CHECK_FAILED",
@@ -5002,6 +5050,7 @@
                   "PASSWORD_SET",
                   "USER_CREATED",
                   "USER_UPDATED",
+                  "USER_LINKED",
                   "PROJECT_CREATED",
                   "PROJECT_UPDATED",
                   "PROJECT_DELETED",
@@ -5681,7 +5730,7 @@
     },
     "/api/v1/auth/reauthenticate": {
       "post": {
-        "description": "Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`.",
+        "description": "Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`. Somebody with single sign-on goes to `/auth/sso?confirm=true` instead.",
         "operationId": "confirmPassword",
         "requestBody": {
           "content": {
@@ -5742,7 +5791,7 @@
                 }
               }
             },
-            "description": "Conflict: `CONFLICT`"
+            "description": "Conflict: `CONFLICT`, `SSO_ENABLED`"
           },
           "429": {
             "content": {
@@ -5924,6 +5973,140 @@
         },
         "security": [],
         "summary": "Check whether a link to set a password still works",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
+    "/api/v1/auth/sso": {
+      "get": {
+        "description": "For a link, not for a program. Afterwards the browser is at `returnTo` in the console, or at `/sign-in?error=<reason>&to=<returnTo>`. The reasons are `PROVIDER_FAILED`, `PROVIDER_REFUSED`, `EMAIL_NOT_VERIFIED`, `ACCOUNT_UNKNOWN`, `ACCOUNT_INACTIVE`, `ACCOUNT_IN_USE`, `EMERGENCY_ACCOUNT`, `EMERGENCY_ACCOUNT_NEEDED`, `OTHER_PERSON`, `NOT_CONFIRMED`, `RATE_LIMITED`.",
+        "operationId": "startSso",
+        "parameters": [
+          {
+            "description": "A path in the console",
+            "in": "query",
+            "name": "returnTo",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Asks for the password again, after `REAUTHENTICATION_REQUIRED`",
+            "in": "query",
+            "name": "confirm",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To the identity provider"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          }
+        },
+        "security": [],
+        "summary": "Go to the identity provider to sign in, or to confirm who you are",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
+    "/api/v1/auth/sso/backchannel-logout": {
+      "post": {
+        "description": "For the identity provider: OpenID Connect Back-Channel Logout.",
+        "operationId": "endSsoSession",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "logout_token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "logout_token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "security": [],
+        "summary": "End the sessions of somebody who signed out at the identity provider",
         "tags": [
           "Sign-in"
         ]
@@ -11931,7 +12114,7 @@
         ]
       },
       "post": {
-        "description": "When email is set up, the user gets a link to set the password. Then, or to add an administrator, the caller must have confirmed the password recently.",
+        "description": "When email is set up, the user gets a link to set the password. With single sign-on, only an emergency account gets one. Then, or to add an administrator, the caller must have confirmed the password recently.",
         "operationId": "inviteUser",
         "requestBody": {
           "content": {
@@ -11999,7 +12182,7 @@
                 }
               }
             },
-            "description": "Conflict: `CONFLICT`"
+            "description": "Conflict: `CONFLICT`, `ROLES_MANAGED`"
           },
           "503": {
             "content": {
@@ -12196,7 +12379,7 @@
                 }
               }
             },
-            "description": "Conflict: `CONFLICT`, `LAST_ADMIN`"
+            "description": "Conflict: `CONFLICT`, `LAST_ADMIN`, `LAST_EMERGENCY_ACCOUNT`, `ROLES_MANAGED`"
           },
           "503": {
             "content": {
@@ -12296,7 +12479,7 @@
                 }
               }
             },
-            "description": "Conflict: `CONFLICT`"
+            "description": "Conflict: `CONFLICT`, `SSO_ENABLED`"
           },
           "503": {
             "content": {

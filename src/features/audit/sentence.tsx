@@ -20,6 +20,7 @@ type SentenceFor = (event: AuditEvent) => ReactNode;
 
 const SENTENCES: Record<AuditAction, SentenceFor> = {
   SIGNED_IN: simple('signed in'),
+  EMERGENCY_SIGNED_IN: simple('signed in with the password of an emergency account'),
   SIGN_IN_FAILED: (event) =>
     event.affectedUserId === null ? (
       'Someone failed to sign in with an email address that no user has'
@@ -45,6 +46,7 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
       status === 'INACTIVE' ? 'deactivated' : status === null ? 'changed' : 'reactivated';
     return aboutUser(`${verb} the user`)(event);
   },
+  USER_LINKED: simple('signed in with single sign-on for the first time'),
   PROJECT_CREATED: aboutThing('created'),
   PROJECT_UPDATED: aboutThing('changed'),
   PROJECT_DELETED: aboutThing('deleted'),

@@ -33,6 +33,8 @@ export function user(changes: Partial<User> = {}): User {
     displayName: 'Eli Editor',
     role: 'MEMBER',
     status: 'ACTIVE',
+    linked: false,
+    emergency: false,
     lastLoginAt: CREATED,
     createdAt: CREATED,
     modifiedAt: CREATED,

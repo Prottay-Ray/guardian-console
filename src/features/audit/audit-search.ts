@@ -7,6 +7,7 @@ export const ACTIVITIES = {
     label: 'Sign-ins and passwords',
     actions: [
       'SIGNED_IN',
+      'EMERGENCY_SIGNED_IN',
       'SIGN_IN_FAILED',
       'SIGNED_OUT',
       'SIGN_IN_FAILURES_OMITTED',
@@ -22,6 +23,7 @@ export const ACTIVITIES = {
     actions: [
       'USER_CREATED',
       'USER_UPDATED',
+      'USER_LINKED',
       'PROJECT_MEMBER_SET',
       'PROJECT_MEMBER_REMOVED',
       'FLOW_MEMBER_SET',
@@ -89,6 +91,8 @@ export interface AuditSearch extends Partial<Record<AuditObjectName, number | un
   /** Everything that someone did, and everything that was done to their account or access. */
   person?: number | undefined;
   activity?: Activity | undefined;
+  /** What the coding agent with this token did. */
+  agent?: number | undefined;
   environment?: number | undefined;
   /** Days such as 2026-01-31, in the time zone of the browser. Both are included. */
   from?: string | undefined;
@@ -98,6 +102,7 @@ export interface AuditSearch extends Partial<Record<AuditObjectName, number | un
 export const NO_FILTERS = {
   person: undefined,
   activity: undefined,
+  agent: undefined,
   environment: undefined,
   from: undefined,
   to: undefined,
@@ -113,6 +118,7 @@ export function parseAuditSearch(search: Record<string, unknown>): AuditSearch {
     ...NO_FILTERS,
     person: numericId(search.person),
     activity: ACTIVITY_NAMES.find((name) => name === search.activity),
+    agent: numericId(search.agent),
     environment: numericId(search.environment),
     from: day(search.from),
     to: day(search.to),
@@ -126,10 +132,11 @@ export function hasFilters(search: AuditSearch): boolean {
 
 /** The filters for the server, except the person, who needs two requests. */
 export function toRequest(search: AuditSearch): AuditListRequest {
-  const { activity, environment, from, to } = search;
+  const { activity, agent, environment, from, to } = search;
   const object = OBJECT_NAMES.find((name) => search[name] !== undefined);
   return {
     ...(activity && { action: [...ACTIVITIES[activity].actions] }),
+    ...(agent !== undefined && { agentTokenId: agent }),
     ...(environment !== undefined && { environmentId: environment }),
     ...(from && { from: startOf(from, 0) }),
     // The server leaves out the end itself, so it is the beginning of the next day.

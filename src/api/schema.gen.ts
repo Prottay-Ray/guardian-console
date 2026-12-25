@@ -247,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Confirm the password again
-         * @description Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`.
+         * @description Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`. Somebody with single sign-on goes to `/auth/sso?confirm=true` instead.
          */
         post: operations["confirmPassword"];
         delete?: never;
@@ -284,6 +284,46 @@ export interface paths {
         put?: never;
         /** Check whether a link to set a password still works */
         post: operations["checkPasswordLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Go to the identity provider to sign in, or to confirm who you are
+         * @description For a link, not for a program. Afterwards the browser is at `returnTo` in the console, or at `/sign-in?error=<reason>&to=<returnTo>`. The reasons are `PROVIDER_FAILED`, `PROVIDER_REFUSED`, `EMAIL_NOT_VERIFIED`, `ACCOUNT_UNKNOWN`, `ACCOUNT_INACTIVE`, `ACCOUNT_IN_USE`, `EMERGENCY_ACCOUNT`, `EMERGENCY_ACCOUNT_NEEDED`, `OTHER_PERSON`, `NOT_CONFIRMED`, `RATE_LIMITED`.
+         */
+        get: operations["startSso"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso/backchannel-logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the sessions of somebody who signed out at the identity provider
+         * @description For the identity provider: OpenID Connect Back-Channel Logout.
+         */
+        post: operations["endSsoSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1073,7 +1113,7 @@ export interface paths {
         put?: never;
         /**
          * Add a user
-         * @description When email is set up, the user gets a link to set the password. Then, or to add an administrator, the caller must have confirmed the password recently.
+         * @description When email is set up, the user gets a link to set the password. With single sign-on, only an emergency account gets one. Then, or to add an administrator, the caller must have confirmed the password recently.
          */
         post: operations["inviteUser"];
         delete?: never;
@@ -1228,7 +1268,7 @@ export interface components {
             revokedBy: number | null;
             revokedByName: string | null;
             /** @enum {string} */
-            status: "ACTIVE" | "EXPIRED" | "REVOKED" | "ACCOUNT_CHANGED";
+            status: "ACTIVE" | "EXPIRED" | "REVOKED" | "ACCOUNT_CHANGED" | "SIGN_IN_NEEDED";
             /**
              * Format: int64
              * @description The person the agent acts for
@@ -1265,7 +1305,7 @@ export interface components {
         /** @description Names are those of today, and null when the object was deleted */
         AuditEventResponse: {
             /** @enum {string} */
-            action: "SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
+            action: "SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
             /** Format: int64 */
             actorId: number | null;
             actorName: string | null;
@@ -1313,6 +1353,10 @@ export interface components {
         AuthOptionsResponse: {
             /** @description Whether the server sends password links by email */
             emailEnabled: boolean;
+            /** @description Whether the provider decides who is an administrator, so that nobody can change it here */
+            rolesManaged: boolean;
+            /** @description What to call single sign-on, such as the name of the provider. Null when it is off */
+            ssoName: string | null;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -1367,6 +1411,8 @@ export interface components {
             displayName: string;
             /** Format: email */
             email: string;
+            /** @description Whether an administrator keeps a password while single sign-on is on. No when it is left out */
+            emergency?: boolean;
             /** @enum {string} */
             role: "ADMIN" | "MEMBER";
         };
@@ -1710,10 +1756,14 @@ export interface components {
             createdAt: string;
             displayName: string;
             email: string;
+            /** @description Keeps a password while single sign-on is on, for when the provider is down */
+            emergency: boolean;
             /** Format: int64 */
             id: number;
             /** Format: date-time */
             lastLoginAt: string | null;
+            /** @description Signs in with single sign-on, so there is no password */
+            linked: boolean;
             /** Format: date-time */
             modifiedAt: string;
             /** @description Null when email is off, because the administrator then creates the link separately */
@@ -1819,7 +1869,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "AGENTS_DISABLED" | "LAST_ADMIN" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "DEPENDENCY_UNAVAILABLE";
+            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "AGENTS_DISABLED" | "LAST_ADMIN" | "LAST_EMERGENCY_ACCOUNT" | "ROLES_MANAGED" | "SSO_ENABLED" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "DEPENDENCY_UNAVAILABLE";
             /** @description An explanation for people, which can change */
             detail: string;
             /** @description The path of the request */
@@ -2361,6 +2411,8 @@ export interface components {
         };
         UpdateUserRequest: {
             displayName?: string;
+            /** @description Whether an administrator keeps a password while single sign-on is on */
+            emergency?: boolean;
             /** @enum {string} */
             role?: "ADMIN" | "MEMBER";
             /** @enum {string} */
@@ -2371,10 +2423,14 @@ export interface components {
             createdAt: string;
             displayName: string;
             email: string;
+            /** @description Keeps a password while single sign-on is on, for when the provider is down */
+            emergency: boolean;
             /** Format: int64 */
             id: number;
             /** Format: date-time */
             lastLoginAt: string | null;
+            /** @description Signs in with single sign-on, so there is no password */
+            linked: boolean;
             /** Format: date-time */
             modifiedAt: string;
             /** @enum {string} */
@@ -2806,7 +2862,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: ("SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
+                action?: ("SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
                 actorType?: "PERSON" | "AGENT" | "SYSTEM" | "UNKNOWN";
                 /** @description Who did it */
                 actorId?: number;
@@ -3288,7 +3344,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
                 };
             };
-            /** @description Conflict: `CONFLICT` */
+            /** @description Conflict: `CONFLICT`, `SSO_ENABLED` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3417,6 +3473,107 @@ export interface operations {
             };
             /** @description Too Many Requests: `RATE_LIMITED` */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startSso: {
+        parameters: {
+            query?: {
+                /** @description A path in the console */
+                returnTo?: string;
+                /** @description Asks for the password again, after `REAUTHENTICATION_REQUIRED` */
+                confirm?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the identity provider */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    endSsoSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    logout_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7787,7 +7944,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
                 };
             };
-            /** @description Conflict: `CONFLICT` */
+            /** @description Conflict: `CONFLICT`, `ROLES_MANAGED` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7934,7 +8091,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Conflict: `CONFLICT`, `LAST_ADMIN` */
+            /** @description Conflict: `CONFLICT`, `LAST_ADMIN`, `LAST_EMERGENCY_ACCOUNT`, `ROLES_MANAGED` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8010,7 +8167,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Conflict: `CONFLICT` */
+            /** @description Conflict: `CONFLICT`, `SSO_ENABLED` */
             409: {
                 headers: {
                     [name: string]: unknown;

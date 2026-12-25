@@ -30,6 +30,17 @@ export type PasswordLink = Schemas['PasswordLinkResponse'];
 export type PasswordLinkCheck = Schemas['TokenCheckResponse'];
 export type AuthOptions = Schemas['AuthOptionsResponse'];
 
+/** `enabled` is false when no coding agent can connect, whatever token it has. */
+export type AgentOptions = Schemas['AgentOptionsResponse'];
+/** Lets a coding agent act for a person. An empty `projects` without `allProjects` reaches nothing. */
+export type AgentToken = Schemas['AgentTokenResponse'];
+export type AgentTokenStatus = AgentToken['status'];
+/** Without `projectIds`, it reaches all projects of the person, also later ones. */
+export type NewAgentToken = Schemas['CreateAgentTokenRequest'];
+export type IssuedAgentToken = Schemas['IssuedAgentTokenResponse'];
+/** The coding agent that did something for a person. */
+export type Agent = Schemas['AgentResponse'];
+
 /** What someone may do in a project or a flow. Administrators are MANAGER everywhere. */
 export type AccessLevel = Schemas['ProjectResponse']['accessLevel'];
 

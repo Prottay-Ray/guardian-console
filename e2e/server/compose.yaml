@@ -21,6 +21,8 @@ services:
       GUARDIAN_SMTP_PORT: '1025'
       GUARDIAN_SMTP_ENCRYPTION: NONE
       GUARDIAN_SMTP_FROM_ADDRESS: guardian@example.test
+      # Without it, nobody can create a token for a coding agent.
+      GUARDIAN_MCP_ENABLED: 'true'
       # All tests come from one address.
       GUARDIAN_AUTH_ATTEMPTSPERIP: '100000'
     ports:
