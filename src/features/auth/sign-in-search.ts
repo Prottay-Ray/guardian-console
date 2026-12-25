@@ -7,26 +7,26 @@ export const SIGN_IN_REASONS = {
 export type SignInReason = keyof typeof SIGN_IN_REASONS;
 
 export interface SignInSearch {
-  to?: string;
-  reason?: SignInReason;
+  to?: string | undefined;
+  reason?: SignInReason | undefined;
   /** Why signing in with the identity provider did not work. The server adds it. */
-  error?: string;
+  error?: string | undefined;
 }
 
-/** Accepts only paths inside the console, so a crafted link cannot send people to another site. */
+/**
+ * Accepts only paths inside the console, so a crafted link cannot send people to another site. It names
+ * what it refuses, because the router keeps the value of the address for every name that is missing.
+ */
 export function parseSignInSearch(search: Record<string, unknown>): SignInSearch {
   const { to, reason, error } = search;
-  const result: SignInSearch = {};
-  if (typeof to === 'string' && isInternalPath(to)) {
-    result.to = to;
-  }
-  if (typeof reason === 'string' && Object.hasOwn(SIGN_IN_REASONS, reason)) {
-    result.reason = reason as SignInReason;
-  }
-  if (typeof error === 'string' && error !== '') {
-    result.error = error;
-  }
-  return result;
+  return {
+    to: typeof to === 'string' && isInternalPath(to) ? to : undefined,
+    reason:
+      typeof reason === 'string' && Object.hasOwn(SIGN_IN_REASONS, reason)
+        ? (reason as SignInReason)
+        : undefined,
+    error: typeof error === 'string' && error !== '' ? error : undefined,
+  };
 }
 
 function isInternalPath(path: string): boolean {
