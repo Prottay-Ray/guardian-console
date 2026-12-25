@@ -11,28 +11,33 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
-import { useMe } from '@/features/auth';
+import { signInOptionsQuery, useMe, useSignInOptions } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
 import { formatDateTime } from '@/lib/format';
 import { PasswordLinkSection } from './password-link';
 import { usersQuery } from './queries';
-import { NameField, RoleField } from './user-fields';
-import { userSchema, type UserValues } from './user-form';
+import { ProviderSection } from './provider-section';
+import { AccessFields, NameField } from './user-fields';
+import { accessOf, userSchema, type UserValues } from './user-form';
 
-function changesOf(user: User, values: Partial<UserValues>): UserChanges {
+function changesOf(user: User, values: UserValues): UserChanges {
   const changes: UserChanges = {};
-  if (values.displayName !== undefined && values.displayName !== user.displayName) {
+  if (values.displayName !== user.displayName) {
     changes.displayName = values.displayName;
   }
-  if (values.role !== undefined && values.role !== user.role) {
-    changes.role = values.role;
+  const { role, emergency } = accessOf(values);
+  if (role !== user.role) {
+    changes.role = role;
+  }
+  if (emergency !== user.emergency) {
+    changes.emergency = emergency;
   }
   return changes;
 }
 
-/** The server ends all sessions of a user whose role or status changes. */
-function changesAccess({ role, status }: UserChanges): boolean {
-  return role !== undefined || status !== undefined;
+/** The server then ends all sessions of the user. Only becoming an emergency account keeps them. */
+function endsSessions({ role, status, emergency }: UserChanges): boolean {
+  return role !== undefined || status !== undefined || emergency === false;
 }
 
 export function UserDrawer({ user, onClose }: { user: User; onClose: () => void }) {
@@ -43,19 +48,25 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<UserValues, unknown, UserValues>({
     resolver: zodResolver(userSchema),
-    values: { displayName: user.displayName, role: user.role },
+    values: { displayName: user.displayName, role: user.role, emergency: user.emergency },
   });
   const update = useMutation({
     mutationFn: (changes: UserChanges) => usersApi.update(user.id, changes),
     onMutate: () => setFailure(null),
-    onError: (error) =>
+    onError: (error) => {
       setFailure(
         hasCode(error, 'LAST_ADMIN')
           ? 'This is the last active administrator. Give someone else the administrator role first.'
           : showFieldErrors(form, error),
-      ),
+      );
+      if (hasCode(error, 'ROLES_MANAGED', 'CONFLICT')) {
+        // How people sign in, or how this person does, changed while the page was open.
+        void queryClient.invalidateQueries({ queryKey: signInOptionsQuery.queryKey });
+        void queryClient.invalidateQueries({ queryKey: usersQuery.queryKey });
+      }
+    },
     onSuccess: async (saved, changes) => {
-      if (isSelf && changesAccess(changes)) {
+      if (isSelf && endsSessions(changes)) {
         queryClient.clear();
         await navigate({ to: '/sign-in', search: { reason: 'account-changed' } });
         return;
@@ -68,7 +79,8 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
     },
   });
   const { isDirty } = form.formState;
-  const draft = changesOf(user, useWatch({ control: form.control }));
+  const values = useWatch({ control: form.control }) as UserValues;
+  const draft = changesOf(user, values);
   const isInactive = user.status === 'INACTIVE';
   return (
     <Dialog
@@ -96,8 +108,13 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
           <span className="font-medium">Email</span>
           <span className="break-all">{user.email}</span>
         </div>
-        <RoleField registration={form.register('role')} />
-        {changesAccess(draft) && (
+        <AccessFields
+          user={user}
+          role={values.role}
+          roleField={form.register('role')}
+          emergencyField={form.register('emergency')}
+        />
+        {endsSessions(draft) && (
           <Notice tone={isSelf ? 'warning' : 'info'}>
             {isSelf
               ? 'This signs you out everywhere. You then sign in again.'
@@ -114,11 +131,7 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
           Save changes
         </Button>
       </form>
-      {!isInactive && !isSelf && (
-        <Section title="Password">
-          <PasswordLinkSection key={user.status} user={user} />
-        </Section>
-      )}
+      {!isInactive && !isSelf && <SignInSection user={user} />}
       <Section title="Activity">
         <Link to="/audit" search={{ person: user.id }} className={textLink()}>
           Everything about {user.displayName} in the audit log
@@ -147,6 +160,19 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
         </Button>
       </Section>
     </Dialog>
+  );
+}
+
+function SignInSection({ user }: { user: User }) {
+  const hasProvider = Boolean(useSignInOptions()?.ssoName);
+  return hasProvider && !user.emergency ? (
+    <Section title="Sign-in">
+      <ProviderSection user={user} />
+    </Section>
+  ) : (
+    <Section title="Password">
+      <PasswordLinkSection key={user.status} user={user} />
+    </Section>
   );
 }
 

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { usersApi } from '@/api/endpoints';
 import type { InvitedUser } from '@/api/types';
 import { Button } from '@/components/ui/button';
@@ -10,11 +10,13 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
+import { useSignInOptions } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
 import { PasswordLinkSection } from './password-link';
+import { ProviderSection } from './provider-section';
 import { usersQuery } from './queries';
-import { NameField, RoleField } from './user-fields';
-import { newUserSchema, type NewUserValues } from './user-form';
+import { AccessFields, NameField } from './user-fields';
+import { accessOf, isRoleManaged, newUserSchema, type NewUserValues } from './user-form';
 
 export function AddUserDialog({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -22,10 +24,21 @@ export function AddUserDialog({ onClose }: { onClose: () => void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<NewUserValues, unknown, NewUserValues>({
     resolver: zodResolver(newUserSchema),
-    defaultValues: { displayName: '', email: '', role: 'MEMBER' },
+    defaultValues: { displayName: '', email: '', role: 'MEMBER', emergency: false },
   });
+  const role = useWatch({ control: form.control, name: 'role' });
+  const options = useSignInOptions();
+  const provider = options?.ssoName;
   const create = useMutation({
-    mutationFn: usersApi.create,
+    mutationFn: ({ displayName, email, ...access }: NewUserValues) =>
+      usersApi.create({
+        displayName,
+        email,
+        // When the provider decides who is an administrator, only emergency accounts can be one.
+        ...(isRoleManaged(options)
+          ? { role: access.emergency ? 'ADMIN' : 'MEMBER', emergency: access.emergency }
+          : accessOf(access)),
+      }),
     // The answer can hold a link that nobody else may see.
     gcTime: 0,
     onMutate: () => setFailure(null),
@@ -38,6 +51,7 @@ export function AddUserDialog({ onClose }: { onClose: () => void }) {
   });
   const { errors } = form.formState;
   if (added) {
+    const signsInAtProvider = Boolean(provider) && !added.emergency;
     return (
       <Dialog
         open
@@ -52,12 +66,16 @@ export function AddUserDialog({ onClose }: { onClose: () => void }) {
               <Link to="/projects" className={textLink()}>
                 Go to projects
               </Link>
-              {added.passwordLink?.delivery === 'EMAILED'
+              {signsInAtProvider || added.passwordLink?.delivery === 'EMAILED'
                 ? ' to do that now.'
                 : ' once you have passed on the link.'}
             </Notice>
           )}
-          <PasswordLinkSection user={added} initial={added.passwordLink} />
+          {signsInAtProvider ? (
+            <ProviderSection user={added} />
+          ) : (
+            <PasswordLinkSection user={added} initial={added.passwordLink} />
+          )}
         </div>
       </Dialog>
     );
@@ -89,14 +107,22 @@ export function AddUserDialog({ onClose }: { onClose: () => void }) {
         />
         <Field
           label="Email"
-          hint="Nobody can change the address later, so check it well."
+          hint={
+            provider
+              ? `The same as in ${provider}. Nobody can change it later.`
+              : 'Nobody can change the address later, so check it well.'
+          }
           error={errors.email?.message}
         >
           {(control) => (
             <Input {...control} type="email" autoComplete="off" {...form.register('email')} />
           )}
         </Field>
-        <RoleField registration={form.register('role')} />
+        <AccessFields
+          role={role}
+          roleField={form.register('role')}
+          emergencyField={form.register('emergency')}
+        />
       </form>
     </Dialog>
   );

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { background, get, openPage } from '@/test/app';
+import { user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -41,5 +42,24 @@ describe('resetting the own password', () => {
     openPage('/account');
     expect(await screen.findByRole('button', { name: 'Change password' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reset password' })).not.toBeInTheDocument();
+  });
+});
+
+describe('with single sign-on', () => {
+  const provider = (rolesManaged: boolean) =>
+    get('/auth/options', { emailEnabled: true, ssoName: 'Okta', rolesManaged });
+
+  it('says where the password is, and who decides what', async () => {
+    server.use(provider(true), get('/auth/me', user({ linked: true })));
+    openPage('/account');
+    expect(await screen.findByText(/Change your password in Okta/)).toBeInTheDocument();
+    expect(screen.getByText(/Your email address and your role come from Okta/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+  });
+
+  it('keeps the password of an emergency account', async () => {
+    server.use(provider(false), get('/auth/me', user({ role: 'ADMIN', emergency: true })));
+    openPage('/account');
+    expect(await screen.findByLabelText('Current password')).toBeInTheDocument();
   });
 });

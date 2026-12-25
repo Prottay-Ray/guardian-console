@@ -1,7 +1,10 @@
 import type { UseFormRegisterReturn } from 'react-hook-form';
-import { Radio, RadioGroup } from '@/components/ui/choice';
+import type { User, UserRole } from '@/api/types';
+import { Checkbox, Radio, RadioGroup } from '@/components/ui/choice';
 import { Field, Input } from '@/components/ui/field';
-import { ROLES } from './user-form';
+import { useProviderName, useSignInOptions } from '@/features/auth';
+import { known } from '@/lib/known';
+import { isRoleManaged, ROLES } from './user-form';
 
 interface NameFieldProps {
   registration: UseFormRegisterReturn;
@@ -16,12 +19,47 @@ export function NameField({ registration, error }: NameFieldProps) {
   );
 }
 
-export function RoleField({ registration }: { registration: UseFormRegisterReturn }) {
+interface AccessFieldsProps {
+  role: UserRole | undefined;
+  roleField: UseFormRegisterReturn;
+  emergencyField: UseFormRegisterReturn;
+  /** Someone who is there already. */
+  user?: User;
+}
+
+/** What someone may do. With single sign-on, that can be up to the identity provider. */
+export function AccessFields({ role, roleField, emergencyField, user }: AccessFieldsProps) {
+  const options = useSignInOptions();
+  const provider = useProviderName();
+  const isManaged = isRoleManaged(options, user);
+  const canBeForEmergency =
+    !user?.linked && (Boolean(options?.ssoName) || user?.emergency === true);
   return (
-    <RadioGroup legend="Role">
-      {Object.entries(ROLES).map(([role, { label, can }]) => (
-        <Radio key={role} value={role} label={label} hint={can} {...registration} />
-      ))}
-    </RadioGroup>
+    <div className="flex flex-col gap-3">
+      {isManaged ? (
+        <div>
+          <span className="font-medium">Role</span>
+          {user && <p>{known(ROLES, user.role)?.label ?? user.role}</p>}
+          <p className="text-xs text-muted">
+            A group in {provider} decides who is an administrator, so change it there.
+          </p>
+        </div>
+      ) : (
+        <RadioGroup legend="Role">
+          {Object.entries(ROLES).map(([value, { label, can }]) => (
+            <Radio key={value} value={value} label={label} hint={can} {...roleField} />
+          ))}
+        </RadioGroup>
+      )}
+      {canBeForEmergency && (role === 'ADMIN' || (isManaged && !user)) && (
+        <div className={isManaged ? undefined : 'ml-6'}>
+          <Checkbox
+            label="Emergency account"
+            hint={`Signs in with a password, also when ${provider} is down. Keep the password in a safe place, and only use this account when nothing else works.`}
+            {...emergencyField}
+          />
+        </div>
+      )}
+    </div>
   );
 }

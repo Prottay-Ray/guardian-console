@@ -85,7 +85,9 @@ describe('the tokens of a person', () => {
     openPage('/agent-tokens');
     expect(await screen.findByText('No token works at the moment')).toBeInTheDocument();
     await click('Show 2 tokens that no longer work');
-    expect((await row(/^Claude/)).getByText(/Your password, role or status changed/)).toBeVisible();
+    expect(
+      (await row(/^Claude/)).getByText(/Your password, role, status or way to sign in changed/),
+    ).toBeVisible();
     expect((await row(/^Lost laptop/)).getByText(/^By Asha Admin/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Revoke/ })).not.toBeInTheDocument();
   });

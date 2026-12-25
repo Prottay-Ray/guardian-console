@@ -34,7 +34,8 @@ const STATUSES: Record<AgentTokenStatus, StatusText> = {
     label: 'Stopped',
     tone: 'neutral',
     hasEnded: true,
-    why: (_, __, whose) => `${whose} password, role or status changed after it was created.`,
+    why: (_, __, whose) =>
+      `${whose} password, role, status or way to sign in changed after it was created.`,
   },
 };
 

@@ -5,13 +5,20 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { authApi } from '@/api/endpoints';
 import { hasCode, messageOf } from '@/api/errors';
+import type { User } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Page, SettingsSection } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
 import { textLink } from '@/components/ui/text-link';
-import { MIN_PASSWORD_LENGTH, newPasswordSchema, REPEAT_MISMATCH, useMe } from '@/features/auth';
+import {
+  MIN_PASSWORD_LENGTH,
+  newPasswordSchema,
+  REPEAT_MISMATCH,
+  useMe,
+  useSignInOptions,
+} from '@/features/auth';
 import { useTheme } from '@/lib/theme';
 import { ResetPassword } from './reset-password';
 import { THEMES } from './themes';
@@ -30,14 +37,25 @@ const THEME_OPTIONS = THEMES.map(({ value, label, Icon }) => ({
   ),
 }));
 
+/** While single sign-on is on. Administrators keep their password until there is an emergency account. */
+function hasPassword({ emergency, linked, role }: User): boolean {
+  return emergency || (!linked && role === 'ADMIN');
+}
+
 export function AccountPage() {
   const me = useMe();
   const theme = useTheme();
+  const options = useSignInOptions();
+  const provider = options?.ssoName;
   return (
     <Page title="Your account">
       <SettingsSection
         title="Profile"
-        hint="An administrator can change your name and role. The email address stays the same."
+        hint={
+          me.linked && provider
+            ? `An administrator can change your name. Your email address${options.rolesManaged ? ' and your role come' : ' comes'} from ${provider}.`
+            : 'An administrator can change your name and role. The email address stays the same.'
+        }
       >
         <dl className="grid max-w-md grid-cols-[6rem_1fr] gap-y-2">
           <dt className="text-muted">Name</dt>
@@ -64,10 +82,18 @@ export function AccountPage() {
           Your agent tokens
         </Link>
       </SettingsSection>
-      <SettingsSection title="Change password" hint="You will be signed out everywhere.">
-        <ChangePasswordForm />
-        <ResetPassword />
-      </SettingsSection>
+      {/* Without a wait, the form could show up for people who have no password here. */}
+      {options &&
+        (provider && !hasPassword(me) ? (
+          <SettingsSection title="Password" hint={`You sign in with ${provider}.`}>
+            <p>Change your password in {provider}. Guardian does not know it.</p>
+          </SettingsSection>
+        ) : (
+          <SettingsSection title="Change password" hint="You will be signed out everywhere.">
+            <ChangePasswordForm />
+            <ResetPassword />
+          </SettingsSection>
+        ))}
     </Page>
   );
 }

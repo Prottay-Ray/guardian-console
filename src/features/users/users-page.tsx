@@ -2,15 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import type { UserStatus } from '@/api/types';
+import type { User, UserStatus } from '@/api/types';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { TextButton } from '@/components/ui/text-link';
-import { useMe } from '@/features/auth';
+import { useMe, useSignInOptions } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
 import { known } from '@/lib/known';
 import { AddUserDialog } from './add-user-dialog';
@@ -29,9 +30,33 @@ function UserStatusBadge({ status }: { status: UserStatus }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
+/** Linked accounts have no password, and an invited one has not chosen it yet. */
+function isUsableInEmergency({ emergency, status }: User): boolean {
+  return emergency && status === 'ACTIVE';
+}
+
+function SignInWay({ user, provider }: { user: User; provider: string }) {
+  if (user.emergency) {
+    return (
+      <>
+        A password
+        <div className="text-xs text-muted">Emergency account</div>
+      </>
+    );
+  }
+  return (
+    <>
+      {provider}
+      {!user.linked && <div className="text-xs text-muted">Not used yet</div>}
+    </>
+  );
+}
+
 export function UsersPage() {
   const me = useMe();
   const users = useQuery(usersQuery);
+  const options = useSignInOptions();
+  const provider = options?.ssoName;
   const [isAdding, setAdding] = useState(false);
   const { user: openId } = useSearch({ from: '/signed-in/layout/users' });
   const navigate = useNavigate({ from: '/users' });
@@ -47,8 +72,15 @@ export function UsersPage() {
         </Button>
       }
     >
+      {provider && users.data && !users.data.some(isUsableInEmergency) && (
+        <Notice tone="warning">
+          There is no emergency account. It lets an administrator sign in with a password when{' '}
+          {provider} is down. Until there is one, administrators who have a password keep using it.
+          Add a user for it, or open one of these administrators.
+        </Notice>
+      )}
       <Panel>
-        {users.isPending ? (
+        {users.isPending || !options ? (
           <LoadingRows />
         ) : users.isLoadingError ? (
           <ErrorState error={users.error} onRetry={() => void users.refetch()} />
@@ -60,6 +92,7 @@ export function UsersPage() {
                 <Th>Name</Th>
                 <Th>Role</Th>
                 <Th>Status</Th>
+                {provider && <Th>Signs in with</Th>}
                 <Th>Last sign-in</Th>
               </>
             }
@@ -82,6 +115,11 @@ export function UsersPage() {
                 <Td label="Status">
                   <UserStatusBadge status={user.status} />
                 </Td>
+                {provider && (
+                  <Td label="Signs in with">
+                    <SignInWay user={user} provider={provider} />
+                  </Td>
+                )}
                 <Td label="Last sign-in" className="whitespace-nowrap text-muted">
                   {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never'}
                 </Td>

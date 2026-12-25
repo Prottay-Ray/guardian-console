@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { PasswordLink, User } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { user } from '@/test/records';
-import { api, startMockServer } from '@/test/server';
+import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
 const URL_TO_PASS_ON = 'http://localhost/set-password#user=9&token=secret-token';
@@ -155,5 +155,129 @@ describe('the drawer of a user', () => {
     const dialog = await passOnLink();
     expect(dialog).toHaveTextContent(/The email could not be sent/);
     expect(dialog).not.toHaveTextContent(/was added/);
+  });
+});
+
+describe('with single sign-on', () => {
+  const useProvider = (rolesManaged = false) =>
+    server.use(get('/auth/options', { emailEnabled: true, ssoName: 'Okta', rolesManaged }));
+  const vera = user({ id: 4, displayName: 'Vera Viewer', linked: true });
+  const spare = user({ id: 5, displayName: 'Spare Admin', role: 'ADMIN', emergency: true });
+
+  /** Collects what is sent, and answers with this problem or the user. */
+  function record(refusal?: string) {
+    const bodies: JsonBodyType[] = [];
+    const answer = async ({ request }: { request: Request }) => {
+      bodies.push((await request.json()) as JsonBodyType);
+      return refusal
+        ? problem(409, refusal)
+        : HttpResponse.json({ ...nia, passwordLink: null }, { status: 200 });
+    };
+    server.use(http.post(api('/users'), answer), http.patch(api('/users/:id'), answer));
+    return bodies;
+  }
+  async function openDrawer(name: string) {
+    openPage('/users');
+    await userEvent.click(await screen.findByRole('button', { name }));
+    return within(await screen.findByRole('dialog', { name }));
+  }
+
+  it('says how everybody signs in, and asks for an emergency account', async () => {
+    useProvider();
+    server.use(get('/users', page([admin, nia, vera])));
+    openPage('/users');
+    expect(await screen.findByText(/There is no emergency account/)).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Nia New/ })).toHaveTextContent(/OktaNot used yet/);
+    expect(screen.getByRole('row', { name: /Vera/ })).not.toHaveTextContent(/Not used yet/);
+  });
+
+  it('does not ask when there is a usable one', async () => {
+    useProvider();
+    server.use(get('/users', page([admin, spare])));
+    openPage('/users');
+    expect(await screen.findByRole('row', { name: /Spare/ })).toHaveTextContent(
+      /A passwordEmergency account/,
+    );
+    expect(screen.queryByText(/There is no emergency account/)).not.toBeInTheDocument();
+  });
+
+  it('says what to pass on to someone new, because Guardian sends nothing', async () => {
+    useProvider();
+    const bodies = record();
+    openPage('/users');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add user' }));
+    const form = within(screen.getByRole('dialog'));
+    await userEvent.type(form.getByLabelText('Name'), 'Nia New');
+    await userEvent.type(form.getByLabelText('Email'), 'nia@example.test');
+    expect(form.queryByRole('checkbox')).not.toBeInTheDocument();
+    await userEvent.click(form.getByRole('button', { name: 'Add user' }));
+    expect(await screen.findByLabelText('Address to pass on')).toHaveValue(window.location.origin);
+    expect(screen.queryByRole('button', { name: /link/ })).not.toBeInTheDocument();
+    expect(bodies).toEqual([
+      { displayName: 'Nia New', email: 'nia@example.test', role: 'MEMBER', emergency: false },
+    ]);
+  });
+
+  it('only adds emergency accounts as administrators when the provider decides about them', async () => {
+    useProvider(true);
+    const bodies = record();
+    openPage('/users');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add user' }));
+    const form = within(screen.getByRole('dialog'));
+    expect(form.queryByRole('radio')).not.toBeInTheDocument();
+    expect(form.getByText(/A group in Okta decides/)).toBeInTheDocument();
+    await userEvent.type(form.getByLabelText('Name'), 'Spare');
+    await userEvent.type(form.getByLabelText('Email'), 'spare@example.test');
+    await userEvent.click(form.getByRole('checkbox', { name: /Emergency account/ }));
+    await userEvent.click(form.getByRole('button', { name: 'Add user' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ role: 'ADMIN', emergency: true });
+  });
+
+  it('has no password and no emergency for a linked account', async () => {
+    useProvider();
+    server.use(get('/users', page([admin, { ...vera, role: 'ADMIN' }])));
+    const drawer = await openDrawer('Vera Viewer');
+    expect(drawer.getByText(/The password is there, and Guardian has none/)).toBeInTheDocument();
+    expect(drawer.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(drawer.queryByRole('button', { name: /link/ })).not.toBeInTheDocument();
+  });
+
+  it('marks an emergency account without a warning, and takes it back with the role', async () => {
+    useProvider();
+    const other = { ...admin, id: 6, displayName: 'Otto Admin' };
+    server.use(get('/users', page([admin, other, spare])));
+    const bodies = record();
+    let drawer = await openDrawer('Otto Admin');
+    await userEvent.click(drawer.getByRole('checkbox', { name: /Emergency account/ }));
+    expect(drawer.queryByText(/out everywhere\.$/)).toBeNull();
+    await userEvent.click(drawer.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(bodies).toEqual([{ emergency: true }]));
+    await userEvent.click(drawer.getByRole('button', { name: 'Close' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Spare Admin' }));
+    drawer = within(await screen.findByRole('dialog', { name: 'Spare Admin' }));
+    await userEvent.click(drawer.getByRole('radio', { name: /Member/ }));
+    expect(drawer.getByText(/This signs Spare Admin out everywhere/)).toBeInTheDocument();
+    await userEvent.click(drawer.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(bodies.at(-1)).toEqual({ role: 'MEMBER', emergency: false }));
+  });
+
+  it('says why the last emergency account has to stay', async () => {
+    useProvider();
+    server.use(get('/users', page([admin, spare])));
+    record('LAST_EMERGENCY_ACCOUNT');
+    const drawer = await openDrawer('Spare Admin');
+    await userEvent.click(drawer.getByRole('checkbox', { name: /Emergency account/ }));
+    await userEvent.click(drawer.getByRole('button', { name: 'Save changes' }));
+    expect(await drawer.findByRole('alert')).toHaveTextContent('Detail of LAST_EMERGENCY_ACCOUNT');
+  });
+
+  it('shows a role that the provider decides, without a choice', async () => {
+    useProvider(true);
+    server.use(get('/users', page([admin, vera])));
+    const drawer = await openDrawer('Vera Viewer');
+    expect(drawer.getByText('Member')).toBeInTheDocument();
+    expect(drawer.queryByRole('radio')).not.toBeInTheDocument();
   });
 });
