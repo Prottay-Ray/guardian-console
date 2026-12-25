@@ -318,12 +318,13 @@ test('the settings keep their width and height, and can be hidden', async ({ pag
   await settings.getByRole('button', { name: 'Hide settings' }).click();
   await expect(builder.field('Name')).toHaveCount(0);
   await expect(settings.getByRole('button', { name: 'Show settings' })).toBeFocused();
-  // Adding a stage leaves them hidden, but a problem has to be shown where it can be solved.
+  // Adding a stage leaves them hidden, but what it misses has to be shown where it can be filled in.
   await builder.canvas.getByRole('button', { name: 'Add a stage after Process payment' }).click();
   await expect(builder.stage('New stage')).toBeVisible();
   await expect(builder.field('Name')).toHaveCount(0);
-  await builder.canvas.getByRole('button', { name: 'in New stage' }).click();
+  await page.getByRole('button', { name: /still missing$/ }).click();
   const drawer = page.getByRole('region', { name: 'Problems' });
-  await drawer.getByRole('listitem').first().getByRole('button').first().click();
+  const missing = drawer.getByRole('listitem').filter({ hasText: 'New stage' }).first();
+  await missing.getByRole('button').first().click();
   await expect(builder.field('Name')).toHaveValue('New stage');
 });

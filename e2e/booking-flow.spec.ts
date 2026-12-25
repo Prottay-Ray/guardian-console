@@ -17,7 +17,13 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
     await page.getByRole('dialog').getByLabel('Name').fill(flowName);
     await page.getByRole('button', { name: 'Start building' }).click();
 
-    await builder.addStage(bookings.name, 'Create booking', '/bookings');
+    await page
+      .getByRole('complementary', { name: 'Services' })
+      .getByRole('button', { name: bookings.name })
+      .click();
+    // Nobody has done anything wrong yet.
+    await expect(page.getByRole('button', { name: /^\d still missing$/ })).toBeVisible();
+    await builder.describeStage('Create booking', '/bookings');
     await builder.addStage(payments.name, 'Initiate payment', '/payments');
     await builder.addStage(payments.name, 'Process payment', '/payments/{id}/process');
     await builder.addStage(payments.name, 'Verify payment', '/payments/verify');

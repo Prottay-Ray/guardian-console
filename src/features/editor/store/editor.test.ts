@@ -1,9 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EditorSession, FlowGraph, FlowVersion } from '@/api/types';
+import type { EditorSession, FlowGraph, FlowVersion, ValidationIssue } from '@/api/types';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { editorSession } from '@/test/records';
 import { api, csrfTokens, problem, startMockServer } from '@/test/server';
+import { sortIssues } from '../problems/issues';
 import { Editor } from './editor';
 import { hasUnsavedDraft } from './editor-store';
 
@@ -122,6 +123,35 @@ describe('building', () => {
     editor.addAfter(KEYS.create);
     editor.history.undo();
     expect(state().graph).toBe(before);
+  });
+});
+
+describe('a new stage', () => {
+  const incomplete = (stageKey: string | null, code: ValidationIssue['code']) => ({
+    code,
+    message: '',
+    stageKey,
+    field: null,
+  });
+  const sorted = (...errors: ValidationIssue[]) => {
+    const { missing, errors: problems } = sortIssues(
+      { valid: false, errors, warnings: [] },
+      state().newStageKey,
+    );
+    return { missing: missing.length, problems: problems.length };
+  };
+
+  it('has no problems before someone leaves it, only things that are missing', () => {
+    editor.addAfter(KEYS.complete);
+    const [added] = state().selection.stageKeys;
+    const issues = [incomplete(added ?? null, 'REQUIRED'), incomplete(null, 'NO_END')];
+    expect(sorted(...issues)).toEqual({ missing: 2, problems: 0 });
+    // What is wrong stays a problem, and so does everything at the other stages.
+    expect(sorted(incomplete(added ?? null, 'INVALID_EXPRESSION'))).toMatchObject({ problems: 1 });
+    expect(sorted(incomplete(KEYS.create, 'REQUIRED'))).toMatchObject({ problems: 1 });
+    editor.select([KEYS.create]);
+    editor.select([added ?? '']);
+    expect(sorted(...issues)).toEqual({ missing: 0, problems: 2 });
   });
 });
 

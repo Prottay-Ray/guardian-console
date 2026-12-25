@@ -338,6 +338,7 @@ export class Editor {
 
   private put(stage: Stage, change: (graph: FlowGraph) => FlowGraph): void {
     this.edit(change, { select: { stageKeys: [stage.stageKey], connectorIds: [] } });
+    this.store.setState({ newStageKey: stage.stageKey });
     // Someone who hid the settings to have room for the canvas wants to go on adding stages.
     this.goTo(stage.stageKey, 'name', { opensSettings: false });
   }

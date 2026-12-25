@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   CircleAlert,
   CircleCheck,
+  CircleDashed,
   Command,
   LoaderCircle,
   Redo2,
@@ -18,6 +19,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { plural } from '@/lib/format';
 import { useEditor, useEditorState } from './editor-context';
 import type { EditorView } from './editor-view';
+import { useIssues, type Issues } from './problems/issues';
 import { SaveStatus } from './save-status';
 import type { Saving } from './use-saving';
 
@@ -160,26 +162,38 @@ const LOOKS = {
     color: 'text-danger',
     button: 'bg-danger-soft text-danger hover:bg-danger-soft hover:underline',
   },
+  missing: { Icon: CircleDashed, color: 'text-muted', button: '' },
   warning: { Icon: TriangleAlert, color: 'text-warning', button: '' },
   good: { Icon: CircleCheck, color: 'text-success', button: '' },
 } as const;
 
+function lookOf({ errors, missing, warnings }: Issues): keyof typeof LOOKS {
+  if (errors.length > 0) {
+    return 'error';
+  }
+  if (missing.length > 0) {
+    return 'missing';
+  }
+  return warnings.length > 0 ? 'warning' : 'good';
+}
+
 function ProblemsButton({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
   const { kind, report } = useEditorState((state) => state.validation);
   const isEmpty = useEditorState((state) => state.graph.stages.length === 0);
-  const errors = report?.errors.length ?? 0;
-  const warnings = report?.warnings.length ?? 0;
+  const issues = useIssues();
   if (isEmpty) {
     return null;
   }
+  const { errors, missing, warnings } = issues;
   const text = [
-    errors > 0 && plural(errors, 'problem'),
-    warnings > 0 && plural(warnings, 'warning'),
+    errors.length > 0 && plural(errors.length, 'problem'),
+    missing.length > 0 && `${missing.length} still missing`,
+    warnings.length > 0 && plural(warnings.length, 'warning'),
   ]
     .filter(Boolean)
     .join(', ');
   const isUnknown = report === null || kind === 'failed';
-  const { Icon, color, button } = LOOKS[errors > 0 ? 'error' : warnings > 0 ? 'warning' : 'good'];
+  const { Icon, color, button } = LOOKS[lookOf(issues)];
   return (
     <Button
       variant="ghost"

@@ -38,6 +38,8 @@ export interface EditorState {
   past: FlowGraph[];
   future: FlowGraph[];
   selection: Selection;
+  /** The stage that was just added, until someone leaves it or tries to finalize. */
+  newStageKey: string | null;
   canvasFocus: FocusRequest | null;
   fieldRequest: FieldRequest | null;
   clip: StageClip | null;
@@ -70,11 +72,12 @@ type InitialState = Pick<
 >;
 
 export function createEditorStore(initial: InitialState): EditorStore {
-  return createStore<EditorState>(() => ({
+  const store = createStore<EditorState>(() => ({
     ...initial,
     past: [],
     future: [],
     selection: NO_SELECTION,
+    newStageKey: null,
     canvasFocus: null,
     fieldRequest: null,
     clip: null,
@@ -82,6 +85,12 @@ export function createEditorStore(initial: InitialState): EditorStore {
     validation: { kind: 'checking', report: null },
     isReadOnly: false,
   }));
+  store.subscribe(({ newStageKey, selection }) => {
+    if (newStageKey !== null && !selection.stageKeys.includes(newStageKey)) {
+      store.setState({ newStageKey: null });
+    }
+  });
+  return store;
 }
 
 /** True when leaving now would lose something that is not in a draft. */

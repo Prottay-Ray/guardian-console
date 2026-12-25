@@ -1,4 +1,4 @@
-import { CircleAlert, TriangleAlert, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { ValidationIssue } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { TextButton } from '@/components/ui/text-link';
@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
 import { AssignServiceFix } from './assign-service-fix';
 import { isBasic } from './basic-problems';
+import { ISSUE_LOOKS, useIssues, type IssueKind } from './issues';
 import { problemText } from './problem-text';
 import { quickFix } from './quick-fixes';
 
@@ -22,8 +23,8 @@ export function ProblemsDrawer({ stageKey, onShowAll, onClose }: ProblemsDrawerP
   const graph = useEditorState((state) => state.graph);
   // A stage that was deleted meanwhile has no problems left to show.
   const stage = graph.stages.find((it) => it.stageKey === stageKey);
-  const { kind, errors, warnings, total } = useIssues(stage?.stageKey ?? null);
-  const count = errors.length + warnings.length;
+  const { kind, errors, missing, warnings, total } = useShownIssues(stage?.stageKey ?? null);
+  const count = errors.length + missing.length + warnings.length;
   return (
     <section
       id="problems"
@@ -62,13 +63,16 @@ export function ProblemsDrawer({ stageKey, onShowAll, onClose }: ProblemsDrawerP
         )}
         <ul>
           {errors.map((issue, index) => (
-            <IssueRow key={index} issue={issue} isError />
+            <IssueRow key={index} issue={issue} kind="error" />
+          ))}
+          {missing.map((issue, index) => (
+            <IssueRow key={index} issue={issue} kind="missing" />
           ))}
           {warnings.map((issue, index) => (
-            <IssueRow key={index} issue={issue} isError={false} />
+            <IssueRow key={index} issue={issue} kind="warning" />
           ))}
         </ul>
-        {errors.some((issue) => isBasic(issue, graph)) && (
+        {[...errors, ...missing].some((issue) => isBasic(issue, graph)) && (
           <p className="px-2 py-1.5 text-xs text-muted">More checks run after these are fixed.</p>
         )}
       </div>
@@ -77,25 +81,26 @@ export function ProblemsDrawer({ stageKey, onShowAll, onClose }: ProblemsDrawerP
 }
 
 /** The problems of one stage, or of the whole flow without a stage. */
-function useIssues(stageKey: string | null) {
-  const { kind, report } = useEditorState((state) => state.validation);
-  const { errors, warnings } = report ?? { errors: [], warnings: [] };
+function useShownIssues(stageKey: string | null) {
+  const kind = useEditorState((state) => state.validation.kind);
+  const { errors, missing, warnings } = useIssues();
   const isShown = (issue: ValidationIssue) => stageKey === null || issue.stageKey === stageKey;
   return {
     kind,
     errors: errors.filter(isShown),
+    missing: missing.filter(isShown),
     warnings: warnings.filter(isShown),
-    total: errors.length + warnings.length,
+    total: errors.length + missing.length + warnings.length,
   };
 }
 
-function IssueRow({ issue, isError }: { issue: ValidationIssue; isError: boolean }) {
+function IssueRow({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const isReadOnly = useEditorState((state) => state.isReadOnly);
   const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
   const fix = isReadOnly ? null : quickFix(issue, graph);
-  const Icon = isError ? CircleAlert : TriangleAlert;
+  const { Icon, color, label } = ISSUE_LOOKS[kind];
   return (
     <li className="flex items-center gap-2 rounded-md px-2 hover:bg-hover">
       <button
@@ -103,10 +108,7 @@ function IssueRow({ issue, isError }: { issue: ValidationIssue; isError: boolean
         onClick={() => editor.goTo(issue.stageKey, issue.field ?? undefined)}
         className="flex min-w-0 flex-1 items-start gap-2 py-1.5 text-left"
       >
-        <Icon
-          className={cn('mt-0.5 size-4 shrink-0', isError ? 'text-danger' : 'text-warning')}
-          aria-label={isError ? 'Problem' : 'Warning'}
-        />
+        <Icon className={cn('mt-0.5 size-4 shrink-0', color)} aria-label={label} />
         <span className="min-w-0 break-words">
           <span className="font-medium">{stage ? nameOf(stage) : 'Flow'}</span> {problemText(issue)}
         </span>

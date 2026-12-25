@@ -197,6 +197,8 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 
 After each successful autosave the console calls `/validate` and drops results that belong to an older revision. Issues map to fields through `stageKey` and `field`. Issues without a stage appear in the flow settings.
 
+A stage that was just added has done nothing wrong yet. What it still needs is counted as "5 still missing" in a neutral colour, also at its fields. It becomes a problem when someone leaves the stage or tries to finalize. A wrong value is a problem at once.
+
 The server returns only the basic problems while any exist, so the drawer then says "More checks run after these are fixed". Problems that the server describes with the names of its fields are shown in the words of the settings, such as "Set how long to keep the run". One-click fixes are keyed on issue code and field, never on message text. A service that the project may not use can be assigned right there by a manager of the project; everyone else reads whom to ask.
 
 ### Payload rules that are easy to get wrong

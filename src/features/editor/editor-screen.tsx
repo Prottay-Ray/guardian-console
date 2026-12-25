@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useStore } from 'zustand';
 import type { IssueCounts } from '@/features/flow-graph';
 import { useSession } from '@/features/auth';
 import { useMediaQuery } from '@/lib/use-media-query';
@@ -11,6 +10,7 @@ import { EditorContext, useEditor, useEditorState } from './editor-context';
 import type { EditorView } from './editor-view';
 import { Inspector } from './inspector/inspector';
 import { OutlineView } from './outline/outline-view';
+import { useIssues } from './problems/issues';
 import { ProblemsDrawer } from './problems/problems-drawer';
 import { ServicePalette } from './service-palette';
 import { Editor, type EditorSource } from './store/editor';
@@ -55,7 +55,12 @@ function Workspace() {
   const [showsCommands, setShowsCommands] = useState(false);
   const flowName = useEditorState((state) => state.flowName);
   const isWide = useMediaQuery('(min-width: 1024px)');
-  const saving = useSaving({ onProblems: () => setProblems(ALL_PROBLEMS) });
+  const saving = useSaving({
+    onProblems: () => {
+      editor.store.setState({ newStageKey: null });
+      setProblems(ALL_PROBLEMS);
+    },
+  });
   const leaving = useLeaveGuard(saving);
   const issues = useIssueCounts();
   const showIssues = useCallback((stageKey: string) => setProblems({ stageKey }), []);
@@ -113,7 +118,7 @@ function Workspace() {
 }
 
 function useIssueCounts(): ReadonlyMap<string, IssueCounts> {
-  const report = useStore(useEditor().store, (state) => state.validation.report);
+  const { errors, warnings } = useIssues();
   return useMemo(() => {
     const counts = new Map<string, IssueCounts>();
     const add = (stageKey: string | null, kind: keyof IssueCounts) => {
@@ -122,8 +127,8 @@ function useIssueCounts(): ReadonlyMap<string, IssueCounts> {
         counts.set(stageKey, { ...count, [kind]: count[kind] + 1 });
       }
     };
-    report?.errors.forEach((issue) => add(issue.stageKey, 'errors'));
-    report?.warnings.forEach((issue) => add(issue.stageKey, 'warnings'));
+    errors.forEach((issue) => add(issue.stageKey, 'errors'));
+    warnings.forEach((issue) => add(issue.stageKey, 'warnings'));
     return counts;
-  }, [report]);
+  }, [errors, warnings]);
 }

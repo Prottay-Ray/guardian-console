@@ -29,6 +29,11 @@ export class Builder {
       .getByRole('complementary', { name: 'Services' })
       .getByRole('button', { name: service })
       .click();
+    await this.describeStage(name, path);
+  }
+
+  /** Fills in a stage that was just added. */
+  async describeStage(name: string, path: string): Promise<void> {
     await expect(this.field('Name')).toBeFocused();
     await this.field('Name').fill(name);
     await this.field('Path').fill(path);

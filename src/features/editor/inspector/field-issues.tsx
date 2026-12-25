@@ -1,9 +1,9 @@
-import { CircleAlert, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ValidationIssue } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
+import { ISSUE_LOOKS, useIssues, type IssueKind } from '../problems/issues';
 import { problemText } from '../problems/problem-text';
 import { quickFix } from '../problems/quick-fixes';
 
@@ -17,36 +17,34 @@ interface FieldBlockProps {
 
 /** One field with its problems. The problems list finds it through `data-field`. */
 export function FieldBlock({ fields, stageKey, className, children }: FieldBlockProps) {
-  const report = useEditorState((state) => state.validation.report);
+  const { errors, missing, warnings } = useIssues();
   const isHere = (issue: ValidationIssue) =>
     issue.stageKey === stageKey && issue.field !== null && fields.includes(issue.field);
-  const errors = report?.errors.filter(isHere) ?? [];
-  const warnings = report?.warnings.filter(isHere) ?? [];
   return (
     <div data-field={fields.join(' ')} className={cn('flex flex-col gap-1.5', className)}>
       {children}
-      {errors.map((issue, index) => (
-        <IssueLine key={index} issue={issue} isError />
+      {errors.filter(isHere).map((issue, index) => (
+        <IssueLine key={index} issue={issue} kind="error" />
       ))}
-      {warnings.map((issue, index) => (
-        <IssueLine key={index} issue={issue} isError={false} />
+      {missing.filter(isHere).map((issue, index) => (
+        <IssueLine key={index} issue={issue} kind="missing" />
+      ))}
+      {warnings.filter(isHere).map((issue, index) => (
+        <IssueLine key={index} issue={issue} kind="warning" />
       ))}
     </div>
   );
 }
 
-function IssueLine({ issue, isError }: { issue: ValidationIssue; isError: boolean }) {
+function IssueLine({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const isReadOnly = useEditorState((state) => state.isReadOnly);
   const fix = isReadOnly ? null : quickFix(issue, graph);
-  const Icon = isError ? CircleAlert : TriangleAlert;
+  const { Icon, color, label } = ISSUE_LOOKS[kind];
   return (
-    <div
-      data-issue
-      className={cn('flex items-start gap-1.5 text-xs', isError ? 'text-danger' : 'text-warning')}
-    >
-      <Icon className="mt-0.5 size-3.5 shrink-0" aria-label={isError ? 'Problem' : 'Warning'} />
+    <div data-issue className={cn('flex items-start gap-1.5 text-xs', color)}>
+      <Icon className="mt-0.5 size-3.5 shrink-0" aria-label={label} />
       <div className="min-w-0 flex-1 break-words">
         {problemText(issue)}
         {fix && (
