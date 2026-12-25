@@ -86,6 +86,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         [`/services/${service.id}`, service.name],
         ['/environments', 'Environments'],
         ['/users', 'Users'],
+        ['/audit', 'Audit log'],
         ['/account', /account/i],
       ];
       for (const [path, heading] of pages) {

@@ -46,6 +46,13 @@ export function ServicePage() {
     <Page
       title={service.data.name}
       back={back}
+      actions={
+        isAdmin && (
+          <Link to="/audit" search={{ service: serviceId }} className={textLink()}>
+            Audit log
+          </Link>
+        )
+      }
       description={
         <span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={service.data.status} />

@@ -1,0 +1,133 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import type { AuditEvent } from '@/api/types';
+import { textLink } from '@/components/ui/text-link';
+import { projectsQuery } from '@/features/projects';
+import { servicesQuery } from '@/features/services';
+import { valuesOf } from './changes';
+
+/** Who did it, as the beginning of a sentence. Never "You", because entries are also copied. */
+export function Actor({ event }: { event: AuditEvent }) {
+  switch (event.actorType) {
+    case 'SYSTEM':
+      return 'Guardian';
+    case 'UNKNOWN':
+      return 'Someone';
+    case 'AGENT':
+      return (
+        <>
+          A coding agent of <Person id={event.actorId} name={event.actorName} />
+        </>
+      );
+    case 'PERSON':
+      return <Person id={event.actorId} name={event.actorName} />;
+  }
+}
+
+export function AffectedUser({ event }: { event: AuditEvent }) {
+  return <Person id={event.affectedUserId} name={event.affectedUserName} />;
+}
+
+export function isOwnAccount(event: AuditEvent): boolean {
+  return event.actorId !== null && event.actorId === event.affectedUserId;
+}
+
+function Person({ id, name }: { id: number | null; name: string | null }) {
+  if (id === null || name === null) {
+    return 'an unknown user';
+  }
+  return (
+    <Link to="/users" search={{ user: id }} className={textLink({ variant: 'title' })}>
+      {name}
+    </Link>
+  );
+}
+
+const KINDS = {
+  FLOW: 'flow',
+  PROJECT: 'project',
+  SERVICE: 'service',
+  ENVIRONMENT: 'environment',
+} as const;
+
+/** What the entry is about, with its kind. It has a link while it still exists. */
+export function Thing({ event }: { event: AuditEvent }) {
+  const { objectType, objectId, objectName } = event;
+  if (objectType === 'USER' || objectType === 'AUDIT_LOG') {
+    return null;
+  }
+  const kind = KINDS[objectType];
+  if (objectId !== null && objectName !== null) {
+    return (
+      <>
+        the {kind} <ThingLink type={objectType} id={objectId} name={objectName} />
+      </>
+    );
+  }
+  // The entries of its creation and deletion still know the name.
+  const { before, after } = valuesOf(event, 'name');
+  const name = before ?? after;
+  return name === null ? (
+    `a ${kind} that was deleted`
+  ) : (
+    <>
+      the {kind} <b className="font-medium">{name}</b>
+    </>
+  );
+}
+
+function ThingLink({ type, id, name }: { type: keyof typeof KINDS; id: number; name: string }) {
+  const className = textLink({ variant: 'title' });
+  switch (type) {
+    case 'FLOW':
+      return (
+        <Link to="/flows/$flowId" params={{ flowId: id }} className={className}>
+          {name}
+        </Link>
+      );
+    case 'PROJECT':
+      return (
+        <Link to="/projects/$projectId" params={{ projectId: id }} className={className}>
+          {name}
+        </Link>
+      );
+    case 'SERVICE':
+      return (
+        <Link to="/services/$serviceId" params={{ serviceId: id }} className={className}>
+          {name}
+        </Link>
+      );
+    case 'ENVIRONMENT':
+      return (
+        <Link to="/environments" className={className}>
+          {name}
+        </Link>
+      );
+  }
+}
+
+export function EnvironmentName({ event }: { event: AuditEvent }): ReactNode {
+  return event.environmentName ?? 'an environment that was deleted';
+}
+
+/** For a service that is only named by its ID in the changes. */
+export function ServiceName({ id }: { id: string | null }) {
+  const name = useQuery(servicesQuery).data?.find((it) => String(it.id) === id)?.name;
+  return name === undefined ? (
+    `service ${id}`
+  ) : (
+    <>
+      the service <ThingLink type="SERVICE" id={Number(id)} name={name} />
+    </>
+  );
+}
+
+export function ProjectNameOf({ id }: { id: string }) {
+  const name = useQuery(projectsQuery).data?.find((it) => String(it.id) === id)?.name;
+  return name === undefined ? (
+    `Project ${id}`
+  ) : (
+    <ThingLink type="PROJECT" id={Number(id)} name={name} />
+  );
+}

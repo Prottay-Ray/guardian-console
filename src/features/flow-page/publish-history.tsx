@@ -7,7 +7,7 @@ import { Select, type SelectOption } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { useActorName } from '@/features/auth';
+import { useActorName, useIsAdmin } from '@/features/auth';
 import { environmentsQuery, useEnvironmentName } from '@/features/environments';
 import { audienceText, ModeLabel, publicationsQuery } from '@/features/flows';
 import { cn } from '@/lib/cn';
@@ -20,6 +20,7 @@ interface PublishHistoryProps {
 }
 
 export function PublishHistory({ flow, environmentId, onEnvironmentChange }: PublishHistoryProps) {
+  const isAdmin = useIsAdmin();
   const publications = useQuery(publicationsQuery(flow.id, environmentId));
   const environments = useQuery(environmentsQuery).data ?? [];
   const options: SelectOption<number | undefined>[] = [
@@ -28,14 +29,25 @@ export function PublishHistory({ flow, environmentId, onEnvironmentChange }: Pub
   ];
   return (
     <div className="flex flex-col gap-4">
-      <Select
-        aria-label="Environment"
-        className="w-52"
-        value={environmentId}
-        options={options}
-        placeholder="Unknown environment"
-        onChange={onEnvironmentChange}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Select
+          aria-label="Environment"
+          className="w-52"
+          value={environmentId}
+          options={options}
+          placeholder="Unknown environment"
+          onChange={onEnvironmentChange}
+        />
+        {isAdmin && (
+          <Link
+            to="/audit"
+            search={{ flow: flow.id, environment: environmentId }}
+            className={textLink()}
+          >
+            Everything about this flow in the audit log
+          </Link>
+        )}
+      </div>
       <QueryPanel query={publications}>
         {(items) =>
           items.length === 0 ? (

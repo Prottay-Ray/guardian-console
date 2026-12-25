@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { UserStatus } from '@/api/types';
@@ -26,7 +27,9 @@ export function UsersPage() {
   const me = useMe();
   const users = useQuery(usersQuery);
   const [isAdding, setAdding] = useState(false);
-  const [openId, setOpenId] = useState<number | null>(null);
+  const { user: openId } = useSearch({ from: '/signed-in/layout/users' });
+  const navigate = useNavigate({ from: '/users' });
+  const show = (user: number | undefined) => void navigate({ search: { user }, replace: true });
   const open = users.data?.find((user) => user.id === openId);
   return (
     <Page
@@ -61,7 +64,7 @@ export function UsersPage() {
                   <div className="flex items-center gap-3">
                     <Avatar name={user.displayName} />
                     <div>
-                      <TextButton variant="title" onClick={() => setOpenId(user.id)}>
+                      <TextButton variant="title" onClick={() => show(user.id)}>
                         {user.displayName}
                       </TextButton>
                       {user.id === me.id && <span className="text-muted"> (you)</span>}
@@ -82,7 +85,7 @@ export function UsersPage() {
         )}
       </Panel>
       {isAdding && <AddUserDialog onClose={() => setAdding(false)} />}
-      {open && <UserDrawer key={open.id} user={open} onClose={() => setOpenId(null)} />}
+      {open && <UserDrawer key={open.id} user={open} onClose={() => show(undefined)} />}
     </Page>
   );
 }

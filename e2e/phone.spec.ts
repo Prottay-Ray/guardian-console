@@ -70,6 +70,7 @@ test('no page is wider than the smallest phone', async ({ page }) => {
     `/services/${service.id}`,
     '/environments',
     '/users',
+    '/audit',
     '/account',
     `/editor/${session.id}`,
   ];

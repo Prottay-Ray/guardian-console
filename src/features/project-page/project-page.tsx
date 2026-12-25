@@ -7,6 +7,7 @@ import { QueryPanel } from '@/components/query-panel';
 import { Page } from '@/components/ui/page';
 import { Tabs } from '@/components/ui/tabs';
 import { textLink } from '@/components/ui/text-link';
+import { useIsAdmin } from '@/features/auth';
 import { PeoplePanel } from '@/features/people';
 import { projectQuery } from '@/features/projects';
 import { ProjectFlows } from './project-flows';
@@ -18,6 +19,7 @@ export function ProjectPage() {
   const { projectId } = useParams({ from: '/signed-in/layout/projects/$projectId' });
   const { tab } = useSearch({ from: '/signed-in/layout/projects/$projectId' });
   const navigate = useNavigate({ from: '/projects/$projectId' });
+  const isAdmin = useIsAdmin();
   const project = useQuery(projectQuery(projectId));
   const back = (
     <Link to="/projects" className={textLink({ variant: 'muted' })}>
@@ -58,7 +60,18 @@ export function ProjectPage() {
     );
   }
   return (
-    <Page title={name} back={back} description={description}>
+    <Page
+      title={name}
+      back={back}
+      description={description}
+      actions={
+        isAdmin && (
+          <Link to="/audit" search={{ project: projectId }} className={textLink()}>
+            Audit log
+          </Link>
+        )
+      }
+    >
       <Tabs
         label="Project"
         value={tabs.find((it) => it.value === tab)?.value ?? 'flows'}

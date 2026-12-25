@@ -6,7 +6,8 @@ type Path = keyof paths;
 
 export interface RequestOptions {
   path?: Record<string, string | number>;
-  query?: Record<string, string | number | boolean | null | undefined>;
+  /** A list repeats the parameter, once for each value. */
+  query?: Record<string, string | number | boolean | string[] | null | undefined>;
   json?: unknown;
   form?: Record<string, string>;
   signal?: AbortSignal;
@@ -145,8 +146,10 @@ function buildUrl(path: Path, options: RequestOptions): string {
   });
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(options.query ?? {})) {
-    if (value !== null && value !== undefined) {
-      query.set(name, String(value));
+    for (const single of Array.isArray(value) ? value : [value]) {
+      if (single !== null && single !== undefined) {
+        query.append(name, String(single));
+      }
     }
   }
   const search = query.toString();

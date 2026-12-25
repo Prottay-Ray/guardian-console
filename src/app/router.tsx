@@ -11,6 +11,7 @@ import {
 import { hasCode } from '@/api/errors';
 import type { User } from '@/api/types';
 import { AccountPage } from '@/features/account';
+import { AuditPage, parseAuditSearch } from '@/features/audit';
 import {
   ForgotPasswordPage,
   IdleWarning,
@@ -202,9 +203,22 @@ const environmentsRoute = createRoute({
 const usersRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: '/users',
+  // The user whose drawer is open.
+  validateSearch: (search: Record<string, unknown>): { user?: number | undefined } => ({
+    user: parseId(search.user),
+  }),
   beforeLoad: ({ context }) => requireAdmin(context.me),
   errorComponent: AdminErrorPage,
   component: UsersPage,
+});
+
+const auditRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/audit',
+  validateSearch: parseAuditSearch,
+  beforeLoad: ({ context }) => requireAdmin(context.me),
+  errorComponent: AdminErrorPage,
+  component: AuditPage,
 });
 
 const accountRoute = createRoute({
@@ -231,6 +245,7 @@ const routeTree = rootRoute.addChildren([
       serviceRoute,
       environmentsRoute,
       usersRoute,
+      auditRoute,
       accountRoute,
     ]),
   ]),

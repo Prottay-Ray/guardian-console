@@ -69,6 +69,15 @@ export type VersionDetail = Schemas['VersionDetailResponse'];
 export type VersionDiff = Schemas['VersionDiffResponse'];
 export type StageChange = Schemas['StageChangeResponse'];
 
+/** One entry of the audit log. Names are those of today, and `null` for what was deleted. */
+export type AuditEvent = Schemas['AuditEventResponse'];
+export type AuditAction = AuditEvent['action'];
+export type AuditObjectType = AuditEvent['objectType'];
+/** Values are `null` where there was nothing, and for descriptions and names of people. */
+export type AuditChange = Schemas['AuditChange'];
+type AuditListParameters = NonNullable<paths['/api/v1/audit-events']['get']['parameters']['query']>;
+export type AuditListRequest = Omit<AuditListParameters, 'cursor' | 'limit'>;
+
 export type FlowGraph = Schemas['FlowGraph'];
 export type Connector = Schemas['Connector'];
 /** A `contextWhitelist` of `null` keeps all context, an empty list keeps none. */

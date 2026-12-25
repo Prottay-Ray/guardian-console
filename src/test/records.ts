@@ -1,4 +1,5 @@
 import type {
+  AuditEvent,
   Credential,
   EditorSession,
   EditorSessionSummary,
@@ -278,6 +279,30 @@ export function serviceRollout(changes: Partial<ServiceRollout> = {}): ServiceRo
     serviceName: 'booking-service',
     connectedInstances: 2,
     updatedInstances: 2,
+    ...changes,
+  };
+}
+
+/** Asha signed in, unless told otherwise. */
+export function auditEvent(changes: Partial<AuditEvent> = {}): AuditEvent {
+  return {
+    id: 100,
+    at: CREATED,
+    action: 'SIGNED_IN',
+    actorType: 'PERSON',
+    actorId: 2,
+    actorName: 'Asha Admin',
+    address: '10.1.0.9',
+    affectedUserId: null,
+    affectedUserName: null,
+    objectType: 'USER',
+    objectId: null,
+    objectName: null,
+    environmentId: null,
+    environmentName: null,
+    publicationId: null,
+    requestId: null,
+    changes: [],
     ...changes,
   };
 }

@@ -1,5 +1,13 @@
 import { Link, Outlet } from '@tanstack/react-router';
-import { FolderOpen, Layers, Menu as MenuIcon, Server, Users, Workflow } from 'lucide-react';
+import {
+  FolderOpen,
+  Layers,
+  Menu as MenuIcon,
+  ScrollText,
+  Server,
+  Users,
+  Workflow,
+} from 'lucide-react';
 import { SkipLink } from '@/components/skip-link';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
@@ -16,6 +24,7 @@ const PAGES = [
 const ADMIN_PAGES = [
   { to: '/environments', label: 'Environments', Icon: Layers },
   { to: '/users', label: 'Users', Icon: Users },
+  { to: '/audit', label: 'Audit log', Icon: ScrollText },
 ] as const;
 
 const navLink =

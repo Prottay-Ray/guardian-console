@@ -24,6 +24,8 @@ The first release will be 1.0.0.
 - Projects, with access levels for people on projects and single flows, and a list of everyone who has
   access and why
 - Services with credentials, allowed networks and the configuration to paste for each environment, staging environments, and users
+- An audit log for administrators, which says in sentences who did what, with filters for people, activities,
+  environments and days
 - Password links by email when the server can send them
 - A guide from an empty installation to the first published flow
 - Everything also works on a phone, where a flow is built in the outline

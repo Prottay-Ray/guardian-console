@@ -135,7 +135,7 @@ src/
     versions/          version page and comparison
     home/              the list of projects and the first steps
     projects/ project-page/ people/ environments/
-    services/ users/ auth/ account/
+    services/ users/ audit/ auth/ account/
 e2e/                   end-to-end tests
 ```
 

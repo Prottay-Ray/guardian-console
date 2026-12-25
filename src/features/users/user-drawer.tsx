@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -10,6 +10,7 @@ import type { User } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
+import { textLink } from '@/components/ui/text-link';
 import { useMe } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
 import { formatDateTime } from '@/lib/format';
@@ -118,6 +119,11 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
           <PasswordLinkSection key={user.status} user={user} />
         </Section>
       )}
+      <Section title="Activity">
+        <Link to="/audit" search={{ person: user.id }} className={textLink()}>
+          Everything about {user.displayName} in the audit log
+        </Link>
+      </Section>
       <Section title={isInactive ? 'Reactivate' : 'Deactivate'}>
         <p className="mb-2 text-muted">
           {isInactive

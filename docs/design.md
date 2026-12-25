@@ -31,7 +31,7 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 ## 2. Screens and navigation
 
-Left sidebar: Projects, Flows, Services, and for administrators Environments and Users. Below it is the account menu with the theme. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows would find an empty list there, so for them the list of flows is home. On a phone the pages are behind a Menu button at the top. The editor is full screen without the sidebar.
+Left sidebar: Projects, Flows, Services, and for administrators Environments, Users and the Audit log. Below it is the account menu with the theme. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows would find an empty list there, so for them the list of flows is home. On a phone the pages are behind a Menu button at the top. The editor is full screen without the sidebar.
 
 | Route                                | Screen                                                                 | Who                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -48,6 +48,7 @@ Left sidebar: Projects, Flows, Services, and for administrators Environments and
 | `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                 | Everyone; changes and credentials are for administrators |
 | `/environments`                      | Environments with a detail drawer                                      | Administrators                                           |
 | `/users`                             | User list with a detail drawer                                         | Administrators                                           |
+| `/audit`                             | Audit log with filters                                                 | Administrators                                           |
 | `/account`                           | Profile, theme, change or reset password                               | Everyone                                                 |
 
 Main journey: **New flow → choose the project and name it → builder → Save draft → Finalize → publish to Development → Staging → Production.** Going back to an older version uses the same publish dialog.
@@ -84,8 +85,8 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Overview of a flow:** the first tab, because somebody who gets a link to a flow wants to know what it does, where it runs in which mode, and whether something is about to change. The list of versions came first before, and answered none of these.
   - It draws one version: the one that is on in Production, otherwise in a staging environment, otherwise in Development. That is what most people meet. The newest one is drawn only when none runs, because with many versions it is often a draft that nobody uses yet. The line above the picture says which version it is and why.
   - "Where it runs" has every environment with its version and mode, and says in words what the mode does. It is only for reading, so that nobody switches a flow off while looking at it. "All settings" leads to the tab where that is done.
-  - "What comes next" has the versions after the one that is drawn, drafts too, with a link that compares it with the newest. Nothing newer is an answer as well, so it says so.
   - Below each setting, it says how many of the connected instances have it already, also after something was switched off. It names the services that are late. When no connected instance uses a setting that is on, it says so in amber, because then the flow checks nothing there.
+  - "What comes next" has the versions after the one that is drawn, drafts too, with a link that compares it with the newest. Nothing newer is an answer as well, so it says so.
   - Below 1024 px, the facts come first and the stages follow as a list. A canvas is hard to read there, and catches the finger that scrolls the page.
 - **Environments tab:** one card per environment, in the order the server gives, with a row for each setting: whom it applies to, version, mode, on or off, and who changed it last. The columns line up between the cards. Change and Remove are buttons of their own and not in a menu, because they are what someone looks for in an incident. Switching a setting in Production asks first, and says that people in the middle of the flow lose their context. When the flow is enforcing, it names the gentler way: the mode Monitor. Whatever asks to switch a flow off leads straight to this tab.
 - **Settings tab:** name and description, moving to another project, archiving. A flow has to be off everywhere before it can be archived, so the page says where it still runs instead of offering a button that fails.
@@ -93,19 +94,19 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Publish dialog:** version, environment, whole environment or some audiences, mode and comment, and what this changes compared with the current setting.
   - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
   - A new version takes effect up to 60 seconds later, because all services change at the same moment. The dialog says so, and every place that shows the running version counts the seconds down. Otherwise people would think that publishing had failed.
-  - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
   - After publishing, the dialog stays open and shows how many of the connected instances have the version. The overview and the Environments tab show the same, so nobody has to wait there.
+  - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
   - Publishing to a target that already has a setting changes that setting. People do not have to know whether one exists.
   - When someone else was faster, the dialog stays open with everything that was entered, and says who changed what. An audience that belongs to another setting is named, with a button to change that setting instead.
 - **People:** a manager finds accounts by name or email and gives them a level, which applies at once. Below the people who were added there, a second list shows who else has access and why: through the project, or as an administrator. The two are apart because only the first can be changed there. Someone in both is in both lists, and the second one shows the access that counts.
 - **Projects:** the list says how many flows, services and people each one has, and when something last happened in it. A project assigns the services that its flows may use. When flows still use one that should be removed, the dialog links to them.
 - **Environments:** only staging environments can be added, renamed, switched off and deleted. Development and Production always exist.
 - **Credentials:** grouped by environment, because each has its own. Generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
+- **Is it connected?** Each environment on the page of a service says so in its first line, for everybody, with the time when the service was last seen. Administrators can open the list of instances, with their addresses. Members see no addresses, because those describe the network of the company.
 - **Allowed networks:** next to the credentials of each environment, because they limit who can use them. An empty list allows every network, and says so.
   - A wrong list shuts out a running service, so a second step says who can and can no longer connect. It compares the connected instances with the new list and names the addresses that it would lock out. That needs a confirmation. When everybody can still connect, it says so and needs none. When nothing is connected, only a person can know, so someone has to confirm that they checked the addresses.
   - The console compares addresses itself, because the question comes before anything is saved. The server still decides.
   - The dialog says that Guardian sees the address of a load balancer or NAT. While instances are connected, it also shows the addresses that they come from, because hardly anybody knows them.
-- **Is it connected?** Each environment on the page of a service says so in its first line, for everybody, with the time when the service was last seen. Administrators can open the list of instances, with their addresses. Members see no addresses, because those describe the network of the company.
   - Wrong entries get the message of the server beside them. If someone else changed the list, nothing is overwritten.
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
 - **Connecting a service:** a new credential opens a dialog with everything to paste into the service: the dependency, the settings as properties, YAML or environment variables, the secret, and the key for the cookies. "Configuration" shows the same again later, without the secret.
@@ -117,6 +118,18 @@ Until a flow is published, the home page of an administrator shows four steps: a
   - The version of the SDK is the one of the console, because both are released together.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.
 - **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. The email address is only chosen once, so the form says so and the drawer shows it as text. Changing your own role or status warns that it signs you out. The last-administrator error is explained in place.
+
+### The audit log
+
+It is written for an auditor who has never seen Guardian, and for an administrator who asks what happened last night.
+
+- Every entry is a sentence, such as "Asha Admin gave Vera Viewer Editor access to the flow Checkout". Below it is what the sentence leaves open, such as the old and the new role. No code of the server appears.
+- The sentence begins with the name of the person, never with "You", because entries end up in reports and tickets. What a coding agent did says so. What Guardian did by itself begins with "Guardian".
+- Names lead to the flow, project, service or user. Something deleted has no link. Its last name is only known in the entries of its creation and deletion, so the others say "a flow that was deleted".
+- The filters are who, what, where and when. "What" has six groups in the words of the console instead of the 39 actions of the server.
+- "Who" finds what someone did and also what was done to their account and access, because that is what "everything about this person" means. The server answers these two separately, so the console asks twice and merges the pages in the order of their time.
+- The pages of a user, a service and a project, and the history of a flow, lead to their entries. The filter is in the address, so an auditor can be sent a link.
+- Times have seconds, and the page names the time zone.
 
 ### Password links with and without email
 
@@ -277,7 +290,7 @@ src/
     versions/     version page and comparison
     home/         the list of projects and the first steps
     projects/ project-page/ people/ environments/
-    services/ users/ auth/ account/
+    services/ users/ audit/ auth/ account/
 ```
 
 The flow model is its own feature because the version page and the comparison draw the same canvas as the builder. Publishing is one because it starts from the page of a flow and from that of a version. The pages of a flow and of a project are separate from the lists, because each combines several features that need the lists themselves. Features do not import each other's internals, and the model, the expressions and the autosave engine import no React. dependency-cruiser enforces both. [CONTRIBUTING.md](../CONTRIBUTING.md) lists all rules for the code.
@@ -292,6 +305,7 @@ The flow model is its own feature because the version page and the comparison dr
 - **The one-time code** is a secret like the token of the link. Both stay in component state, and are not even arguments of a mutation, because its cache would keep them.
 - **`REAUTHENTICATION_REQUIRED`** opens a password dialog and then repeats the original action.
 - **`NETWORK_NOT_ALLOWED`** can answer every request, also before anyone signed in. The page that says so lies over the console and does not replace it, because a VPN can disconnect while someone builds a flow. Once the network is allowed again, saving goes on.
+- What changes by itself, such as connected instances, is asked for every few seconds. This stops when nobody has used the page for ten minutes, because every request keeps the session. A page left open must not stay signed in for ever.
 - `hasUnsavedChanges` of a session counts edits and does not compare content, so it stays true after an edit is undone. The editor therefore compares the flow with its draft itself.
 - Unexpected errors show the `X-Request-ID` for support.
 - Strict content security policy, no external requests, `no-referrer`, and no tokens or secrets in logs, storage or URLs.
@@ -307,5 +321,4 @@ Run monitoring and expression testing (the server has no API for either), flow t
 - **End to end:** Playwright against the real `guardian-server`, in CI at the commit in `e2e/server/commit`, so that a change of the server never breaks the console by surprise. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, what a viewer, an editor, a manager and someone with a single flow can do, and the urgent tasks on a phone.
 - **Accessibility:** axe on every screen, and the booking flow built with the keyboard only.
 - **Performance:** dragging stays smooth and typing does not lag with 200 stages.
-- What changes by itself, such as connected instances, is asked for every few seconds. This stops when nobody has used the page for ten minutes, because every request keeps the session. A page left open must not stay signed in for ever.
 - **Visual:** each changed screen is checked in the browser, in light and dark themes and at 320, 1024 and 1440 px.
