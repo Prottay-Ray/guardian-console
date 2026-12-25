@@ -92,7 +92,9 @@ export function EditorCanvas({ issues, tries, onShowIssues }: EditorCanvasProps)
         }
         editing={editing}
         focus={focus}
-      />
+      >
+        {selection.stageKeys.length > 0 && <MoveButtons />}
+      </FlowCanvas>
       {graph.stages.length === 0 ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
           <FirstStage hint="You can also double-click the canvas, or drag a service onto it." />
@@ -102,7 +104,6 @@ export function EditorCanvas({ issues, tries, onShowIssues }: EditorCanvasProps)
           <AddStageButton isFirst={false} />
         </div>
       )}
-      {selection.stageKeys.length > 0 && <MoveButtons />}
       {place && (
         <AddStageHere
           at={place.at}

@@ -11,7 +11,7 @@ import {
   type EdgeChangeset,
   type SelectionChange,
 } from '@xyflow/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Stage } from '@/api/types';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { ConnectorEdge, type ConnectorEdgeType } from './connector-edge';
@@ -43,6 +43,8 @@ interface FlowCanvasProps extends GraphView {
   onSelectionChange: (update: (previous: Selection) => Selection) => void;
   editing?: CanvasEditing | null;
   focus?: FocusRequest | null;
+  /** Controls that lie on the canvas, but not on the legend below it. */
+  children?: ReactNode;
 }
 
 export function FlowCanvas(props: FlowCanvasProps) {
@@ -66,6 +68,7 @@ function Canvas({
   onSelectionChange,
   editing = null,
   focus = null,
+  children,
 }: FlowCanvasProps) {
   const { flowToScreenPosition, setCenter, getZoom, getViewport, setViewport } = useReactFlow();
   const boardActions = useBoardActions(editing);
@@ -156,7 +159,7 @@ function Canvas({
 
   return (
     <div className="flex h-full flex-col">
-      <div ref={container} className="min-h-0 flex-1">
+      <div ref={container} className="relative min-h-0 flex-1">
         <ReactFlow
           aria-label={label}
           nodes={shownNodes}
@@ -189,6 +192,7 @@ function Canvas({
             <MiniMap pannable zoomable position="top-right" nodeColor="var(--line-strong)" />
           )}
         </ReactFlow>
+        {children}
       </div>
       {/* Below the canvas and not on it, where it would hide stages. */}
       {graph.connectors.length > 0 && (

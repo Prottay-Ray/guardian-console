@@ -175,6 +175,11 @@ test('a stage moves with buttons, without dragging it', async ({ page }) => {
   await page.goto(`/editor/${session.id}`);
   await builder.select('Verify payment');
   const buttons = page.getByRole('group', { name: 'Move the selected stages' });
+  const [below, legend] = await Promise.all([
+    buttons.boundingBox(),
+    page.getByText('Run in the cookie').boundingBox(),
+  ]);
+  expect((below?.y ?? 0) + (below?.height ?? 0)).toBeLessThan(legend?.y ?? 0);
   await buttons.getByRole('button', { name: 'Move left' }).click();
   // The flow had no places before, so the first change stores those that the editor chose.
   await expect.poll(place).not.toEqual({ x: 0, y: 0 });
