@@ -185,9 +185,10 @@ describe('the file of a version for tests', () => {
   }
 
   it('is there for a viewer, and says where it belongs', async () => {
+    const content = '{\n  "formatVersion": 1\n}\n';
     server.use(
       http.get(api('/flows/3/versions/7/file'), () =>
-        HttpResponse.text('{\n  "formatVersion": 1\n}\n', {
+        HttpResponse.text(content, {
           headers: { 'Content-Disposition': 'attachment; filename="booking.json"' },
         }),
       ),
@@ -198,7 +199,10 @@ describe('the file of a version for tests', () => {
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText('src/test/resources/flows/')).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Download' }));
-    await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.any(Blob), 'booking.json'));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    const [file, name] = saved.mock.lastCall ?? [];
+    expect(name).toBe('booking.json');
+    expect(await file?.text()).toBe(content);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
