@@ -1,0 +1,110 @@
+name: End-to-end tests
+
+# On their own, so that nobody waits for them to see the results of the quick checks.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      available: ${{ steps.access.outputs.available }}
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the server can be read
+        id: access
+        run: ./e2e/server/access.sh
+        env:
+          # The token of the workflow is enough once the server is public.
+          GH_TOKEN: ${{ secrets.GUARDIAN_SERVER_TOKEN || github.token }}
+          HAS_OWN_TOKEN: ${{ secrets.GUARDIAN_SERVER_TOKEN != '' }}
+      - name: Read which commit of the server to use
+        id: commit
+        run: echo "sha=$(cat e2e/server/commit)" >>"$GITHUB_OUTPUT"
+      - name: Look for the image from an earlier run
+        id: image
+        if: steps.access.outputs.available == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: guardian-server.tar.zst
+          key: guardian-server-${{ steps.commit.outputs.sha }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.access.outputs.available == 'true' && steps.image.outputs.cache-hit != 'true'
+        with:
+          repository: Prottay-Ray/guardian-server
+          ref: ${{ steps.commit.outputs.sha }}
+          token: ${{ secrets.GUARDIAN_SERVER_TOKEN || github.token }}
+          path: guardian-server
+          persist-credentials: false
+      - name: Build the image of the server
+        if: steps.access.outputs.available == 'true' && steps.image.outputs.cache-hit != 'true'
+        run: |
+          docker build --tag guardian-server:e2e guardian-server
+          docker save guardian-server:e2e | zstd -o guardian-server.tar.zst
+
+  test:
+    needs: server
+    if: needs.server.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: first half, tests: --shard=1/2 }
+          - { name: second half, tests: --shard=2/2 }
+          # Needs a server that sends emails, which the others must not have.
+          - { name: emails, tests: password-email, server: email }
+    name: test (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: guardian-server.tar.zst
+          key: guardian-server-${{ needs.server.outputs.commit }}
+          fail-on-cache-miss: true
+      - name: Start the server
+        run: |
+          zstd --decompress --stdout guardian-server.tar.zst | docker load
+          ./e2e/server/start.sh ${{ matrix.server }}
+      - name: Run the tests
+        run: |
+          set -a && source e2e/server/.env && set +a
+          pnpm test:e2e ${{ matrix.tests }}
+        env:
+          E2E_MAILPIT_URL: ${{ matrix.server == 'email' && 'http://localhost:8025' || '' }}
+      - name: Show what the server logged
+        if: failure()
+        run: docker compose --file e2e/server/compose.yaml logs server
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-${{ strategy.job-index }}
+          path: |
+            playwright-report
+            test-results/runs
+          retention-days: 7

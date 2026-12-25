@@ -1,0 +1,53 @@
+# The server for the end-to-end tests. start.sh writes the secrets that this file needs.
+name: ${E2E_PROJECT:-guardian-e2e}
+
+services:
+  server:
+    image: guardian-server:e2e
+    environment:
+      GUARDIAN_MASTER_KEY: ${GUARDIAN_MASTER_KEY:?Run start.sh}
+      GUARDIAN_DB_URL: jdbc:postgresql://postgres:5432/guardian
+      GUARDIAN_DB_USERNAME: guardian
+      GUARDIAN_DB_PASSWORD: ${GUARDIAN_DB_PASSWORD:?Run start.sh}
+      GUARDIAN_REDIS_HOST: redis
+      GUARDIAN_BOOTSTRAP_ADMIN_EMAIL: ${GUARDIAN_BOOTSTRAP_ADMIN_EMAIL:?Run start.sh}
+      GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD: ${GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD:?Run start.sh}
+      GUARDIAN_CONSOLE_URL: ${E2E_BASE_URL:-http://localhost:3000}
+      GUARDIAN_COOKIE_SECURE: 'false'
+      GUARDIAN_SMTP_ENABLED: ${GUARDIAN_SMTP_ENABLED:?Run start.sh}
+      GUARDIAN_SMTP_HOST: mailpit
+      GUARDIAN_SMTP_PORT: '1025'
+      GUARDIAN_SMTP_ENCRYPTION: NONE
+      GUARDIAN_SMTP_FROM_ADDRESS: guardian@example.test
+      # All tests come from one address.
+      GUARDIAN_AUTH_ATTEMPTSPERIP: '100000'
+    ports:
+      - '127.0.0.1:${E2E_SERVER_PORT:-8080}:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: guardian
+      POSTGRES_USER: guardian
+      POSTGRES_PASSWORD: ${GUARDIAN_DB_PASSWORD:?Run start.sh}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready --host=127.0.0.1 --username=guardian']
+      interval: 1s
+      retries: 60
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--maxmemory-policy', 'noeviction']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 1s
+      retries: 60
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - '127.0.0.1:${E2E_MAILPIT_PORT:-8025}:8025'

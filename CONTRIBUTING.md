@@ -75,6 +75,7 @@ before.
 pnpm format && pnpm typecheck && pnpm lint && pnpm boundaries && pnpm test
 ```
 
-Run `pnpm test:e2e` too when you change a journey, because CI does not. README.md says what it needs.
+Run `pnpm test:e2e` too when you change a journey. README.md says what it needs. CI runs it as well, but
+skips it while it cannot read the server.
 
 When you change a decision that `docs/design.md` describes, change the document in the same commit.

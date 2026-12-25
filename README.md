@@ -54,7 +54,28 @@ alone:
 E2E_MAILPIT_URL=http://localhost:8025 pnpm test:e2e password-email
 ```
 
-CI runs everything except the end-to-end tests.
+CI runs all of this. The end-to-end tests have a workflow of their own, which builds the server from the
+commit in [e2e/server/commit](e2e/server/commit). To test against a newer server, change that commit.
+To do the same on your computer, build the image from a checkout of guardian-server and start it:
+
+```bash
+docker build --tag guardian-server:e2e ../guardian-server
+```
+
+```bash
+./e2e/server/start.sh
+```
+
+```bash
+(set -a && source e2e/server/.env && pnpm test:e2e)
+```
+
+`docker compose --file e2e/server/compose.yaml --env-file e2e/server/.env down --volumes` removes it.
+
+While guardian-server is private, the workflow needs a token that can read its contents, as the secret
+`GUARDIAN_SERVER_TOKEN`. Without one it says that it skipped the tests. Do not add the secret when this
+repository is public and the server is not, because everybody could then get the built server from the
+cache of the workflow.
 
 ## Deploy it
 
