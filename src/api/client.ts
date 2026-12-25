@@ -43,15 +43,41 @@ export async function request<T>(
   path: Path,
   options: RequestOptions = {},
 ): Promise<T> {
+  const response = await sendOrConfirm(method, path, options);
+  const text = await response.text();
+  return (text === '' ? undefined : JSON.parse(text)) as T;
+}
+
+export interface NamedFile {
+  /** What the server suggests, if it does. */
+  name: string | null;
+  content: Blob;
+}
+
+/** For an answer that has to be saved byte for byte. */
+export async function requestFile(path: Path, options: RequestOptions = {}): Promise<NamedFile> {
+  const response = await sendOrConfirm('GET', path, options);
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  return {
+    name: /filename="([^"]+)"/.exec(disposition)?.[1] ?? null,
+    content: await response.blob(),
+  };
+}
+
+async function sendOrConfirm(
+  method: Method,
+  path: Path,
+  options: RequestOptions,
+): Promise<Response> {
   try {
-    return await sendWithCsrf<T>(method, path, options);
+    return await sendWithCsrf(method, path, options);
   } catch (error) {
     if (hasCode(error, 'REAUTHENTICATION_REQUIRED')) {
       if (!(await handlers.confirmIdentity())) {
         throw new ActionCancelledError();
       }
       // Not only once, because a confirmation can be too old again when the person goes on.
-      return request<T>(method, path, options);
+      return sendOrConfirm(method, path, options);
     }
     if (hasCode(error, 'UNAUTHENTICATED')) {
       handlers.onUnauthenticated();
@@ -64,16 +90,20 @@ export async function refreshCsrfToken(): Promise<void> {
   await send('GET', CSRF_PATH, {});
 }
 
-async function sendWithCsrf<T>(method: Method, path: Path, options: RequestOptions): Promise<T> {
+async function sendWithCsrf(
+  method: Method,
+  path: Path,
+  options: RequestOptions,
+): Promise<Response> {
   if (method === 'GET') {
-    return send<T>(method, path, options);
+    return send(method, path, options);
   }
   if (readCsrfToken() === null) {
     await refreshCsrfToken();
   }
   const token = readCsrfToken();
   try {
-    return await send<T>(method, path, options);
+    return await send(method, path, options);
   } catch (error) {
     // An outdated token is refused before anything happens, so repeating the request with a new one is
     // safe. When a level is named, the access is missing and not the token.
@@ -84,11 +114,11 @@ async function sendWithCsrf<T>(method: Method, path: Path, options: RequestOptio
     if (readCsrfToken() === token) {
       throw error;
     }
-    return send<T>(method, path, options);
+    return send(method, path, options);
   }
 }
 
-async function send<T>(method: Method, path: Path, options: RequestOptions): Promise<T> {
+async function send(method: Method, path: Path, options: RequestOptions): Promise<Response> {
   const headers = new Headers({ Accept: 'application/json, application/problem+json' });
   const token = readCsrfToken();
   if (method !== 'GET' && token !== null) {
@@ -118,8 +148,7 @@ async function send<T>(method: Method, path: Path, options: RequestOptions): Pro
     throw error;
   }
   handlers.onAnswer();
-  const text = await response.text();
-  return (text === '' ? undefined : JSON.parse(text)) as T;
+  return response;
 }
 
 async function fetchOrFail(url: string, init: RequestInit): Promise<Response> {

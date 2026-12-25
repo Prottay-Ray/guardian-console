@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Ellipsis, GitCompare, Pencil, Rocket, Trash2 } from 'lucide-react';
+import { Download, Ellipsis, GitCompare, Pencil, Rocket, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { hasAccess } from '@/api/access';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Menu, MenuItem } from '@/components/ui/menu';
 import { useOpenEditor } from '@/features/flows';
 import { DeleteDraftDialog } from './delete-draft-dialog';
+import { DownloadDialog } from './download-dialog';
 import { PublishDialog } from './publish-dialog';
 
 /** What to compare a version with: the newest other one that runs somewhere, or the one before. */
@@ -31,11 +32,11 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
   const canEdit = hasAccess(flow, 'EDITOR') && flow.status === 'ACTIVE';
   const navigate = useNavigate();
   const openEditor = useOpenEditor({ onError: (error) => toast.error(failureText(error)) });
-  const [open, setOpen] = useState<'delete' | 'publish' | null>(null);
+  const [open, setOpen] = useState<'delete' | 'download' | 'publish' | null>(null);
   const isDraft = version.status === 'DRAFT';
   const search = compareSearch(version, versions, flow);
   const canCompare = search.from !== undefined;
-  if (!canCompare && !canEdit) {
+  if (!canCompare && !canEdit && isDraft) {
     return null;
   }
   return (
@@ -74,6 +75,11 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
             <GitCompare aria-hidden /> Compare
           </MenuItem>
         )}
+        {!isDraft && (
+          <MenuItem onSelect={() => setOpen('download')}>
+            <Download aria-hidden /> Download for tests
+          </MenuItem>
+        )}
         {canEdit && isDraft && (
           <MenuItem destructive onSelect={() => setOpen('delete')}>
             <Trash2 aria-hidden /> Delete draft
@@ -86,6 +92,9 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
           isOnlyVersion={versions.length === 1}
           onClose={() => setOpen(null)}
         />
+      )}
+      {open === 'download' && (
+        <DownloadDialog flow={flow} version={version} onClose={() => setOpen(null)} />
       )}
       {open === 'publish' && (
         <PublishDialog

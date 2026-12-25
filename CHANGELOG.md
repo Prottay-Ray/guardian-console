@@ -20,6 +20,9 @@ The first release will be 1.0.0.
   values are good for finding a run
 - A busy server never looks like a mistake in the flow. The console asks once more by itself, and keeps
   everything that was entered
+- Trying out a webhook: which values Guardian looked up, which ones the runs have, and why none was found
+- A finalized version as a file for the tests of an application
+- New and copied stages get a name of their own, because two stages can no longer have the same one
 - Versions that can be compared, published to environments and audiences, and gone back to
 - A flow opens with what it does, where it runs in which mode, and what comes next
 - After publishing, the time until the new version takes effect in all services, and how many of the

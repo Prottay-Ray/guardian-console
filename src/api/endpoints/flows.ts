@@ -1,4 +1,4 @@
-import { request } from '../client';
+import { request, requestFile } from '../client';
 import type {
   EnforcementMode,
   Flow,
@@ -65,6 +65,11 @@ export const flowsApi = {
     request<VersionDiff>('GET', '/api/v1/flows/{flowId}/versions/diff', {
       path: { flowId },
       query: { from, to },
+    }),
+  /** A finalized version, in the form that the tests of an application read. */
+  getVersionFile: (flowId: number, versionId: number) =>
+    requestFile('/api/v1/flows/{flowId}/versions/{versionId}/file', {
+      path: { flowId, versionId },
     }),
   deleteDraft: (flowId: number, versionId: number) =>
     request<unknown>('DELETE', '/api/v1/flows/{flowId}/versions/{versionId}', {

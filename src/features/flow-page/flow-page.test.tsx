@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Flow } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { bookingFlow } from '@/test/booking-flow';
+import * as files from '@/lib/save-file';
+import { bookingFlow, KEYS } from '@/test/booking-flow';
 import {
   flow,
   flowVersion,
@@ -170,6 +171,57 @@ describe('what someone sees of a flow', () => {
     expect(
       await screen.findByText('This flow does not exist, or you have no access to it'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('the file of a version for tests', () => {
+  async function openDialog(status: 'FINALIZED' | 'DRAFT' = 'FINALIZED') {
+    server.use(
+      get('/flows/3', flow({ accessLevel: 'VIEWER' })),
+      get('/flows/3/versions', page([flowVersion({ status }), flowVersion({ id: 6, version: 0 })])),
+    );
+    openPage('/flows/3?tab=versions');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for version 1' }));
+  }
+
+  it('is there for a viewer, and says where it belongs', async () => {
+    server.use(
+      http.get(api('/flows/3/versions/7/file'), () =>
+        HttpResponse.text('{\n  "formatVersion": 1\n}\n', {
+          headers: { 'Content-Disposition': 'attachment; filename="booking.json"' },
+        }),
+      ),
+    );
+    const saved = vi.spyOn(files, 'saveFile').mockImplementation(() => undefined);
+    await openDialog();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Download for tests' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('src/test/resources/flows/')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Download' }));
+    await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.any(Blob), 'booking.json'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('says which stages of an old version have the same name', async () => {
+    const same = { code: 'DUPLICATE_NAME', field: 'name', message: 'has the name of another one' };
+    server.use(
+      http.get(api('/flows/3/versions/7/file'), () =>
+        problem(422, 'FLOW_INVALID', {
+          errors: [{ ...same, stageKey: KEYS.create }],
+          warnings: [],
+        }),
+      ),
+    );
+    await openDialog();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Download for tests' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Download' }));
+    expect(await screen.findByText('Create booking: has the name of another one')).toBeVisible();
+  });
+
+  it('is not offered for a draft', async () => {
+    await openDialog('DRAFT');
+    expect(await screen.findByRole('menuitem', { name: 'Compare' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /Download/ })).not.toBeInTheDocument();
   });
 });
 

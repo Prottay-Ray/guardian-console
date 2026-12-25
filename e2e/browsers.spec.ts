@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { flowFor, TestApi, unique } from './support/api';
 
 /* What browsers do in their own way, and no other test would notice. */
@@ -12,6 +13,8 @@ test('a copied text can be pasted', { tag: '@every-browser' }, async ({ page }) 
   await page.getByRole('button', { name: /^Configuration/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Copy settings' }).click();
+  // The browser writes to the clipboard in its own time.
+  await expect(dialog.getByTitle('Copied')).toBeVisible();
   await dialog.getByLabel('Address of guardian-server').fill('');
   await page.keyboard.press('ControlOrMeta+v');
   await expect(dialog.getByLabel('Address of guardian-server')).toHaveValue(
@@ -31,4 +34,28 @@ test('the audit log can be limited to some days', { tag: '@every-browser' }, asy
   await expect(log).toBeHidden();
   await page.getByLabel('To', { exact: true }).fill('');
   await expect(log).toContainText('finalized version 1');
+});
+
+test('a version can be downloaded for tests', { tag: '@every-browser' }, async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('file'));
+  const name = unique('Flow file');
+  const version = await api.createFinalized(name, flowFor(service.id));
+  await page.goto(`/flows/${version.flowId}/versions/${version.id}`);
+  await page.getByRole('button', { name: 'Actions for version 1' }).click();
+  await page.getByRole('menuitem', { name: 'Download for tests' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Download version 1 for tests' });
+  await expect(dialog).toContainText('src/test/resources/flows/');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(`${name.toLowerCase().replace(/ /g, '-')}.json`);
+  const text = await readFile(await file.path(), 'utf8');
+  // The SDK and a pull request compare it byte for byte, so nothing may format it again.
+  const original = await page.request.get(
+    `/api/v1/flows/${version.flowId}/versions/${version.id}/file`,
+  );
+  expect(text).toBe(await original.text());
+  expect(JSON.parse(text)).toMatchObject({ formatVersion: 1, name, version: 1 });
+  await expect(dialog).toBeHidden();
 });
