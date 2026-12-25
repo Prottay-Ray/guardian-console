@@ -240,7 +240,7 @@ describe('open editing sessions', () => {
       }),
     );
     openPage('/flows/3');
-    expect(await editButton()).toBeDisabled();
+    expect(await editButton()).toHaveAttribute('aria-disabled', 'true');
     answer();
     expect(await continueLink()).toBeInTheDocument();
   });
@@ -298,7 +298,7 @@ describe('open editing sessions', () => {
     expect(await screen.findByText('This editing session has ended')).toBeInTheDocument();
     sessions = [openSession()];
     await router.navigate({ to: '/flows/$flowId', params: { flowId: 3 } });
-    expect(await editButton()).toBeDisabled();
+    expect(await editButton()).toHaveAttribute('aria-disabled', 'true');
     expect(await continueLink()).toBeInTheDocument();
   });
 

@@ -1,9 +1,10 @@
 import { X } from 'lucide-react';
 import { Dialog as Primitive } from 'radix-ui';
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Button } from './button';
 import { useClearMessages } from './use-clear-messages';
+import { useFocusReturn } from './use-focus-return';
 
 const FIRST_FIELD = ['input:not([readonly])', '[role=combobox]', 'textarea']
   .map((selector) => `${selector}:not(:disabled)`)
@@ -34,7 +35,7 @@ export function Dialog({
   className,
 }: DialogProps) {
   useClearMessages(open);
-  const opener = useRef<Element | null>(null);
+  const focus = useFocusReturn();
   const keepOpen = (event: Event) => {
     if (!dismissible) {
       event.preventDefault();
@@ -42,7 +43,7 @@ export function Dialog({
   };
   /** Someone who opened a form wants to fill it in, not to land on the close button. */
   const focusFirstField = (event: Event) => {
-    opener.current = document.activeElement;
+    focus.remember();
     if (placement !== 'center') {
       return;
     }
@@ -53,20 +54,13 @@ export function Dialog({
       field.focus();
     }
   };
-  /** What opened the dialog can be gone because of it. The keyboard then goes on from the page. */
-  const focusPage = (event: Event) => {
-    if (!opener.current?.isConnected && document.activeElement === document.body) {
-      event.preventDefault();
-      document.querySelector('main')?.focus();
-    }
-  };
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
         <Primitive.Overlay className="fixed inset-0 z-50 animate-appear bg-overlay" />
         <Primitive.Content
           onOpenAutoFocus={focusFirstField}
-          onCloseAutoFocus={focusPage}
+          onCloseAutoFocus={focus.giveBack}
           onEscapeKeyDown={keepOpen}
           onInteractOutside={keepOpen}
           {...(description ? {} : { 'aria-describedby': undefined })}

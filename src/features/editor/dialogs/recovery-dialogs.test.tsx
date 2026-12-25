@@ -68,7 +68,7 @@ it('offers the newest version when the flow still exists, once that is known', a
   expect(await screen.findByRole('dialog', { name: /has changed since/ })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Download my copy' })).toBeEnabled();
   const edit = screen.getByRole('button', { name: 'Edit the newest version' });
-  expect(edit).toBeDisabled();
+  expect(edit).toHaveAttribute('aria-disabled', 'true');
   answer();
   await waitFor(() => expect(edit).toBeEnabled());
 });

@@ -139,7 +139,7 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
           <Switch
             aria-label={`On for ${target}`}
             checked={setting.enabled}
-            disabled={isSwitching}
+            pending={isSwitching}
             onCheckedChange={onSwitch}
           />
         ) : setting.enabled ? (

@@ -91,6 +91,9 @@ function MemberTable({ target, members, onAsk }: MemberTableProps) {
     onSuccess: () => toast.success('Access changed'),
   });
   const change = (member: Member, accessLevel: AccessLevel) => {
+    if (isPending) {
+      return;
+    }
     // Managers who lower their own level cannot take that back.
     if (member.userId === me.id && !isAdmin) {
       onAsk({ member, accessLevel });
@@ -123,7 +126,6 @@ function MemberTable({ target, members, onAsk }: MemberTableProps) {
               className="w-32"
               value={member.accessLevel}
               options={LEVELS}
-              disabled={isPending}
               onChange={(accessLevel) => change(member, accessLevel)}
             />
           </Td>
