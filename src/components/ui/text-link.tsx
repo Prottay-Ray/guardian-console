@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
+import { focusClicked } from '@/lib/focus';
 
 /** For router links. Use `TextButton` for something that does not lead to another page. */
 export const textLink = cva('text-left underline-offset-2', {
@@ -19,6 +20,16 @@ export const textLink = cva('text-left underline-offset-2', {
 
 type TextButtonProps = ComponentProps<'button'> & VariantProps<typeof textLink>;
 
-export function TextButton({ variant, className, ...props }: TextButtonProps) {
-  return <button type="button" className={cn(textLink({ variant }), className)} {...props} />;
+export function TextButton({ variant, className, onClick, ...props }: TextButtonProps) {
+  return (
+    <button
+      type="button"
+      className={cn(textLink({ variant }), className)}
+      onClick={(event) => {
+        focusClicked(event);
+        onClick?.(event);
+      }}
+      {...props}
+    />
+  );
 }

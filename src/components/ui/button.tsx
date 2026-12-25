@@ -1,8 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { LoaderCircle } from 'lucide-react';
 import { Slot } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, MouseEvent } from 'react';
 import { cn } from '@/lib/cn';
+import { focusClicked } from '@/lib/focus';
 
 const buttonStyles = cva(
   'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
@@ -52,6 +53,14 @@ export function Button({
       </Slot.Root>
     );
   }
+  const click = (event: MouseEvent<HTMLButtonElement>) => {
+    if (pending) {
+      event.preventDefault();
+      return;
+    }
+    focusClicked(event);
+    onClick?.(event);
+  };
   return (
     <button
       type="button"
@@ -59,7 +68,7 @@ export function Button({
       disabled={disabled && !pending}
       aria-disabled={pending || undefined}
       aria-busy={pending || undefined}
-      onClick={pending ? (event) => event.preventDefault() : onClick}
+      onClick={click}
       {...props}
     >
       {pending && <LoaderCircle className="animate-spin" aria-hidden />}

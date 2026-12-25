@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -69,6 +69,15 @@ describe('a dialog that closes', () => {
     await user.click(screen.getByRole('button', { name: 'Add' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+  });
+
+  it('gives the focus back in Safari, which does not focus a button that is clicked', async () => {
+    render(<Page />);
+    const add = screen.getByRole('button', { name: 'Add' });
+    // Only the click, without the focus that other browsers and `userEvent` give before it.
+    fireEvent.click(add);
+    await userEvent.keyboard('{Escape}');
+    expect(add).toHaveFocus();
   });
 });
 
