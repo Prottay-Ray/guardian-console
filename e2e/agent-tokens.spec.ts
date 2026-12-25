@@ -78,7 +78,7 @@ test('somebody connects an agent, sees what it did and revokes it', async ({ pag
   await page.getByRole('link', { name: `Activity of ${name}` }).click();
   const log = page.getByRole('table', { name: 'Audit log' });
   await expect(log).toContainText(`The coding agent ${name} of`);
-  await expect(log).toContainText(`published the flow ${flow} to Development`);
+  await expect(log).toContainText(`published version 2 of the flow ${flow} to Development`);
   await expect(page.getByText(`Only what the coding agent ${name} did.`)).toBeVisible();
   await log.getByRole('link', { name: flow }).first().click();
   for (const tab of ['Versions', 'Environments', 'History']) {

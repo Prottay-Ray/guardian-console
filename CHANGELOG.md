@@ -16,6 +16,10 @@ The first release will be 1.0.0.
   of Redis for the first stage says that anyone could fill it with runs
 - Trying a flow out: what Guardian would do with a request or a pasted `curl` command, and why, while
   building and on every version
+- The settings lead away from combinations that are not safe, such as a cookie after a lookup, and say which
+  values are good for finding a run
+- A busy server never looks like a mistake in the flow. The console asks once more by itself, and keeps
+  everything that was entered
 - Versions that can be compared, published to environments and audiences, and gone back to
 - A flow opens with what it does, where it runs in which mode, and what comes next
 - After publishing, the time until the new version takes effect in all services, and how many of the

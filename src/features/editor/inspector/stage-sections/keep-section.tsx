@@ -60,9 +60,10 @@ export function KeepSection({ stage }: { stage: Stage }) {
     );
   }
   const isFirst = suggestedPolicy(graph, stageKey) === 'INITIALIZE';
-  const needsRedis = looksUpRun(stage);
+  // A flow from before can still have the cookie. It stays visible, with the problem below it.
+  const isCookieRefused = looksUpRun(stage) && storage !== 'CLIENT';
   const hintFor = (policy: StoragePolicy) => {
-    if (policy === 'CLIENT' && needsRedis) {
+    if (policy === 'CLIENT' && isCookieRefused) {
       return COOKIE_AFTER_LOOKUP_HINT;
     }
     return policy === 'SERVER' && isFirst
@@ -97,8 +98,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
               label={STORAGE_LABELS[policy]}
               hint={hintFor(policy)}
               checked={policy === storage}
-              // A flow from before can still have it, and shows what is chosen.
-              disabled={policy === 'CLIENT' && needsRedis && storage !== 'CLIENT'}
+              disabled={policy === 'CLIENT' && isCookieRefused}
               onChange={() => changeStorage(policy)}
             />
           ))}

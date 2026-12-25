@@ -52,8 +52,6 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
     await builder.addGroup('indexParams', 'payment', ['context.paymentId']);
 
     await builder.select('Verify payment');
-    await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
-    await builder.addGroup('lookupParams', 'payment', ['request.body.paymentId']);
     await builder.settings.getByLabel('The status is 2xx').check();
     await builder.keepRun('Browser cookie', '5', 'minutes');
 
@@ -63,7 +61,11 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
       builder.settings.getByText(/Complete booking can be repeated with an older cookie/),
     ).toBeVisible();
     await builder.select('Verify payment');
-    await builder.keepRun('Redis', '5', 'minutes');
+    // A cookie would go to whoever sends the request, so a lookup moves the run to Redis.
+    await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
+    await expect(builder.settings.getByRole('radio', { name: 'Redis' })).toBeChecked();
+    await expect(builder.settings.getByRole('radio', { name: 'Browser cookie' })).toBeDisabled();
+    await builder.addGroup('lookupParams', 'payment', ['request.body.paymentId']);
     await builder.select('Complete booking');
     await expect(builder.settings.getByText(/Complete booking counts exactly once/)).toBeVisible();
 
