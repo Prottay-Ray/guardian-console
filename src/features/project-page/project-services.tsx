@@ -97,7 +97,7 @@ function AssignedTable({ services, onRemove }: AssignedTableProps) {
           <Td label="Status">
             <StatusBadge status={service.status} />
           </Td>
-          <Td label="Assigned" className="whitespace-nowrap">
+          <Td label="Assigned" className="@2xl:whitespace-nowrap">
             {formatDateTime(service.assignedAt)}
             <div className="text-xs text-muted">
               {actorName(service.assignedBy, service.assignedByName)}

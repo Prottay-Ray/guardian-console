@@ -82,7 +82,7 @@ function InstanceTable({ instances }: { instances: ServiceInstance[] }) {
                 <span className="text-muted">Unknown</span>
               )}
             </Td>
-            <Td label="Last seen" className="whitespace-nowrap">
+            <Td label="Last seen" className="@2xl:whitespace-nowrap">
               {instance.connected ? 'Connected now' : formatDateTime(instance.lastSeenAt)}
             </Td>
           </Tr>

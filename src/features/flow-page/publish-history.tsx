@@ -84,7 +84,9 @@ function HistoryTable({ flow, publications }: { flow: Flow; publications: Public
       {publications.map(({ id, before, after, ...publication }) => (
         <Tr key={id} className="align-top">
           <Td label="When">
-            <span className="whitespace-nowrap">{formatDateTime(publication.publishedAt)}</span>
+            <span className="@2xl:whitespace-nowrap">
+              {formatDateTime(publication.publishedAt)}
+            </span>
             <div className="text-xs text-muted">
               <ActorName
                 id={publication.publishedBy}
@@ -93,7 +95,7 @@ function HistoryTable({ flow, publications }: { flow: Flow; publications: Public
               />
             </div>
           </Td>
-          <Td label="Environment" className="whitespace-nowrap">
+          <Td label="Environment" className="@2xl:whitespace-nowrap">
             {environmentName(publication.environmentId)}
           </Td>
           <Td label="Before">

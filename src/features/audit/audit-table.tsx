@@ -20,7 +20,7 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
       >
         {events.map((event) => (
           <Tr key={event.id} className="align-top">
-            <Td label="When" className="whitespace-nowrap text-muted">
+            <Td label="When" className="text-muted @2xl:whitespace-nowrap">
               <time dateTime={event.at}>{formatTimestamp(event.at)}</time>
             </Td>
             <Td className="break-words">

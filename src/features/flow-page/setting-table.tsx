@@ -129,7 +129,7 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
         )}
         <RolloutState flowId={flow.id} setting={setting} />
       </Td>
-      <Td label="Version" className="whitespace-nowrap">
+      <Td label="Version" className="@2xl:whitespace-nowrap">
         <Link
           to="/flows/$flowId/versions/$versionId"
           params={{ flowId: flow.id, versionId: setting.versionId }}
@@ -157,7 +157,7 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
         )}
       </Td>
       <Td label="Last change">
-        <span className="whitespace-nowrap">{formatDateTime(setting.modifiedAt)}</span>
+        <span className="@2xl:whitespace-nowrap">{formatDateTime(setting.modifiedAt)}</span>
         <div className="text-xs text-muted">
           <ActorName
             id={setting.modifiedBy}

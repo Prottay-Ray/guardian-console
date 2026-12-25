@@ -84,7 +84,7 @@ function ServiceTable({ services }: { services: Service[] }) {
           <Td label="Status">
             <StatusBadge status={service.status} />
           </Td>
-          <Td label="Added" className="whitespace-nowrap text-muted">
+          <Td label="Added" className="text-muted @2xl:whitespace-nowrap">
             {formatDateTime(service.createdAt)}
           </Td>
         </Tr>

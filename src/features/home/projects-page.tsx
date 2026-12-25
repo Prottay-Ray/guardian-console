@@ -120,7 +120,7 @@ function ProjectTable({ projects }: { projects: Project[] }) {
           <Td label="People" className="tabular-nums">
             {project.memberCount}
           </Td>
-          <Td label="Last activity" className="whitespace-nowrap text-muted">
+          <Td label="Last activity" className="text-muted @2xl:whitespace-nowrap">
             {formatDateTime(project.lastActivityAt)}
           </Td>
         </Tr>

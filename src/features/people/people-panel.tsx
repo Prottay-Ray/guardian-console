@@ -129,7 +129,7 @@ function MemberTable({ target, members, onAsk }: MemberTableProps) {
               onChange={(accessLevel) => change(member, accessLevel)}
             />
           </Td>
-          <Td label="Last change" className="whitespace-nowrap">
+          <Td label="Last change" className="@2xl:whitespace-nowrap">
             {formatDateTime(member.modifiedAt)}
             <div className="text-xs text-muted">
               {actorName(member.modifiedBy, member.modifiedByName)}

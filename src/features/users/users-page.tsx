@@ -120,7 +120,7 @@ export function UsersPage() {
                     <SignInWay user={user} provider={provider} />
                   </Td>
                 )}
-                <Td label="Last sign-in" className="whitespace-nowrap text-muted">
+                <Td label="Last sign-in" className="text-muted @2xl:whitespace-nowrap">
                   {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never'}
                 </Td>
               </Tr>

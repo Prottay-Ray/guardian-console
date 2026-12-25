@@ -36,7 +36,7 @@ export function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVer
               <VersionBadges flow={flow} version={version} />
             </Td>
             <Td label="Last change">
-              <span className="whitespace-nowrap">{formatDateTime(version.modifiedAt)}</span>
+              <span className="@2xl:whitespace-nowrap">{formatDateTime(version.modifiedAt)}</span>
               <div className="text-xs text-muted">
                 <ActorName
                   id={version.modifiedBy}
