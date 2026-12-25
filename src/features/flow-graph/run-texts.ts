@@ -15,6 +15,10 @@ export const STORAGE_HINTS: Record<StoragePolicy, string> = {
     'This stage and the next one count exactly once. For critical steps, such as a payment. Your services need Redis for it.',
 };
 
+/** Nobody has signed in yet at most first stages, so this has to be said before it is chosen. */
+export const REDIS_AT_START_HINT =
+  'Here at the first stage, every request takes space in Redis until its run expires. If anyone can send it, many requests can fill Redis, so prefer the cookie.';
+
 export function countingText(counting: Counting, repeats: boolean): string {
   switch (counting) {
     case 'start':

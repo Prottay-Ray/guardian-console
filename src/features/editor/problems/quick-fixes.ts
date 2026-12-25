@@ -1,4 +1,4 @@
-import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
+import type { FlowGraph, ValidationIssue } from '@/api/types';
 import {
   repetitionOf,
   setRepetition,
@@ -10,13 +10,7 @@ import {
   withStorage,
   withValidator,
 } from '@/features/flow-graph';
-import { isLongerThanRun } from './problem-text';
-
-/** "At most" is below "at least". Only a person knows which of the two is wrong. */
-function hasReversedLimits(stage: Stage): boolean {
-  const { min, max } = repetitionOf(stage);
-  return max !== null && max < min;
-}
+import { hasReversedLimits, isLongerThanRun } from './problem-text';
 
 export interface QuickFix {
   label: string;

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import type { ValidationIssue } from '@/api/types';
+import type { Stage, ValidationIssue } from '@/api/types';
+import { updateStage, withValidator } from '@/features/flow-graph';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { problemText } from './problem-text';
 
@@ -11,18 +12,51 @@ const issue = (changes: Partial<ValidationIssue>): ValidationIssue => ({
   ...changes,
 });
 
+/** What is said about a problem of a stage, after that stage was changed. */
+function textWith(
+  stageKey: string,
+  changes: (stage: Stage) => Stage,
+  problem: Pick<ValidationIssue, 'code' | 'field'>,
+  flow = bookingFlow(),
+): string {
+  return problemText(issue({ ...problem, stageKey }), updateStage(flow, stageKey, changes));
+}
+
 it('uses the words of the settings, and otherwise those of the server', () => {
-  expect(problemText(issue({ field: 'ttlMs' }))).toMatch(/^Set how long to keep the run/);
-  expect(problemText(issue({ code: 'INVALID_TIMING', field: 'ttlMs' }))).toBe(
-    'What the server says',
-  );
-  expect(problemText(issue({ code: 'START_COUNT' }))).toBe('What the server says');
+  const graph = bookingFlow();
+  expect(problemText(issue({ field: 'ttlMs' }), graph)).toMatch(/^Set how long to keep the run/);
+  expect(problemText(issue({ code: 'START_COUNT' }), graph)).toBe('What the server says');
 });
 
 it('tells apart what is too long for a cookie and what is too long for any run', () => {
-  const tooLong = issue({ code: 'INVALID_STORAGE', field: 'ttlMs' });
-  const stage = bookingFlow().stages.find((it) => it.stageKey === KEYS.create);
-  const days = (count: number) => stage && { ...stage, ttlMs: count * 86_400_000 };
-  expect(problemText(tooLong, days(2))).toMatch(/^A cookie can keep the run/);
-  expect(problemText(tooLong, days(31))).toMatch(/^Every run ends 30 days/);
+  const problem = { code: 'INVALID_STORAGE', field: 'ttlMs' } as const;
+  const keptFor = (days: number) => (stage: Stage) => ({ ...stage, ttlMs: days * 86_400_000 });
+  expect(textWith(KEYS.create, keptFor(2), problem)).toMatch(/^A cookie can keep the run/);
+  expect(textWith(KEYS.create, keptFor(31), problem)).toMatch(/^Every run ends 30 days/);
+});
+
+it('says which of the settings for a repeat do not fit together', () => {
+  const problem = { code: 'INVALID_REPETITION', field: 'validator.repeatMax' } as const;
+  const between = (repeatMin: number, repeatMax: number) => (stage: Stage) =>
+    withValidator(stage, { repeatMin, repeatMax });
+  expect(textWith(KEYS.verify, between(3, 2), problem)).toMatch(/^"At most" is lower/);
+  expect(textWith(KEYS.verify, between(1, 2), problem)).toMatch(/is not connected to itself/);
+  const loop = { fromStageKey: KEYS.verify, toStageKey: KEYS.verify };
+  const flow = bookingFlow();
+  const repeating = { ...flow, connectors: [...flow.connectors, loop] };
+  expect(textWith(KEYS.verify, between(1, 1), problem, repeating)).toMatch(
+    /is connected to itself, but/,
+  );
+});
+
+it('says why a stage cannot have its time limits', () => {
+  const between = (delayMinMs: number, delayMaxMs: number) => (stage: Stage) =>
+    withValidator(stage, { delayMinMs, delayMaxMs });
+  const code = 'INVALID_TIMING';
+  const earliest = { code, field: 'validator.delayMinMs' } as const;
+  const latest = { code, field: 'validator.delayMaxMs' } as const;
+  expect(textWith(KEYS.create, between(5, 9), earliest)).toMatch(/the first stage cannot have any/);
+  expect(textWith(KEYS.verify, between(9, 5), latest)).toMatch(/^The latest time is before/);
+  // Only the server knows after which stage the run expires too early.
+  expect(textWith(KEYS.verify, between(5, 9), earliest)).toBe('What the server says');
 });

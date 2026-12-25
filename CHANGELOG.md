@@ -12,7 +12,8 @@ The first release will be 1.0.0.
 
 - A visual builder for flows, with autosave, undo, recovery after conflicts, and an outline that works
   with the keyboard alone
-- Each stage says whether it counts exactly once, which depends on where its run is kept
+- Each stage says whether it counts exactly once, which depends on where its run is kept. The choice
+  of Redis for the first stage says that anyone could fill it with runs
 - Versions that can be compared, published to environments and audiences, and gone back to
 - A flow opens with what it does, where it runs in which mode, and what comes next
 - After publishing, the time until the new version takes effect in all services

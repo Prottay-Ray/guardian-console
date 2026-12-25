@@ -39,14 +39,13 @@ export function FieldBlock({ fields, stageKey, className, children }: FieldBlock
 function IssueLine({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
-  const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
   const fix = quickFix(issue, graph);
   const { Icon, color, label } = ISSUE_LOOKS[kind];
   return (
     <div data-issue className={cn('flex items-start gap-1.5 text-xs', color)}>
       <Icon className="mt-0.5 size-3.5 shrink-0" aria-label={label} />
-      <div className="min-w-0 flex-1 break-words">
-        {problemText(issue, stage)}
+      <div className="min-w-0 flex-1 break-words whitespace-pre-line">
+        {problemText(issue, graph)}
         {fix && (
           <div className="mt-1">
             <Button size="sm" onClick={() => editor.edit(fix.apply)}>

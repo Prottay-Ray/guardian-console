@@ -172,6 +172,7 @@ The storage of a stage decides where the whole run is until the next stage, not 
 - With the browser cookie, nobody can skip a stage or change the run, but an older cookie can be sent again until it expires. So a stage can be repeated. With Redis, every step counts once. A stage counts exactly once when the run is in Redis **before or after** it.
 - The two choices say this where they are chosen. Below them, one sentence says what it means for this stage. If the stage can be repeated, it names the stages where Redis would change that. A last stage has no storage of its own, so there the sentence is all it shows.
 - It is an explanation and not a warning, because the cookie is right for many steps. The server warns only when somebody raised the limit of repetitions on a stage with a cookie, because a cookie cannot hold that limit. Nothing is said while a storage is not chosen yet, and the first stage only says that each request starts a new run.
+- Every request to the first stage starts a run, and often nobody has signed in there. In Redis, anyone could fill it with runs. So the choice of Redis says this at the first stage, before the server warns about it. It stays possible, because some flows start behind a sign-in.
 - A cookie lasts for at most 24 hours, so that an old or stolen one ends for certain. The settings offer no longer units there and say why. Choosing the cookie for a stage with a longer time shortens it, with an offer to undo. In Redis, the limit is 30 days, because every run ends then.
 - When several stages lead to one, it counts exactly once only if each way does.
 - The canvas marks only the stages that count exactly once, and the legend explains the sign. The outline and the version page say it in words.
@@ -223,7 +224,7 @@ The server returns only the basic problems while any exist, so the drawer then s
 
 ### Payload rules that are easy to get wrong
 
-- A missing `repeatMax` means **unlimited** on the server. Whenever a `validator` object is sent, `repeatMax` is sent explicitly; when everything is default, `validator` is `null`.
+- A `repeatMax` of `null` means **unlimited** for a stage with a connector to itself, and once for any other, where the server stores 1. The console always sends what it means; when everything is default, `validator` is `null`.
 - Whitelist `null` keeps everything and `[]` keeps nothing. "Only these" with no entry is a field error, not `[]`.
 - An `identifier` without a matcher blocks saving a draft. The suggested run policy is therefore shown as a suggestion and not stored until the matcher or another field is filled in.
 - `PATCH` ignores `null`, so clearing a description sends an empty string.

@@ -1,5 +1,5 @@
-import type { Stage, ValidationIssue } from '@/api/types';
-import { LIMITS } from '@/features/flow-graph';
+import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
+import { LIMITS, repetitionOf, topologyOf, validatorOf } from '@/features/flow-graph';
 
 /**
  * What the server says in the names of its fields, in the words of the settings. Everything else is
@@ -23,6 +23,13 @@ const TEXTS: Record<string, string> = {
     'An older cookie can take more than one of the next stages. Keep the run in Redis, so that only one of them counts',
   'COOKIE_AFTER_LOOKUP storagePolicy':
     'This stage finds its run by lookup, so the run is in Redis already. In a cookie it would no longer count exactly once from here on, and is lost when the answer does not arrive. Keep the run in Redis',
+  'SERVER_STORAGE_AT_START storagePolicy':
+    'Every request to this stage takes space in Redis, so anyone who can send it can fill Redis. Keep the run in the browser cookie until you know who sends the request, and in Redis from the first critical stage on. If only signed-in users or your own services can send it, you can leave it',
+  'UNKNOWN_SERVICE serviceId': 'This service does not exist. Choose another one',
+  'INVALID_RESOLUTION identifier.lookupParams':
+    'This stage has values to look up its run, but does not look it up. Remove the values, or choose a way to find the run that uses them',
+  'UNRESOLVABLE_LOOKUP identifier.lookupParams':
+    'The run cannot be looked up after every stage that leads here. Keep the run in Redis there, and make it findable by a group with the same name and as many values as one here',
   'BROAD_MATCHER identifier.requestMatcher':
     'This request has neither a method nor a path, so the stage can block requests that have nothing to do with it',
   'CONTEXT_NOT_PROPAGATED identifier.resolutionPolicy':
@@ -32,15 +39,60 @@ const TEXTS: Record<string, string> = {
   'INVALID_STORAGE identifier.indexParams': 'A run can only be findable when it is kept in Redis',
 };
 
-/** The stage tells apart what has the same code and field. */
-export function problemText({ code, field, message }: ValidationIssue, stage?: Stage): string {
-  if (code === 'INVALID_STORAGE' && field === 'ttlMs' && isLongerThanRun(stage)) {
-    return 'Every run ends 30 days after it started, so a stage cannot keep it longer. Remember what is needed for longer in the database of your application';
-  }
-  if (code === 'CONTEXT_NOT_PROPAGATED' && !TEXTS[`${code} ${field ?? ''}`]) {
+export function problemText(issue: ValidationIssue, graph: FlowGraph): string {
+  const problem = `${issue.code} ${issue.field ?? ''}`;
+  const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
+  const text = (stage && textInContext(problem, stage, graph)) ?? TEXTS[problem];
+  if (text === undefined && issue.code === 'CONTEXT_NOT_PROPAGATED') {
     return 'This reads the context, which is always empty because this flow does not pass any between stages';
   }
-  return TEXTS[`${code} ${field ?? ''}`] ?? message;
+  return text ?? issue.message;
+}
+
+/** For problems with the same code and field that mean different things in different stages. */
+function textInContext(problem: string, stage: Stage, graph: FlowGraph): string | undefined {
+  switch (problem) {
+    case 'INVALID_STORAGE ttlMs':
+      return isLongerThanRun(stage)
+        ? 'Every run ends 30 days after it started, so a stage cannot keep it longer. Remember what is needed for longer in the database of your application'
+        : undefined;
+    case 'INVALID_RESOLUTION identifier.resolutionPolicy':
+      return stage.identifier?.resolutionPolicy === 'INITIALIZE'
+        ? 'Only the first stage can start a new run. Choose how this one finds its run'
+        : 'This is the first stage, so there is no run to find yet. It has to start a new one';
+    case 'INVALID_REPETITION validator.repeatMax':
+      return repetitionText(stage, topologyOf(graph).repeats(stage.stageKey));
+    case 'INVALID_TIMING validator.delayMinMs':
+      return topologyOf(graph).roleOf(stage.stageKey) === 'start'
+        ? 'Time limits count from the previous stage, so the first stage cannot have any'
+        : undefined;
+    case 'INVALID_TIMING validator.delayMaxMs':
+      return hasReversedDelays(stage)
+        ? 'The latest time is before the earliest one. Change one of them'
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+function repetitionText(stage: Stage, repeats: boolean): string {
+  if (hasReversedLimits(stage)) {
+    return '"At most" is lower than "At least". Change one of them';
+  }
+  return repeats
+    ? 'This stage is connected to itself, but may happen only once. Allow it more often, or do not repeat it'
+    : 'This stage may happen more than once, but is not connected to itself. Allow the repeat, or let it happen once';
+}
+
+/** "At most" is below "at least". Only a person knows which of the two is wrong. */
+export function hasReversedLimits(stage: Stage): boolean {
+  const { min, max } = repetitionOf(stage);
+  return max !== null && max < min;
+}
+
+function hasReversedDelays(stage: Stage): boolean {
+  const { delayMinMs, delayMaxMs } = validatorOf(stage);
+  return delayMaxMs !== null && delayMaxMs < delayMinMs;
 }
 
 export function isLongerThanRun(stage: Stage | undefined): boolean {

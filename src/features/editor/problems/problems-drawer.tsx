@@ -108,9 +108,9 @@ function IssueRow({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) 
         className="flex min-w-0 flex-1 items-start gap-2 py-1.5 text-left"
       >
         <Icon className={cn('mt-0.5 size-4 shrink-0', color)} aria-label={label} />
-        <span className="min-w-0 break-words">
+        <span className="min-w-0 break-words whitespace-pre-line">
           <span className="font-medium">{stage ? nameOf(stage) : 'Flow'}</span>{' '}
-          {problemText(issue, stage)}
+          {problemText(issue, graph)}
         </span>
       </button>
       {fix && (

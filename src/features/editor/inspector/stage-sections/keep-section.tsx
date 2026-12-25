@@ -8,8 +8,10 @@ import { Notice } from '@/components/ui/notice';
 import {
   hasStorageSettings,
   LIMITS,
+  REDIS_AT_START_HINT,
   STORAGE_HINTS,
   STORAGE_LABELS,
+  suggestedPolicy,
   topologyOf,
   withIdentifier,
   withoutStorage,
@@ -55,6 +57,11 @@ export function KeepSection({ stage }: { stage: Stage }) {
       </Section>
     );
   }
+  const isFirst = suggestedPolicy(graph, stageKey) === 'INITIALIZE';
+  const hintFor = (policy: StoragePolicy) =>
+    policy === 'SERVER' && isFirst
+      ? `${STORAGE_HINTS.SERVER} ${REDIS_AT_START_HINT}`
+      : STORAGE_HINTS[policy];
   const changeStorage = (policy: StoragePolicy) => {
     const next = withStorage(graph, stage, policy);
     const lost = [
@@ -81,7 +88,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
               key={policy}
               name={`storage-${stageKey}`}
               label={STORAGE_LABELS[policy]}
-              hint={STORAGE_HINTS[policy]}
+              hint={hintFor(policy)}
               checked={policy === storage}
               onChange={() => changeStorage(policy)}
             />
