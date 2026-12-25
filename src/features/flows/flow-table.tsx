@@ -85,7 +85,7 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
           </ul>
         )}
       </Td>
-      <Td label="Newest" className="whitespace-nowrap">
+      <Td label="Newest" className="@2xl:whitespace-nowrap">
         <span className="flex items-center gap-2">
           Version {newest.version}
           {newest.status === 'DRAFT' && <Badge tone="warning">Draft</Badge>}
