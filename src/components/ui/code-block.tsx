@@ -13,7 +13,7 @@ export function CodeBlock({ label, code }: CodeBlockProps) {
       <pre
         role="group"
         aria-label={label}
-        className="rounded-md border border-line bg-canvas py-2 pr-10 pl-3 font-mono text-xs leading-5 break-all whitespace-pre-wrap"
+        className="rounded-md border border-line bg-canvas py-2 pr-10 pl-3 font-mono text-xs leading-5 wrap-anywhere whitespace-pre-wrap"
       >
         {code}
       </pre>

@@ -1,21 +1,8 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import type { AccessLevel } from '../src/api/types';
 import { flowFor, TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
-
-type Account = Awaited<ReturnType<TestApi['createMember']>>;
-
-async function signInAs(browser: Browser, { email, password }: Account): Promise<Page> {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-  const page = await context.newPage();
-  await page.goto('/sign-in');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('navigation').getByRole('link', { name: 'Flows' }).click();
-  await expect(page.getByRole('heading', { name: 'Flows', exact: true })).toBeVisible();
-  return page;
-}
+import { signInAs } from './support/sign-in';
 
 /** A project of its own, with one flow that runs in Development. */
 async function prepare(api: TestApi) {

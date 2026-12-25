@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronsUpDown, LogOut, UserRound } from 'lucide-react';
+import { Bot, ChevronsUpDown, LogOut, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { authApi } from '@/api/endpoints';
 import { hasCode, messageOf } from '@/api/errors';
@@ -64,6 +64,9 @@ export function AccountMenu({ isCompact = false, beforeSignOut }: AccountMenuPro
     >
       <MenuItem onSelect={() => void navigate({ to: '/account' })}>
         <UserRound aria-hidden /> Your account
+      </MenuItem>
+      <MenuItem onSelect={() => void navigate({ to: '/agent-tokens' })}>
+        <Bot aria-hidden /> Agent tokens
       </MenuItem>
       <MenuSeparator />
       <MenuChoice label="Theme" value={theme.choice} options={THEMES} onChange={theme.choose} />

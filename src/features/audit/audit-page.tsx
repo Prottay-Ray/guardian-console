@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
+import { AgentFilter } from './agent-filter';
 import { AuditFilters } from './audit-filters';
 import { hasFilters, NO_FILTERS, type AuditSearch } from './audit-search';
 import { AuditTable } from './audit-table';
@@ -28,6 +29,11 @@ export function AuditPage() {
       description="Who did what in Guardian, from the latest on. Nobody can change or delete an entry."
     >
       <AuditFilters search={search} onChange={change} />
+      <AgentFilter
+        agent={search.agent}
+        events={events}
+        onClear={() => change({ agent: undefined })}
+      />
       <ObjectFilter search={search} onClear={() => change(NO_OBJECT)} />
       <Panel>
         {list.isLoadingError ? (

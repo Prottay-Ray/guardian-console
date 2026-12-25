@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { environmentsQuery } from '@/features/environments';
-import { usersQuery } from '@/features/users';
+import { PersonFilter } from '@/features/users';
 import { cn } from '@/lib/cn';
 import { ACTIVITIES, ACTIVITY_NAMES, type Activity, type AuditSearch } from './audit-search';
 
@@ -56,28 +56,6 @@ export function AuditFilters({ search, onChange }: AuditFiltersProps) {
 interface FilterProps<T> {
   value: T | undefined;
   onChange: (value: T | undefined) => void;
-}
-
-function PersonFilter({ value, onChange }: FilterProps<number>) {
-  const users = useQuery(usersQuery);
-  const options: SelectOption<number | undefined>[] = [
-    { value: undefined, label: 'Everybody' },
-    ...(users.data ?? []).map(({ id, displayName, status }) => ({
-      value: id,
-      label: displayName,
-      note: status === 'INACTIVE' ? 'inactive' : undefined,
-    })),
-  ];
-  return (
-    <Select
-      aria-label="Person"
-      className="w-full sm:w-48"
-      value={value}
-      options={options}
-      placeholder={users.isPending ? 'Loading…' : 'Unknown user'}
-      onChange={onChange}
-    />
-  );
 }
 
 function EnvironmentFilter({ value, onChange }: FilterProps<number>) {

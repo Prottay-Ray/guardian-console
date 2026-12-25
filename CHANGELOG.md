@@ -28,6 +28,8 @@ The first release will be 1.0.0.
 - Services with credentials, allowed networks and the configuration to paste for each environment, staging environments, and users
 - An audit log for administrators, which says in sentences who did what, with filters for people, activities,
   environments and days
+- Tokens for coding agents, such as Claude Code, Codex and Cursor, with the commands to connect them. The
+  history and the audit log name the agent beside the person
 - Password links by email when the server can send them
 - A guide from an empty installation to the first published flow
 - Everything also works on a phone, where a flow is built in the outline

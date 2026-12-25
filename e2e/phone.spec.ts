@@ -72,6 +72,7 @@ test('no page is wider than the smallest phone', async ({ page }) => {
     '/users',
     '/audit',
     '/account',
+    '/agent-tokens?view=all',
     `/editor/${session.id}`,
   ];
   for (const path of pages) {
@@ -86,6 +87,31 @@ test('no page is wider than the smallest phone', async ({ page }) => {
     );
     expect.soft(cutOff, path).toBe(false);
   }
+});
+
+test('an agent can be connected and stopped on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/agent-tokens');
+  await page.getByRole('button', { name: 'Create token' }).click();
+  const dialog = page.getByRole('dialog');
+  const name = unique('Phone');
+  await dialog.getByLabel('Name').fill(name);
+  await dialog.getByRole('radio', { name: /^All my projects/ }).check();
+  await dialog.getByRole('button', { name: 'Create token' }).click();
+  for (const agent of ['Claude Code', 'Codex', 'Cursor', 'Another agent']) {
+    await dialog.getByRole('tab', { name: agent }).click();
+    const cutOff = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[role=dialog], [role=dialog] :is(div, pre)'))
+        .filter((element) => element.scrollWidth > element.clientWidth + 1)
+        .map((element) => element.textContent),
+    );
+    expect.soft(cutOff, agent).toEqual([]);
+  }
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: `Revoke ${name}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+  await expect(page.getByRole('button', { name: `Revoke ${name}` })).toHaveCount(0);
 });
 
 test('a flow can be built in the outline of a narrow window', async ({ page }) => {

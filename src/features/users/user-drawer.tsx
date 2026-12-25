@@ -123,6 +123,13 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
         <Link to="/audit" search={{ person: user.id }} className={textLink()}>
           Everything about {user.displayName} in the audit log
         </Link>
+        <Link
+          to="/agent-tokens"
+          search={{ view: 'all', person: user.id }}
+          className={textLink({ className: 'mt-1.5 block w-fit' })}
+        >
+          Agent tokens of {user.displayName}
+        </Link>
       </Section>
       <Section title={isInactive ? 'Reactivate' : 'Deactivate'}>
         <p className="mb-2 text-muted">

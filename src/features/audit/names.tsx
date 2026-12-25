@@ -18,7 +18,8 @@ export function Actor({ event }: { event: AuditEvent }) {
     case 'AGENT':
       return (
         <>
-          The coding agent <b className="font-medium">{event.agentName}</b> of{' '}
+          The coding agent{' '}
+          <AgentLink owner={event.actorId} id={event.agentTokenId} name={event.agentName} /> of{' '}
           <Person id={event.actorId} name={event.actorName} />
         </>
       );
@@ -61,6 +62,13 @@ export function Thing({ event }: { event: AuditEvent }) {
     return null;
   }
   const kind = known(KINDS, objectType) ?? objectType;
+  if (objectType === 'AGENT_TOKEN' && objectName !== null) {
+    return (
+      <>
+        the {kind} <AgentLink owner={event.affectedUserId} id={objectId} name={objectName} />
+      </>
+    );
+  }
   if (objectId !== null && objectName !== null) {
     return (
       <>
@@ -111,6 +119,28 @@ function ThingLink({ type, id, name }: { type: string; id: number; name: string 
     default:
       return <b className="font-medium">{name}</b>;
   }
+}
+
+interface AgentLinkProps {
+  /** Whose agent it is. The list of tokens starts with the newest, so this shortens the way. */
+  owner: number | null;
+  id: number | null;
+  name: string | null;
+}
+
+function AgentLink({ owner, id, name }: AgentLinkProps) {
+  if (id === null) {
+    return <b className="font-medium">{name}</b>;
+  }
+  return (
+    <Link
+      to="/agent-tokens"
+      search={{ view: 'all', person: owner ?? undefined, token: id }}
+      className={textLink({ variant: 'title' })}
+    >
+      {name}
+    </Link>
+  );
 }
 
 export function EnvironmentName({ event }: { event: AuditEvent }): ReactNode {

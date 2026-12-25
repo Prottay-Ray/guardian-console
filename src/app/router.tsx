@@ -11,6 +11,7 @@ import {
 import { hasCode } from '@/api/errors';
 import type { User } from '@/api/types';
 import { AccountPage } from '@/features/account';
+import { AgentTokensPage, parseAgentTokenSearch } from '@/features/agent-tokens';
 import { AuditPage, parseAuditSearch } from '@/features/audit';
 import {
   ForgotPasswordPage,
@@ -227,6 +228,13 @@ const accountRoute = createRoute({
   component: AccountPage,
 });
 
+const agentTokensRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: '/agent-tokens',
+  validateSearch: parseAgentTokenSearch,
+  component: AgentTokensPage,
+});
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   forgotPasswordRoute,
@@ -247,6 +255,7 @@ const routeTree = rootRoute.addChildren([
       usersRoute,
       auditRoute,
       accountRoute,
+      agentTokensRoute,
     ]),
   ]),
 ]);

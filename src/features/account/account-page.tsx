@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { authApi } from '@/api/endpoints';
@@ -10,6 +10,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Page, SettingsSection } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
+import { textLink } from '@/components/ui/text-link';
 import { MIN_PASSWORD_LENGTH, newPasswordSchema, REPEAT_MISMATCH, useMe } from '@/features/auth';
 import { useTheme } from '@/lib/theme';
 import { ResetPassword } from './reset-password';
@@ -54,6 +55,14 @@ export function AccountPage() {
           options={THEME_OPTIONS}
           onChange={theme.choose}
         />
+      </SettingsSection>
+      <SettingsSection
+        title="Coding agents"
+        hint="Claude Code, Codex, Cursor and others can work in Guardian for you."
+      >
+        <Link to="/agent-tokens" className={textLink()}>
+          Your agent tokens
+        </Link>
       </SettingsSection>
       <SettingsSection title="Change password" hint="You will be signed out everywhere.">
         <ChangePasswordForm />

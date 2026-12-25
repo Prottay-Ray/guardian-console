@@ -31,7 +31,7 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 ## 2. Screens and navigation
 
-Left sidebar: Projects, Flows, Services, and for administrators Environments, Users and the Audit log. Below it is the account menu with the theme. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows would find an empty list there, so for them the list of flows is home. On a phone the pages are behind a Menu button at the top. The editor is full screen without the sidebar.
+Left sidebar: Projects, Flows, Services, and for administrators Environments, Users and the Audit log. Below it is the account menu with the theme and the agent tokens, which are not in the sidebar because many people never use a coding agent. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows would find an empty list there, so for them the list of flows is home. On a phone the pages are behind a Menu button at the top. The editor is full screen without the sidebar.
 
 | Route                                | Screen                                                                 | Who                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -49,6 +49,7 @@ Left sidebar: Projects, Flows, Services, and for administrators Environments, Us
 | `/environments`                      | Environments with a detail drawer                                      | Administrators                                           |
 | `/users`                             | User list with a detail drawer                                         | Administrators                                           |
 | `/audit`                             | Audit log with filters                                                 | Administrators                                           |
+| `/agent-tokens`                      | Tokens for coding agents: create, connect, revoke                      | Everyone; those of others are for administrators         |
 | `/account`                           | Profile, theme, change or reset password                               | Everyone                                                 |
 
 Main journey: **New flow → choose the project and name it → builder → Save draft → Finalize → publish to Development → Staging → Production.** Going back to an older version uses the same publish dialog.
@@ -126,10 +127,27 @@ It is written for an auditor who has never seen Guardian, and for an administrat
 - Every entry is a sentence, such as "Asha Admin gave Vera Viewer Editor access to the flow Checkout". Below it is what the sentence leaves open, such as the old and the new role. No code of the server appears, with one exception: an entry that this console does not know yet, because the server is newer, says so and shows the action, the thing, the person and every changed field as the server names them. An auditor must never lose the log because of one entry.
 - The sentence begins with the name of the person, never with "You", because entries end up in reports and tickets. What a coding agent did names the agent and the person, such as "The coding agent Claude on my laptop of Asha Admin", because one person can have several. What Guardian did by itself begins with "Guardian".
 - Names lead to the flow, project, service or user. Something deleted has no link. Its last name is only known in the entries of its creation and deletion, so the others say "a flow that was deleted".
+- The name of a coding agent leads to its token, and the token leads to everything that the agent did.
 - The filters are who, what, where and when. "What" has six groups in the words of the console instead of the 43 actions of the server.
 - "Who" finds what someone did and also what was done to their account and access, because that is what "everything about this person" means. The server answers these two separately, so the console asks twice and merges the pages in the order of their time.
 - The pages of a user, a service and a project, and the history of a flow, lead to their entries. The filter is in the address, so an auditor can be sent a link.
 - Times have seconds, and the page names the time zone.
+
+### Coding agents
+
+Someone can let a coding agent, such as Claude Code, work in Guardian for them. It gets a token of its own, and the server decides what a token can do. The page has to answer three questions: what can the agent do, how is it connected, and how is it stopped.
+
+- **The page says what an agent can never do,** also before anybody creates a token. It does not promise more than the server keeps: an agent that may write can also publish, except to Production.
+- **The safest choice comes first.** A new token can only read, reaches only the projects that somebody chose, and works for 30 days. "All my projects, also later ones" says what it includes. The console never sends an empty list of projects.
+- **The secret is shown once,** beside the steps for Claude Code, Codex, Cursor and any other agent. It is only in component state, and the mutation that brings it is not cached.
+- **No command contains the token,** because the shell keeps a history. The commands ask for it without showing it. Claude Code then keeps it in its own configuration in the home folder. Codex and Cursor read it from an environment variable, which a file fills that only its owner can read. Nothing that belongs into a repository has the token in it.
+- **The commands come from the documentation of each agent.** `connect-texts.ts` names the pages and the day. Check them again when an agent changes how it is configured.
+- **"Connected" appears by itself** once the agent has used the token. A first sentence to try comes with it, which fits what the token may do.
+- **Tokens that never work again are behind a button.** The others say why they do not work at the moment. A token rests when its person has not signed in for 7 days, and the next sign-in wakes it up.
+- **Revoking asks first and applies at once.** Administrators also see and revoke the tokens of everybody.
+- Only administrators have the link from a token to what the agent did, because only they can read the audit log.
+- When the server has agents switched off, the page says so, and tells administrators which variable switches them on.
+- **What an agent did is never "You".** The lists of versions, settings and publications, what comes next and a conflict while publishing name the agent and its person, in the words of the audit log. Otherwise people would wonder when they did that.
 
 ### Password links with and without email
 
@@ -307,7 +325,7 @@ src/
     try-out/      what Guardian would do with requests, for the editor and a version
     home/         the list of projects and the first steps
     projects/ project-page/ people/ environments/
-    services/ users/ audit/ auth/ account/
+    services/ users/ audit/ auth/ account/ agent-tokens/
 ```
 
 The flow model is its own feature because the version page and the comparison draw the same canvas as the builder. Publishing is one because it starts from the page of a flow and from that of a version. The pages of a flow and of a project are separate from the lists, because each combines several features that need the lists themselves. Features do not import each other's internals, and the model, the expressions and the autosave engine import no React. dependency-cruiser enforces both. [CONTRIBUTING.md](../CONTRIBUTING.md) lists all rules for the code.
@@ -335,7 +353,7 @@ Run monitoring (the server has no API for it), keeping requests that were tried 
 
 - **Unit:** graph edits, time windows, payload rules. Property tests that form → CEL → form gives the same result and that foreign expressions are never rewritten.
 - **Component (MSW):** every row of the saving and recovery table, both `errors` shapes, both 401 meanings, what each access level sees, and conflicts while publishing.
-- **End to end:** Playwright against the real `guardian-server`, in CI at the commit in `e2e/server/commit`, so that a change of the server never breaks the console by surprise. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, what a viewer, an editor, a manager and someone with a single flow can do, and the urgent tasks on a phone.
+- **End to end:** Playwright against the real `guardian-server`, in CI at the commit in `e2e/server/commit`, so that a change of the server never breaks the console by surprise. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, what a viewer, an editor, a manager and someone with a single flow can do, the urgent tasks on a phone, and an agent token from creating it to revoking it, with a small MCP client as the agent.
 - **Accessibility:** axe on every screen, and the booking flow built with the keyboard only.
 - **Performance:** dragging stays smooth and typing does not lag with 200 stages.
 - **Visual:** each changed screen is checked in the browser, in light and dark themes and at 320, 1024 and 1440 px.

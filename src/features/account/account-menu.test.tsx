@@ -34,6 +34,17 @@ describe('account menu', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Your account' }));
     expect(await screen.findByRole('heading', { name: 'Your account' })).toBeInTheDocument();
   });
+
+  it('leads to the tokens for coding agents, which the navigation leaves out', async () => {
+    server.use(
+      get('/agent-tokens/options', { enabled: true, url: 'http://localhost/mcp' }),
+      get('/agent-tokens', page([])),
+    );
+    openPage('/services');
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Agent tokens' }));
+    expect(await screen.findByText('No agent tokens yet')).toBeInTheDocument();
+  });
 });
 
 describe('the navigation', () => {

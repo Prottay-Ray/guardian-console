@@ -89,12 +89,13 @@ reduced motion are not a part of level AA. They were checked in Chrome and work.
 
 Each was done without a mouse, and runs as a test in [keyboard.spec.ts](../e2e/keyboard.spec.ts).
 
-| Task                        | Works | What is slow or confusing                                                                                      |
-| --------------------------- | ----- | -------------------------------------------------------------------------------------------------------------- |
-| Build a flow of four stages | Yes   | Each service in the list on the left is a stop of its own. "Skip to the stages" or Ctrl or Cmd + K avoids them |
-| Finalize and publish it     | Yes   | After publishing, the way to the switch leads over the link to the flow and "All settings"                     |
-| Switch it off               | Yes   |                                                                                                                |
-| Add a person                | Yes   |                                                                                                                |
-| Create a credential         | Yes   | "Done" stays disabled until the box about the secret is ticked, and Tab passes over it until then              |
+| Task                             | Works | What is slow or confusing                                                                                      |
+| -------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------- |
+| Build a flow of four stages      | Yes   | Each service in the list on the left is a stop of its own. "Skip to the stages" or Ctrl or Cmd + K avoids them |
+| Finalize and publish it          | Yes   | After publishing, the way to the switch leads over the link to the flow and "All settings"                     |
+| Switch it off                    | Yes   |                                                                                                                |
+| Add a person                     | Yes   |                                                                                                                |
+| Create a credential              | Yes   | "Done" stays disabled until the box about the secret is ticked, and Tab passes over it until then              |
+| Create and revoke an agent token | Yes   | "Done" stays disabled until the box about the token is ticked, as for a credential                             |
 
 In the outline, Enter on a stage leads to its settings, and Escape leads back to the stage.

@@ -248,6 +248,29 @@ describe('an entry', () => {
 });
 
 describe('the audit log', () => {
+  it('shows what one coding agent did, and leads to its token', async () => {
+    const asked = answerWith(() => [
+      auditEvent({
+        action: 'DRAFT_SAVED',
+        actorType: 'AGENT',
+        agentTokenId: 6,
+        agentName: 'Claude on my laptop',
+        ...onFlow,
+      }),
+    ]);
+    openPage('/audit?agent=6');
+    expect(await screen.findByRole('link', { name: 'Claude on my laptop' })).toHaveAttribute(
+      'href',
+      '/agent-tokens?view=all&person=2&token=6',
+    );
+    expect(asked[0]?.get('agentTokenId')).toBe('6');
+    expect(
+      screen.getByText(/^Only what the coding agent Claude on my laptop did/),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    await waitFor(() => expect(asked.at(-1)?.has('agentTokenId')).toBe(false));
+  });
+
   it('is only for administrators', async () => {
     server.use(get('/auth/me', vera));
     const asked = answerWith(() => []);

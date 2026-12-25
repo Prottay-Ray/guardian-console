@@ -21,14 +21,15 @@ pnpm dev                     # http://localhost:3000
 <http://localhost:3000/gallery.html> shows the shared parts, such as buttons and fields. It needs no
 server.
 
-The development server passes `/api` on to `guardian-server`, because the server has no CORS setup
+The development server passes `/api` and `/mcp` on to `guardian-server`, because the server has no CORS setup
 and signs people in with a cookie. For a local server without HTTPS, start it with:
 
-| Variable                                                                 | Value                   |
-| ------------------------------------------------------------------------ | ----------------------- |
-| `GUARDIAN_COOKIE_SECURE`                                                 | `false`                 |
-| `GUARDIAN_CONSOLE_URL`                                                   | `http://localhost:3000` |
-| `GUARDIAN_BOOTSTRAP_ADMIN_EMAIL` and `GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD` | the first administrator |
+| Variable                                                                 | Value                           |
+| ------------------------------------------------------------------------ | ------------------------------- |
+| `GUARDIAN_COOKIE_SECURE`                                                 | `false`                         |
+| `GUARDIAN_CONSOLE_URL`                                                   | `http://localhost:3000`         |
+| `GUARDIAN_BOOTSTRAP_ADMIN_EMAIL` and `GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD` | the first administrator         |
+| `GUARDIAN_MCP_ENABLED`                                                   | `true`, to try the agent tokens |
 
 ## Check it
 
@@ -149,7 +150,7 @@ src/
     try-out/           what Guardian would do with requests
     home/              the list of projects and the first steps
     projects/ project-page/ people/ environments/
-    services/ users/ audit/ auth/ account/
+    services/ users/ audit/ auth/ account/ agent-tokens/
 e2e/                   end-to-end tests
 ```
 

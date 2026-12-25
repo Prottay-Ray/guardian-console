@@ -1,0 +1,62 @@
+import type { AgentToken, AgentTokenStatus } from '@/api/types';
+import { Badge, type Tone } from '@/components/ui/badge';
+import { useMe } from '@/features/auth';
+import { formatDateTime } from '@/lib/format';
+import { known } from '@/lib/known';
+
+interface StatusText {
+  label: string;
+  tone: Tone;
+  /** It will never work again. */
+  hasEnded: boolean;
+  /** Why it does not work. `who` begins a sentence, and `whose` stands before a noun. */
+  why?: (token: AgentToken, who: string, whose: string) => string;
+}
+
+const STATUSES: Record<AgentTokenStatus, StatusText> = {
+  ACTIVE: { label: 'Active', tone: 'success', hasEnded: false },
+  SIGN_IN_NEEDED: {
+    label: 'Paused',
+    tone: 'warning',
+    hasEnded: false,
+    why: (_, who) =>
+      `${who} did not sign in for 7 days. It works again after the next sign-in to Guardian.`,
+  },
+  EXPIRED: { label: 'Expired', tone: 'neutral', hasEnded: true, why: () => 'Its time is over.' },
+  REVOKED: {
+    label: 'Revoked',
+    tone: 'neutral',
+    hasEnded: true,
+    why: ({ revokedAt, revokedByName }) =>
+      revokedAt === null ? '' : `By ${revokedByName ?? 'Guardian'}, ${formatDateTime(revokedAt)}`,
+  },
+  ACCOUNT_CHANGED: {
+    label: 'Stopped',
+    tone: 'neutral',
+    hasEnded: true,
+    why: (_, __, whose) => `${whose} password, role or status changed after it was created.`,
+  },
+};
+
+/** A status that only a newer server knows may still work, so it stays with those that do. */
+export function hasEnded({ status }: AgentToken): boolean {
+  return known(STATUSES, status)?.hasEnded ?? false;
+}
+
+export function TokenStatus({ token }: { token: AgentToken }) {
+  const isOwn = useMe().id === token.userId;
+  const { label, tone, why } = known(STATUSES, token.status) ?? {
+    label: token.status,
+    tone: 'neutral',
+  };
+  return (
+    <>
+      <Badge tone={tone}>{label}</Badge>
+      {why && (
+        <div className="mt-0.5 max-w-64 text-xs text-muted">
+          {why(token, isOwn ? 'You' : token.userName, isOwn ? 'Your' : `${token.userName}’s`)}
+        </div>
+      )}
+    </>
+  );
+}

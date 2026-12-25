@@ -87,6 +87,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ['/environments', 'Environments'],
         ['/users', 'Users'],
         ['/audit', 'Audit log'],
+        ['/agent-tokens', 'Agent tokens'],
+        ['/agent-tokens?view=all', 'Agent tokens'],
         ['/account', /account/i],
       ];
       for (const [path, heading] of pages) {
@@ -113,6 +115,31 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await dialog.getByRole('button', { name: 'Review changes' }).click();
       await expect(page.getByRole('dialog', { name: 'Publish to Production?' })).toBeVisible();
       await expectAccessible(page, 'review for Production');
+    });
+
+    test('connecting a coding agent meets WCAG 2.2 AA', async ({ page }) => {
+      await page.goto('/agent-tokens');
+      await page.getByRole('button', { name: 'Create token' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Create token' }).click();
+      await expect(dialog.getByText('Enter a name')).toBeVisible();
+      await expectAccessible(page, 'new agent token');
+      const name = unique('Accessible');
+      await dialog.getByLabel('Name').fill(name);
+      await dialog.getByRole('radio', { name: /^All my projects/ }).check();
+      await dialog.getByRole('button', { name: 'Create token' }).click();
+      for (const agent of ['Claude Code', 'Codex', 'Cursor', 'Another agent']) {
+        await dialog.getByRole('tab', { name: agent }).click();
+        await expectAccessible(page, `connect ${agent}`);
+      }
+      await dialog.getByRole('checkbox').check();
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await page.getByRole('button', { name: `Revoke ${name}` }).click();
+      await expectAccessible(page, 'question before revoking');
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+      await page.getByRole('button', { name: /no longer works?$/ }).click();
+      await expect(page.getByRole('table', { name: 'Tokens that no longer work' })).toBeVisible();
+      await expectAccessible(page, 'tokens that no longer work');
     });
 
     test('the flow builder meets WCAG 2.2 AA', async ({ page }) => {

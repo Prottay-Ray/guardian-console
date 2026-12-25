@@ -148,6 +148,46 @@ test('builds a flow in the outline, runs it and switches it off without a mouse'
   await expect(toggle).toBeFocused();
 });
 
+test('creates an agent token and revokes it without a mouse', async ({ page }) => {
+  await page.goto('/projects');
+  await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
+  await tabTo(page, /Administrator/);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.type('Agent');
+  await expect(page.getByRole('menuitem', { name: 'Agent tokens' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Create token' })).toBeVisible();
+  await tabTo(page, 'Create token');
+  await page.keyboard.press('Enter');
+  const name = unique('Keys');
+  await expect(page.getByRole('dialog').getByLabel('Name')).toBeFocused();
+  await page.keyboard.type(name);
+  await tabTo(page, /^Only the projects that I choose/);
+  await page.keyboard.press('ArrowDown', { delay: 50 });
+  await expect(page.getByRole('radio', { name: /^All my projects/ })).toBeChecked();
+  await tabTo(page, 'Create token');
+  await page.keyboard.press('Enter');
+
+  const dialog = page.getByRole('dialog', { name: `Connect ${name}` });
+  await expect(dialog).toBeVisible();
+  await tabTo(page, 'Claude Code');
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('tab', { name: 'Codex', selected: true })).toBeFocused();
+  await tabTo(page, /^I have connected my agent/);
+  await page.keyboard.press('Space');
+  await tabTo(page, 'Done');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+
+  await tabTo(page, `Revoke ${name}`);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await tabTo(page, 'Revoke');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('row', { name })).toHaveCount(0);
+});
+
 test('adds a person and creates a credential without a mouse', async ({ page }) => {
   await page.goto('/users');
   await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
