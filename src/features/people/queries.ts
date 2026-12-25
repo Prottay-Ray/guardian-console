@@ -10,6 +10,13 @@ export const membersQuery = (target: MemberTarget) =>
     queryFn: async () => (await membersApi(target).list()).items,
   });
 
+/** Everyone with access, whatever it comes from. Below the members, because it changes with them. */
+export const accessQuery = (target: MemberTarget) =>
+  queryOptions({
+    queryKey: [...membersQuery(target).queryKey, 'access'],
+    queryFn: async () => (await membersApi(target).listAccess()).items,
+  });
+
 export const candidatesQuery = (target: MemberTarget, text: string) =>
   queryOptions({
     // Below the members, because each candidate has the level of the member.

@@ -89,8 +89,8 @@ Until a flow is published, the home page of an administrator shows four steps: a
   - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
   - Publishing to a target that already has a setting changes that setting. People do not have to know whether one exists.
   - When someone else was faster, the dialog stays open with everything that was entered, and says who changed what. An audience that belongs to another setting is named, with a button to change that setting instead.
-- **People:** a manager finds accounts by name or email and gives them a level, which applies at once. The page of a flow lists only the people added to that flow, and says that those of the project have access too.
-- **Projects:** a project assigns the services that its flows may use. When flows still use one that should be removed, the dialog links to them.
+- **People:** a manager finds accounts by name or email and gives them a level, which applies at once. Below the people who were added there, a second list shows who else has access and why: through the project, or as an administrator. The two are apart because only the first can be changed there. Someone in both is in both lists, and the second one shows the access that counts.
+- **Projects:** the list says how many flows, services and people each one has, and when something last happened in it. A project assigns the services that its flows may use. When flows still use one that should be removed, the dialog links to them.
 - **Environments:** only staging environments can be added, renamed, switched off and deleted. Development and Production always exist.
 - **Credentials:** grouped by environment, because each has its own. Generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.

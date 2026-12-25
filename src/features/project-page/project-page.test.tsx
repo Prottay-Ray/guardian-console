@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AccessLevel } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { flow, member, project, service, user } from '@/test/records';
+import { flow, member, personAccess, project, service, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -134,6 +134,7 @@ describe('the people of a project', () => {
       get('/projects/1/members', {
         items: [member(), member({ userId: 1, displayName: 'Eli Editor', accessLevel: 'MANAGER' })],
       }),
+      get('/projects/1/access', { items: [personAccess()] }),
       http.get(api('/projects/1/member-candidates'), ({ request }) => {
         // The server refuses to list everyone.
         if (!new URL(request.url).searchParams.get('query')) {
@@ -156,6 +157,14 @@ describe('the people of a project', () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
+  });
+
+  it('include those who have access without being added', async () => {
+    show('MANAGER', 'people');
+    const others = within(await screen.findByRole('table', { name: 'Also have access' }));
+    expect(
+      others.getByRole('row', { name: /Asha Admin.*Manager Administrator of Guardian/ }),
+    ).toBeInTheDocument();
   });
 
   it('are found by name and added with a level', async () => {
@@ -192,6 +201,14 @@ describe('the list of projects', () => {
     openPage('/projects');
     expect(await screen.findByRole('link', { name: 'Main' })).toBeInTheDocument();
     expect(createButton()).not.toBeInTheDocument();
+  });
+
+  it('says how much is in each project', async () => {
+    server.use(
+      get('/projects', { items: [project({ flowCount: 12, serviceCount: 5, memberCount: 7 })] }),
+    );
+    openPage('/projects');
+    expect(await screen.findByRole('row', { name: /Main.* 12 5 7 / })).toBeInTheDocument();
   });
 
   it('leads someone without a project to the flows that were shared with them', async () => {

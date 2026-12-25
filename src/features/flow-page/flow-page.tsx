@@ -164,9 +164,8 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
 function FlowPeople({ flow }: { flow: Flow }) {
   return (
     <PeoplePanel target={{ flowId: flow.id }} what="this flow">
-      People here have access to this flow only. Everyone in the project{' '}
-      <ProjectName project={flow.project} /> has access too, without being listed. If someone is in
-      both, the higher access counts.
+      People added here have access to this flow only. To give someone access to all flows of{' '}
+      <ProjectName project={flow.project} />, add them to the project.
     </PeoplePanel>
   );
 }

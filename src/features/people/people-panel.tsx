@@ -7,8 +7,6 @@ import type { MemberTarget } from '@/api/endpoints';
 import { failureText } from '@/api/errors';
 import type { AccessLevel, Member } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
-import { Avatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Select } from '@/components/ui/select';
@@ -18,6 +16,8 @@ import { useActorName, useIsAdmin, useMe } from '@/features/auth';
 import { formatDateTime } from '@/lib/format';
 import { LEVELS } from './access-levels';
 import { AddPeopleDialog } from './add-people-dialog';
+import { OtherAccess } from './other-access';
+import { PersonName } from './person-name';
 import { membersQuery } from './queries';
 import { useMemberChanges } from './use-member-changes';
 
@@ -25,7 +25,7 @@ interface PeoplePanelProps {
   target: MemberTarget;
   /** What the people get access to, such as "this flow". */
   what: string;
-  /** Says who else has access without being in the list. */
+  /** Says what the people here get. */
   children: ReactNode;
 }
 
@@ -56,6 +56,7 @@ export function PeoplePanel({ target, what, children }: PeoplePanelProps) {
           )
         }
       </QueryPanel>
+      <OtherAccess target={target} />
       {isAdding && <AddPeopleDialog target={target} what={what} onClose={() => setAdding(false)} />}
       {change && (
         <ConfirmChange
@@ -114,16 +115,7 @@ function MemberTable({ target, members, onAsk }: MemberTableProps) {
       {members.map((member) => (
         <Tr key={member.userId}>
           <Td>
-            <div className="flex items-center gap-3">
-              <Avatar name={member.displayName} />
-              <div>
-                <span className="font-medium">{member.displayName}</span>
-                {member.userId === me.id && <span className="text-muted"> (you)</span>}{' '}
-                {member.status === 'INVITED' && <Badge tone="warning">Invited</Badge>}
-                {member.status === 'INACTIVE' && <Badge>Inactive</Badge>}
-                <div className="min-w-44 break-all text-muted">{member.email}</div>
-              </div>
-            </div>
+            <PersonName person={member} />
           </Td>
           <Td label="Access">
             <Select

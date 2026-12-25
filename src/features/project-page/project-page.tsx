@@ -46,8 +46,7 @@ export function ProjectPage() {
         label: 'People',
         content: (
           <PeoplePanel target={{ projectId }} what="this project">
-            People here have access to every flow of the project. Administrators have access without
-            being listed.
+            People added here have access to every flow of the project.
           </PeoplePanel>
         ),
       },
