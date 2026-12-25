@@ -55,6 +55,11 @@ one. To save time, CI runs only the tests with the tag `@every-browser` in these
 what browsers do differently, such as copying, dates, downloads and the second tab of single sign-on. Run
 all of them on your computer before a release, and when you change something of that kind.
 
+The WebKit of Playwright on Linux paints without graphics hardware. There, dragging a stage shows only a
+few frames in a second, even in a flow with five stages. With the painting taken away it reaches 60, also with 200
+stages, and so does the WebKit of macOS with everything visible. So [large-flow.spec.ts](e2e/large-flow.spec.ts)
+leaves the painting out in WebKit, and measures only the work of the console.
+
 WebKit can hang on a Mac while it opens any page, even an empty one. We do not know why. The image `mcr.microsoft.com/playwright` has the same engine for Linux, as CI uses it. Give it the version of
 Playwright in `package.json`.
 
