@@ -29,7 +29,7 @@ test(
     await table.getByRole('button', { name: 'Change for Whole environment' }).click();
     await dialog.getByRole('radio', { name: /Enforce/ }).check();
     await dialog.getByRole('button', { name: 'Review changes' }).click();
-    await dialog.getByRole('button', { name: 'Publish to Production' }).click();
+    await dialog.getByRole('button', { name: 'Apply to Production' }).click();
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(table.getByText('Enforce')).toBeInViewport({ ratio: 1 });
 

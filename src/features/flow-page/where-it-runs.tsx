@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { hasAccess } from '@/api/access';
 import type { Environment, Flow, FlowSetting } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import {
@@ -28,7 +29,9 @@ export function WhereItRuns({ flow, environments }: WhereItRunsProps) {
     <section aria-label="Where it runs">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-base">Where it runs</h2>
-        <SettingsLink flow={flow}>All settings</SettingsLink>
+        <SettingsLink flow={flow}>
+          {hasAccess(flow, 'EDITOR') ? 'Change settings' : 'All settings'}
+        </SettingsLink>
       </div>
       <ul className="mt-2 divide-y divide-line">
         {shown.map((environment) => {

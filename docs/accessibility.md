@@ -99,7 +99,7 @@ Each was done without a mouse, and runs as a test in [keyboard.spec.ts](../e2e/k
 | Task                             | Works | What is slow or confusing                                                                                      |
 | -------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------- |
 | Build a flow of four stages      | Yes   | Each service in the list on the left is a stop of its own. "Skip to the stages" or Ctrl or Cmd + K avoids them |
-| Finalize and publish it          | Yes   | After publishing, the way to the switch leads over the link to the flow and "All settings"                     |
+| Finalize and publish it          | Yes   | After publishing, the way to the switch leads over the link to the flow and "Change settings"                  |
 | Switch it off                    | Yes   |                                                                                                                |
 | Add a person                     | Yes   |                                                                                                                |
 | Create a credential              | Yes   | "Done" stays disabled until the box about the secret is ticked, and Tab passes over it until then              |

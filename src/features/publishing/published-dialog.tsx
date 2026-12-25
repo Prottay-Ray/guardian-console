@@ -11,6 +11,8 @@ import type { PublishStart } from './use-publish';
 export interface Published {
   flow: Flow;
   setting: FlowSetting;
+  /** False when only something else about the setting changed, such as the mode. */
+  isNewVersion: boolean;
 }
 
 interface PublishedDialogProps extends Published {
@@ -29,18 +31,20 @@ function whenItApplies({ enabled, effectiveAt }: FlowSetting): string {
 }
 
 /** Stays open after publishing, because the next question is whether everybody has it. */
-export function PublishedDialog({ flow, setting, onContinue, onClose }: PublishedDialogProps) {
+export function PublishedDialog(props: PublishedDialogProps) {
+  const { flow, setting, isNewVersion, onContinue, onClose } = props;
   const environments = useQuery(environmentsQuery).data ?? [];
   // Stays the same while someone reads it, also when the moment comes.
   const [description] = useState(() => whenItApplies(setting));
   const { version, versionId, environmentId } = setting;
   const environment = environments.find((it) => it.id === environmentId);
+  const place = environment?.name ?? '';
   const next = environment && nextEnvironment(flow, environments, versionId, environment);
   return (
     <Dialog
       open
       onOpenChange={onClose}
-      title={`Version ${version} is published to ${environment?.name ?? ''}`}
+      title={isNewVersion ? `Version ${version} is published to ${place}` : `${place} is changed`}
       description={description}
       footer={
         <>

@@ -45,10 +45,10 @@ export function PublishDialog({ flow, versions, start = {}, onClose }: PublishDi
       versions={versions}
       start={round.start}
       onClose={onClose}
-      onPublished={(updated, setting) => {
+      onPublished={(updated, setting, isNewVersion) => {
         // Someone else may have removed it at the same moment.
         if (setting) {
-          setPublished({ flow: updated, setting });
+          setPublished({ flow: updated, setting, isNewVersion });
         } else {
           onClose();
         }
@@ -58,17 +58,17 @@ export function PublishDialog({ flow, versions, start = {}, onClose }: PublishDi
 }
 
 interface PublishRoundProps extends Required<PublishDialogProps> {
-  onPublished: (flow: Flow, setting: FlowSetting | undefined) => void;
+  onPublished: (flow: Flow, setting: FlowSetting | undefined, isNewVersion: boolean) => void;
 }
 
 function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRoundProps) {
   const [isReviewing, setReviewing] = useState(false);
   const publishing = usePublish({ flow, versions, start, onPublished });
-  const { environment, isProduction, isPending, conflict } = publishing;
+  const { isProduction, isPending, conflict } = publishing;
   const isBlocked = useMustWait(publishing.error) || isPending;
   // A conflict needs the form again, because the plan has changed.
   const isReview = isReviewing && isProduction && !conflict;
-  const place = environment?.name ?? '';
+  const { place, send } = wordsFor(publishing);
   const canPublish = isComplete(publishing);
   const close = () => {
     if (!isPending) {
@@ -81,7 +81,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
         Back
       </Button>
       <Button variant="warning" pending={isBlocked} onClick={publishing.send}>
-        Publish to {place}
+        {send}
       </Button>
     </>
   ) : (
@@ -107,7 +107,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
           pending={isBlocked}
           onClick={publishing.send}
         >
-          Publish to {place}
+          {send}
         </Button>
       )}
     </>
@@ -117,7 +117,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
       open
       onOpenChange={close}
       className="max-w-xl"
-      title={isReview ? `Publish to ${place}?` : 'Publish a version'}
+      title={isReview ? `${send}?` : start.setting ? 'Change what runs' : 'Publish a version'}
       description={flow.name}
       footer={footer}
     >
@@ -149,6 +149,12 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
       </div>
     </Dialog>
   );
+}
+
+/** Someone who only changes the mode at night should not have to wonder what gets published. */
+function wordsFor({ environment, isNewVersion }: Publishing) {
+  const place = environment?.name ?? '';
+  return { place, send: `${isNewVersion ? 'Publish' : 'Apply'} to ${place}` };
 }
 
 function isComplete({ version, environment, changes, ...rest }: Publishing): boolean {

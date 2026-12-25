@@ -171,6 +171,20 @@ describe('publishing a version', () => {
     });
   });
 
+  it('speaks of a change when only the mode is another one', async () => {
+    current = { ...current, settings: [setting({ id: 13, environmentId: 3 })] };
+    openPage('/flows/3?tab=environments');
+    const change = { name: 'Change for Whole environment' };
+    await userEvent.click(await screen.findByRole('button', change));
+    expect(screen.getByRole('dialog', { name: 'Change what runs' })).toBeVisible();
+    await pick(/Enforce/);
+    await click('Review changes');
+    expect(screen.getByRole('dialog', { name: 'Apply to Production?' })).toBeVisible();
+    await click('Apply to Production');
+    expect(await screen.findByRole('dialog', { name: 'Production is changed' })).toBeVisible();
+    expect(sent[0]?.body).toMatchObject({ versionId: 7, enforcementMode: 'ENFORCE' });
+  });
+
   it('says after the last environment, too, who has the version already', async () => {
     server.use(
       get('/flows/3/environments/3/rollout', {
@@ -224,7 +238,7 @@ describe('publishing a version', () => {
     current = { ...current, settings: [setting({ versionId: 8, version: 2 })] };
     const form = await publishTo('Development');
     expect(form.getByText(/This is already how it runs there/)).toBeInTheDocument();
-    expect(form.getByRole('button', { name: 'Publish to Development' })).toBeDisabled();
+    expect(form.getByRole('button', { name: 'Apply to Development' })).toBeDisabled();
   });
 
   it('names the stages of a version that cannot run', async () => {

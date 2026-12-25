@@ -31,7 +31,7 @@ interface PublishOptions {
   flow: Flow;
   versions: readonly FlowVersion[];
   start: PublishStart;
-  onPublished: (flow: Flow, setting: FlowSetting | undefined) => void;
+  onPublished: (flow: Flow, setting: FlowSetting | undefined, isNewVersion: boolean) => void;
 }
 
 function initialInput({ versionId, environmentId, setting }: PublishStart): PublishInput {
@@ -105,7 +105,7 @@ export function usePublish({ flow, versions, start, onPublished }: PublishOption
       const published = settingsIn(updated, target.environment.id).find((setting) =>
         replaced ? setting.id === replaced.id : seen.settings.every((it) => it.id !== setting.id),
       );
-      onPublished(updated, published);
+      onPublished(updated, published, replaced?.versionId !== target.after.versionId);
     },
     // Whatever cannot be loaded either leaves the first error on the screen.
     onError: (error) => catchUp(error).catch(() => undefined),
@@ -131,6 +131,8 @@ export function usePublish({ flow, versions, start, onPublished }: PublishOption
     ...plan,
     finalized,
     environments,
+    /** False when the same version goes on, for example in another mode. */
+    isNewVersion: !replaced || replaced.versionId !== after?.versionId,
     isProduction: environment?.type === 'PRODUCTION',
     audienceProblem: plan.isForAudiences ? audienceProblem(input.audienceIds) : null,
     changes: after ? settingChanges(replaced ?? null, after) : [],
