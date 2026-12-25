@@ -1,13 +1,20 @@
+import { ShieldCheck } from 'lucide-react';
 import type { FlowGraph } from '@/api/types';
 import { STORAGE_LINES } from './connector-edge';
 
 const LEGEND = [
-  { key: 'CLIENT', label: 'Context in cookie' },
-  { key: 'SERVER', label: 'Context in Redis' },
+  { key: 'CLIENT', label: 'Run in the cookie' },
+  { key: 'SERVER', label: 'Run in Redis' },
   { key: 'NONE', label: 'Storage not set' },
 ] as const;
 
-export function StorageLegend({ graph }: { graph: FlowGraph }) {
+interface StorageLegendProps {
+  graph: FlowGraph;
+  /** Whether some stage has the sign for counting exactly once. */
+  showsOnce: boolean;
+}
+
+export function StorageLegend({ graph, showsOnce }: StorageLegendProps) {
   const connected = new Set(graph.connectors.map((it) => it.fromStageKey));
   const used = new Set(
     graph.stages
@@ -34,6 +41,12 @@ export function StorageLegend({ graph }: { graph: FlowGraph }) {
           {it.label}
         </li>
       ))}
+      {showsOnce && (
+        <li className="flex items-center gap-1.5">
+          <ShieldCheck className="size-3.5" aria-hidden />
+          Counts exactly once
+        </li>
+      )}
     </ul>
   );
 }

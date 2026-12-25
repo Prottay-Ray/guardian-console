@@ -11,7 +11,7 @@ const issue = (changes: Partial<ValidationIssue>): ValidationIssue => ({
 });
 
 it('uses the words of the settings, and otherwise those of the server', () => {
-  expect(problemText(issue({ field: 'ttlMs' }))).toMatch(/^Set how long to keep the context/);
+  expect(problemText(issue({ field: 'ttlMs' }))).toMatch(/^Set how long to keep the run/);
   expect(problemText(issue({ code: 'INVALID_TIMING', field: 'ttlMs' }))).toBe(
     'What the server says',
   );

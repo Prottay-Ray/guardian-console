@@ -22,7 +22,7 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 ## 1. Product principles
 
-1. **The canvas explains the flow.** Someone who has never seen it can read the order, time limits, repeats and where context lives without opening a stage.
+1. **The canvas explains the flow.** Someone who has never seen it can read the order, time limits, repeats and where the run is kept without opening a stage.
 2. **The server decides what is valid.** The console never re-implements the validation rules, so the two cannot drift apart.
 3. **Nothing is lost silently.** Autosave, conflicts, sign-out and expiry each have a designed recovery.
 4. **Simple first, expression always available.** Common conditions are forms. The CEL expression is the only stored value, and the form is a view of it.
@@ -127,19 +127,19 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 ### Reading the canvas
 
-- **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, problem marker. Start and End are derived from the connectors, never set by hand.
+- **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, problem marker, and a shield when the stage counts exactly once. Start and End are derived from the connectors, never set by hand.
 - **Connector label:** the time window, for example "after 10 s, within 30 min". It combines the next stage's delay with the previous stage's TTL, which is the limit that really applies.
-- **Connector style:** dashed teal when context travels in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal.
+- **Connector style:** dashed teal when the run is in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal.
 - **Loop on a stage:** repetition, labelled "1 to 3 times".
 
 ### Stage settings: four questions
 
-| Section                   | Covers                                                   | Default form                                                                                      |
-| ------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Match the request**     | `requestMatcher`                                         | Method, path and further conditions; `/bookings/{}` becomes an anchored `matches()` pattern       |
-| **Find the run**          | `resolutionPolicy`, `lookupParams`                       | "From the cookie", "By lookup", or both. Lookup lists the index groups that previous stages offer |
-| **Check it**              | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, "Status is 2xx"                                            |
-| **Carry context forward** | storage, TTL, whitelist, `indexParams`                   | Cookie or Redis, duration, keep everything / only these / nothing                                 |
+| Section               | Covers                                                   | Default form                                                                                           |
+| --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Match the request** | `requestMatcher`                                         | Method, path and further conditions; `/bookings/{}` becomes an anchored `matches()` pattern            |
+| **Find the run**      | `resolutionPolicy`, `lookupParams`                       | "From the cookie", "By lookup", or both. Lookup lists the index groups that previous stages offer      |
+| **Check it**          | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, "Status is 2xx"                                                 |
+| **Keep the run**      | storage, TTL, whitelist, `indexParams`                   | Cookie or Redis with what each makes certain, duration, keep all context / only these fields / nothing |
 
 - Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code. The expression takes up the place of the form, so nothing below it moves.
 - **Conditions of a request** tell apart requests that share a method and path, by a query parameter, header, cookie or body field.
@@ -150,6 +150,17 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 - The expression editor completes only the variables allowed for that field (for example, no `response` in a request check) and enforces the 4,096-character limit.
 - **Lookup pairing** is the feature that should stand out. Lookups fail when group names or value counts differ between stages. The form offers the earlier stage's groups directly and shows "Matches the index set by Initiate payment".
 
+### Where the run is kept, and what counts once
+
+The storage of a stage decides where the whole run is until the next stage, not only its context. It also decides what is certain, and that is what people need to know.
+
+- With the browser cookie, nobody can skip a stage or change the run, but an older cookie can be sent again until it expires. So a stage can be repeated. With Redis, every step counts once. A stage counts exactly once when the run is in Redis **before or after** it.
+- The two choices say this where they are chosen. Below them, one sentence says what it means for this stage. If the stage can be repeated, it names the stages where Redis would change that. A last stage has no storage of its own, so there the sentence is all it shows.
+- It is an explanation and never a warning, because the cookie is right for many steps. Nothing is said while a storage is not chosen yet, and the first stage only says that each request starts a new run.
+- When several stages lead to one, it counts exactly once only if each way does.
+- The canvas marks only the stages that count exactly once, and the legend explains the sign. The outline and the version page say it in words.
+- A comparison names the stages that began or stopped to count exactly once, because the change that caused it can be at the stage before. Its canvas has no such marks, since it draws two versions on top of each other.
+
 ### Building interactions
 
 - Add: "Add stage" on the canvas, a double-click on an empty place, a service dragged onto it, "+" below a stage (creates and connects), or "+" on a connector (inserts between). The canvas asks for the service only when there is more than one.
@@ -157,7 +168,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 - Rename: click the name on the selected stage. The first click only selects, so that Delete and the other shortcuts work on the stage.
 - Repeat: one switch creates the self-connector **and** raises `repeatMax` together. The server rejects either one alone. It is unavailable on Start and End, with the reason shown.
 - Delete: the bin on the stage, or the Delete key. It removes the stage and its connectors, reconnects nothing, and offers Undo.
-- A stage that gets its first successor keeps its context in the browser cookie for 30 minutes, until someone chooses otherwise. Without this, every new connector would begin with two problems. The default goes away again with the last successor.
+- A stage that gets its first successor keeps the run in the browser cookie for 30 minutes, until someone chooses otherwise. Without this, every new connector would begin with two problems. The default goes away again with the last successor.
 - A stage that becomes an End keeps storage values that someone chose until the user accepts "Clear storage settings". They are never dropped silently.
 - Undo and redo, multi-select, copy and paste (new stage keys), Tidy up, minimap, zoom to fit, `Cmd/Ctrl+K` command menu.
 - **Outline view:** the same flow as an editable list, so it can be built entirely by keyboard or screen reader.
@@ -186,7 +197,7 @@ The UI keeps two ideas apart: the **working copy** (autosaved, temporary) and th
 
 After each successful autosave the console calls `/validate` and drops results that belong to an older revision. Issues map to fields through `stageKey` and `field`. Issues without a stage appear in the flow settings.
 
-The server returns only the basic problems while any exist, so the drawer then says "More checks run after these are fixed". Problems that the server describes with the names of its fields are shown in the words of the settings, such as "Set how long to keep the context". One-click fixes are keyed on issue code and field, never on message text. A service that the project may not use can be assigned right there by a manager of the project; everyone else reads whom to ask.
+The server returns only the basic problems while any exist, so the drawer then says "More checks run after these are fixed". Problems that the server describes with the names of its fields are shown in the words of the settings, such as "Set how long to keep the run". One-click fixes are keyed on issue code and field, never on message text. A service that the project may not use can be assigned right there by a manager of the project; everyone else reads whom to ask.
 
 ### Payload rules that are easy to get wrong
 
@@ -202,7 +213,7 @@ The server returns only the basic problems while any exist, so the drawer then s
 - **Borders:** three strengths. `line` only separates, `line-medium` surrounds buttons and cards, and `line-strong` surrounds fields, which nothing else would show. A group inside a form gets a `hover` background instead of another border.
 - **Headings** are semibold through the base style, so they need no class for it. Labels are medium.
 - **Motion:** it shows what a click changed, within 200 ms. What opens appears, the mark of a chosen tab slides there, and a number rolls up or down. Changing the theme fades the page. Nothing moves by itself, and nothing at all when the system asks for less motion.
-- **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for context storage. All as tokens, in light and dark themes. Lint rejects any other colour, and the gallery page shows them all.
+- **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for where the run is kept. All as tokens, in light and dark themes. Lint rejects any other colour, and the gallery page shows them all.
 - **Wording:** plain labels on screen ("By lookup"), with the technical name (`IDENTIFIER_ONLY`) in the field help so it can be matched with SDK logs.
 - **Accessibility:** WCAG 2.2 AA, visible focus, full keyboard use, announced save and validation results, reduced motion respected.
 

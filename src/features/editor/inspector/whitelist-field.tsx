@@ -42,9 +42,9 @@ export function WhitelistField({ value, onChange, disabled }: WhitelistFieldProp
   const isMissing = choice === 'some' && fields.length === 0;
   return (
     <>
-      <span className="font-medium">Fields to carry</span>
+      <span className="font-medium">Context to keep</span>
       <Segmented
-        label="Fields to carry"
+        label="Context to keep"
         value={choice}
         disabled={disabled}
         options={[
@@ -59,7 +59,7 @@ export function WhitelistField({ value, onChange, disabled }: WhitelistFieldProp
         {choice === 'some' ? (
           <>
             <ChipsInput
-              aria-label="Fields to carry"
+              aria-label="Context to keep"
               aria-invalid={isMissing || undefined}
               itemName="field"
               values={fields}

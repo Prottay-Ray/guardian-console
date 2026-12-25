@@ -6,6 +6,7 @@ import { nameOf } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
+import type { CountingChanges } from './merged-graph';
 import { fieldChanges, onlyMoved, type FieldChange } from './stage-changes';
 
 export function summarize(diff: VersionDiff): string {
@@ -26,6 +27,7 @@ export function summarize(diff: VersionDiff): string {
 
 interface ChangeListProps {
   diff: VersionDiff;
+  counting: CountingChanges;
   from: FlowVersion;
   to: FlowVersion;
   /** Contains the stages of both versions. */
@@ -34,7 +36,8 @@ interface ChangeListProps {
   onSelect: (stageKey: string) => void;
 }
 
-export function ChangeList({ diff, from, to, graph, selectedKey, onSelect }: ChangeListProps) {
+export function ChangeList(props: ChangeListProps) {
+  const { diff, counting, from, to, graph, selectedKey, onSelect } = props;
   const serviceNames = useServiceNames();
   const changed = diff.changedStages.filter((change) => !onlyMoved(change));
   const movedCount = diff.changedStages.filter(onlyMoved).length;
@@ -49,6 +52,14 @@ export function ChangeList({ diff, from, to, graph, selectedKey, onSelect }: Cha
   return (
     <>
       <h2 className="text-base font-medium">{summarize(diff)}</h2>
+      {counting.noLongerOnce.length > 0 && (
+        <p className="mt-2">
+          Can now be repeated with an older cookie: {counting.noLongerOnce.join(', ')}
+        </p>
+      )}
+      {counting.nowOnce.length > 0 && (
+        <p className="mt-2">Now counts exactly once: {counting.nowOnce.join(', ')}</p>
+      )}
       {diff.changedSettings.length > 0 && (
         <Entry title="Flow settings" badge={<Badge tone="warning">Changed</Badge>}>
           <Fields changes={settingChanges(diff.changedSettings, from, to)} />

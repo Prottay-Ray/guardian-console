@@ -23,7 +23,7 @@
   --warning-soft: #fdf1d7;
   --success: #1b6b3a;
   --success-soft: #e4f4e9;
-  /* Reserved for where a flow's context is stored. */
+  /* Reserved for where the runs of a flow are kept. */
   --cookie: #0b7a66;
   --redis: #6a45c9;
   /* Dims the page behind a dialog, the same in both themes. */

@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/states';
 import { TextButton } from '@/components/ui/text-link';
 import {
+  countingOf,
+  countingText,
   nameOf,
   repetitionLabel,
   RequestLine,
@@ -25,6 +27,8 @@ const ROLE_TEXT = {
   unconnected: 'Not connected',
 } as const;
 
+const KEPT_IN = { CLIENT: 'the cookie', SERVER: 'Redis' } as const;
+
 interface OutlineViewProps {
   issues: ReadonlyMap<string, IssueCounts>;
   onShowIssues: (stageKey: string) => void;
@@ -39,6 +43,7 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
   const serviceNames = useServiceNames();
   const removeSelection = useRemoveSelection();
   const topology = topologyOf(graph);
+  const counting = countingOf(graph);
   const byKey = new Map(graph.stages.map((stage) => [stage.stageKey, stage]));
   if (graph.stages.length === 0) {
     return (
@@ -54,8 +59,9 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
           const { stageKey } = stage;
           const name = nameOf(stage);
           const next = topology.successorsOf(stageKey).filter((key) => key !== stageKey);
-          const counts = issues.get(stageKey);
+          const issueCounts = issues.get(stageKey);
           const isSelected = selected.includes(stageKey);
+          const counts = counting.get(stageKey);
           const role = ROLE_TEXT[topology.roleOf(stageKey)];
           return (
             <li
@@ -83,6 +89,11 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
+                {counts && counts !== 'start' && (
+                  <div className="mt-0.5 text-xs text-muted">
+                    {countingText(counts, topology.repeats(stageKey))}
+                  </div>
+                )}
                 {(next.length > 0 || topology.repeats(stageKey)) && (
                   <ul className="mt-2 flex flex-col gap-0.5 text-xs [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted">
                     {topology.repeats(stageKey) && (
@@ -99,7 +110,11 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                             <ArrowDown aria-hidden />
                             <span className="min-w-0 truncate">
                               Then {nameOf(target)}
-                              {window && <span className="text-muted"> {window}</span>}
+                              <span className="text-muted">
+                                {window && ` ${window}`}
+                                {stage.contextStoragePolicy &&
+                                  `, run kept in ${KEPT_IN[stage.contextStoragePolicy]}`}
+                              </span>
                             </span>
                           </li>
                         )
@@ -107,7 +122,9 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                     })}
                   </ul>
                 )}
-                {counts && <Issues counts={counts} onShow={() => onShowIssues(stageKey)} />}
+                {issueCounts && (
+                  <Issues counts={issueCounts} onShow={() => onShowIssues(stageKey)} />
+                )}
               </div>
               {!isReadOnly && (
                 <div className="flex">

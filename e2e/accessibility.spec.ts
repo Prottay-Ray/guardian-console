@@ -134,10 +134,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await problems.click();
       await expectAccessible(page, 'expression and problems');
       await builder.settings.getByRole('radio', { name: 'Only these' }).click();
-      const fields = builder.settings.getByRole('textbox', { name: 'Fields to carry' });
+      const fields = builder.settings.getByRole('textbox', { name: 'Context to keep' });
       await fields.fill('bookingId,userId,');
       await expect(builder.settings.getByRole('button', { name: 'Remove userId' })).toBeVisible();
-      await expectAccessible(page, 'fields to carry');
+      await expectAccessible(page, 'context to keep');
       await page.getByRole('radio', { name: 'Outline' }).click();
       await expectAccessible(page, 'outline');
       await page.keyboard.press('ControlOrMeta+k');

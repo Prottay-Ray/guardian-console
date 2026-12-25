@@ -166,7 +166,7 @@ describe('conditions form', () => {
   });
 });
 
-describe('fields to carry', () => {
+describe('context to keep', () => {
   it('tells everything, nothing and an unfinished list apart', async () => {
     const onChange = vi.fn();
     render(

@@ -66,7 +66,7 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
             apply: (current) => updateStage(current, stageKey, (it) => withoutStorage(current, it)),
           }
         : {
-            label: 'Keep context in Redis',
+            label: 'Keep the run in Redis',
             apply: (current) =>
               updateStage(current, stageKey, (it) => withStorage(current, it, 'SERVER')),
           };

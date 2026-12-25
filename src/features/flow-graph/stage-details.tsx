@@ -3,9 +3,11 @@ import type { FlowGraph, ResolutionPolicy, Stage } from '@/api/types';
 import { formatDuration } from '@/lib/format';
 import { parseMatcher } from './expressions/matcher';
 import { describeCondition } from './expressions/request-conditions';
+import { countingOf } from './model/counting';
 import { nameOf, validatorOf } from './model/stage';
 import { repetitionLabel } from './model/timing';
 import { topologyOf } from './model/topology';
+import { countingText, STORAGE_LABELS } from './run-texts';
 
 /** Plain labels for the server's terms, used wherever a stage is shown or edited. */
 export const POLICY_LABELS: Record<ResolutionPolicy, string> = {
@@ -14,8 +16,6 @@ export const POLICY_LABELS: Record<ResolutionPolicy, string> = {
   IDENTIFIER_ONLY: 'By lookup',
   COOKIE_OR_IDENTIFIER: 'From the cookie, or by lookup if there is none',
 };
-
-export const STORAGE_LABELS = { CLIENT: 'Browser cookie', SERVER: 'Redis' } as const;
 
 export function whitelistLabel(whitelist: readonly string[] | null): string {
   if (whitelist === null) {
@@ -32,10 +32,13 @@ interface StageDetailsProps {
 
 /** The read-only counterpart of the editor's stage settings, with the same four questions. */
 export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
-  const role = topologyOf(graph).roleOf(stage.stageKey);
+  const topology = topologyOf(graph);
+  const role = topology.roleOf(stage.stageKey);
+  const repeats = topology.repeats(stage.stageKey);
   const identifier = stage.identifier;
   const validator = validatorOf(stage);
   const matcher = identifier?.requestMatcher ?? null;
+  const counting = countingOf(graph).get(stage.stageKey);
   return (
     <div>
       <h2 className="text-base break-words">{nameOf(stage)}</h2>
@@ -58,9 +61,8 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
         <Fact label="Latest">
           {validator.delayMaxMs === null ? 'No limit' : formatDuration(validator.delayMaxMs)}
         </Fact>
-        <Fact label="Runs">
-          {topologyOf(graph).repeats(stage.stageKey) ? repetitionLabel(stage) : 'Once'}
-        </Fact>
+        <Fact label="Allowed">{repeats ? repetitionLabel(stage) : 'Once'}</Fact>
+        {counting && <Fact label="Certainty">{countingText(counting, repeats)}</Fact>}
         {validator.requestValidator && (
           <Fact label="Request check">
             <Code>{validator.requestValidator}</Code>
@@ -72,7 +74,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
           </Fact>
         )}
       </Question>
-      <Question title="Carry context forward">
+      <Question title="Keep the run">
         {role === 'end' ? (
           <p className="text-muted">The run ends here.</p>
         ) : (
@@ -83,7 +85,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
             <Fact label="Kept for">
               {stage.ttlMs === null ? 'Not set' : formatDuration(stage.ttlMs)}
             </Fact>
-            <Fact label="Fields">{whitelistLabel(stage.contextWhitelist)}</Fact>
+            <Fact label="Context">{whitelistLabel(stage.contextWhitelist)}</Fact>
             {identifier?.indexParams && (
               <Fact label="Findable by">
                 <Code>{identifier.indexParams}</Code>

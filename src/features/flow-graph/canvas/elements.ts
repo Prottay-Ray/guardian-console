@@ -1,5 +1,6 @@
 import { MarkerType, Position, type NodeHandle } from '@xyflow/react';
 import type { Connector, FlowGraph } from '@/api/types';
+import { countingOf } from '../model/counting';
 import { NODE_SIZE } from '../model/edits';
 import { nameOf } from '../model/stage';
 import { repetitionLabel, timeWindowLabel } from '../model/timing';
@@ -12,6 +13,8 @@ import {
 } from './connector-edge';
 import { describeStage, type StageNodeData, type StageNodeType } from './stage-node';
 import { connectorId, type ChangeMark, type IssueCounts } from './types';
+
+const STORAGE_NAMES = { CLIENT: 'run in the cookie', SERVER: 'run in Redis' } as const;
 
 export interface GraphView {
   graph: FlowGraph;
@@ -37,12 +40,15 @@ const HANDLES: NodeHandle[] = [
 export function buildNodes(view: GraphView, previous: readonly StageNodeType[]): StageNodeType[] {
   const topology = topologyOf(view.graph);
   const before = new Map(previous.map((node) => [node.id, node]));
+  // A comparison draws two versions on top of each other, so nothing can be said about the runs.
+  const counting = view.marks ? null : countingOf(view.graph);
   return view.graph.stages.map((stage) => {
     const counts = view.issues?.get(stage.stageKey);
     const data: StageNodeData = {
       stage,
       role: topology.roleOf(stage.stageKey),
       serviceName: serviceNameOf(view, stage.serviceId),
+      countsOnce: counting?.get(stage.stageKey) === 'once',
       errors: counts?.errors ?? 0,
       warnings: counts?.warnings ?? 0,
       mark: view.marks?.get(stage.stageKey) ?? null,
@@ -89,7 +95,10 @@ export function buildEdges(
       mark: mark === 'changed' ? null : (mark ?? null),
       labelAt: labelPlace(topology, connector),
     };
-    const suffix = data.label ? `, ${data.label}` : '';
+    const suffix = [data.label, data.storage && STORAGE_NAMES[data.storage]]
+      .filter(Boolean)
+      .map((it) => `, ${it}`)
+      .join('');
     const ariaLabel = isLoop
       ? `${nameOf(source)} repeats${suffix}`
       : `From ${nameOf(source)} to ${nameOf(target)}${suffix}`;
@@ -139,6 +148,7 @@ function sameData(a: StageNodeData, b: StageNodeData): boolean {
     a.stage === b.stage &&
     a.role === b.role &&
     a.serviceName === b.serviceName &&
+    a.countsOnce === b.countsOnce &&
     a.errors === b.errors &&
     a.warnings === b.warnings &&
     a.mark === b.mark

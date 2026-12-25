@@ -189,7 +189,7 @@ function Canvas({
         )}
         {graph.connectors.length > 0 && (
           <Panel position="bottom-left">
-            <StorageLegend graph={graph} />
+            <StorageLegend graph={graph} showsOnce={nodes.some((node) => node.data.countsOnce)} />
           </Panel>
         )}
       </ReactFlow>

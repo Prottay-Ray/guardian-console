@@ -31,6 +31,7 @@ export {
   type CelVariable,
   type ExpressionKind,
 } from './expressions/syntax';
+export * from './model/counting';
 export * from './model/edits';
 export { tidyPositions, withVisiblePositions } from './model/layout';
 export * from './model/lookup';
@@ -38,4 +39,5 @@ export * from './model/stage';
 export * from './model/timing';
 export * from './model/topology';
 export { RequestLine } from './request-line';
-export { POLICY_LABELS, StageDetails, STORAGE_LABELS, whitelistLabel } from './stage-details';
+export * from './run-texts';
+export { POLICY_LABELS, StageDetails, whitelistLabel } from './stage-details';

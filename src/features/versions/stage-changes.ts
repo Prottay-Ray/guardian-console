@@ -47,13 +47,13 @@ const VIEWS: Record<string, FieldView[]> = {
   ],
   contextStoragePolicy: [
     {
-      label: 'Context kept in',
+      label: 'Run kept in',
       show: ({ contextStoragePolicy: policy }) => (policy ? STORAGE_LABELS[policy] : NOT_SET),
     },
   ],
-  ttlMs: [{ label: 'Context kept for', show: (stage) => duration(stage.ttlMs) }],
+  ttlMs: [{ label: 'Run kept for', show: (stage) => duration(stage.ttlMs) }],
   contextWhitelist: [
-    { label: 'Fields carried forward', show: (stage) => whitelistLabel(stage.contextWhitelist) },
+    { label: 'Context kept', show: (stage) => whitelistLabel(stage.contextWhitelist) },
   ],
   identifier: [
     identifier('Request', 'requestMatcher'),

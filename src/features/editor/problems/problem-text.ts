@@ -11,12 +11,11 @@ const TEXTS: Record<string, string> = {
   'REQUIRED identifier.requestMatcher': 'Say which request this stage is, with its method and path',
   'REQUIRED identifier.resolutionPolicy': 'Choose how this request finds its run',
   'REQUIRED identifier.lookupParams': 'Add the values that find the run',
-  'REQUIRED contextStoragePolicy': 'Choose where to keep the context: Browser cookie or Redis',
-  'REQUIRED ttlMs': 'Set how long to keep the context for the next stage',
+  'REQUIRED contextStoragePolicy': 'Choose where to keep the run: Browser cookie or Redis',
+  'REQUIRED ttlMs': 'Set how long to keep the run for the next stage',
   'INVALID_STORAGE contextStoragePolicy':
     'The run ends at this stage, so it cannot have storage settings',
-  'INVALID_STORAGE identifier.indexParams':
-    'A run can only be findable when its context is kept in Redis',
+  'INVALID_STORAGE identifier.indexParams': 'A run can only be findable when it is kept in Redis',
 };
 
 export function problemText({ code, field, message }: ValidationIssue): string {

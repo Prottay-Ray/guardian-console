@@ -109,7 +109,7 @@ export function withPolicy(graph: FlowGraph, stage: Stage, policy: ResolutionPol
   return withIdentifier(graph, stage, { resolutionPolicy: policy, ...lookup });
 }
 
-/** Only context in Redis can be found through an index. */
+/** Only a run in Redis can be found through an index. */
 export function withStorage(graph: FlowGraph, stage: Stage, policy: ContextStoragePolicy): Stage {
   const stored = { ...stage, contextStoragePolicy: policy };
   return policy === 'CLIENT' && stage.identifier?.indexParams

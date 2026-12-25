@@ -26,7 +26,7 @@ export type LabelPlace = 'source' | 'target' | 'middle';
 
 export type ConnectorEdgeType = Edge<ConnectorEdgeData, 'connector'>;
 
-/** Line style and color both show where context travels, so color is never the only sign. */
+/** Line style and color both show where the run is kept, so color is never the only sign. */
 export const STORAGE_LINES: Record<
   ContextStoragePolicy | 'NONE',
   { color: string; dash: string | undefined }

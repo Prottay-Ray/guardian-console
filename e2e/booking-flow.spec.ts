@@ -24,10 +24,10 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
     await builder.addStage(bookings.name, 'Complete booking', '/bookings/complete');
 
     await builder.select('Create booking');
-    await builder.keepContext('Browser cookie', '5', 'minutes');
+    await builder.keepRun('Browser cookie', '5', 'minutes');
 
     await builder.select('Initiate payment');
-    await builder.keepContext('Redis', '15', 'minutes');
+    await builder.keepRun('Redis', '15', 'minutes');
     await builder.addGroup('indexParams', 'booking_user', ['context.bookingId', 'context.userId']);
 
     await builder.select('Process payment');
@@ -42,14 +42,21 @@ test('builds, publishes, changes and restores a booking flow', async ({ page }) 
       '20',
       'seconds',
     );
-    await builder.keepContext('Redis', '30', 'minutes');
+    await builder.keepRun('Redis', '30', 'minutes');
     await builder.addGroup('indexParams', 'payment', ['context.paymentId']);
 
     await builder.select('Verify payment');
     await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
     await builder.addGroup('lookupParams', 'payment', ['request.body.paymentId']);
     await builder.settings.getByLabel('The status is 2xx').check();
-    await builder.keepContext('Browser cookie', '5', 'minutes');
+    await builder.keepRun('Browser cookie', '5', 'minutes');
+
+    // The payment is safe, because its run is in Redis. The last stage has only the cookie before it.
+    await expect(builder.settings.getByText(/Verify payment counts exactly once/)).toBeVisible();
+    await builder.select('Complete booking');
+    await expect(
+      builder.settings.getByText(/Complete booking can be repeated with an older cookie/),
+    ).toBeVisible();
 
     // Only a stage between two others can repeat, so this comes after the others.
     await builder.select('Initiate payment');

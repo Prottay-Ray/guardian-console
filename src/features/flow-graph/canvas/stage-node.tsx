@@ -1,5 +1,5 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { CircleAlert, Plus, Server, Trash2, TriangleAlert } from 'lucide-react';
+import { CircleAlert, Plus, Server, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
 import { memo, useState } from 'react';
 import type { Stage } from '@/api/types';
 import { Badge, type Tone } from '@/components/ui/badge';
@@ -19,6 +19,7 @@ export interface StageNodeData extends Record<string, unknown> {
   stage: Stage;
   role: StageRole;
   serviceName: string;
+  countsOnce: boolean;
   errors: number;
   warnings: number;
   mark: ChangeMark | null;
@@ -45,6 +46,7 @@ export function describeStage(data: StageNodeData): string {
     ROLE_LABELS[data.role],
     summarizeMatcher(data.stage.identifier?.requestMatcher ?? null) ?? 'request not set',
     data.serviceName,
+    data.countsOnce && 'counts exactly once',
     data.mark && MARKS[data.mark].label,
     issueText(data),
   ]
@@ -64,7 +66,7 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
   const editing = useCanvasEditing();
   // Only a stage that was just added is selected from the start.
   const [isNew] = useState(selected);
-  const { stage, role, serviceName, errors, mark } = data;
+  const { stage, role, serviceName, countsOnce, errors, mark } = data;
   const roleLabel = ROLE_LABELS[role];
   const issues = issueText(data);
   return (
@@ -107,6 +109,11 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
       <div className="flex h-6 items-center gap-1.5 text-xs text-muted">
         <Server className="size-3 shrink-0" aria-hidden />
         <StageService stage={stage} name={serviceName} />
+        {countsOnce && (
+          <span title="Counts exactly once">
+            <ShieldCheck className="size-3.5" aria-hidden />
+          </span>
+        )}
         {roleLabel && !mark && <Badge>{roleLabel}</Badge>}
       </div>
       <Handle type="source" position={Position.Bottom} isConnectable={editing !== null} />

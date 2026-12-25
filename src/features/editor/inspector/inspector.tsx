@@ -9,6 +9,7 @@ import {
   nameOf,
   serviceNameOf,
   StageDetails,
+  STORAGE_LABELS,
   timeWindowLabel,
 } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
@@ -16,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { useEditor, useEditorState } from '../editor-context';
 import { useRemoveSelection } from '../use-remove-selection';
+import { CountingNote } from './counting-note';
 import { FlowInspector } from './flow-inspector';
 import { StageInspector } from './stage-inspector';
 
@@ -212,12 +214,18 @@ function ConnectorPanel({ graph, connector, isReadOnly }: ConnectorPanelProps) {
               <dd>{timeWindowLabel(from, to) ?? 'No limit set'}</dd>
             </>
           )}
+          <dt className="text-muted">Kept in</dt>
+          <dd className="min-w-0">
+            {from.contextStoragePolicy ? STORAGE_LABELS[from.contextStoragePolicy] : 'Not set'}
+          </dd>
         </dl>
         {!isLoop && (
           <p className="text-xs text-muted">
-            The time comes from “Keep it for” of the first stage and the limits of the second one.
+            The first stage says where and for how long the run is kept. The second one can add its
+            own time limits.
           </p>
         )}
+        <CountingNote stage={to} />
         <div className="flex flex-wrap gap-2">
           {!isLoop && (
             <Button disabled={isReadOnly} onClick={() => editor.insert(connector)}>

@@ -1,12 +1,13 @@
-import { Forward } from 'lucide-react';
+import { Archive } from 'lucide-react';
 import type { ContextStoragePolicy, Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { Radio, RadioGroup } from '@/components/ui/choice';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
-import { Segmented } from '@/components/ui/segmented';
 import {
   hasStorageSettings,
+  STORAGE_HINTS,
   STORAGE_LABELS,
   topologyOf,
   withIdentifier,
@@ -15,23 +16,23 @@ import {
 } from '@/features/flow-graph';
 import { offerUndo } from '../../offer-undo';
 import { ExpressionField } from '../expression-field';
+import { CountingNote } from '../counting-note';
 import { FieldBlock } from '../field-issues';
 import { GroupsForm, groupsFit } from '../groups-form';
 import { WhitelistField } from '../whitelist-field';
 import { Section } from './section';
 import { useStageEditing } from './use-stage-editing';
 
-export function ContextSection({ stage }: { stage: Stage }) {
+const STORAGES = ['CLIENT', 'SERVER'] as const;
+
+export function KeepSection({ stage }: { stage: Stage }) {
   const { editor, graph, disabled, edit } = useStageEditing(stage);
   const { stageKey, contextStoragePolicy: storage } = stage;
   const index = stage.identifier?.indexParams ?? null;
   if (topologyOf(graph).roleOf(stageKey) === 'end') {
     return (
-      <Section
-        icon={Forward}
-        title="Carry context forward"
-        hint="The run ends here, so nothing is kept. Add a next stage to carry context to it."
-      >
+      <Section icon={Archive} title="Keep the run" hint="The run ends here, so nothing is kept.">
+        <CountingNote stage={stage} />
         <FieldBlock
           stageKey={stageKey}
           fields={['contextStoragePolicy', 'ttlMs', 'contextWhitelist', 'identifier.indexParams']}
@@ -67,28 +68,25 @@ export function ContextSection({ stage }: { stage: Stage }) {
     edit((it) => withIdentifier(graph, it, { indexParams }), 'indexParams');
   return (
     <Section
-      icon={Forward}
-      title="Carry context forward"
-      hint="What does the next stage get, and for how long?"
+      icon={Archive}
+      title="Keep the run"
+      hint="Where is the run until the next stage, and for how long?"
     >
       <FieldBlock stageKey={stageKey} fields={['contextStoragePolicy']}>
-        <span className="font-medium">Keep it in</span>
-        <Segmented
-          label="Keep context in"
-          value={storage}
-          disabled={disabled}
-          options={[
-            { value: 'CLIENT', label: STORAGE_LABELS.CLIENT },
-            { value: 'SERVER', label: STORAGE_LABELS.SERVER },
-          ]}
-          onChange={changeStorage}
-        />
-        <p className="text-xs text-muted">
-          {storage === 'SERVER'
-            ? 'Stays in your systems, and later stages can look up the run.'
-            : 'The browser carries it, so nothing has to be stored.'}
-        </p>
+        <RadioGroup legend="Keep it in" disabled={disabled}>
+          {STORAGES.map((policy) => (
+            <Radio
+              key={policy}
+              name={`storage-${stageKey}`}
+              label={STORAGE_LABELS[policy]}
+              hint={STORAGE_HINTS[policy]}
+              checked={policy === storage}
+              onChange={() => changeStorage(policy)}
+            />
+          ))}
+        </RadioGroup>
       </FieldBlock>
+      <CountingNote stage={stage} />
       <FieldBlock stageKey={stageKey} fields={['ttlMs']}>
         <Field
           label="Keep it for"

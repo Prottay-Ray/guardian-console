@@ -12,6 +12,7 @@ The first release will be 1.0.0.
 
 - A visual builder for flows, with autosave, undo, recovery after conflicts, and an outline that works
   with the keyboard alone
+- Each stage says whether it counts exactly once, which depends on where its run is kept
 - Versions that can be compared, published to environments and audiences, and gone back to
 - Projects, with access levels for people on projects and single flows
 - Services with credentials for each environment, staging environments, and users

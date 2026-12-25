@@ -24,7 +24,7 @@ import { BackToFlowsLink, environmentsRunning, flowQuery, versionsQuery } from '
 import { PublishDialog } from '@/features/publishing';
 import { useServiceNames } from '@/features/services';
 import { ChangeList } from './change-list';
-import { changeMarks, mergedGraph } from './merged-graph';
+import { changeMarks, countingChanges, mergedGraph } from './merged-graph';
 import { comparisonQuery, drawnVersionQuery } from './queries';
 import { BackToFlowLink } from './version-page';
 
@@ -235,6 +235,7 @@ function ChangesView({
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const graph = useMemo(() => mergedGraph(detail.graph, diff), [detail.graph, diff]);
   const marks = useMemo(() => changeMarks(diff), [diff]);
+  const counting = useMemo(() => countingChanges(detail.graph, diff), [detail.graph, diff]);
   return (
     <Panel className="grid lg:h-[calc(100dvh-17rem)] lg:min-h-120 lg:grid-cols-[1fr_28rem]">
       <div className="h-[60dvh] min-h-120 lg:h-auto lg:min-h-0">
@@ -249,6 +250,7 @@ function ChangesView({
       <div className="overflow-y-auto border-t border-line p-5 lg:border-t-0 lg:border-l">
         <ChangeList
           diff={diff}
+          counting={counting}
           from={from}
           to={detail.version}
           graph={graph}
