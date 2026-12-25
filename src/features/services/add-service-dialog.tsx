@@ -11,7 +11,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Select } from '@/components/ui/select';
-import { projectsQuery } from '@/features/projects';
+import { projectsQuery, refreshProjects } from '@/features/projects';
 import { showFieldErrors } from '@/lib/form-errors';
 import { refreshServices } from './queries';
 import { newServiceSchema } from './service-form';
@@ -52,7 +52,7 @@ export function AddServiceDialog({ project, onAdded, onClose }: AddServiceDialog
     onMutate: () => setFailure(null),
     onError: (error) => setFailure(showFieldErrors(form, error)),
     onSuccess: async (service) => {
-      await refreshServices(queryClient);
+      await Promise.all([refreshServices(queryClient), refreshProjects(queryClient)]);
       await onAdded?.(service);
       onClose();
     },

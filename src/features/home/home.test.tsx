@@ -36,6 +36,8 @@ describe('the first steps', () => {
 
   it('begin with a service, which goes into the only project', async () => {
     const assigned: string[] = [];
+    const main = project({ serviceCount: 0 });
+    let askedForProjects = 0;
     server.use(
       http.post(api('/services'), async ({ request }) => {
         expect(await request.json()).toEqual({ name: 'payment-service', description: '' });
@@ -49,6 +51,12 @@ describe('the first steps', () => {
       }),
     );
     show([], connections(), []);
+    server.use(
+      http.get(api('/projects'), () => {
+        askedForProjects += 1;
+        return HttpResponse.json(page([main]));
+      }),
+    );
     const list = await steps();
     expect(doneCount()).toBe(0);
     expect(list.queryByRole('button', { name: 'New flow' })).not.toBeInTheDocument();
@@ -59,6 +67,8 @@ describe('the first steps', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Add service' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(assigned).toEqual(['6']);
+    // A project says how many services it has.
+    expect(askedForProjects).toBe(2);
     expect(list.queryByRole('button', { name: 'Add service' })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
   });
