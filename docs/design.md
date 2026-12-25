@@ -129,7 +129,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 - **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, problem marker, and a shield when the stage counts exactly once. Start and End are derived from the connectors, never set by hand.
 - **Connector label:** the time window, for example "after 10 s, within 30 min". It combines the next stage's delay with the previous stage's TTL, which is the limit that really applies.
-- **Connector style:** dashed teal when the run is in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal.
+- **Connector style:** dashed teal when the run is in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal. The legend is below the canvas and not on it, where it would hide stages in a small window.
 - **Loop on a stage:** repetition, labelled "1 to 3 times".
 
 ### Stage settings: four questions

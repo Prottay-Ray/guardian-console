@@ -59,6 +59,16 @@ test('builds with the mouse and undoes only what the message says', async ({ pag
   await expect(message).toHaveCount(0);
 });
 
+test('the legend hides nothing on the canvas in a small window', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  const { session } = await openFlow(new TestApi(page), 'Legend');
+  const builder = new Builder(page);
+  await page.goto(`/editor/${session.id}`);
+  const canvas = await builder.canvas.boundingBox();
+  const legend = await page.getByText('Run in the cookie').boundingBox();
+  expect(legend?.y).toBeGreaterThanOrEqual((canvas?.y ?? 0) + (canvas?.height ?? 0));
+});
+
 test('adds, renames and deletes stages on the board itself', async ({ page }) => {
   const api = new TestApi(page);
   // With more than one service, the board has to ask which one a stage belongs to.

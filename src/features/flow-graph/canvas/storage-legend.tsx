@@ -22,7 +22,7 @@ export function StorageLegend({ graph, showsOnce }: StorageLegendProps) {
       .map((stage) => stage.storagePolicy ?? 'NONE'),
   );
   return (
-    <ul className="flex flex-col gap-x-4 gap-y-0.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs whitespace-nowrap text-muted shadow-raised sm:flex-row sm:flex-wrap">
+    <ul className="flex flex-wrap gap-x-4 gap-y-0.5 border-t border-line bg-surface px-3 py-1.5 text-xs whitespace-nowrap text-muted">
       {LEGEND.filter((it) => used.has(it.key)).map((it) => (
         <li key={it.key} className="flex items-center gap-1.5">
           <svg width="22" height="4" aria-hidden>

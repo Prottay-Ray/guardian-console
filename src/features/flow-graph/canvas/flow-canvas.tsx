@@ -5,7 +5,6 @@ import {
   Controls,
   MiniMap,
   NodeChangeset,
-  Panel,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -26,8 +25,8 @@ import { useBoardActions } from './use-board-actions';
 
 const NODE_TYPES = { stage: StageNode };
 const EDGE_TYPES = { connector: ConnectorEdge };
-// Pixels. The space at the bottom keeps the legend clear of the stages.
-const FIT_VIEW = { padding: { top: 32, x: 32, bottom: 96 }, maxZoom: 1 };
+// Pixels. The space on the right keeps the stages clear of the zoom buttons.
+const FIT_VIEW = { padding: { top: 32, left: 32, right: 64, bottom: 32 }, maxZoom: 1 };
 const MINIMAP_FROM_STAGES = 12;
 const READABLE_ZOOM = 0.7;
 const EDGE_SPACE = 24;
@@ -155,44 +154,45 @@ function Canvas({
   };
 
   return (
-    <div ref={container} className="h-full">
-      <ReactFlow
-        aria-label={label}
-        nodes={shownNodes}
-        edges={shownEdges}
-        nodeTypes={NODE_TYPES}
-        edgeTypes={EDGE_TYPES}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={({ source, target }) => editing?.onConnect(source, target)}
-        {...boardActions}
-        // Building needs the double click. The buttons and the wheel zoom.
-        zoomOnDoubleClick={editing === null}
-        nodesDraggable={editing !== null}
-        nodesConnectable={editing !== null}
-        // The editor deletes, so that it can offer to undo it.
-        deleteKeyCode={null}
-        connectionRadius={40}
-        // Selecting a stage must not lift its connectors above their own labels.
-        zIndexMode="manual"
-        fitView
-        fitViewOptions={FIT_VIEW}
-        minZoom={0.15}
-        maxZoom={1.5}
-        panOnScroll
-        onlyRenderVisibleElements={graph.stages.length > 60}
-      >
-        <Background gap={20} size={1.5} color="var(--line-medium)" />
-        <Controls showInteractive={false} fitViewOptions={FIT_VIEW} position="bottom-right" />
-        {graph.stages.length >= MINIMAP_FROM_STAGES && (
-          <MiniMap pannable zoomable position="top-right" nodeColor="var(--line-strong)" />
-        )}
-        {graph.connectors.length > 0 && (
-          <Panel position="bottom-left">
-            <StorageLegend graph={graph} showsOnce={nodes.some((node) => node.data.countsOnce)} />
-          </Panel>
-        )}
-      </ReactFlow>
+    <div className="flex h-full flex-col">
+      <div ref={container} className="min-h-0 flex-1">
+        <ReactFlow
+          aria-label={label}
+          nodes={shownNodes}
+          edges={shownEdges}
+          nodeTypes={NODE_TYPES}
+          edgeTypes={EDGE_TYPES}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={({ source, target }) => editing?.onConnect(source, target)}
+          {...boardActions}
+          // Building needs the double click. The buttons and the wheel zoom.
+          zoomOnDoubleClick={editing === null}
+          nodesDraggable={editing !== null}
+          nodesConnectable={editing !== null}
+          // The editor deletes, so that it can offer to undo it.
+          deleteKeyCode={null}
+          connectionRadius={40}
+          // Selecting a stage must not lift its connectors above their own labels.
+          zIndexMode="manual"
+          fitView
+          fitViewOptions={FIT_VIEW}
+          minZoom={0.15}
+          maxZoom={1.5}
+          panOnScroll
+          onlyRenderVisibleElements={graph.stages.length > 60}
+        >
+          <Background gap={20} size={1.5} color="var(--line-medium)" />
+          <Controls showInteractive={false} fitViewOptions={FIT_VIEW} position="bottom-right" />
+          {graph.stages.length >= MINIMAP_FROM_STAGES && (
+            <MiniMap pannable zoomable position="top-right" nodeColor="var(--line-strong)" />
+          )}
+        </ReactFlow>
+      </div>
+      {/* Below the canvas and not on it, where it would hide stages. */}
+      {graph.connectors.length > 0 && (
+        <StorageLegend graph={graph} showsOnce={nodes.some((node) => node.data.countsOnce)} />
+      )}
     </div>
   );
 }
