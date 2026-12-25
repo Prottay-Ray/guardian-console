@@ -128,6 +128,7 @@ test('a session that ends while someone works goes on after a second tab', async
 test('the emergency account signs in with its password', async ({ browser }) => {
   const { email, password } = adminAccount();
   const page = await openAs(browser, '/audit');
+  await expect(page.getByRole('link', { name: 'Sign in with Keycloak' })).toBeVisible();
   await expectAccessible(page, 'Sign in');
   await page.getByRole('button', { name: 'Sign in with a password instead' }).click();
   await expect(page.getByLabel('Email')).toBeFocused();

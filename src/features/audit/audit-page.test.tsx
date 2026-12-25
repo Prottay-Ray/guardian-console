@@ -129,6 +129,17 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     { action: 'SETTING_REMOVED', ...inProduction, version: 2 },
   ],
   [
+    'Guardian added the user Asha AdminRole: Administrator',
+    {
+      action: 'USER_CREATED',
+      ...bySystem,
+      address: null,
+      affectedUserId: 2,
+      affectedUserName: 'Asha Admin',
+      changes: [{ field: 'role', before: null, after: 'ADMIN' }],
+    },
+  ],
+  [
     'Single sign-on added the user Vera ViewerRole: Member',
     {
       action: 'USER_CREATED',

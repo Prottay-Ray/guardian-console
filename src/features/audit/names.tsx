@@ -13,8 +13,9 @@ import { useIsDeleted } from './deleted';
 export function Actor({ event }: { event: AuditEvent }) {
   switch (event.actorType) {
     case 'SYSTEM':
-      // Guardian changes no user by itself, only with what the identity provider says.
-      return event.objectType === 'USER' ? 'Single sign-on' : 'Guardian';
+      // The provider's changes come with a sign-in, so they have an address. The first administrator,
+      // whom Guardian adds when it starts, has none.
+      return event.objectType === 'USER' && event.address !== null ? 'Single sign-on' : 'Guardian';
     case 'UNKNOWN':
       return 'Someone';
     case 'AGENT':
