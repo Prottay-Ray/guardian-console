@@ -11,6 +11,7 @@ import { formatDuration } from '@/lib/format';
 import { useNow } from '@/lib/use-now';
 import { AllowedNetworks } from './allowed-networks';
 import { RevokeDialog, SecretDialog } from './credential-dialogs';
+import { ConnectionState } from './connection-state';
 import { credentialState } from './credential-state';
 import { CredentialTable } from './credential-table';
 import { credentialsQuery } from './queries';
@@ -95,14 +96,19 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
         </Notice>
       )}
       {credentials.length > 0 && (
-        <CredentialTable
-          label={`Credentials for ${environment.name}`}
-          credentials={credentials}
-          now={now}
-          onRevoke={setRevoking}
-        />
+        <>
+          <div className="px-5 pb-3">
+            <ConnectionState service={service} environment={environment} />
+          </div>
+          <CredentialTable
+            label={`Credentials for ${environment.name}`}
+            credentials={credentials}
+            now={now}
+            onRevoke={setRevoking}
+          />
+        </>
       )}
-      <AllowedNetworks service={service} environment={environment} isConnected={canSignIn} />
+      <AllowedNetworks service={service} environment={environment} canSignIn={canSignIn} />
       <ConfirmDialog
         open={isRotating}
         onOpenChange={(open) => {
@@ -134,6 +140,7 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
       )}
       {isConfiguring && active && (
         <ConfigurationDialog
+          serviceId={service.id}
           serviceName={service.name}
           environment={environment}
           credentialId={active.id}
@@ -141,7 +148,12 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
         />
       )}
       {issued && (
-        <SecretDialog issued={issued} environment={environment} onClose={() => setIssued(null)} />
+        <SecretDialog
+          serviceId={service.id}
+          issued={issued}
+          environment={environment}
+          onClose={() => setIssued(null)}
+        />
       )}
     </section>
   );

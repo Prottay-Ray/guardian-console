@@ -2,7 +2,7 @@ export { AddServiceDialog } from './add-service-dialog';
 export { AssignServiceDialog } from './assign-service-dialog';
 export { assignedServicesQuery, useAssignService, useRemoveService } from './assignment';
 export {
-  credentialsQuery,
+  connectionsQuery,
   projectServicesQuery,
   refreshServices,
   servicesQuery,

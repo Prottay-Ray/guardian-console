@@ -5,7 +5,7 @@ import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { ENVIRONMENTS, project, service, user } from './records';
+import { connections, ENVIRONMENTS, project, service, user } from './records';
 import { api, csrfTokens } from './server';
 
 /** Opens a page of the console with its real routes. */
@@ -37,6 +37,9 @@ export function background() {
     get('/projects', { items: [project()] }),
     get('/environments', { items: ENVIRONMENTS }),
     get('/services', page([service()])),
+    get('/services/:id/connections', connections()),
+    get('/services/:id/environments/:environmentId/instances', { items: [] }),
+    get('/flows/:id/environments/:environmentId/rollout', { items: [] }),
     get('/editor-sessions', { items: [] }),
   ];
 }

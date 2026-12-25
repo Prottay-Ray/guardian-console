@@ -6,7 +6,7 @@ import type { Flow } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/ui/page';
 import { flowsQuery, NewFlowDialog, UnsavedFlows } from '@/features/flows';
-import { AddServiceDialog, credentialsQuery, servicesQuery } from '@/features/services';
+import { AddServiceDialog, connectionsQuery, servicesQuery } from '@/features/services';
 import { cn } from '@/lib/cn';
 
 /**
@@ -30,8 +30,8 @@ export function FirstSteps() {
 function Steps({ serviceIds, flow }: { serviceIds: number[]; flow: Flow | undefined }) {
   const [dialog, setDialog] = useState<'service' | 'flow' | null>(null);
   const [firstService] = serviceIds;
-  const isConnected = useQueries({ queries: serviceIds.map(credentialsQuery) }).some((it) =>
-    it.data?.some((credential) => credential.status === 'ACTIVE'),
+  const isConnected = useQueries({ queries: serviceIds.map(connectionsQuery) }).some((it) =>
+    it.data?.items.some((connection) => connection.lastSeenAt !== null),
   );
   const isFinalized = flow?.newestVersion.status === 'FINALIZED';
   const steps: StepProps[] = [
@@ -47,7 +47,7 @@ function Steps({ serviceIds, flow }: { serviceIds: number[]; flow: Flow | undefi
     },
     {
       title: 'Connect it',
-      text: 'Generate a credential for Development, and give it to the Guardian SDK in the service.',
+      text: 'Generate a credential for Development, give it to the Guardian SDK in the service, and start the service.',
       isDone: isConnected,
       action: (look) =>
         firstService !== undefined && (

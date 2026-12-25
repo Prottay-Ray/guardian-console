@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AllowedNetwork } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { credential, service, user } from '@/test/records';
+import { credential, instance, service, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -44,7 +44,43 @@ const click = (name: string) => userEvent.click(screen.getByRole('button', { nam
 const isIn = async (dialog: string) => within(await screen.findByRole('dialog', { name: dialog }));
 const review = () => isIn('Change the allowed networks for Development?');
 
+/** Where the service runs at the moment. */
+const running = (...addresses: string[]) =>
+  server.use(
+    get('/services/5/environments/1/instances', {
+      items: addresses.map((address, index) => instance({ id: `booking-${index}`, address })),
+    }),
+  );
+
 describe('the networks that a service may connect from', () => {
+  it('name the connected instances that they would lock out', async () => {
+    running('10.1.0.7', '10.2.0.1', '10.2.0.1');
+    await open([]);
+    expect(
+      await screen.findByText(/booking-service connects from 10.1.0.7, 10.2.0.1/),
+    ).toBeVisible();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Network 1' }), '10.1.0.0/16');
+    await click('Review change');
+    const dialog = await review();
+    expect(dialog.getByText('This locks out 2 of 3 connected instances:')).toBeVisible();
+    expect(dialog.getByText('10.2.0.1').closest('li')).toHaveTextContent('with 2 instances');
+    expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'Lock out 2 instances' }));
+    expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('need no confirmation when every connected instance is in the list', async () => {
+    running('10.1.0.7', '10.1.0.8');
+    await open([]);
+    await screen.findByText(/connects from/);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Network 1' }), '10.1.0.0/16');
+    await click('Review change');
+    const dialog = await review();
+    expect(dialog.getByText(/All 2 connected instances can still connect/)).toBeVisible();
+    expect(dialog.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   it('ask to check first, when the change can shut out the service', async () => {
     await open([]);
     await userEvent.type(screen.getByRole('textbox', { name: 'Network 1' }), ' 10.1.0.0/16 ');

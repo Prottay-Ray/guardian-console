@@ -16,7 +16,11 @@ The first release will be 1.0.0.
   of Redis for the first stage says that anyone could fill it with runs
 - Versions that can be compared, published to environments and audiences, and gone back to
 - A flow opens with what it does, where it runs in which mode, and what comes next
-- After publishing, the time until the new version takes effect in all services
+- After publishing, the time until the new version takes effect in all services, and how many of the
+  running instances already have it
+- Each service says where it is connected, and with which instances. The dialog that connects a service
+  notices by itself when it worked
+- A change of the allowed networks names the running instances that it would lock out
 - Projects, with access levels for people on projects and single flows, and a list of everyone who has
   access and why
 - Services with credentials, allowed networks and the configuration to paste for each environment, staging environments, and users

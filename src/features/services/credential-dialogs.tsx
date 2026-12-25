@@ -53,12 +53,13 @@ export function RevokeDialog({
 }
 
 interface SecretDialogProps {
+  serviceId: number;
   issued: IssuedCredential;
   environment: Environment;
   onClose: () => void;
 }
 
-export function SecretDialog({ issued, environment, onClose }: SecretDialogProps) {
+export function SecretDialog({ serviceId, issued, environment, onClose }: SecretDialogProps) {
   return (
     <OneTimeDialog
       title={`Connect ${issued.serviceName} to ${environment.name}`}
@@ -69,6 +70,7 @@ export function SecretDialog({ issued, environment, onClose }: SecretDialogProps
     >
       <CopyField label="Secret" value={issued.secret} />
       <SdkConfiguration
+        serviceId={serviceId}
         serviceName={issued.serviceName}
         environment={environment}
         credentialId={issued.credentialId}

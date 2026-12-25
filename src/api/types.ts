@@ -15,6 +15,11 @@ export type InvitedUser = Schemas['InvitedUserResponse'];
 
 export type Service = Schemas['ManagedServiceResponse'];
 export type EntityStatus = Service['status'];
+/** Whether instances of a service reach the server, for each environment. */
+export type ServiceConnections = Schemas['ServiceConnectionsResponse'];
+export type ServiceConnection = ServiceConnections['items'][number];
+/** One running copy of a service. Administrators can see from which address it connects. */
+export type ServiceInstance = Schemas['ServiceInstanceResponse'];
 export type Credential = Schemas['CredentialResponse'];
 export type CredentialStatus = Credential['status'];
 export type AllowedNetworks = Schemas['AllowedNetworkListResponse'];
@@ -47,6 +52,8 @@ export type Flow = Schemas['FlowResponse'];
 export type FlowStatus = Flow['status'];
 /** What a flow does in an environment. No `audienceIds` means the whole environment. */
 export type FlowSetting = Schemas['FlowSettingResponse'];
+/** How many connected instances of a service already have a setting as it is now. */
+export type ServiceRollout = Schemas['ServiceRolloutResponse'];
 export type EnforcementMode = FlowSetting['enforcementMode'];
 type FlowListParameters = NonNullable<paths['/api/v1/flows']['get']['parameters']['query']>;
 /** What the list of flows can be filtered and sorted by. */

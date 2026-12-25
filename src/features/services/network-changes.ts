@@ -1,4 +1,5 @@
-import type { AllowedNetwork } from '@/api/types';
+import type { AllowedNetwork, ServiceInstance } from '@/api/types';
+import { isInNetwork } from '@/lib/ip-networks';
 
 /** Without any network in the list, a service may connect from everywhere. */
 export type NetworkEffect = 'restricts' | 'opens' | 'changes' | 'none';
@@ -33,4 +34,37 @@ export function networkChanges(
     effect: isSame ? 'none' : 'changes',
     canLockOut: removed.length > 0,
   };
+}
+
+/**
+ * The connected instances that a list would refuse. `null` when this cannot be told, for
+ * example because of a typing mistake that the server reports once the list is saved.
+ */
+export function refusedInstances(
+  connected: readonly ServiceInstance[],
+  networks: readonly AllowedNetwork[],
+): ServiceInstance[] | null {
+  if (networks.length === 0) {
+    return [];
+  }
+  const refused: ServiceInstance[] = [];
+  for (const instance of connected) {
+    const matches = networks.map(({ network }) => isInNetwork(instance.address, network));
+    if (matches.includes(null)) {
+      return null;
+    }
+    if (!matches.includes(true)) {
+      refused.push(instance);
+    }
+  }
+  return refused;
+}
+
+/** Every address once, with the number of instances behind it. */
+export function addressesOf(instances: readonly ServiceInstance[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { address } of instances) {
+    counts.set(address, (counts.get(address) ?? 0) + 1);
+  }
+  return counts;
 }

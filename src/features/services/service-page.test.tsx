@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ServiceInstance } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { credential, service, user } from '@/test/records';
+import { connections, credential, instance, service, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -138,12 +139,109 @@ describe('credentials', () => {
     expect(dialog.getByText(/rotate the credential to get another one/)).toBeVisible();
   });
 
-  it('are not shown to members', async () => {
-    server.use(get('/auth/me', user()));
+  it('are not shown to members, who still see where the service is connected', async () => {
+    server.use(
+      get('/auth/me', user()),
+      get('/services/5/connections', connections([{ environmentId: 3, connectedInstances: 2 }])),
+    );
     openPage('/services/5');
     expect(await screen.findByText(/Only administrators can see credentials/)).toBeInTheDocument();
+    expect(await screen.findByText('2 instances')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /instances|credential/ })).not.toBeInTheDocument();
+  });
+
+  it('take the address of the server from the server when it knows it', async () => {
+    server.use(
+      get('/services/5/credentials', page([credential({ id: 8 })])),
+      get('/services/5/connections', { ...connections(), serverUrl: 'https://known.test' }),
+    );
+    openPage('/services/5');
+    const development = await inEnvironment('Development');
+    await userEvent.click(development.getByRole('button', { name: /^Configuration/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('group', { name: 'Settings' })).toHaveTextContent(
+      'guardian.server-url=https://known.test',
+    );
+  });
+});
+
+describe('the connection of a service', () => {
+  const instances = (...items: ServiceInstance[]) =>
+    get('/services/5/environments/1/instances', { items });
+  const openDevelopment = async () => {
+    server.use(get('/services/5/credentials', page([credential({ id: 8 })])));
+    openPage('/services/5');
+    return within(await screen.findByRole('region', { name: 'Development' }));
+  };
+
+  it('says for each environment whether it is there, was there or was never there', async () => {
+    server.use(
+      get(
+        '/services/5/credentials',
+        page([1, 2, 3].map((id) => credential({ id, environmentId: id }))),
+      ),
+      get(
+        '/services/5/connections',
+        connections([
+          { environmentId: 1, connectedInstances: 1, lastSeenAt: '2026-01-02T00:00:00Z' },
+          { environmentId: 2, lastSeenAt: '2026-01-02T00:00:00Z' },
+        ]),
+      ),
+    );
+    openPage('/services/5');
+    const state = async (name: string) => within(await screen.findByRole('region', { name }));
+    expect(await (await state('Development')).findByText('Connected')).toBeInTheDocument();
+    expect((await state('Staging')).getByText(/^Last seen/)).toBeInTheDocument();
+    expect((await state('Production')).getByText(/^Not seen in the last/)).toBeInTheDocument();
+  });
+
+  it('lists the instances with their address and what they use', async () => {
+    server.use(
+      get(
+        '/services/5/connections',
+        connections([
+          { environmentId: 1, connectedInstances: 1, lastSeenAt: '2026-01-02T00:00:00Z' },
+        ]),
+      ),
+      instances(instance(), instance({ id: 'booking-0', connected: false, sdkName: null })),
+    );
+    const development = await openDevelopment();
+    await userEvent.click(
+      await development.findByRole('button', { name: 'Instances in Development' }),
+    );
+    const table = within(await screen.findByRole('table', { name: 'Instances' }));
+    const [, first, second] = table.getAllByRole('row');
+    expect(first).toHaveTextContent(
+      /booking-1.*10\.1\.0\.7.*guardian-java-sdk 1\.0\.0.*Connected now/,
+    );
+    expect(second).toHaveTextContent(/booking-0.*Unknown/);
+    expect(second).not.toHaveTextContent('Connected now');
+  });
+
+  it('turns to connected by itself, once the service uses the new credential', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const actor = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const wait = () => {
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+    };
+    const old = instance({ id: 'old', credentialId: 7 });
+    server.use(instances());
+    const development = await openDevelopment();
+    await actor.click(await development.findByRole('button', { name: /^Configuration/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText(/^Waiting for the service/)).toBeInTheDocument();
+
+    server.use(instances(old, instance({ credentialId: 8 })));
+    wait();
     expect(
-      screen.queryByRole('heading', { name: 'Connection to Guardian' }),
-    ).not.toBeInTheDocument();
+      await dialog.findByText(/^1 of 2 connected instances uses credential 8/),
+    ).toBeInTheDocument();
+
+    server.use(instances(instance({ credentialId: 8 })));
+    wait();
+    expect(await dialog.findByText('Connected. 1 instance with credential 8.')).toBeInTheDocument();
+    vi.useRealTimers();
   });
 });

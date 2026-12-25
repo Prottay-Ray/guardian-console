@@ -34,6 +34,21 @@ export const allowedNetworksQuery = (serviceId: number, environmentId: number) =
     queryFn: () => servicesApi.listNetworks(serviceId, environmentId),
   });
 
+export const connectionsQuery = (serviceId: number) =>
+  queryOptions({
+    queryKey: [...SERVICES_KEY, 'connections', serviceId],
+    queryFn: () => servicesApi.getConnections(serviceId),
+  });
+
+/** Most recently seen first. */
+export const instancesQuery = (serviceId: number, environmentId: number) =>
+  queryOptions({
+    queryKey: [...SERVICES_KEY, 'instances', serviceId, environmentId],
+    queryFn: async () => (await servicesApi.listInstances(serviceId, environmentId)).items,
+    // They come and go by themselves, so what was loaded before says little.
+    staleTime: 0,
+  });
+
 /** Call this after any change to a service, or to the services of a project. */
 export function refreshServices(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: SERVICES_KEY });

@@ -19,6 +19,7 @@ import { Page, SettingsSection } from '@/components/ui/page';
 import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
+import { ConnectionsPanel } from './connections-panel';
 import { CredentialsPanel } from './credentials-panel';
 import { refreshServices, serviceQuery } from './queries';
 import { GRACE_PERIOD_HINT, serviceSettingsSchema } from './service-form';
@@ -59,7 +60,10 @@ export function ServicePage() {
           <StatusPanel service={service.data} />
         </>
       ) : (
-        <Notice>Only administrators can see credentials and change a service.</Notice>
+        <>
+          <ConnectionsPanel service={service.data} />
+          <Notice>Only administrators can see credentials and change a service.</Notice>
+        </>
       )}
     </Page>
   );

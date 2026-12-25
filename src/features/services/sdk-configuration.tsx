@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Environment } from '@/api/types';
 import { CodeBlock } from '@/components/ui/code-block';
@@ -6,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Segmented } from '@/components/ui/segmented';
 import { safeStorage } from '@/lib/storage';
+import { ConnectionCheck } from './connection-check';
+import { connectionsQuery } from './queries';
 import {
   BUILD_TOOLS,
   dependencyFor,
@@ -35,6 +38,7 @@ const FORMAT_PLACES: Record<Format, string> = {
 };
 
 interface SdkConfigurationProps {
+  serviceId: number;
   serviceName: string;
   environment: Environment;
   credentialId: number;
@@ -44,11 +48,13 @@ interface SdkConfigurationProps {
 
 /** What to paste into a service so that it uses Guardian in this environment. */
 export function SdkConfiguration(props: SdkConfigurationProps) {
-  const { serviceName, environment, credentialId, secret } = props;
+  const { serviceId, serviceName, environment, credentialId, secret } = props;
   const [tool, setTool] = useState<BuildTool>('gradle');
   const [format, setFormat] = useState<Format>('properties');
-  // It is the same for every service, so nobody has to type it twice.
-  const [address, setAddress] = useState(() => safeStorage.get(ADDRESS_KEY) ?? '');
+  const serverUrl = useQuery(connectionsQuery(serviceId)).data?.serverUrl;
+  const [typed, setTyped] = useState<string | null>(null);
+  // What someone typed is the same for every service, so nobody has to type it twice.
+  const address = typed ?? serverUrl ?? safeStorage.get(ADDRESS_KEY) ?? '';
   return (
     <ol className="flex flex-col gap-6">
       <Step number={1} title="Add the SDK">
@@ -85,8 +91,10 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
               placeholder={EXAMPLE_ADDRESS}
               value={address}
               onChange={(event) => {
-                setAddress(event.target.value);
-                safeStorage.set(ADDRESS_KEY, event.target.value);
+                setTyped(event.target.value);
+                if (!serverUrl) {
+                  safeStorage.set(ADDRESS_KEY, event.target.value);
+                }
               }}
             />
           )}
@@ -143,6 +151,13 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
           must be reachable under the same host name, for example shop.example.com/bookings and
           shop.example.com/payments.
         </p>
+      </Step>
+      <Step number={5} title="Start the service">
+        <ConnectionCheck
+          serviceId={serviceId}
+          environmentId={environment.id}
+          credentialId={credentialId}
+        />
       </Step>
     </ol>
   );

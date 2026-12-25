@@ -65,7 +65,7 @@ Every screen has designed loading, empty, error, forbidden and not-found states.
 
 ### From an empty installation to the first flow
 
-Until a flow is published, the home page of an administrator shows four steps: add a service, connect it with a credential, build a flow, publish it to Development. Each is ticked off by what the server knows, so nothing is stored and the guide goes away by itself. Only administrators see it, because the first two steps are theirs.
+Until a flow is published, the home page of an administrator shows four steps: add a service, connect it, build a flow, publish it to Development. Each is ticked off by what the server knows, so nothing is stored and the guide goes away by itself. Only administrators see it, because the first two steps are theirs.
 
 - Adding a service asks for its project right away, because a service without a project cannot be used. With one project, it is chosen already. The rotation grace period is not asked: it starts with the server's default and is on the page of the service.
 - Whoever needs a service can get one on the spot: an empty project, its Services tab and the empty canvas offer to assign one, and administrators can add a new one in the same dialog.
@@ -100,14 +100,17 @@ Until a flow is published, the home page of an administrator shows four steps: a
 - **Environments:** only staging environments can be added, renamed, switched off and deleted. Development and Production always exist.
 - **Credentials:** grouped by environment, because each has its own. Generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
 - **Allowed networks:** next to the credentials of each environment, because they limit who can use them. An empty list allows every network, and says so.
-  - A wrong list shuts out a running service, so a second step says who can and can no longer connect. If the service has a working credential and the list gets narrower, someone has to confirm that they checked its addresses.
-  - The dialog says that Guardian sees the address of a load balancer or NAT. The console cannot know which address that is.
+  - A wrong list shuts out a running service, so a second step says who can and can no longer connect. It compares the connected instances with the new list and names the addresses that it would lock out. That needs a confirmation. When everybody can still connect, it says so and needs none. When nothing is connected, only a person can know, so someone has to confirm that they checked the addresses.
+  - The console compares addresses itself, because the question comes before anything is saved. The server still decides.
+  - The dialog says that Guardian sees the address of a load balancer or NAT. While instances are connected, it also shows the addresses that they come from, because hardly anybody knows them.
+- **Is it connected?** Each environment on the page of a service says so in its first line, for everybody, with the time when the service was last seen. Administrators can open the list of instances, with their addresses. Members see no addresses, because those describe the network of the company.
   - Wrong entries get the message of the server beside them. If someone else changed the list, nothing is overwritten.
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
 - **Connecting a service:** a new credential opens a dialog with everything to paste into the service: the dependency, the settings as properties, YAML or environment variables, the secret, and the key for the cookies. "Configuration" shows the same again later, without the secret.
   - The secret is only ever shown as an environment variable. Spring reads the variable by itself, so the lines for a file do not mention it, and all of them can be committed.
   - Services share the key for the cookies, and guardian-server must not know it. The console therefore shows the command that creates one, and does not create one itself.
-  - The console does not know how services reach guardian-server, so it asks for the address. The browser remembers it.
+  - The address of guardian-server is filled in when the server knows it. Otherwise the console asks for it, and the browser remembers it.
+  - The last step waits for the service and turns to "Connected" by itself. It only counts instances that use this credential. After a rotation, it therefore also says when the old secret is not needed any more.
   - It says that all services of a flow must be reachable under one host name, because a browser sends the cookies only there. People would otherwise learn that after deploying.
   - The version of the SDK is the one of the console, because both are released together.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation. Held only in component state, never in the query cache, storage or logs.
@@ -302,4 +305,5 @@ Run monitoring and expression testing (the server has no API for either), flow t
 - **End to end:** Playwright against the real `guardian-server`, in CI at the commit in `e2e/server/commit`, so that a change of the server never breaks the console by surprise. Build the spec's five-stage booking flow from an empty canvas, save, finalize, publish, change it, compare, publish it up to Production, and go back. Also a two-tab conflict, credential rotation, the invite-to-first-sign-in journey with and without email, what a viewer, an editor, a manager and someone with a single flow can do, and the urgent tasks on a phone.
 - **Accessibility:** axe on every screen, and the booking flow built with the keyboard only.
 - **Performance:** dragging stays smooth and typing does not lag with 200 stages.
+- What changes by itself, such as connected instances, is asked for every few seconds. This stops when nobody has used the page for ten minutes, because every request keeps the session. A page left open must not stay signed in for ever.
 - **Visual:** each changed screen is checked in the browser, in light and dark themes and at 320, 1024 and 1440 px.

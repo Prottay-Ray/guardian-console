@@ -2,9 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Credential, Flow, Service } from '@/api/types';
+import type { Flow, Service, ServiceConnections } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { credential, flow, flowVersion, project, service, setting, user } from '@/test/records';
+import { connections, flow, flowVersion, project, service, setting, user } from '@/test/records';
 import { api, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -14,16 +14,18 @@ beforeEach(() => server.use(...background()));
 const isAdmin = () => get('/auth/me', user({ role: 'ADMIN' }));
 
 describe('the first steps', () => {
-  const show = (services: Service[], credentials: Credential[], flows: Flow[]) => {
+  const show = (services: Service[], connected: ServiceConnections, flows: Flow[]) => {
     server.use(
       isAdmin(),
       get('/projects', { items: [project({ accessLevel: 'MANAGER' })] }),
       get('/services', page(services)),
-      get('/services/5/credentials', page(credentials)),
+      get('/services/5/connections', connected),
       get('/flows', page(flows)),
     );
     openPage('/projects');
   };
+  // Not at the moment, but it has worked once.
+  const seen = connections([{ environmentId: 1, lastSeenAt: '2026-01-02T00:00:00Z' }]);
   const steps = async () => {
     const heading = await screen.findByRole('heading', { name: 'Protect your first requests' });
     const list = within(heading.closest('section') ?? document.body);
@@ -38,7 +40,7 @@ describe('the first steps', () => {
       http.post(api('/services'), async ({ request }) => {
         expect(await request.json()).toEqual({ name: 'payment-service', description: '' });
         const added = service({ id: 6, name: 'payment-service' });
-        server.use(get('/services', page([added])), get('/services/6/credentials', page([])));
+        server.use(get('/services', page([added])));
         return HttpResponse.json(added, { status: 201 });
       }),
       http.put(api('/projects/1/services/:id'), ({ params }) => {
@@ -46,7 +48,7 @@ describe('the first steps', () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    show([], [], []);
+    show([], connections(), []);
     const list = await steps();
     expect(doneCount()).toBe(0);
     expect(list.queryByRole('button', { name: 'New flow' })).not.toBeInTheDocument();
@@ -61,8 +63,8 @@ describe('the first steps', () => {
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
   });
 
-  it('go on with the credential and the flow, in any order', async () => {
-    show([service()], [], []);
+  it('go on with the connection and the flow, in any order', async () => {
+    show([service()], connections(), []);
     const list = await steps();
     expect(list.getByRole('link', { name: 'Open the service' })).toBeInTheDocument();
     expect(list.getByRole('button', { name: 'New flow' })).toBeInTheDocument();
@@ -70,7 +72,7 @@ describe('the first steps', () => {
   });
 
   it('end with publishing the flow', async () => {
-    show([service()], [credential()], [flow()]);
+    show([service()], seen, [flow()]);
     const list = await steps();
     await waitFor(() => expect(doneCount()).toBe(3));
     expect(list.getByRole('link', { name: 'Choose where it runs' })).toHaveAttribute(
@@ -80,7 +82,7 @@ describe('the first steps', () => {
   });
 
   it('are gone once a flow was published', async () => {
-    show([service()], [credential()], [flow({ settings: [setting()] })]);
+    show([service()], seen, [flow({ settings: [setting()] })]);
     expect(await screen.findByRole('link', { name: 'Main' })).toBeInTheDocument();
     expect(screen.queryByText('Protect your first requests')).not.toBeInTheDocument();
   });

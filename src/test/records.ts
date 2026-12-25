@@ -12,6 +12,10 @@ import type {
   Publication,
   PublicationState,
   Service,
+  ServiceConnection,
+  ServiceConnections,
+  ServiceInstance,
+  ServiceRollout,
   User,
 } from '@/api/types';
 
@@ -235,6 +239,45 @@ export function credential(changes: Partial<Credential> = {}): Credential {
     revokedBy: null,
     revokedByName: null,
     createdAt: CREATED,
+    ...changes,
+  };
+}
+
+/** Nothing is connected anywhere, unless told otherwise. */
+export function connections(changes: Partial<ServiceConnection>[] = []): ServiceConnections {
+  return {
+    serverUrl: null,
+    items: ENVIRONMENTS.map(({ id }) => ({
+      environmentId: id,
+      connectedInstances: 0,
+      lastSeenAt: null,
+      ...changes.find((it) => it.environmentId === id),
+    })),
+  };
+}
+
+export function instance(changes: Partial<ServiceInstance> = {}): ServiceInstance {
+  return {
+    id: 'booking-1',
+    connected: true,
+    lastSeenAt: CREATED,
+    address: '10.1.0.7',
+    audienceId: null,
+    credentialId: 1,
+    sdkName: 'guardian-java-sdk',
+    sdkVersion: '1.0.0',
+    ...changes,
+  };
+}
+
+/** How far one setting has arrived at one service. */
+export function serviceRollout(changes: Partial<ServiceRollout> = {}): ServiceRollout {
+  return {
+    settingId: 11,
+    serviceId: 5,
+    serviceName: 'booking-service',
+    connectedInstances: 2,
+    updatedInstances: 2,
     ...changes,
   };
 }

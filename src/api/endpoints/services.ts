@@ -7,6 +7,8 @@ import type {
   IssuedCredential,
   Page,
   Service,
+  ServiceConnections,
+  ServiceInstance,
 } from '../types';
 import type { PageRequest } from './paging';
 
@@ -45,6 +47,17 @@ export const servicesApi = {
     request<Credential>('POST', '/api/v1/services/{serviceId}/credentials/{credentialId}/revoke', {
       path: { serviceId, credentialId },
     }),
+  getConnections: (serviceId: number) =>
+    request<ServiceConnections>('GET', '/api/v1/services/{serviceId}/connections', {
+      path: { serviceId },
+    }),
+  /** Those of the last hour, or only the latest one when it is older. For administrators. */
+  listInstances: (serviceId: number, environmentId: number) =>
+    request<{ items: ServiceInstance[] }>(
+      'GET',
+      '/api/v1/services/{serviceId}/environments/{environmentId}/instances',
+      { path: { serviceId, environmentId } },
+    ),
   /** From where the service may connect. An empty list allows every network. */
   listNetworks: (serviceId: number, environmentId: number) =>
     request<AllowedNetworks>(

@@ -9,12 +9,12 @@ import { allowedNetworksQuery } from './queries';
 interface AllowedNetworksProps {
   service: Service;
   environment: Environment;
-  /** Whether the service can sign in at the moment, so that a change can shut it out. */
-  isConnected: boolean;
+  /** Whether the service has a credential that works, so that a change can shut it out. */
+  canSignIn: boolean;
 }
 
 /** From where the service may connect in one environment. */
-export function AllowedNetworks({ service, environment, isConnected }: AllowedNetworksProps) {
+export function AllowedNetworks({ service, environment, canSignIn }: AllowedNetworksProps) {
   const list = useQuery(allowedNetworksQuery(service.id, environment.id));
   const [isEditing, setEditing] = useState(false);
   const networks = list.data?.networks;
@@ -50,7 +50,7 @@ export function AllowedNetworks({ service, environment, isConnected }: AllowedNe
           service={service}
           environment={environment}
           current={list.data}
-          isConnected={isConnected}
+          canSignIn={canSignIn}
           onClose={() => setEditing(false)}
         />
       )}
