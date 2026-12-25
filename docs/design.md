@@ -33,24 +33,25 @@ The hard part is the builder. A Guardian flow is not a list of actions like a pa
 
 Left sidebar: Projects, Flows, Services, and for administrators Environments, Users and the Audit log. Below it is the account menu with the theme and the agent tokens, which are not in the sidebar because many people never use a coding agent. Projects are the home page, because they show at a glance what someone works on. Signing in and the Guardian sign above the sidebar lead there. Someone who only has single flows would find an empty list there, so for them the list of flows is home. On a phone the pages are behind a Menu button at the top. The editor is full screen without the sidebar.
 
-| Route                                | Screen                                                                 | Who                                                      |
-| ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------- |
-| `/sign-in`                           | Email and password                                                     | Public                                                   |
-| `/forgot-password`                   | Ask for an email with a link, when the server sends emails             | Public                                                   |
-| `/set-password`                      | Set or reset a password from a link, with a code if it was emailed     | Public                                                   |
-| `/projects`                          | The projects someone is in, and the first steps. New project           | Everyone; creating needs Manager of any project          |
-| `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                | Viewer; People and Settings need Manager                 |
-| `/flows`                             | Flow list: search, filters and order are kept in the address. New flow | Everyone, with the flows they may see                    |
-| `/flows/$flowId`                     | Tabs: Overview, Versions, History, People, Environments, Settings      | Viewer; People needs Manager                             |
-| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details, and trying it out                  | Viewer                                                   |
-| `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                       | Viewer                                                   |
-| `/editor/$sessionId`                 | Flow builder                                                           | Editor                                                   |
-| `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                 | Everyone; changes and credentials are for administrators |
-| `/environments`                      | Environments with a detail drawer                                      | Administrators                                           |
-| `/users`                             | User list with a detail drawer                                         | Administrators                                           |
-| `/audit`                             | Audit log with filters                                                 | Administrators                                           |
-| `/agent-tokens`                      | Tokens for coding agents: create, connect, revoke                      | Everyone; those of others are for administrators         |
-| `/account`                           | Profile, theme, change or reset password                               | Everyone                                                 |
+| Route                                | Screen                                                                                | Who                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `/sign-in`                           | Single sign-on when the server offers it, otherwise email and password                | Public                                                   |
+| `/sign-in/done`                      | The end of the second tab in which people sign in or confirm at the identity provider | Public                                                   |
+| `/forgot-password`                   | Ask for an email with a link, when the server sends emails                            | Public                                                   |
+| `/set-password`                      | Set or reset a password from a link, with a code if it was emailed                    | Public                                                   |
+| `/projects`                          | The projects someone is in, and the first steps. New project                          | Everyone; creating needs Manager of any project          |
+| `/projects/$projectId`               | Tabs: Flows, Services, People, Settings                                               | Viewer; People and Settings need Manager                 |
+| `/flows`                             | Flow list: search, filters and order are kept in the address. New flow                | Everyone, with the flows they may see                    |
+| `/flows/$flowId`                     | Tabs: Overview, Versions, History, People, Environments, Settings                     | Viewer; People needs Manager                             |
+| `/flows/$flowId/versions/$versionId` | Read-only canvas and stage details, and trying it out                                 | Viewer                                                   |
+| `/flows/$flowId/compare?from=&to=`   | Differences between two versions                                                      | Viewer                                                   |
+| `/editor/$sessionId`                 | Flow builder                                                                          | Editor                                                   |
+| `/services`, `/services/$serviceId`  | Service list; details, and credentials per environment                                | Everyone; changes and credentials are for administrators |
+| `/environments`                      | Environments with a detail drawer                                                     | Administrators                                           |
+| `/users`                             | User list with a detail drawer                                                        | Administrators                                           |
+| `/audit`                             | Audit log with filters                                                                | Administrators                                           |
+| `/agent-tokens`                      | Tokens for coding agents: create, connect, revoke                                     | Everyone; those of others are for administrators         |
+| `/account`                           | Profile, theme, change or reset password                                              | Everyone                                                 |
 
 Main journey: **New flow → choose the project and name it → builder → Save draft → Finalize → publish to Development → Staging → Production.** Going back to an older version uses the same publish dialog.
 
@@ -148,6 +149,18 @@ Someone can let a coding agent, such as Claude Code, work in Guardian for them. 
 - Only administrators have the link from a token to what the agent did, because only they can read the audit log.
 - When the server has agents switched off, the page says so, and tells administrators which variable switches them on.
 - **What an agent did is never "You".** The lists of versions, settings and publications, what comes next and a conflict while publishing name the agent and its person, in the words of the audit log. Otherwise people would wonder when they did that.
+
+### Single sign-on
+
+An operator can connect Guardian to an identity provider, such as Okta or Keycloak. `GET /auth/options` then names it, and the console uses that name everywhere.
+
+- **The provider is the main way in.** The form for a password is behind a quiet link, because only a few accounts still have one. The page waits up to half a second for the server to say which way it is, so that it does not change under somebody who types. Without an answer, the form works as before.
+- **Every error says what to do next.** The provider or the server sends people back to `/sign-in?error=…`. Someone who is still signed in then sees that, and the way back.
+- **Confirming opens a second tab.** A sensitive change needs a recent sign-in, and the provider can only show its own page. If the console itself went there, everything entered would be gone, or would have to be stored in the browser, where a secret must never be. So the page with the work stays, and the second tab tells it through a `BroadcastChannel` when it is done, and closes. Then the person chooses "Continue". Nothing changes by itself.
+- **A session that ends while someone works** is renewed the same way, so a flow in the editor stays as it is.
+- **An emergency account** is an administrator who signs in with a password when the provider is down. The page of users warns while there is none. The choice is only there with single sign-on, because it means nothing without it.
+- **Who is an administrator** can be up to a group of the provider. The console then shows the role without a choice, except for emergency accounts, which the provider does not know.
+- Someone who is added gets no link and no email. The dialog gives the administrator the address of the console to pass on.
 
 ### Password links with and without email
 
@@ -338,7 +351,7 @@ The flow model is its own feature because the version page and the comparison dr
 - **401 has two meanings.** `UNAUTHENTICATED` opens sign-in. `INVALID_CREDENTIALS` is a wrong password and stays on the field.
 - **`errors` has two shapes.** `FLOW_INVALID` carries validation issues, `INVALID_REQUEST` carries field messages. The client separates them by `code`.
 - **The one-time code** is a secret like the token of the link. Both stay in component state, and are not even arguments of a mutation, because its cache would keep them.
-- **`REAUTHENTICATION_REQUIRED`** opens a password dialog and then repeats the original action.
+- **`REAUTHENTICATION_REQUIRED`** opens a password dialog and then repeats the original action. People who use single sign-on confirm at the identity provider, see "Single sign-on".
 - **`NETWORK_NOT_ALLOWED`** can answer every request, also before anyone signed in. The page that says so lies over the console and does not replace it, because a VPN can disconnect while someone builds a flow. Once the network is allowed again, saving goes on.
 - What changes by itself, such as connected instances, is asked for every few seconds. This stops when nobody has used the page for ten minutes, because every request keeps the session. A page left open must not stay signed in for ever.
 - `hasUnsavedChanges` of a session counts edits and does not compare content, so it stays true after an edit is undone. The editor therefore compares the flow with its draft itself.

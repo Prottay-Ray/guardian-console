@@ -8,18 +8,18 @@ import { ActionCancelledError, ApiError, hasCode, messageOf } from './errors';
 const server = startMockServer();
 const onUnauthenticated = vi.fn();
 const onNetworkNotAllowed = vi.fn();
-const confirmPassword = vi.fn<() => Promise<boolean>>();
+const confirmIdentity = vi.fn<() => Promise<boolean>>();
 
 beforeEach(() => {
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   onUnauthenticated.mockReset();
   onNetworkNotAllowed.mockReset();
-  confirmPassword.mockReset();
+  confirmIdentity.mockReset();
   configureClient({
     onAnswer: () => undefined,
     onUnauthenticated,
     onNetworkNotAllowed,
-    confirmPassword,
+    confirmIdentity,
   });
   server.use(csrfTokens());
 });
@@ -86,7 +86,7 @@ describe('401', () => {
 describe('sensitive actions', () => {
   const guarded = () => {
     let isConfirmed = false;
-    confirmPassword.mockImplementation(() => {
+    confirmIdentity.mockImplementation(() => {
       isConfirmed = true;
       return Promise.resolve(true);
     });
@@ -100,12 +100,12 @@ describe('sensitive actions', () => {
   it('repeats the action once the password is confirmed', async () => {
     guarded();
     await expect(write()).resolves.toEqual({ done: true });
-    expect(confirmPassword).toHaveBeenCalledOnce();
+    expect(confirmIdentity).toHaveBeenCalledOnce();
   });
 
   it('stops without an error message when the user cancels', async () => {
     guarded();
-    confirmPassword.mockResolvedValue(false);
+    confirmIdentity.mockResolvedValue(false);
     expect(await failureOf(write())).toBeInstanceOf(ActionCancelledError);
   });
 });

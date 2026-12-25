@@ -20,8 +20,8 @@ interface ClientHandlers {
   onUnauthenticated: () => void;
   /** Guardian refuses everything that comes from the network of this browser. */
   onNetworkNotAllowed: () => void;
-  /** Resolves to true once the user has confirmed their password. */
-  confirmPassword: () => Promise<boolean>;
+  /** Resolves to true once the user has confirmed who they are and wants to go on. */
+  confirmIdentity: () => Promise<boolean>;
 }
 
 const CSRF_COOKIE = 'XSRF-TOKEN';
@@ -31,7 +31,7 @@ let handlers: ClientHandlers = {
   onAnswer: () => undefined,
   onUnauthenticated: () => undefined,
   onNetworkNotAllowed: () => undefined,
-  confirmPassword: () => Promise.resolve(false),
+  confirmIdentity: () => Promise.resolve(false),
 };
 
 export function configureClient(next: ClientHandlers): void {
@@ -47,10 +47,11 @@ export async function request<T>(
     return await sendWithCsrf<T>(method, path, options);
   } catch (error) {
     if (hasCode(error, 'REAUTHENTICATION_REQUIRED')) {
-      if (!(await handlers.confirmPassword())) {
+      if (!(await handlers.confirmIdentity())) {
         throw new ActionCancelledError();
       }
-      return sendWithCsrf<T>(method, path, options);
+      // Not only once, because a confirmation can be too old again when the person goes on.
+      return request<T>(method, path, options);
     }
     if (hasCode(error, 'UNAUTHENTICATED')) {
       handlers.onUnauthenticated();

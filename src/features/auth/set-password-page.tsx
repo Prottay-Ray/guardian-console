@@ -11,7 +11,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { LoadingRows } from '@/components/ui/states';
 import { AuthLayout } from './auth-layout';
-import { useEmailEnabled } from './password-email';
+import { useEmailEnabled } from './sign-in-options';
 import { MIN_PASSWORD_LENGTH, newPasswordSchema, REPEAT_MISMATCH } from './password-rules';
 
 export interface PasswordLinkToken {

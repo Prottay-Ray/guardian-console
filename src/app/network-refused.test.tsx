@@ -14,7 +14,7 @@ configureClient({
   onAnswer: () => undefined,
   onUnauthenticated: () => undefined,
   onNetworkNotAllowed: useSession.getState().markNetworkRefused,
-  confirmPassword: () => Promise.resolve(false),
+  confirmIdentity: () => Promise.resolve(false),
 });
 afterEach(() => useSession.getState().markNetworkAllowed());
 

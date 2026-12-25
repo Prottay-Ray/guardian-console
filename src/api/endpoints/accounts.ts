@@ -20,6 +20,19 @@ interface NewPassword {
 }
 
 export const authApi = {
+  /**
+   * Where the browser goes to sign in with the identity provider. It comes back to this path of the
+   * console, or to the sign-in page with an error. Confirming keeps the session.
+   */
+  providerUrl: (path: string, purpose: 'sign-in' | 'confirm') => {
+    // The server takes no fragment, and would lead home instead.
+    const returnTo = path.replace(/#.*/, '');
+    const query = new URLSearchParams({
+      ...(purpose === 'confirm' && { confirm: 'true' }),
+      returnTo,
+    });
+    return `/api/v1/auth/sso?${query}`;
+  },
   me: () => request<User>('GET', '/api/v1/auth/me'),
   signIn: async (email: string, password: string) => {
     await request<unknown>('POST', '/api/v1/auth/login', { form: { email, password } });
@@ -50,12 +63,19 @@ export interface UserChanges {
   displayName?: string;
   role?: UserRole;
   status?: UserStatus;
+  emergency?: boolean;
+}
+
+export interface NewUser {
+  email: string;
+  displayName: string;
+  role: UserRole;
+  emergency: boolean;
 }
 
 export const usersApi = {
   list: (page: PageRequest) => request<Page<User>>('GET', '/api/v1/users', { query: { ...page } }),
-  create: (user: { email: string; displayName: string; role: UserRole }) =>
-    request<InvitedUser>('POST', '/api/v1/users', { json: user }),
+  create: (user: NewUser) => request<InvitedUser>('POST', '/api/v1/users', { json: user }),
   update: (id: number, changes: UserChanges) =>
     request<User>('PATCH', '/api/v1/users/{id}', { path: { id }, json: changes }),
   createPasswordLink: (id: number) =>

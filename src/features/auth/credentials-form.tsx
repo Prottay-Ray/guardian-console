@@ -6,16 +6,20 @@ import type { User } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
+import { focusOnMount } from '@/lib/focus';
 
 interface CredentialsFormProps {
   defaultEmail?: string;
   onEmailChange?: (email: string) => void;
+  /** For a form that takes the place of something else, which had the focus. */
+  isFocused?: boolean;
   onSignedIn: (user: User) => void;
 }
 
 export function CredentialsForm({
   defaultEmail = '',
   onEmailChange,
+  isFocused = false,
   onSignedIn,
 }: CredentialsFormProps) {
   const [email, setEmail] = useState(defaultEmail);
@@ -44,6 +48,7 @@ export function CredentialsForm({
           <Input
             {...control}
             type="email"
+            ref={isFocused ? focusOnMount : undefined}
             autoComplete="username"
             required
             value={email}

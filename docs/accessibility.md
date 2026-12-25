@@ -54,7 +54,7 @@ reduced motion are not a part of level AA. They were checked in Chrome and work.
 | 3.2.6 Consistent Help          | Does not apply | Review   | The console offers no contact or help pages                                                                                                                                 |
 | 3.3.1 Error Identification     | Met            | Review   | In words at the field, and in the list of problems                                                                                                                          |
 | 3.3.2 Labels or Instructions   | Met            | Tool     |                                                                                                                                                                             |
-| 3.3.7 Redundant Entry          | Met            | Review   | Only the password is asked for again, for safety                                                                                                                            |
+| 3.3.7 Redundant Entry          | Met            | Review   | Only the password is asked for again, for safety. Confirming with single sign-on keeps what was entered                                                                     |
 | 4.1.2 Name, Role, Value        | Met            | Tool     |                                                                                                                                                                             |
 
 ## Criteria of level AA

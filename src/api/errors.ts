@@ -87,7 +87,7 @@ export class ApiError extends Error {
   }
 }
 
-/** The user closed the password dialog, so the action was not carried out. */
+/** The user did not confirm who they are, so the action was not carried out. */
 export class ActionCancelledError extends Error {
   constructor() {
     super('The action was cancelled');

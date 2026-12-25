@@ -3,7 +3,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { configureClient } from '@/api/client';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { askForPassword, meQuery, noteAnswer, useSession } from '@/features/auth';
+import { askToConfirm, meQuery, noteAnswer, useSession } from '@/features/auth';
 import { createQueryClient } from './query-client';
 import { createAppRouter } from './router';
 
@@ -32,7 +32,7 @@ function createApp() {
       }
     },
     onNetworkNotAllowed: useSession.getState().markNetworkRefused,
-    confirmPassword: askForPassword,
+    confirmIdentity: askToConfirm,
   });
   return { queryClient, router: createAppRouter(queryClient) };
 }

@@ -10,15 +10,23 @@ import { Notice } from '@/components/ui/notice';
 import { LoadingRows } from '@/components/ui/states';
 import { textLink, TextButton } from '@/components/ui/text-link';
 import { AuthLayout } from './auth-layout';
-import { emailSchema, useEmailEnabled, useForgotPassword, useTypedEmail } from './password-email';
+import { emailSchema, useForgotPassword, useTypedEmail } from './password-email';
+import { useSignInOptions } from './sign-in-options';
+import { focusOnMount } from '@/lib/focus';
 
 export function ForgotPasswordPage() {
-  const emailEnabled = useEmailEnabled();
+  const options = useSignInOptions();
   return (
     <AuthLayout title="Forgot your password?">
-      {emailEnabled === undefined ? (
+      {options?.ssoName && (
+        <Notice className="mb-4">
+          This is only for the emergency account. If you sign in with {options.ssoName}, your
+          password is there.
+        </Notice>
+      )}
+      {options === undefined ? (
         <LoadingRows rows={2} />
-      ) : emailEnabled ? (
+      ) : options.emailEnabled ? (
         <RequestLink />
       ) : (
         <p className="text-muted">
@@ -79,7 +87,7 @@ function RequestLink() {
 function Sent({ email, onChange }: { email: string; onChange: () => void }) {
   const again = useForgotPassword();
   return (
-    <div ref={focus} tabIndex={-1} className="flex flex-col items-start gap-4 outline-none">
+    <div ref={focusOnMount} tabIndex={-1} className="flex flex-col items-start gap-4 outline-none">
       <p>
         If an account exists for this address, we sent a link and a code. They work for 30 minutes.
       </p>
@@ -104,9 +112,4 @@ function Sent({ email, onChange }: { email: string; onChange: () => void }) {
       </p>
     </div>
   );
-}
-
-/** The form that had the focus is gone, and screen readers should read what replaced it. */
-function focus(element: HTMLElement | null): void {
-  element?.focus();
 }

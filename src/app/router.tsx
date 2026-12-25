@@ -20,6 +20,7 @@ import {
   parseSignInSearch,
   SessionDialogs,
   SetPasswordPage,
+  SignedInPage,
   SignInPage,
 } from '@/features/auth';
 import { EnvironmentsPage } from '@/features/environments';
@@ -56,6 +57,13 @@ const signInRoute = createRoute({
   path: '/sign-in',
   validateSearch: parseSignInSearch,
   component: SignInPage,
+});
+
+/** Where the second tab ends in which people sign in with the identity provider. */
+const providerDoneRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-in/done',
+  component: () => <SignedInPage />,
 });
 
 const forgotPasswordRoute = createRoute({
@@ -237,6 +245,7 @@ const agentTokensRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
+  providerDoneRoute,
   forgotPasswordRoute,
   setPasswordRoute,
   signedInRoute.addChildren([
