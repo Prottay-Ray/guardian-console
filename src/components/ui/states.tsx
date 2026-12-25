@@ -6,12 +6,21 @@ import { Button } from './button';
 
 interface EmptyStateProps {
   title: string;
+  /** When nothing else is on the page, so that the title is the heading of the page. */
+  isPage?: boolean;
   icon?: LucideIcon;
   children?: ReactNode;
   action?: ReactNode;
 }
 
-export function EmptyState({ title, icon: Icon, children, action }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  isPage = false,
+  icon: Icon,
+  children,
+  action,
+}: EmptyStateProps) {
+  const Heading = isPage ? 'h1' : 'h2';
   return (
     <div className="flex flex-col items-center gap-1 px-6 py-14 text-center">
       {Icon && (
@@ -19,7 +28,7 @@ export function EmptyState({ title, icon: Icon, children, action }: EmptyStatePr
           <Icon className="size-5" aria-hidden />
         </span>
       )}
-      <h2 className="text-base">{title}</h2>
+      <Heading className="text-base">{title}</Heading>
       {children && <p className="max-w-sm text-muted">{children}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>

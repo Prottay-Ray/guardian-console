@@ -37,7 +37,7 @@ export function EditorPage() {
         {hasCode(source.error, 'NOT_FOUND') ? (
           <SessionEnded />
         ) : hasCode(source.error, 'ACCESS_DENIED') ? (
-          <EmptyState title="You can only view this flow now" action={<GoToFlows />}>
+          <EmptyState isPage title="You can only view this flow now" action={<GoToFlows />}>
             Someone changed your access. Ask a manager of the flow for the access level Editor to go
             on with these changes.
           </EmptyState>
@@ -52,7 +52,7 @@ export function EditorPage() {
 
 function SessionEnded() {
   return (
-    <EmptyState title="This editing session has ended" action={<GoToFlows />}>
+    <EmptyState isPage title="This editing session has ended" action={<GoToFlows />}>
       It expired, was finalized, or you no longer have access to the flow. Everything saved as a
       draft is still there. Open the flow to continue from it.
     </EmptyState>

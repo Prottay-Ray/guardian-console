@@ -15,6 +15,8 @@ import type { ChangeMark } from './types';
 
 export interface ConnectorEdgeData extends Record<string, unknown> {
   connector: Connector;
+  /** The names of both stages, for people who cannot see where the connector is. */
+  between: string;
   storage: StoragePolicy | null;
   label: string | null;
   mark: Exclude<ChangeMark, 'changed'> | null;
@@ -87,7 +89,7 @@ export const ConnectorEdge = memo(function ConnectorEdge(props: EdgeProps<Connec
           {canInsert && (
             <button
               type="button"
-              aria-label="Add a stage on this connector"
+              aria-label={`Add a stage between ${data.between}`}
               title="Add a stage here"
               onClick={(event) => {
                 event.stopPropagation();

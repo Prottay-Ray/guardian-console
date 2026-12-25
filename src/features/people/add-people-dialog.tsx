@@ -81,8 +81,10 @@ export function AddPeopleDialog({ target, what, onClose }: AddPeopleDialogProps)
           ))}
           {found?.length === 0 && (
             <li className="py-4 text-center text-muted">
-              No account matches. An administrator can add one. Administrators are not listed,
-              because they have access already.
+              <span role="status">
+                No account matches. An administrator can add one. Administrators are not listed,
+                because they have access already.
+              </span>
             </li>
           )}
           {found?.length === MAX_CANDIDATES && (

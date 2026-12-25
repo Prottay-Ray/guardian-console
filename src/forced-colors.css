@@ -1,0 +1,64 @@
+/*
+ * Systems such as Windows can replace all colours of a page with a few that a person chose. Fills
+ * disappear then, so whatever is only shown with a fill gets a border or a system colour here.
+ */
+@media (forced-colors: active) {
+  button,
+  [role='switch'],
+  [role='dialog'],
+  [role='alertdialog'],
+  [role='menu'],
+  [role='listbox'] {
+    outline: 1px solid ButtonBorder;
+    outline-offset: -1px;
+  }
+
+  button:disabled {
+    outline-color: GrayText;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    appearance: auto;
+  }
+
+  [role='switch'] > span {
+    background: ButtonText;
+  }
+
+  [role='switch'][aria-checked='true'],
+  [role='switch'][aria-checked='true'] > span,
+  [role='radio'][aria-checked='true'],
+  [role='option'][data-highlighted],
+  [role='menuitem'][data-highlighted],
+  [cmdk-item][data-selected='true'],
+  nav [aria-current='page'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  [role='switch'][aria-checked='true'] > span {
+    background: HighlightText;
+  }
+
+  .react-flow__node.selected,
+  li:has([aria-pressed='true']) {
+    outline: 3px solid Highlight;
+  }
+
+  /* The mark that slides below a tab or behind a chosen button. */
+  [role='tab'] > span {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  [role='radio'] > span:empty {
+    display: none;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

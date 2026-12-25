@@ -13,7 +13,10 @@ export function Tabs<T extends string>({ label, value, onChange, tabs }: TabsPro
   const mark = useSlidingMark(value);
   return (
     <Primitive.Root value={value} onValueChange={(next) => onChange(next as T)}>
-      <Primitive.List aria-label={label} className="relative mb-4 flex gap-5 border-b border-line">
+      <Primitive.List
+        aria-label={label}
+        className="relative mb-4 flex flex-wrap gap-x-5 gap-y-2 border-b border-line"
+      >
         {tabs.map((tab) => (
           <Primitive.Trigger
             key={tab.value}
@@ -28,7 +31,11 @@ export function Tabs<T extends string>({ label, value, onChange, tabs }: TabsPro
         ))}
       </Primitive.List>
       {tabs.map((tab) => (
-        <Primitive.Content key={tab.value} value={tab.value} className="outline-none">
+        <Primitive.Content
+          key={tab.value}
+          value={tab.value}
+          className="rounded-sm outline-offset-4"
+        >
           {tab.content}
         </Primitive.Content>
       ))}

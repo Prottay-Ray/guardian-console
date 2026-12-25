@@ -133,7 +133,7 @@ function SearchSelect<T>({
             />
             <Command.List className="max-h-64 overflow-y-auto p-1">
               <Command.Empty className="px-2 py-4 text-center text-muted">
-                Nothing found
+                <span role="status">Nothing found</span>
               </Command.Empty>
               {options.map((option, position) => (
                 <Command.Item

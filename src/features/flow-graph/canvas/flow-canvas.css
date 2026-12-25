@@ -8,8 +8,28 @@
   --xy-attribution-background-color: transparent;
 }
 
+/*
+ * Stages have a fixed place and size, so their text does not grow with the text size of the browser.
+ * The zoom buttons enlarge both, and the outline shows the same flow as text.
+ */
+.react-flow__viewport {
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
 .react-flow__node {
   border-radius: 8px;
+}
+
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--accent) !important;
+  stroke-width: 4 !important;
 }
 
 .react-flow__handle {

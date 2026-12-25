@@ -2,6 +2,7 @@
 @import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
+@import './forced-colors.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -12,7 +13,7 @@
   --hover: #eef0f2;
   --line: #dfe2e6;
   --line-medium: #c9ced5;
-  --line-strong: #858d97;
+  --line-strong: #7f8791;
   --ink: #16191d;
   --muted: #59616b;
   --accent: #2457d6;
@@ -56,19 +57,23 @@
   --floating: 0 2px 6px rgb(0 0 0 / 40%), 0 12px 28px -6px rgb(0 0 0 / 60%);
 }
 
+/* In rem, so that the text size that people choose in their browser counts. */
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+}
+
 @theme inline {
   --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --text-xs: 12px;
-  --text-xs--line-height: 16px;
-  --text-sm: 13px;
-  --text-sm--line-height: 20px;
-  --text-base: 14px;
-  --text-base--line-height: 20px;
-  --text-lg: 16px;
-  --text-lg--line-height: 24px;
-  --text-xl: 20px;
-  --text-xl--line-height: 28px;
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-hover: var(--hover);

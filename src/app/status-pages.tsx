@@ -14,7 +14,7 @@ export function NotFoundPage() {
   return (
     <main>
       <title>Not found · Guardian</title>
-      <EmptyState title="This page does not exist" action={<BackHome />}>
+      <EmptyState isPage title="This page does not exist" action={<BackHome />}>
         The link may be wrong, or the item was deleted.
       </EmptyState>
     </main>
@@ -26,7 +26,7 @@ export function ForbiddenPage() {
   return (
     <>
       <title>No access · Guardian</title>
-      <EmptyState title="You do not have access to this page" action={<BackHome />}>
+      <EmptyState isPage title="You do not have access to this page" action={<BackHome />}>
         Only administrators of Guardian can open it.
       </EmptyState>
     </>

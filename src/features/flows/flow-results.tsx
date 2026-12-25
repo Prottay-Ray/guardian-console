@@ -30,7 +30,7 @@ export function FlowResults({ list, empty, ...table }: FlowResultsProps) {
         {list.isLoadingError ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
         ) : hasNothing(list) ? (
-          empty
+          <div role="status">{empty}</div>
         ) : !flows?.length ? (
           <LoadingRows />
         ) : (
