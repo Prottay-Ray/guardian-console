@@ -40,4 +40,5 @@ export * from './model/timing';
 export * from './model/topology';
 export { RequestLine } from './request-line';
 export * from './run-texts';
+export { factsOf, StageFacts } from './stage-facts';
 export { POLICY_LABELS, StageDetails, whitelistLabel } from './stage-details';

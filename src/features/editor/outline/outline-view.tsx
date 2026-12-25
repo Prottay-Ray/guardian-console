@@ -1,16 +1,11 @@
-import { ArrowDown, CircleAlert, Plus, Repeat, Trash2, TriangleAlert } from 'lucide-react';
+import { CircleAlert, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TextButton } from '@/components/ui/text-link';
 import {
-  countingOf,
-  countingText,
+  factsOf,
   nameOf,
-  repetitionLabel,
-  RequestLine,
-  serviceNameOf,
+  StageFacts,
   stagesInOrder,
-  timeWindowLabel,
-  topologyOf,
   type IssueCounts,
 } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
@@ -20,15 +15,6 @@ import { AddStageButton } from '../add-stage-menu';
 import { useEditor, useEditorState } from '../editor-context';
 import { FirstStage } from '../first-stage';
 import { useRemoveSelection } from '../use-remove-selection';
-
-const ROLE_TEXT = {
-  start: 'Start',
-  middle: '',
-  end: 'End',
-  unconnected: 'Not connected',
-} as const;
-
-const KEPT_IN = { CLIENT: 'the cookie', SERVER: 'Redis' } as const;
 
 interface OutlineViewProps {
   issues: ReadonlyMap<string, IssueCounts>;
@@ -42,9 +28,7 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
   const selected = useEditorState((state) => state.selection.stageKeys);
   const serviceNames = useServiceNames();
   const removeSelection = useRemoveSelection();
-  const topology = topologyOf(graph);
-  const counting = countingOf(graph);
-  const byKey = new Map(graph.stages.map((stage) => [stage.stageKey, stage]));
+  const facts = factsOf(graph, serviceNames);
   if (graph.stages.length === 0) {
     return (
       <div className="flex justify-center p-6">
@@ -64,11 +48,8 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
         {stagesInOrder(graph).map((stage) => {
           const { stageKey } = stage;
           const name = nameOf(stage);
-          const next = topology.successorsOf(stageKey).filter((key) => key !== stageKey);
           const issueCounts = issues.get(stageKey);
           const isSelected = selected.includes(stageKey);
-          const counts = counting.get(stageKey);
-          const role = ROLE_TEXT[topology.roleOf(stageKey)];
           return (
             <li
               key={stageKey}
@@ -87,48 +68,7 @@ export function OutlineView({ issues, onShowIssues }: OutlineViewProps) {
                 >
                   {name}
                 </TextButton>
-                <RequestLine
-                  matcher={stage.identifier?.requestMatcher ?? null}
-                  className="mt-0.5"
-                />
-                <div className="mt-0.5 text-xs text-muted">
-                  {[role, serviceNameOf({ serviceNames }, stage.serviceId)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </div>
-                {counts && counts !== 'start' && (
-                  <div className="mt-0.5 text-xs text-muted">
-                    {countingText(counts, topology.repeats(stageKey))}
-                  </div>
-                )}
-                {(next.length > 0 || topology.repeats(stageKey)) && (
-                  <ul className="mt-2 flex flex-col gap-0.5 text-xs [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted">
-                    {topology.repeats(stageKey) && (
-                      <li className="flex items-center gap-1.5">
-                        <Repeat aria-hidden /> Repeats {repetitionLabel(stage)}
-                      </li>
-                    )}
-                    {next.map((key) => {
-                      const target = byKey.get(key);
-                      const window = target && timeWindowLabel(stage, target);
-                      return (
-                        target && (
-                          <li key={key} className="flex items-start gap-1.5">
-                            <ArrowDown aria-hidden />
-                            <span className="min-w-0 break-words">
-                              Then {nameOf(target)}
-                              <span className="text-muted">
-                                {window && ` ${window}`}
-                                {stage.storagePolicy &&
-                                  `, run kept in ${KEPT_IN[stage.storagePolicy]}`}
-                              </span>
-                            </span>
-                          </li>
-                        )
-                      );
-                    })}
-                  </ul>
-                )}
+                <StageFacts stage={stage} facts={facts} />
                 {issueCounts && (
                   <Issues
                     counts={issueCounts}
