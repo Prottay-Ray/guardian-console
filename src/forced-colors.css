@@ -29,6 +29,7 @@
   [role='switch'][aria-checked='true'],
   [role='switch'][aria-checked='true'] > span,
   [role='radio'][aria-checked='true'],
+  [role='tab'][aria-selected='true'],
   [role='option'][data-highlighted],
   [role='menuitem'][data-highlighted],
   [cmdk-item][data-selected='true'],
@@ -47,12 +48,8 @@
     outline: 3px solid Highlight;
   }
 
-  /* The mark that slides below a tab or behind a chosen button. */
-  [role='tab'] > span {
-    forced-color-adjust: none;
-    background: Highlight;
-  }
-
+  /* The mark that slides below a tab or behind a chosen button. The fill above replaces it. */
+  [role='tab'] > span:empty,
   [role='radio'] > span:empty {
     display: none;
   }
