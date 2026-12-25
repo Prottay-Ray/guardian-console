@@ -74,6 +74,15 @@ docker build --tag guardian-server:e2e ../guardian-server
 
 `docker compose --file e2e/server/compose.yaml --env-file e2e/server/.env down --volumes` removes it.
 
+`./e2e/server/start.sh sso` starts the server with single sign-on instead, and a Keycloak beside it on
+port 8180. Its tests run alone too:
+
+```bash
+(set -a && source e2e/server/.env && pnpm test:e2e single-sign-on)
+```
+
+Add `--file e2e/server/sso.yaml` after the first file to remove that one.
+
 While guardian-server is private, the workflow needs a token that can read its contents, as the secret
 `GUARDIAN_SERVER_TOKEN`. Without one it says that it skipped the tests. Do not add the secret when this
 repository is public and the server is not, because everybody could then get the built server from the

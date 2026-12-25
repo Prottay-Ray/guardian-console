@@ -69,6 +69,7 @@ jobs:
           - { name: second half, tests: --shard=2/2 }
           # Needs a server that sends emails, which the others must not have.
           - { name: emails, tests: password-email, server: email }
+          - { name: single sign-on, tests: single-sign-on, server: sso }
     name: test (${{ matrix.name }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

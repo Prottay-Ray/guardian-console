@@ -1,0 +1,46 @@
+{
+  "realm": "guardian",
+  "enabled": true,
+  "sslRequired": "none",
+  "groups": [{ "name": "guardian-admins" }],
+  "clients": [
+    {
+      "clientId": "guardian-server",
+      "secret": "${CLIENT_SECRET}",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "redirectUris": ["${CONSOLE_URL}/api/v1/auth/sso/callback"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "test-setup",
+      "secret": "${CLIENT_SECRET}",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["roles", "kc-admin-api"]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-test-setup",
+      "enabled": true,
+      "serviceAccountClientId": "test-setup",
+      "clientRoles": { "realm-management": ["realm-admin"] }
+    }
+  ]
+}

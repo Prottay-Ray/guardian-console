@@ -1,0 +1,36 @@
+# Adds single sign-on with a real Keycloak to compose.yaml.
+services:
+  server:
+    # The browser and the server have to reach Keycloak at the same address. So both containers share
+    # one network, where "localhost" is the same as on the computer that runs the tests.
+    network_mode: service:keycloak
+    ports: !reset []
+    environment:
+      GUARDIAN_SSO_ENABLED: 'true'
+      GUARDIAN_SSO_ISSUER: http://localhost:${E2E_KEYCLOAK_PORT:-8180}/realms/guardian
+      GUARDIAN_SSO_CLIENT_ID: guardian-server
+      GUARDIAN_SSO_CLIENT_SECRET: ${E2E_KEYCLOAK_SECRET:?Run start.sh}
+      GUARDIAN_SSO_NAME: Keycloak
+      GUARDIAN_SSO_ADMIN_GROUP: ${E2E_ADMIN_GROUP:-}
+    depends_on:
+      keycloak:
+        condition: service_healthy
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ['start-dev', '--import-realm', '--http-port=${E2E_KEYCLOAK_PORT:-8180}']
+    environment:
+      KC_HEALTH_ENABLED: 'true'
+      CONSOLE_URL: ${E2E_BASE_URL:-http://localhost:3000}
+      CLIENT_SECRET: ${E2E_KEYCLOAK_SECRET:?Run start.sh}
+    volumes:
+      - ./keycloak-realm.json:/opt/keycloak/data/import/guardian-realm.json:ro
+    ports:
+      - '127.0.0.1:${E2E_KEYCLOAK_PORT:-8180}:${E2E_KEYCLOAK_PORT:-8180}'
+      - '127.0.0.1:${E2E_SERVER_PORT:-8080}:8080'
+    healthcheck:
+      # The image has no curl.
+      test:
+        - CMD-SHELL
+        - exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 2s
+      retries: 90

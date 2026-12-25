@@ -3,7 +3,7 @@ name: ${E2E_PROJECT:-guardian-e2e}
 
 services:
   server:
-    image: guardian-server:e2e
+    image: ${E2E_SERVER_IMAGE:-guardian-server:e2e}
     environment:
       GUARDIAN_MASTER_KEY: ${GUARDIAN_MASTER_KEY:?Run start.sh}
       GUARDIAN_DB_URL: jdbc:postgresql://postgres:5432/guardian

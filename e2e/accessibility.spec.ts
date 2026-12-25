@@ -1,31 +1,11 @@
-import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { bookingFlow } from '../src/test/booking-flow';
 import type { EditorSession, FlowVersion, Service } from '../src/api/types';
+import { expectAccessible } from './support/accessible';
 import { TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
 
 const SIGNED_OUT = { cookies: [], origins: [] };
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-async function expectAccessible(page: Page, screen: string, part = 'html'): Promise<void> {
-  // Colors halfway through a transition say nothing about the design.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      // Something that is loading never stops moving.
-      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-      .every((animation) => animation.playState !== 'running'),
-  );
-  const { violations } = await new AxeBuilder({ page }).include(part).withTags(TAGS).analyze();
-  const found = violations.map(({ id, nodes }) => ({
-    id,
-    elements: nodes
-      .slice(0, 3)
-      .map((node) => `${String(node.target)} ${node.failureSummary ?? ''}`),
-  }));
-  expect.soft(found, screen).toEqual([]);
-}
 
 interface Data {
   service: Service;
