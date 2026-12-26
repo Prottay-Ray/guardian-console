@@ -128,6 +128,7 @@ Until a running service has a flow, the home page of an administrator shows four
   - The address of guardian-server is filled in when the server knows it. Otherwise the console asks for it, and the browser remembers it.
   - The last step waits for the service and turns to "Connected" by itself. It only counts instances that use this credential. After a rotation, it therefore also says when the old secret is not needed any more.
   - It says that all services of a flow must be reachable under one host name, because a browser sends the cookies only there. People would otherwise learn that after deploying.
+  - It says what server-side storage needs, which is a Redis that the services share. This is the one place in the console where somebody sets it up, so it has its name here.
   - The version of the SDK is the one of the console, because both are released together.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation beside "Done", because nobody finds a box below a long text that a disabled button waits for. Held only in component state, never in the query cache, storage or logs.
 - **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. The email address is only chosen once, so the form says so and the drawer shows it as text. Changing your own role or status warns that it signs you out. The last-administrator error is explained in place.

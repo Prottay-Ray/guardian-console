@@ -17,6 +17,8 @@ import {
   IS_PUBLISHED,
   KEY_COMMAND,
   KEY_VARIABLE,
+  REDIS_CLIENT,
+  REDIS_VARIABLE,
   SECRET_VARIABLE,
   settingsFor,
   type BuildTool,
@@ -133,7 +135,7 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
       </Step>
       <Step number={4} title={`Give it the key that all services in ${environment.name} share`}>
         <p className="text-muted">
-          It encrypts the cookies that remember how far a user is in a flow, so{' '}
+          It encrypts the runs that clients keep, so{' '}
           <strong className="font-medium text-ink">
             every service in {environment.name} needs the same key
           </strong>
@@ -147,12 +149,21 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
           can compare them.
         </p>
         <p className="text-muted">
-          The browser sends these cookies only to the host that set them. So all services of a flow
-          must be reachable under the same host name, for example shop.example.com/bookings and
-          shop.example.com/payments.
+          A client keeps its run in a cookie, and a browser sends that only to the host that set it.
+          So all services of a flow must be reachable under the same host name, for example
+          shop.example.com/bookings and shop.example.com/payments.
         </p>
       </Step>
-      <Step number={5} title="Start the service">
+      <Step number={5} title="Set up server-side storage, if a flow uses it">
+        <p className="text-muted">
+          Flows that keep runs server-side need a Redis that all their services in{' '}
+          {environment.name} share. Add <Code>{REDIS_CLIENT}</Code> to the service, and set the
+          environment variable <Code>{REDIS_VARIABLE}</Code> to the address. The guide “Runs in
+          Redis” of guardian-java-sdk says how to run it in production. Flows that only keep runs
+          client-side need none.
+        </p>
+      </Step>
+      <Step number={6} title="Start the service">
         <ConnectionCheck
           serviceId={serviceId}
           environmentId={environment.id}

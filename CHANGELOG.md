@@ -21,6 +21,7 @@ The first release will be 1.0.0.
   response check says what holds without it
 - Plain words everywhere. No code of the server appears on a screen, and Redis has its name only where somebody
   sets it up
+- The guide for connecting a service says what server-side storage needs
 - Trying a flow out: what Guardian would do with a request or a pasted `curl` command, and why, while
   building and on every version
 - The settings lead away from combinations that are not safe, such as client-side storage after a lookup, and say which

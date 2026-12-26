@@ -12,6 +12,9 @@ const STARTER = 'guardian-spring-boot-starter';
 /** Spring reads these two by themselves, so no file has to mention them. */
 export const SECRET_VARIABLE = 'GUARDIAN_CREDENTIAL_SECRET';
 export const KEY_VARIABLE = 'GUARDIAN_KEYS_K1';
+/** Server-side storage. Its address can contain a password, so it is not a setting for a file. */
+export const REDIS_VARIABLE = 'GUARDIAN_REDIS_URL';
+export const REDIS_CLIENT = 'io.lettuce:lettuce-core';
 export const KEY_COMMAND = 'openssl rand -base64 32';
 export const EXAMPLE_ADDRESS = 'https://guardian.example.com';
 
