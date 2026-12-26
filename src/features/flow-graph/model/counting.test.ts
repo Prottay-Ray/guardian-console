@@ -10,10 +10,10 @@ const keep = (graph: FlowGraph, stageKey: string, policy: StoragePolicy | null) 
 const withCookie = () => keep(bookingFlow(), KEYS.verify, 'CLIENT');
 
 describe('how often a stage counts', () => {
-  it('is once when the run is in Redis before or after it', () => {
+  it('is once when the run is server-side before or after it', () => {
     const counting = countingOf(withCookie());
     expect(counting.get(KEYS.create)).toBe('start');
-    // From the cookie into Redis, within Redis, and from Redis into the cookie.
+    // From client-side to server-side, within server-side, and back to client-side.
     expect(counting.get(KEYS.initiate)).toBe('once');
     expect(counting.get(KEYS.process)).toBe('once');
     expect(counting.get(KEYS.verify)).toBe('once');

@@ -111,7 +111,7 @@ describe('edits', () => {
     expect(successorsOf(stage.stageKey)).toEqual([KEYS.initiate]);
   });
 
-  it('keep the run in Redis after a lookup, because a cookie would go to whoever asks', () => {
+  it('keep the run server-side after a lookup, because client-side it would go to whoever asks', () => {
     const graph = bookingFlow();
     const stage = { ...stageOf(graph, KEYS.initiate), storagePolicy: 'CLIENT' as const };
     expect(withPolicy(graph, stage, 'COOKIE_ONLY').storagePolicy).toBe('CLIENT');
@@ -131,7 +131,7 @@ describe('edits', () => {
     expect(connector && sameGraph(disconnect(connected, connector), graph)).toBe(true);
   });
 
-  it('shorten the time when a run moves into a cookie, and never otherwise', () => {
+  it('shorten the time when a run moves to client-side, and never otherwise', () => {
     const days = { ...stageOf(bookingFlow(), KEYS.create), ttlMs: 3 * 86_400_000 };
     expect(withStorage(bookingFlow(), days, 'SERVER').ttlMs).toBe(3 * 86_400_000);
     expect(withStorage(bookingFlow(), days, 'CLIENT').ttlMs).toBe(86_400_000);

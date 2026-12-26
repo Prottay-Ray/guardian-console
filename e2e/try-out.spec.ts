@@ -180,7 +180,7 @@ test('a webhook finds its run by a value, and the panel says why when it does no
 
   await panel.getByRole('button', { name: /Verify payment/ }).click();
   await expect(panel.getByText('A lookup found the run, and this stage counts.')).toBeVisible();
-  await expect(panel.getByRole('checkbox', { name: /Sent by the browser/ })).not.toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /Sent by the client/ })).not.toBeChecked();
   await panel.getByRole('button', { name: /Process payment/ }).click();
   await panel.getByRole('tab', { name: 'Stored in the context' }).click();
   await panel.getByLabel('Value 1').fill('5');

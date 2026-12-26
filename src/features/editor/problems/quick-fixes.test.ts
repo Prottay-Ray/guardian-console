@@ -83,7 +83,7 @@ describe('quick fixes', () => {
     });
   });
 
-  it('keeps the run in Redis when a cookie cannot do what somebody chose', () => {
+  it('keeps the run server-side when client-side cannot do what somebody chose', () => {
     const graph = bookingFlow();
     for (const wrong of [
       issue('INVALID_STORAGE', 'ttlMs', KEYS.create),
