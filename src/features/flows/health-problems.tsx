@@ -6,6 +6,7 @@ import {
   blocksEverybody,
   monitoredText,
   problemTexts,
+  usesOlderSetting,
   usesOlderVersion,
 } from './health-problem-text';
 import { useHealth, type HealthRequest } from './use-health';
@@ -28,7 +29,7 @@ interface HealthProblemsProps {
 
 /**
  * Everything that does not work: what, where, in how many instances, and what to do. A service that goes
- * on with an older version is told apart, because users notice nothing of it.
+ * on with an older version or setting is told apart, because users notice nothing of it.
  */
 export function HealthProblems({
   problems,
@@ -55,8 +56,18 @@ export function HealthProblems({
       <ProblemNotice
         {...shared}
         tone="warning"
-        problems={problems.filter(usesOlderVersion)}
+        problems={problems.filter((it) => usesOlderVersion(it) && !usesOlderSetting(it))}
         title={`${subject} ${isOneStage ? 'still runs in an older version' : 'is not used by every service yet'}${where}`}
+      />
+      <ProblemNotice
+        {...shared}
+        tone="warning"
+        problems={problems.filter(usesOlderSetting)}
+        title={
+          isOneStage
+            ? `${subject} still follows an older setting${where}`
+            : `Changes of the setting do not reach every service${where}`
+        }
       />
     </>
   );
@@ -113,24 +124,28 @@ export function MonitoredNotice({ monitoring, where, className }: MonitoredNotic
   ));
 }
 
-/** Why a setting that is on does not do what its mode promises. */
+/**
+ * Why a setting does not do what it promises. One that is off promises nothing, unless a service does not
+ * know that and goes on.
+ */
 export function SettingProblems(
   props: HealthRequest & Pick<HealthProblemsProps, 'where' | 'className'>,
 ) {
   const { setting, where, className } = props;
   const { health } = useHealth(props);
   return (
-    setting.enabled &&
     health && (
       <>
         <HealthProblems
-          problems={health.problems}
+          problems={setting.enabled ? health.problems : health.problems.filter(usesOlderSetting)}
           mode={setting.enforcementMode}
           subject={`Version ${setting.version}`}
           where={where}
           className={className}
         />
-        <MonitoredNotice monitoring={health.monitoring} where={where} className={className} />
+        {setting.enabled && (
+          <MonitoredNotice monitoring={health.monitoring} where={where} className={className} />
+        )}
       </>
     )
   );

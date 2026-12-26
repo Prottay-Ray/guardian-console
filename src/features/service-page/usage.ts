@@ -1,18 +1,21 @@
-import type { Environment, ServiceUser, UsingFlow } from '@/api/types';
+import type { Environment, ServiceUser, UsingFlow, UsingSetting } from '@/api/types';
 
 /** A flow that uses a service, with the project that it is in. */
 export interface UsageRow {
   project: ServiceUser;
   flow: UsingFlow;
-  /** Whether it can block requests to the service in some environment. */
+  /** In Enforce in some environment, also when the service only monitors it there. */
   isEnforced: boolean;
+  /** Whether it can block requests to the service in some environment. */
+  canBlock: boolean;
 }
 
 /** More rows than this are folded, except for those in Enforce. */
 const SHOWN = 10;
 
-const settingsInEnforce = (flow: UsingFlow) =>
-  flow.settings.filter((it) => it.enforcementMode === 'ENFORCE');
+const isInEnforce = (setting: UsingSetting) => setting.enforcementMode === 'ENFORCE';
+const blockingSettings = (flow: UsingFlow) =>
+  flow.settings.filter((it) => isInEnforce(it) && !it.monitoredByService);
 
 /** What can block requests comes first, and before all others what does it for real users. */
 export function usageRows(
@@ -20,16 +23,19 @@ export function usageRows(
   environments: readonly Environment[],
 ): UsageRow[] {
   const isProtected = (id: number) => environments.find((it) => it.id === id)?.protected ?? false;
-  const rank = ({ flow }: UsageRow) => {
-    const enforced = settingsInEnforce(flow);
-    return enforced.some((it) => isProtected(it.environmentId)) ? 0 : enforced.length > 0 ? 1 : 2;
+  const rank = ({ flow, canBlock, isEnforced }: UsageRow) => {
+    if (canBlock) {
+      return blockingSettings(flow).some((it) => isProtected(it.environmentId)) ? 0 : 1;
+    }
+    return isEnforced ? 2 : 3;
   };
   return projects
     .flatMap((project) =>
       project.flows.map((flow) => ({
         project,
         flow,
-        isEnforced: settingsInEnforce(flow).length > 0,
+        isEnforced: flow.settings.some(isInEnforce),
+        canBlock: blockingSettings(flow).length > 0,
       })),
     )
     .toSorted((a, b) => rank(a) - rank(b));

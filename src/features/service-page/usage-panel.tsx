@@ -8,11 +8,11 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Th } from '@/components/ui/table';
 import { textLink, TextButton } from '@/components/ui/text-link';
 import { environmentsQuery } from '@/features/environments';
-import { MONITORED_FLOWS_PROPERTY } from '@/features/flows';
 import { usageQuery } from '@/features/services';
 import { plural } from '@/lib/format';
-import { isLong, matchingRows, mostImportant, usageRows, type UsageRow } from './usage';
+import { isLong, matchingRows, mostImportant, usageRows } from './usage';
 import { UsageTableRow } from './usage-row';
+import { UsageSummary } from './usage-summary';
 
 /** Who can block requests to a service, and whom to ask about it. */
 export function UsagePanel({ service }: { service: Service }) {
@@ -55,7 +55,7 @@ function Usage({ service, projects, environments }: UsageProps) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-4 pt-1 pb-4 sm:px-5">
-        <Summary service={service} rows={rows} />
+        <UsageSummary service={service} rows={rows} />
         {isLong(rows) && (
           <SearchInput
             label="Filter by flow, ID or project"
@@ -101,39 +101,6 @@ function Usage({ service, projects, environments }: UsageProps) {
       )}
       {idle.length > 0 && !isSearching && <IdleProjects projects={idle} />}
     </>
-  );
-}
-
-function Summary({ service, rows }: { service: Service; rows: readonly UsageRow[] }) {
-  const enforced = rows.filter((it) => it.isEnforced).length;
-  if (rows.length === 0) {
-    return <p className="text-muted">No flow uses it yet.</p>;
-  }
-  if (enforced === 0) {
-    return (
-      <p className="text-muted">
-        {rows.length === 1 ? 'The flow is' : `None of ${rows.length} flows is`}
-        {rows.length === 1 ? ' not in Enforce' : ' in Enforce'}, so no request to this service is
-        blocked.
-      </p>
-    );
-  }
-  return (
-    <div className="max-w-2xl min-w-0">
-      <p>
-        <span className="font-medium">
-          {enforced === rows.length
-            ? plural(enforced, 'flow')
-            : `${enforced} of ${plural(rows.length, 'flow')}`}
-        </span>{' '}
-        {enforced === 1 ? 'is' : 'are'} in Enforce, the mode that blocks requests to this service.
-      </p>
-      <p className="mt-1 text-muted">
-        In an emergency, whoever runs {service.name} can stop that without asking anybody: put the
-        ID of the flow into <code className="break-words">{MONITORED_FLOWS_PROPERTY}</code> in its
-        configuration and restart it. The flow stays as it is for all other services.
-      </p>
-    </div>
   );
 }
 

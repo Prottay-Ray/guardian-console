@@ -1627,6 +1627,13 @@
           "stagesWithoutRequest": {
             "$ref": "#/components/schemas/CountedNamesResponse",
             "description": "Those that got no request in the last 90 days, in the order of the flow"
+          },
+          "usesOlderVersion": {
+            "description": "The worst of all settings with the mode ENFORCE whose version instances cannot use. False when at least one instance has no older version, so that it answers requests with 503 now. True when all of them go on with an older one. Null when it is not known, or when there is no such problem in ENFORCE",
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
@@ -1638,7 +1645,8 @@
           "problems",
           "silentInstances",
           "stages",
-          "stagesWithoutRequest"
+          "stagesWithoutRequest",
+          "usesOlderVersion"
         ],
         "type": "object"
       },
@@ -3683,12 +3691,17 @@
           "environmentId": {
             "format": "int64",
             "type": "integer"
+          },
+          "monitoredByService": {
+            "description": "Whether the mode is ENFORCE, but at least one connected instance of the service only monitors the flow, by its own configuration. Also false when nothing is known",
+            "type": "boolean"
           }
         },
         "required": [
           "audienceIds",
           "enforcementMode",
-          "environmentId"
+          "environmentId",
+          "monitoredByService"
         ],
         "type": "object"
       },

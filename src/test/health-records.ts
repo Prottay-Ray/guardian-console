@@ -72,6 +72,7 @@ export function flowHealth(changes: Partial<FlowHealth> = {}): FlowHealth {
     failingStages: counted(),
     failingServices: counted(),
     monitoringServices: counted(),
+    usesOlderVersion: null,
     missingServices: counted(),
     silentInstances: 0,
     stages: 4,

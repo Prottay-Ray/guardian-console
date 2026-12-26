@@ -14,11 +14,18 @@ beforeEach(() => {
   server.use(get('/services/5', service()));
 });
 
+const inProduction = (changes: Partial<UsingSetting> = {}): UsingSetting => ({
+  environmentId: 3,
+  audienceIds: [],
+  enforcementMode: 'ENFORCE',
+  monitoredByService: false,
+  ...changes,
+});
 const using = (changes: Partial<UsingFlow> = {}): UsingFlow => ({
   id: 3,
   name: 'Booking checkout',
   visible: true,
-  settings: [{ environmentId: 3, audienceIds: [], enforcementMode: 'ENFORCE' }],
+  settings: [inProduction()],
   managers: [],
   ...changes,
 });
@@ -26,7 +33,7 @@ const monitored = (id: number) =>
   using({
     id,
     name: `Quiet ${id}`,
-    settings: [{ environmentId: 3, audienceIds: [], enforcementMode: 'MONITOR' }],
+    settings: [inProduction({ enforcementMode: 'MONITOR' })],
   });
 const project = (changes: Partial<ServiceUser> = {}): ServiceUser => ({
   id: 1,
@@ -80,11 +87,7 @@ it('names every flow and whom to ask, and only links to what can be opened', asy
 });
 
 it('begins with the flows that can block real users, and says how to stop that at night', async () => {
-  const inDevelopment: UsingSetting = {
-    environmentId: 1,
-    audienceIds: [],
-    enforcementMode: 'ENFORCE',
-  };
+  const inDevelopment = inProduction({ environmentId: 1 });
   const used = await open(
     project({
       flows: [monitored(20), using({ id: 21, name: 'Tried', settings: [inDevelopment] }), using()],
@@ -96,6 +99,7 @@ it('begins with the flows that can block real users, and says how to stop that a
   expect(names[2]).toContain('Quiet 20');
   expect(used.getByText('2 of 3 flows')).toBeInTheDocument();
   expect(used.getByText('guardian.monitored-flows')).toBeInTheDocument();
+  expect(used.getByText('GUARDIAN_MONITOREDFLOWS')).toBeInTheDocument();
 });
 
 it('says that nothing is blocked while no flow is in Enforce', async () => {
@@ -153,4 +157,31 @@ it('says that this service only monitors a flow in Enforce', async () => {
   const used = await open(project({ flows: [using()] }));
   expect(await used.findByText(/^This service only monitors it/)).toBeInTheDocument();
   expect(used.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+const settings = [inProduction({ monitoredByService: true })];
+const foreign = using({ id: 9, name: 'Foreign', visible: false, settings });
+
+it('does not count a flow that this service only monitors, also one that cannot be opened', async () => {
+  const many = Array.from({ length: 11 }, (_, id) => monitored(50 + id));
+  const used = await open(
+    project({ flows: [...many, foreign, using({ id: 8, name: 'Hard', visible: false })] }),
+  );
+  const row = await rowOf(/Foreign/);
+  expect(row.getByText(/^This service only monitors it/)).toBeInTheDocument();
+  expect(used.getByText('1 of 13 flows')).toBeInTheDocument();
+  expect(used.getByText(/1 flow is in Enforce, but this service only/)).toBeInTheDocument();
+  // It stands behind what can block, and is not folded with what is not in Enforce.
+  const names = used.getAllByRole('row').map((it) => it.textContent);
+  expect(names[1]).toContain('Hard');
+  expect(names[2]).toContain('Foreign');
+});
+
+it('says that nothing is blocked when this service only monitors what is in Enforce', async () => {
+  const used = await open(project({ flows: [foreign] }));
+  expect(
+    await used.findByText(
+      'No flow blocks requests to this service. 1 flow is in Enforce, but this service only monitors it.',
+    ),
+  ).toBeInTheDocument();
 });

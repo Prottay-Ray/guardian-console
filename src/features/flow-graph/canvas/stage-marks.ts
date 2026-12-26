@@ -10,7 +10,8 @@ export const STAGE_MARKS: Record<StageMark, { label: string; tone: Tone; classNa
   broken: { label: 'Does not work', tone: 'danger', className: 'border-danger' },
   // In the editor, where it is about the version that runs and not about the one on the screen.
   failing: { label: 'Does not work', tone: 'warning', className: 'border-warning' },
-  older: { label: 'Older version', tone: 'warning', className: 'border-warning' },
+  // An older version, or an older setting.
+  older: { label: 'Not up to date', tone: 'warning', className: 'border-warning' },
   absent: { label: 'Not connected', tone: 'warning', className: 'border-warning border-dashed' },
   monitored: { label: 'Only monitored', tone: 'warning', className: 'border-warning' },
   idle: { label: 'No request yet', tone: 'neutral', className: 'border-dashed' },

@@ -1,7 +1,7 @@
 import type { EnforcementMode } from '@/api/types';
 import { plural } from '@/lib/format';
 import { inWords, known } from '@/lib/known';
-import { isFault, type HealthProblem } from './health';
+import { isFault, MONITORED_FLOWS_PROPERTY, type HealthProblem } from './health';
 
 /** What a problem means, and what to do about it. */
 export interface ProblemText {
@@ -28,7 +28,14 @@ const STAGE_PROBLEMS: Record<string, Describe> = {
   }),
 };
 
-/** Nothing is broken: the service goes on with the version from before. */
+/** The SDK is too old to read how the flow is set, such as a mode that it does not know. */
+const isUnreadable = ({ code }: HealthProblem) => code === 'SETTING_UNREADABLE';
+
+/** Then no change in the console reaches the service, also not when somebody switches the flow off. */
+export const usesOlderSetting = (problem: HealthProblem) =>
+  isUnreadable(problem) && problem.usesOlderVersion === true;
+
+/** Nothing is broken: the service goes on with what it had before, a version or a setting. */
 export const usesOlderVersion = (problem: HealthProblem) =>
   problem.stageKey === null && problem.usesOlderVersion === true;
 
@@ -37,7 +44,7 @@ export function blocksEverybody(problem: HealthProblem, mode: EnforcementMode): 
   return (
     modeAt(problem, mode) === 'ENFORCE' &&
     (problem.stageKey === null
-      ? problem.usesOlderVersion === false
+      ? problem.usesOlderVersion === false && !isUnreadable(problem)
       : problem.code === 'SERVER_STORAGE_MISSING')
   );
 }
@@ -55,7 +62,9 @@ export function problemTextOf(problem: HealthProblem, mode: EnforcementMode): Pr
   const actual = modeAt(problem, mode);
   const { what, toDo } =
     stageKey === null
-      ? unusableText(problem, actual)
+      ? isUnreadable(problem)
+        ? unreadableText(problem)
+        : unusableText(problem, actual)
       : (known(STAGE_PROBLEMS, code)?.(name, actual) ?? {
           what: `Something does not work here: ${inWords(code)}.`,
           toDo: `The log of ${name} says why.`,
@@ -100,6 +109,24 @@ function unusableText(problem: HealthProblem, mode: EnforcementMode) {
       isEnforced ? 'requests to its stages are answered with 503' : 'nothing is checked there'
     }.`,
     toDo: isEnforced ? `${update} Set the flow to Monitor until then.` : update,
+  };
+}
+
+/** The mode in the console says nothing here, because the service does not know it. */
+function unreadableText(problem: HealthProblem) {
+  const name = problem.service.serviceName;
+  const what = 'It cannot read the setting of this flow, because its Guardian SDK is too old.';
+  const update = `Update the Guardian SDK in ${name}.`;
+  if (usesOlderSetting(problem)) {
+    return {
+      what: `${what} It goes on with the last one that it could read, so no change in the console reaches it, not even Monitor or switching the flow off.`,
+      toDo: `${update} If it blocks requests until then, put the ID of the flow into ${MONITORED_FLOWS_PROPERTY} in its configuration and restart it.`,
+    };
+  }
+  const missing = problem.instances > 1 ? 'Not every instance has' : 'It does not have';
+  return {
+    what: `${what} ${missing} an earlier one, so the flow checks nothing there and requests pass.`,
+    toDo: update,
   };
 }
 

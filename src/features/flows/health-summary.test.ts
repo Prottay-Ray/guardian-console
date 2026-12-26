@@ -54,6 +54,27 @@ describe('what a list says about a flow', () => {
     expect(summary(changes)?.text).toBe(text);
   });
 
+  it('is as urgent as what happens to the requests when a service cannot use the version', () => {
+    const one = { failingServices: counted('booking-service') };
+    expect(summary({ ...one, usesOlderVersion: false })).toEqual({
+      text: 'Users are blocked now: booking-service cannot use this version',
+      tone: 'danger',
+    });
+    expect(summary({ ...one, usesOlderVersion: null })?.tone).toBe('danger');
+    expect(summary({ ...one, usesOlderVersion: true })).toEqual({
+      text: 'booking-service is not up to date',
+      tone: 'warning',
+    });
+    expect(summary({ failingServices: counted('a', 'b'), usesOlderVersion: true })?.text).toBe(
+      'a and b are not up to date',
+    );
+    // A stage that does not work stays red.
+    expect(summary({ ...one, ...failing, usesOlderVersion: true })).toEqual({
+      text: '2 problems',
+      tone: 'danger',
+    });
+  });
+
   it('never takes silence of the server for good news', () => {
     const unknown = { text: 'Not known whether it works', tone: 'muted' };
     const settings = [setting()];

@@ -33,6 +33,7 @@ export {
   healthOf,
   isFault,
   MONITORED_FLOWS_PROPERTY,
+  MONITORED_FLOWS_VARIABLE,
   stageNames,
   stagesWithoutRequest,
   type Health,

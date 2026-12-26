@@ -131,24 +131,52 @@ function SettingUsage({ flowId, use, place, setting, serviceId }: SettingUsagePr
           <span className="font-mono text-xs break-words">{audienceText(use)}</span>
         )}
       </span>
-      {setting && (
-        <SettingHealth flowId={flowId} setting={setting} place={place} serviceId={serviceId} />
+      {setting ? (
+        <SettingHealth
+          flowId={flowId}
+          use={use}
+          setting={setting}
+          place={place}
+          serviceId={serviceId}
+        />
+      ) : (
+        <MonitoredUse use={use} />
       )}
     </li>
   );
 }
 
+/** What the usage itself says, also about a flow that the reader cannot open. */
+function MonitoredUse({ use }: { use: UsingSetting }) {
+  return (
+    use.monitoredByService && (
+      <HealthSummaryLine
+        summary={{
+          text: 'This service only monitors it, by its own configuration',
+          tone: 'warning',
+        }}
+      />
+    )
+  );
+}
+
 interface SettingHealthProps {
   flowId: number;
+  use: UsingSetting;
   setting: FlowSetting;
   place: string;
   serviceId: number;
 }
 
-function SettingHealth({ flowId, setting, place, serviceId }: SettingHealthProps) {
+function SettingHealth({ flowId, use, setting, place, serviceId }: SettingHealthProps) {
   const { health, hasFailed } = useHealth({ flowId, setting, serviceId });
   if (!health) {
-    return hasFailed && <p className="text-xs text-muted">Whether it works could not be loaded</p>;
+    return (
+      <>
+        <MonitoredUse use={use} />
+        {hasFailed && <p className="text-xs text-muted">Whether it works could not be loaded</p>}
+      </>
+    );
   }
   const summary = summaryOf(health);
   return (

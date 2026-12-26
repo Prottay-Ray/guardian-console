@@ -20,12 +20,24 @@ export function healthSummary(flow: FlowListItem, environmentId: number): Health
     : { text: 'Not known whether it works', tone: 'muted' };
 }
 
-function failureSummary({ failingStages, failingServices }: FlowHealth): HealthSummary | null {
-  const count = failingStages.count + failingServices.count;
-  if (count === 0) {
+function failureSummary(health: FlowHealth): HealthSummary | null {
+  const { failingStages: stages, failingServices: services, usesOlderVersion } = health;
+  if (stages.count + services.count === 0) {
     return null;
   }
-  return { text: failureText(failingStages, failingServices), tone: 'danger' };
+  if (usesOlderVersion === true && stages.count === 0) {
+    // It goes on with an older version or an older setting. The list does not say which.
+    const verb = services.count === 1 ? 'is' : 'are';
+    return {
+      text: `${countedText(services, 'service')} ${verb} not up to date`,
+      tone: 'warning',
+    };
+  }
+  const text = failureText(stages, services);
+  return {
+    text: usesOlderVersion === false ? `Users are blocked now: ${text}` : text,
+    tone: 'danger',
+  };
 }
 
 function failureText(stages: CountedNames, services: CountedNames): string {
@@ -33,7 +45,6 @@ function failureText(stages: CountedNames, services: CountedNames): string {
     return plural(stages.count + services.count, 'problem');
   }
   if (services.count > 0) {
-    // The service itself may work. The list does not say whether it goes on with an older version.
     return `${countedText(services, 'service')} cannot use this version`;
   }
   return stages.count === 1

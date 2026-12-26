@@ -14,6 +14,8 @@ const MONITORED_BY_SERVICE = 'MONITORED_BY_SERVICE';
 
 /** The property of the SDK with which somebody decides it, for the flows with these IDs. */
 export const MONITORED_FLOWS_PROPERTY = 'guardian.monitored-flows';
+/** Spring has no underscore between the words. */
+export const MONITORED_FLOWS_VARIABLE = 'GUARDIAN_MONITOREDFLOWS';
 
 /** Something that a service cannot do with the version of a setting. */
 export interface HealthProblem extends InstanceProblem {

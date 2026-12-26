@@ -1910,6 +1910,8 @@ export interface components {
             stages: number;
             /** @description Those that got no request in the last 90 days, in the order of the flow */
             stagesWithoutRequest: components["schemas"]["CountedNamesResponse"];
+            /** @description The worst of all settings with the mode ENFORCE whose version instances cannot use. False when at least one instance has no older version, so that it answers requests with 503 now. True when all of them go on with an older one. Null when it is not known, or when there is no such problem in ENFORCE */
+            usesOlderVersion: boolean | null;
         };
         FlowInvalidProblem: {
             /** @enum {string} */
@@ -2530,6 +2532,8 @@ export interface components {
             enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             environmentId: number;
+            /** @description Whether the mode is ENFORCE, but at least one connected instance of the service only monitors the flow, by its own configuration. Also false when nothing is known */
+            monitoredByService: boolean;
         };
         ServiceInUseProblem: {
             /** @enum {string} */

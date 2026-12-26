@@ -48,6 +48,8 @@ The first release will be 1.0.0.
 - A flow in Enforce that a service only monitors, by its own configuration, never looks protected
 - When a service cannot use a version, the console says whether it goes on with an older one or answers with 503, and
   what to do first
+- When the SDK of a service is too old to read the setting of a flow, the console says that changes do not reach it, also
+  when the flow is switched off
 - Staging environments can be protected like Production
 - Only administrators decide which services a project has. Before a service leaves, the console names the runs
   that still need it

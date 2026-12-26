@@ -100,6 +100,21 @@ describe('whether a setting does what it promises', () => {
     expect(screen.queryByText(/payment-service|No request|does not work/)).not.toBeInTheDocument();
   });
 
+  it('says that switching off did not reach a service that cannot read the setting', async () => {
+    const unreadable = { code: 'SETTING_UNREADABLE', stageKey: null, stageName: null };
+    answer([
+      serviceRollout({ problems: [instanceProblem({ ...unreadable, usesOlderVersion: true })] }),
+      serviceRollout({ ...payment, problems: [instanceProblem()] }),
+    ]);
+    show(setting({ enabled: false }));
+    expect(
+      await screen.findByText('Changes of the setting do not reach every service'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/not even Monitor or switching the flow off/)).toBeInTheDocument();
+    // It has nothing to do where the flow is off.
+    expect(screen.queryByText(/payment-service/)).not.toBeInTheDocument();
+  });
+
   it('names the stage that protects nothing, in how many instances, and what to do', async () => {
     answer([serviceRollout({ problems: [instanceProblem()] })]);
     show(setting({ enforcementMode: 'ENFORCE' }));
@@ -253,6 +268,15 @@ describe('the text of a problem', () => {
     const { what: said, toDo } = text('RULE_UNKNOWN', null, mode, { usesOlderVersion: older });
     expect(said).toMatch(what);
     expect(toDo.includes('to Monitor')).toBe(mode === 'ENFORCE' && older !== true);
+  });
+
+  it('never says that a setting blocks requests which the service cannot read', () => {
+    const last = text('SETTING_UNREADABLE', null, 'ENFORCE', { usesOlderVersion: true });
+    expect(last.what).toContain('goes on with the last one that it could read');
+    expect(last.toDo).toMatch(/^Update the Guardian SDK in booking-service.*monitored-flows/);
+    const none = text('SETTING_UNREADABLE', null, 'ENFORCE', { instances: 1 });
+    expect(none.what).toContain('so the flow checks nothing there and requests pass');
+    expect(none.toDo).toBe('Update the Guardian SDK in booking-service.');
   });
 
   it('never says that a service blocks requests which only monitors the flow', () => {
