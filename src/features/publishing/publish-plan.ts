@@ -179,5 +179,5 @@ function whoStartsAgain(before: PublicationState | null): string {
   }
   return before.enforcementMode === 'DISABLED'
     ? 'Nothing was checked until now, so everyone in the middle of the flow has to start it again. Choose Monitor first, to see what would be blocked.'
-    : 'Until now it lets them through. Users whose run has already broken the flow have to start it again. Nobody else notices the change.';
+    : 'Until now, requests that break the flow got through. Users whose run has already broken the flow have to start it again. Nobody else notices the change.';
 }

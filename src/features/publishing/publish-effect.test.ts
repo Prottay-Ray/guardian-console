@@ -26,6 +26,9 @@ it('never promises to block while something is known to not work', () => {
   const text = effectOnRequests(null, enforced, true);
   expect(text).toMatch(/^Enforce would not protect the whole flow/);
   expect(text).not.toMatch(/will block/);
+  expect(effectOnRequests(state({ enforcementMode: 'MONITOR' }), enforced, true)).toBe(
+    'Enforce would not protect the whole flow, because something in it does not work. Until now, requests that break the flow got through. Users whose run has already broken the flow have to start it again. Nobody else notices the change.',
+  );
 });
 
 it('says where no request has come, and that nothing is known without a place', () => {
@@ -40,7 +43,7 @@ it('says where no request has come, and that nothing is known without a place', 
     stages: [stageActivity(), stageActivity({ stageName: 'Confirm', lastRequestAt: null })],
   };
   expect(requestsFact(production, [{ environment: development, health }])).toEqual({
-    text: 'No request yet at Confirm in Development. It can take 5 minutes until a first request shows here.',
+    text: 'No request yet at Confirm in Development. A first request shows here within a minute.',
     isWarning: true,
   });
   expect(requestsFact(production, [])).toEqual({ text: 'Not known', isWarning: true });
