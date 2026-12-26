@@ -17,6 +17,10 @@ interface InstanceState {
   unhandled?: string[];
   /** The keys of stages that had a request since the last report. */
   matched?: string[];
+  /** The service lets everything through, by its own configuration. */
+  monitoredByService?: boolean;
+  /** Why no version can be used, and whether an older one goes on. */
+  unusable?: { problem: string; usesOlderVersion: boolean };
 }
 
 /** One running instance of a service, which asks for its flows like the Guardian SDK does. */
@@ -39,10 +43,12 @@ export class SdkInstance {
 
   /** Tells the server whether this instance can use what it has. The same is true for every version. */
   async report(state: InstanceState = {}): Promise<void> {
-    const { serverSideStorage = 'REDIS', unhandled = [], matched = [] } = state;
+    const { serverSideStorage = 'REDIS', unhandled = [], matched = [], unusable } = state;
     const versions = this.versionIds.map((flowVersionId) => ({
       flowVersionId,
-      problem: null,
+      problem: unusable?.problem ?? null,
+      usesOlderVersion: unusable?.usesOlderVersion ?? null,
+      monitoredByService: state.monitoredByService ?? false,
       unhandledStageKeys: unhandled,
       matchedStageKeys: matched,
     }));

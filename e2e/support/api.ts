@@ -3,6 +3,7 @@ import type { components } from '../../src/api/schema.gen';
 import type {
   AccessLevel,
   EditorSession,
+  EnforcementMode,
   Environment,
   Flow,
   FlowGraph,
@@ -110,7 +111,7 @@ export class TestApi {
   async publish(
     { flowId, id }: FlowVersion,
     environment: 'Development' | 'Staging' | 'Production',
-    options: { audienceIds?: string[] } = {},
+    options: { audienceIds?: string[]; enforcementMode?: EnforcementMode } = {},
   ): Promise<Flow> {
     const { id: environmentId } = await this.environment(environment);
     return this.send<Flow>('POST', `/flows/${flowId}/environments/${environmentId}/settings`, {
