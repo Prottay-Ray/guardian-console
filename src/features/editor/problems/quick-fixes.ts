@@ -1,5 +1,6 @@
 import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
 import {
+  asLastStage,
   freeStageName,
   hasReversedLimits,
   isLongerThanRun,
@@ -8,7 +9,6 @@ import {
   topologyOf,
   updateStage,
   withIdentifier,
-  withoutStorage,
   withPolicy,
   withStorage,
   withValidator,
@@ -23,7 +23,6 @@ export interface QuickFix {
 const NEEDS_SERVER_SIDE = new Set([
   'INVALID_STORAGE ttlMs',
   'INEXACT_REPETITION validator.repeatMax',
-  'INEXACT_BRANCH storagePolicy',
   'COOKIE_AFTER_LOOKUP storagePolicy',
 ]);
 
@@ -31,6 +30,28 @@ function keepServerSide(stageKey: string): QuickFix {
   return {
     label: 'Keep the run server-side',
     apply: (graph) => updateStage(graph, stageKey, (it) => withStorage(graph, it, 'SERVER')),
+  };
+}
+
+/** The first of the next stages that happens then stops the others. */
+function nextServerSide(stageKey: string, next: readonly string[]): QuickFix {
+  return {
+    label: 'Use server-side at every next stage',
+    apply: (graph) =>
+      next
+        .filter((key) => key !== stageKey)
+        .reduce(
+          (changed, key) =>
+            updateStage(changed, key, (it) => ({ ...it, storagePolicy: 'SERVER' as const })),
+          graph,
+        ),
+  };
+}
+
+function clearForLastStage(stageKey: string): QuickFix {
+  return {
+    label: 'Clear storage settings',
+    apply: (graph) => updateStage(graph, stageKey, (it) => asLastStage(graph, it)),
   };
 }
 
@@ -59,6 +80,13 @@ function repetitionFix(stage: Stage, repeats: boolean): QuickFix | null {
       };
 }
 
+function storageFix(field: string | null, stageKey: string, isLast: boolean): QuickFix | null {
+  if (isLast || field === 'storagePolicy') {
+    return clearForLastStage(stageKey);
+  }
+  return field === 'identifier.indexParams' ? keepServerSide(stageKey) : null;
+}
+
 /**
  * Fixes with only one sensible outcome. They depend on the issue code and field, never on the
  * message, because messages may change at any time.
@@ -75,11 +103,17 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
   const topology = topologyOf(graph);
   const isStart = topology.roleOf(stageKey) === 'start';
   const problem = `${code} ${field ?? ''}`;
-  if (NEEDS_SERVER_SIDE.has(problem)) {
+  const isLast = topology.roleOf(stageKey) === 'end';
+  if (NEEDS_SERVER_SIDE.has(problem) && !isLast) {
     // Even server-side, no run is kept for longer than it lasts.
     return isLongerThanRun(stage) ? null : keepServerSide(stageKey);
   }
+  if (code === 'INVALID_STORAGE') {
+    return storageFix(field, stageKey, isLast);
+  }
   switch (problem) {
+    case 'INEXACT_BRANCH storagePolicy':
+      return nextServerSide(stageKey, topology.successorsOf(stageKey));
     case 'INVALID_RESOLUTION identifier.resolutionPolicy':
       return {
         label: isStart ? 'Start a new run here' : 'Let the client send the run',
@@ -98,18 +132,6 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
       };
     case 'DUPLICATE_NAME name':
       return anotherName(graph, stage);
-    case 'INVALID_STORAGE storagePolicy':
-      return {
-        label: 'Clear storage settings',
-        apply: (current) => updateStage(current, stageKey, (it) => withoutStorage(current, it)),
-      };
-    case 'INVALID_STORAGE identifier.indexParams':
-      return topology.roleOf(stageKey) === 'end'
-        ? {
-            label: 'Clear storage settings',
-            apply: (current) => updateStage(current, stageKey, (it) => withoutStorage(current, it)),
-          }
-        : keepServerSide(stageKey);
     case 'INVALID_REPETITION validator.repeatMax':
       return repetitionFix(stage, topology.repeats(stageKey));
     case 'INVALID_TIMING validator.delayMinMs':

@@ -57,7 +57,11 @@ export function StageDetails({ graph, stage, serviceName, health }: StageDetails
       <CheckFacts stage={stage} repeats={repeats} counting={counting} />
       <Question title="Keep the run">
         {role === 'end' ? (
-          <p className="text-muted">The run ends here.</p>
+          <p className="text-muted">
+            {stage.storagePolicy === 'SERVER'
+              ? 'The run ends here. Your services remember that this stage happened, so it counts exactly once.'
+              : 'The run ends here.'}
+          </p>
         ) : (
           <>
             <Fact label="Kept">

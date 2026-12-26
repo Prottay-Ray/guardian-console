@@ -121,7 +121,7 @@ describe('groups', () => {
 
   it.each([
     'has(request.body.id) ? {"a": [request.body.id]} : {"b": [request.body.x]}',
-    '{"a": [string(request.body.id)]}',
+    '{"a": [size(request.body.id)]}',
     '{"a":[request.body.id]}',
     '{request.body.name: [request.body.id]}',
   ])('leaves %s to the expression editor', (source) => {

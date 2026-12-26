@@ -29,9 +29,11 @@ export const DEFAULT_VALIDATOR: Validator = {
   responseValidator: null,
 };
 
+const DEFAULT_TTL_MS = 30 * 60_000;
+
 /** What a stage begins with once another one follows it. The canvas shows the time at once. */
 export function defaultStorage(stage: Stage): Pick<Stage, 'storagePolicy' | 'ttlMs'> {
-  return { storagePolicy: looksUpRun(stage) ? 'SERVER' : 'CLIENT', ttlMs: 30 * 60_000 };
+  return { storagePolicy: looksUpRun(stage) ? 'SERVER' : 'CLIENT', ttlMs: DEFAULT_TTL_MS };
 }
 
 export function hasDefaultStorage(stage: Stage): boolean {
@@ -139,12 +141,44 @@ export function withStorage(graph: FlowGraph, stage: Stage, policy: StoragePolic
     : stored;
 }
 
-/** An end stage passes nothing on, so the server refuses all of these settings there. */
 export function withoutStorage(graph: FlowGraph, stage: Stage): Stage {
   const cleared = { ...stage, storagePolicy: null, ttlMs: null, contextWhitelist: null };
   return stage.identifier?.indexParams
     ? withIdentifier(graph, cleared, { indexParams: null })
     : cleared;
+}
+
+/**
+ * A last stage passes nothing on, so the server refuses every setting there but one: server-side
+ * storage, which then only remembers that the stage happened.
+ */
+export function asLastStage(graph: FlowGraph, stage: Stage): Stage {
+  const cleared = withoutStorage(graph, stage);
+  return stage.storagePolicy === 'SERVER' ? { ...cleared, storagePolicy: 'SERVER' } : cleared;
+}
+
+/** Whether a stage keeps something that a last stage cannot keep. */
+export function keepsForNext(stage: Stage): boolean {
+  return stage.storagePolicy === 'CLIENT' || hasStorageSettings({ ...stage, storagePolicy: null });
+}
+
+/** Once another stage follows, a stage needs a place and a time. What somebody chose stays. */
+export function readyForNext(stage: Stage): Stage {
+  if (!hasStorageSettings(stage)) {
+    return { ...stage, ...defaultStorage(stage) };
+  }
+  return keepsForNext(stage) ? stage : { ...stage, ttlMs: DEFAULT_TTL_MS };
+}
+
+/** The opposite, when no stage follows any more. Only what nobody chose goes away. */
+export function withoutDefaults(graph: FlowGraph, stage: Stage): Stage {
+  if (hasDefaultStorage(stage)) {
+    return withoutStorage(graph, stage);
+  }
+  const isOnlyServerSide = !keepsForNext({ ...stage, ttlMs: null });
+  return stage.storagePolicy === 'SERVER' && stage.ttlMs === DEFAULT_TTL_MS && isOnlyServerSide
+    ? { ...stage, ttlMs: null }
+    : stage;
 }
 
 export function hasStorageSettings(stage: Stage): boolean {
@@ -174,6 +208,7 @@ export function sameGraph(a: FlowGraph, b: FlowGraph): boolean {
 function canonical(graph: FlowGraph): string {
   return JSON.stringify([
     graph.contextPropagationEnabled,
+    graph.sharesRequests,
     graph.stages.map(canonicalStage).sort(),
     [...new Set(graph.connectors.map((it) => `${it.fromStageKey}>${it.toStageKey}`))].sort(),
   ]);

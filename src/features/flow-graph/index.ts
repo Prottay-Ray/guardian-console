@@ -26,6 +26,7 @@ export {
   type ConditionProblem,
   type RequestCondition,
 } from './expressions/request-conditions';
+export * from './expressions/path-parts';
 export * from './expressions/rules';
 export { unfinishedText } from './expressions/unfinished';
 export {
@@ -34,6 +35,7 @@ export {
   REQUEST_FIELDS,
   RESPONSE_FIELDS,
   VARIABLES,
+  withoutText,
   type CelVariable,
   type ExpressionKind,
 } from './expressions/syntax';

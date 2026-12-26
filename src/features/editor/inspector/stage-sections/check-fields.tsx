@@ -1,7 +1,11 @@
+import type { Stage } from '@/api/types';
 import { Checkbox } from '@/components/ui/choice';
 import {
+  changingParts,
   parseComparisons,
   parseResponseCheck,
+  uncheckedParts,
+  validatorOf,
   writeComparisons,
   writeResponseCheck,
   type ResponseCheck,
@@ -15,7 +19,17 @@ interface CheckFieldProps {
   onChange: (value: string | null) => void;
 }
 
-export function RequestCheck({ stageKey, value, onChange }: CheckFieldProps) {
+interface RequestCheckProps {
+  stage: Stage;
+  /** Whether an earlier stage can have kept what this request is about. */
+  canBeOfRun: boolean;
+  onChange: (value: string | null) => void;
+}
+
+export function RequestCheck({ stage, canBeOfRun, onChange }: RequestCheckProps) {
+  const { stageKey } = stage;
+  const value = validatorOf(stage).requestValidator;
+  const unchecked = canBeOfRun ? uncheckedParts(stage) : [];
   return (
     <ExpressionField
       kind="requestValidator"
@@ -33,7 +47,15 @@ export function RequestCheck({ stageKey, value, onChange }: CheckFieldProps) {
         comparisons={parseComparisons(value ?? '') ?? []}
         onChange={(comparisons) => onChange(writeComparisons(comparisons) || null)}
         emptyText="Every request passes."
+        parts={changingParts(stage)}
+        unchecked={unchecked}
       />
+      {unchecked.length > 0 && (
+        <p className="text-xs text-muted">
+          Nothing checks that {unchecked.map((it) => it.upTo).join(' and ')} belongs to this run, so
+          a request with another ID passes too. Compare it with a value of the context.
+        </p>
+      )}
     </ExpressionField>
   );
 }

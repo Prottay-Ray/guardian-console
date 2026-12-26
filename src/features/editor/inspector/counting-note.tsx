@@ -16,6 +16,7 @@ export function CountingNote({ stage }: { stage: Stage }) {
     return <Note>Each request to {nameOf(stage)} starts a new run.</Note>;
   }
   const topology = topologyOf(graph);
+  const isEnd = topology.roleOf(stage.stageKey) === 'end';
   if (counting === 'once') {
     return (
       <Note>
@@ -23,7 +24,9 @@ export function CountingNote({ stage }: { stage: Stage }) {
           {topology.repeats(stage.stageKey) && 'Each repetition of '}
           {nameOf(stage)} counts exactly once,
         </Strong>{' '}
-        because the run is kept server-side before or after it.
+        {isEnd && stage.storagePolicy === 'SERVER'
+          ? 'because your services remember that it happened.'
+          : 'because the run is kept server-side before or after it.'}
       </Note>
     );
   }
@@ -31,11 +34,13 @@ export function CountingNote({ stage }: { stage: Stage }) {
   const clientSide = graph.stages.filter(
     (it) => it !== stage && it.storagePolicy === 'CLIENT' && before.includes(it.stageKey),
   );
-  const isEnd = topology.roleOf(stage.stageKey) === 'end';
+  const risk = <Strong>{nameOf(stage)} can be repeated by sending an older state again.</Strong>;
+  if (isEnd) {
+    return <Note>{risk} If that must not happen, let it count exactly once.</Note>;
+  }
   return (
     <Note>
-      <Strong>{nameOf(stage)} can be repeated by sending an older state again.</Strong> If it has to
-      count exactly once, keep the run server-side {isEnd ? 'after ' : 'here or after '}
+      {risk} If it has to count exactly once, keep the run server-side here or after{' '}
       {clientSide.map((it, index) => (
         <span key={it.stageKey}>
           {index > 0 && ' and '}

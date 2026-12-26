@@ -70,8 +70,8 @@ export function CheckSection({ stage }: { stage: Stage }) {
       )}
       <Repetition key={stageKey} stage={stage} canRepeat={role === 'middle'} />
       <RequestCheck
-        stageKey={stageKey}
-        value={validator.requestValidator}
+        stage={stage}
+        canBeOfRun={(role === 'middle' || role === 'end') && graph.contextPropagationEnabled}
         onChange={(requestValidator) =>
           editor.editStage(
             stageKey,

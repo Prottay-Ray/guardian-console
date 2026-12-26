@@ -119,7 +119,7 @@ function Commands({
             Try it out
           </Item>
           <Item
-            value="flow settings context"
+            value="flow settings context share requests"
             onSelect={run(() => editor.goTo(null, 'contextPropagationEnabled'))}
           >
             Flow settings

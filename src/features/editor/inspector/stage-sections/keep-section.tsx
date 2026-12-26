@@ -1,13 +1,16 @@
 import { Archive } from 'lucide-react';
+import { useId } from 'react';
 import type { StoragePolicy, Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Radio, RadioGroup } from '@/components/ui/choice';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field } from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
 import { Notice } from '@/components/ui/notice';
 import {
+  asLastStage,
   CLIENT_SIDE_AFTER_LOOKUP_HINT,
-  hasStorageSettings,
+  keepsForNext,
   LIMITS,
   looksUpRun,
   parseGroups,
@@ -17,7 +20,6 @@ import {
   suggestedPolicy,
   topologyOf,
   withIdentifier,
-  withoutStorage,
   withStorage,
 } from '@/features/flow-graph';
 import { offerUndo } from '../../offer-undo';
@@ -29,6 +31,34 @@ import { WhitelistField } from '../whitelist-field';
 import { Section } from './section';
 import { useStageEditing } from './use-stage-editing';
 
+interface ExactLastStageProps {
+  stage: Stage;
+  onChange: (storagePolicy: StoragePolicy | null) => void;
+}
+
+/** Nothing is kept after a last stage, but the services can remember that it happened. */
+function ExactLastStage({ stage, onChange }: ExactLastStageProps) {
+  const label = useId();
+  return (
+    <div className="flex items-start gap-3">
+      <div className="min-w-0 flex-1">
+        <span id={label} className="font-medium">
+          Count exactly once
+        </span>
+        <p className="text-xs text-muted">
+          A store of your services remembers that this stage happened in a run. For a critical last
+          step, such as a payment.
+        </p>
+      </div>
+      <Switch
+        aria-labelledby={label}
+        checked={stage.storagePolicy === 'SERVER'}
+        onCheckedChange={(on) => onChange(on ? 'SERVER' : null)}
+      />
+    </div>
+  );
+}
+
 const STORAGES = ['CLIENT', 'SERVER'] as const;
 
 export function KeepSection({ stage }: { stage: Stage }) {
@@ -38,21 +68,25 @@ export function KeepSection({ stage }: { stage: Stage }) {
   if (topologyOf(graph).roleOf(stageKey) === 'end') {
     return (
       <Section icon={Archive} title="Keep the run" hint="The run ends here, so nothing is kept.">
+        <ExactLastStage
+          stage={stage}
+          onChange={(storagePolicy) => edit((it) => ({ ...it, storagePolicy }))}
+        />
         <CountingNote stage={stage} />
         <FieldBlock
           stageKey={stageKey}
           fields={['storagePolicy', 'ttlMs', 'contextWhitelist', 'identifier.indexParams']}
         >
-          {hasStorageSettings(stage) && (
+          {keepsForNext(stage) && (
             <Notice
               tone="warning"
               action={
-                <Button size="sm" onClick={() => edit((it) => withoutStorage(graph, it))}>
+                <Button size="sm" onClick={() => edit((it) => asLastStage(graph, it))}>
                   Clear storage settings
                 </Button>
               }
             >
-              This stage still has storage settings from before. Clear them, or connect it to a next
+              This stage still has settings for a next stage. Clear them, or connect it to a next
               stage.
             </Notice>
           )}

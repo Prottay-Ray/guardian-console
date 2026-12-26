@@ -5,6 +5,7 @@ import {
   readPart,
   TOKENS,
   unquote,
+  withoutText,
   writeUnfinished,
   type CelVariable,
 } from './syntax';
@@ -15,7 +16,7 @@ export interface ValueGroup {
   values: string[];
 }
 
-const VALUE = `${TOKENS.PATH}|${TOKENS.UNFINISHED}`;
+const VALUE = `${TOKENS.AS_TEXT}|${TOKENS.PATH}|${TOKENS.UNFINISHED}`;
 const GROUP = new RegExp(
   String.raw`(${TOKENS.STRING}): \[((?:${VALUE})?(?:, (?:${VALUE}))*)\](, |$)`,
   'y',
@@ -24,7 +25,8 @@ const GROUP = new RegExp(
 // A name in brackets may contain a comma, so the list cannot simply be split at commas.
 const VALUES = new RegExp(VALUE, 'g');
 
-const writeValue = (text: string) => (PATH_PATTERN.test(text) ? text : writeUnfinished(text));
+const writeValue = (text: string) =>
+  PATH_PATTERN.test(withoutText(text)) ? text : writeUnfinished(text);
 
 /** The server refuses a group without a name or a value, so only its values need a mark. */
 
@@ -56,11 +58,17 @@ export function parseGroups(source: string): ValueGroup[] | null {
   return exactly(source, groups, writeGroups);
 }
 
+/** The value can be written as `string(…)`, because a lookup never finds the number 7 by the text 7. */
+export function isGroupValue(value: string, variable: CelVariable): boolean {
+  const path = withoutText(value);
+  return PATH_PATTERN.test(path) && path.startsWith(variable);
+}
+
 /** False when the group needs a name, or a value that this kind of expression can read. */
 export function isGroupComplete({ name, values }: ValueGroup, variable: CelVariable): boolean {
   return (
     name.trim() !== '' &&
     values.length > 0 &&
-    values.every((value) => PATH_PATTERN.test(value) && value.startsWith(variable))
+    values.every((value) => isGroupValue(value, variable))
   );
 }

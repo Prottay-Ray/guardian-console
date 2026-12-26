@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowGraph, IssueCode } from '@/api/types';
-import { setRepetition, topologyOf, updateStage } from '@/features/flow-graph';
+import { connect, setRepetition, topologyOf, updateStage } from '@/features/flow-graph';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { isBasic } from './basic-problems';
 import { quickFix } from './quick-fixes';
@@ -36,7 +36,8 @@ describe('quick fixes', () => {
     }));
     const fixed = apply(graph, issue('INVALID_STORAGE', 'storagePolicy', KEYS.complete));
     expect(stageOf(fixed, KEYS.complete)).toMatchObject({
-      storagePolicy: null,
+      // It counts exactly once, which somebody may have wanted.
+      storagePolicy: 'SERVER',
       ttlMs: null,
       contextWhitelist: null,
     });
@@ -88,10 +89,17 @@ describe('quick fixes', () => {
     for (const wrong of [
       issue('INVALID_STORAGE', 'ttlMs', KEYS.create),
       issue('INEXACT_REPETITION', 'validator.repeatMax', KEYS.create),
-      issue('INEXACT_BRANCH', 'storagePolicy', KEYS.create),
     ]) {
       expect(stageOf(apply(graph, wrong), KEYS.create).storagePolicy).toBe('SERVER');
     }
+  });
+
+  it('lets every next stage count exactly once when only one of them may be taken', () => {
+    const graph = connect(bookingFlow(), KEYS.create, KEYS.complete);
+    const fixed = apply(graph, issue('INEXACT_BRANCH', 'storagePolicy', KEYS.create));
+    expect(stageOf(fixed, KEYS.create).storagePolicy).toBe('CLIENT');
+    expect(stageOf(fixed, KEYS.initiate).storagePolicy).toBe('SERVER');
+    expect(stageOf(fixed, KEYS.complete)).toMatchObject({ storagePolicy: 'SERVER', ttlMs: null });
   });
 
   it('removes a loop and its limits together', () => {

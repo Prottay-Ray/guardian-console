@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import { updateStage, withValidator } from '@/features/flow-graph';
+import { updateStage, withValidator, writeMatcher } from '@/features/flow-graph';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { editorSession } from '@/test/records';
 import { EditorContext, useEditorState } from '../../editor-context';
@@ -22,6 +22,7 @@ function show(graph = bookingFlow(), stageKey = KEYS.verify) {
       <Section stageKey={stageKey} />
     </EditorContext>,
   );
+  return editor;
 }
 
 it('says how long a stage has without a latest time', async () => {
@@ -51,4 +52,28 @@ it('says what counts without a response check, and with one', async () => {
   expect(screen.getByText('Without a check, every status below 400 counts.')).toBeVisible();
   await userEvent.click(screen.getByRole('checkbox', { name: /The status is from 200 to 299/ }));
   expect(screen.queryByText(/below 400|error status/)).not.toBeInTheDocument();
+});
+
+it('offers to check the changing part of the path, and writes it as a text', async () => {
+  const requestMatcher = writeMatcher({ method: 'POST', path: '/trips/{}/pay', conditions: [] });
+  const editor = show(
+    updateStage(bookingFlow(), KEYS.verify, (stage) => ({
+      ...stage,
+      identifier: stage.identifier && { ...stage.identifier, requestMatcher },
+    })),
+  );
+  expect(screen.getByText(/^Nothing checks that \/trips\/\{\} belongs to this run/)).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Check /trips/{}' }));
+  await userEvent.type(
+    screen.getByRole('combobox', { name: 'Condition 1, second value' }),
+    'context.tripId',
+  );
+  const check = () =>
+    editor.store.getState().graph.stages.find((it) => it.stageKey === KEYS.verify)?.validator;
+  expect(check()?.requestValidator).toBe('request.segments[1] == string(context.tripId)');
+  expect(screen.getByRole('combobox', { name: 'Condition 1, second value' })).toHaveValue(
+    'context.tripId',
+  );
+  expect(screen.getByText(/compared as a text$/)).toBeVisible();
+  expect(screen.queryByText(/^Nothing checks/)).not.toBeInTheDocument();
 });

@@ -3,6 +3,7 @@ import type { ResolutionPolicy, Stage } from '@/api/types';
 import { Radio, RadioGroup } from '@/components/ui/choice';
 import { TextButton } from '@/components/ui/text-link';
 import {
+  changingParts,
   lookupSources,
   nameOf,
   parseGroups,
@@ -94,7 +95,13 @@ export function RunSection({ stage }: { stage: Stage }) {
           fitsForm={(source) => parseGroups(source) !== null}
           example={'{"booking": [request.body.bookingId]}'}
         >
-          <GroupsForm value={lookup} onChange={changeLookup} variable="request" sources={sources} />
+          <GroupsForm
+            value={lookup}
+            onChange={changeLookup}
+            variable="request"
+            sources={sources}
+            suggestions={changingParts(stage).map((it) => it.operand)}
+          />
           {sources.withoutIndex.map((source) => (
             <p key={source.stageKey} className="text-xs text-muted">
               {nameOf(source)} does not make its runs findable yet.{' '}

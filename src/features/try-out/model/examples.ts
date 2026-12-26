@@ -109,7 +109,7 @@ export function exampleStep(stage: Stage): StepDraft {
   );
   const cookies = of('cookie').map(({ name, ...it }) => `${name}=${valueOf(it)}`);
   const body = exampleBody(stage, of('body'));
-  const path = (match?.path === '' ? '/' : (match?.path ?? '/')).replace(/\{[^{}/]*\}/g, EXAMPLE);
+  const path = examplePath(match?.path ?? '', validatorOf(stage).requestValidator ?? '');
   return createStep({
     method: match?.method ?? 'GET',
     target: query.length > 0 ? `${path}?${query.join('&')}` : path,
@@ -122,6 +122,15 @@ export function exampleStep(stage: Stage): StepDraft {
     // Whoever only looks up runs is called by another system, such as a payment provider.
     isFromClient: stage.identifier?.resolutionPolicy !== 'IDENTIFIER_ONLY',
   });
+}
+
+function examplePath(path: string, check: string): string {
+  const parts = path.split('/').slice(1);
+  const examples = parts.map((part, index) => {
+    const value = part === '{}' ? literalFor(`request.segments[${index}]`, check) : EXAMPLE;
+    return part.replace(/\{[^{}/]*\}/g, String(value));
+  });
+  return `/${examples.join('/')}`;
 }
 
 /** What a lookup reads from the query and the headers, unless the matcher asks for it anyway. */
@@ -172,7 +181,7 @@ function literalFor(field: string, check: string): unknown {
     ({ left, operator, right }) =>
       left === field && isOperand(right) && ['==', '>=', '<='].includes(operator),
   );
-  return comparison && !/^(?:request|response|context)\b/.test(comparison.right)
+  return comparison && !/^(?:request|response|context|string)\b/.test(comparison.right)
     ? readLiteral(comparison.right)
     : EXAMPLE;
 }

@@ -4,7 +4,9 @@ import { Select } from '@/components/ui/select';
 import { SuggestInput } from '@/components/ui/suggest-input';
 import {
   comparisonProblem,
+  comparedAsText,
   isOperand,
+  shownOperand,
   OPERATORS,
   VARIABLES,
   writeComparisons,
@@ -12,13 +14,14 @@ import {
   type ComparisonProblem,
   type ExpressionKind,
   type Operator,
+  type PathPart,
 } from '@/features/flow-graph';
 import { EmptyBox } from './empty-box';
 import { ROW_STYLES, UnfinishedText } from './unfinished-row';
 import { useFormRows } from './use-form-rows';
 
 const SUGGESTIONS = {
-  request: ['request.body.', 'request.headers.', 'request.query.', 'request.route.'],
+  request: ['request.body.', 'request.headers.', 'request.query.'],
   response: ['response.body.', 'response.statusCode', 'response.headers.'],
   context: ['context.'],
 } as const;
@@ -55,25 +58,51 @@ interface ComparisonsFormProps {
   onChange: (comparisons: Comparison[]) => void;
   /** What it means that there is no condition. */
   emptyText?: string;
+  /** The changing parts of the path. */
+  parts?: readonly PathPart[];
+  /** Those of them that nothing checks yet. */
+  unchecked?: readonly PathPart[];
 }
 
-export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: ComparisonsFormProps) {
-  const suggestions = VARIABLES[kind].flatMap((variable) => SUGGESTIONS[variable]);
+export function ComparisonsForm({
+  kind,
+  comparisons,
+  onChange,
+  emptyText,
+  parts = [],
+  unchecked = [],
+}: ComparisonsFormProps) {
+  const suggestions = [
+    ...parts.map((it) => it.operand),
+    ...VARIABLES[kind].flatMap((variable) => SUGGESTIONS[variable]),
+  ];
   const { form, rows, add, change, remove } = useFormRows({
     stored: comparisons,
     write: writeComparisons,
     onChange,
   });
-  const addButton = (
-    <Button size="sm" onClick={() => add(NEW_COMPARISON)}>
-      <Plus aria-hidden /> Add a condition
-    </Button>
+  const addButtons = (
+    <div className="flex flex-wrap gap-1.5">
+      {unchecked.map(({ operand, upTo }) => (
+        <Button
+          key={operand}
+          size="sm"
+          className="h-auto min-h-7 max-w-full py-1 text-left wrap-anywhere whitespace-normal"
+          onClick={() => add({ ...NEW_COMPARISON, left: operand })}
+        >
+          <Plus aria-hidden /> Check {upTo}
+        </Button>
+      ))}
+      <Button size="sm" onClick={() => add(NEW_COMPARISON)}>
+        <Plus aria-hidden /> Add a condition
+      </Button>
+    </div>
   );
   if (emptyText !== undefined && rows.length === 0) {
     return (
       <EmptyBox>
         {emptyText}
-        {addButton}
+        {addButtons}
       </EmptyBox>
     );
   }
@@ -81,9 +110,10 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
     <div ref={form} className="flex flex-col gap-2">
       {rows.map(({ id, value: comparison }, index) => {
         const problem = comparisonProblem(comparison, kind);
+        const part = parts.find((it) => [comparison.left, comparison.right].includes(it.operand));
         const position = `Condition ${index + 1}`;
         const operand = (side: 'left' | 'right', name: string) => {
-          const value = comparison[side];
+          const value = shownOperand(comparison, side);
           return (
             <SuggestInput
               aria-label={`${position}, ${name}`}
@@ -93,7 +123,7 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
               placeholder={EXAMPLES[kind]?.[side]}
               spellCheck={false}
               className="font-mono text-xs"
-              onChange={(text) => change(id, { ...comparison, [side]: text })}
+              onChange={(text) => change(id, comparedAsText({ ...comparison, [side]: text }))}
             />
           );
         };
@@ -119,11 +149,16 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
                 <X aria-hidden />
               </Button>
             </div>
+            {part && !problem && (
+              <p className="mt-1.5 text-xs text-muted">
+                The last part of <code className="font-mono">{part.upTo}</code>, compared as a text
+              </p>
+            )}
             {problem && <UnfinishedText className="mt-1.5">{PROBLEMS[problem]}</UnfinishedText>}
           </div>
         );
       })}
-      <div>{addButton}</div>
+      {addButtons}
     </div>
   );
 }

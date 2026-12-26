@@ -1,13 +1,11 @@
 import type { Connector, FlowGraph, Stage } from '@/api/types';
 import {
   DEFAULT_VALIDATOR,
-  defaultStorage,
   freeStageName,
-  hasDefaultStorage,
-  hasStorageSettings,
   LIMITS,
+  readyForNext,
   validatorOf,
-  withoutStorage,
+  withoutDefaults,
   withValidator,
 } from './stage';
 
@@ -77,14 +75,11 @@ export function connect(graph: FlowGraph, from: string, to: string): FlowGraph {
   if (from === to) {
     return setRepetition(graph, from, { min: 1, max: null });
   }
-  // From now on the stage passes something on, so it needs a place and a time for that.
-  const ready = updateStage(graph, from, (stage) =>
-    hasStorageSettings(stage) ? stage : { ...stage, ...defaultStorage(stage) },
-  );
+  const ready = updateStage(graph, from, readyForNext);
   return { ...ready, connectors: [...graph.connectors, { fromStageKey: from, toStageKey: to }] };
 }
 
-/** An end stage must not have these settings. Those that somebody chose stay until they decide. */
+/** A last stage must not have these settings. Those that somebody chose stay until they decide. */
 function clearUnusedDefaults(graph: FlowGraph): FlowGraph {
   const leading = new Set(
     graph.connectors.filter((it) => it.fromStageKey !== it.toStageKey).map((it) => it.fromStageKey),
@@ -92,9 +87,7 @@ function clearUnusedDefaults(graph: FlowGraph): FlowGraph {
   return {
     ...graph,
     stages: graph.stages.map((stage) =>
-      hasDefaultStorage(stage) && !leading.has(stage.stageKey)
-        ? withoutStorage(graph, stage)
-        : stage,
+      leading.has(stage.stageKey) ? stage : withoutDefaults(graph, stage),
     ),
   };
 }

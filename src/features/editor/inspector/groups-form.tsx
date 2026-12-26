@@ -1,11 +1,14 @@
 import { Check, Plus, TriangleAlert, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
+import { SuggestInput } from '@/components/ui/suggest-input';
 import {
   isGroupComplete,
+  isGroupValue,
   matchingStages,
   parseGroups,
-  PATH_PATTERN,
+  PATH_PART,
+  withoutText,
   writeGroups,
   type LookupSources,
   type ValueGroup,
@@ -22,12 +25,16 @@ interface GroupsFormProps {
   variable: 'request' | 'context';
   /** Only for lookups: the groups that earlier stages offer. */
   sources?: LookupSources;
+  suggestions?: readonly string[];
 }
 
-const isValue = (value: string, variable: string) =>
-  PATH_PATTERN.test(value) && value.startsWith(variable);
-
-export function GroupsForm({ value, onChange, variable, sources }: GroupsFormProps) {
+export function GroupsForm({
+  value,
+  onChange,
+  variable,
+  sources,
+  suggestions = [],
+}: GroupsFormProps) {
   const { form, rows, add, change, remove } = useFormRows<ValueGroup>({
     stored: parseGroups(value ?? '') ?? [],
     write: writeGroups,
@@ -61,17 +68,16 @@ export function GroupsForm({ value, onChange, variable, sources }: GroupsFormPro
           </div>
           {group.values.map((text, at) => (
             <div key={at} className="flex gap-1.5 pl-3">
-              <Input
+              <SuggestInput
+                suggestions={suggestions}
                 aria-label={`Group ${index + 1}, value ${at + 1}`}
-                aria-invalid={!isValue(text, variable) || undefined}
+                aria-invalid={!isGroupValue(text, variable) || undefined}
                 value={text}
                 placeholder={placeholder}
                 autoComplete="off"
                 spellCheck={false}
                 className="font-mono text-xs"
-                onChange={(event) =>
-                  change(id, { ...group, values: group.values.with(at, event.target.value) })
-                }
+                onChange={(text) => change(id, { ...group, values: group.values.with(at, text) })}
               />
               <Button
                 variant="ghost"
@@ -99,6 +105,13 @@ export function GroupsForm({ value, onChange, variable, sources }: GroupsFormPro
           ) : (
             sources && <Pairing group={group} sources={sources} />
           )}
+          {group.values.some((it) => PATH_PART.test(it)) && (
+            <p className="text-xs text-muted">
+              A part of the path is a text, and the text 7 never finds the number 7. If the service
+              keeps a number, make the run findable by a text, such as{' '}
+              <code className="font-mono">string(context.tripId)</code>.
+            </p>
+          )}
         </div>
       ))}
       <div className="flex flex-wrap gap-1.5">
@@ -122,7 +135,10 @@ export function GroupsForm({ value, onChange, variable, sources }: GroupsFormPro
 
 /** The request usually calls a value the same as the context does. */
 function suggestLookup({ name, values }: ValueGroup): ValueGroup {
-  return { name, values: values.map((value) => value.replace(/^context\b/, 'request.body')) };
+  return {
+    name,
+    values: values.map((value) => withoutText(value).replace(/^context\b/, 'request.body')),
+  };
 }
 
 /** A lookup fails silently at runtime when names or value counts differ, so this is shown here. */

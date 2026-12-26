@@ -7,7 +7,8 @@ import {
   type Comparison,
   type Operator,
 } from './rules';
-import { LITERAL_PATTERN, type ExpressionKind } from './syntax';
+import { PATH_PART } from './path-parts';
+import { LITERAL_PATTERN, withoutText, type ExpressionKind } from './syntax';
 
 const SYMBOLS: Record<Operator, string> = {
   '==': '=',
@@ -75,9 +76,13 @@ function comparisonText(comparison: Comparison, kind: ExpressionKind): string | 
 }
 
 /** `request.body.amount` is `amount`. A response is named, because most checks are about requests. */
-function shortName(operand: string): string {
+function shortName(text: string): string {
+  const operand = withoutText(text);
   if (LITERAL_PATTERN.test(operand)) {
     return operand;
+  }
+  if (PATH_PART.test(operand)) {
+    return 'path';
   }
   const name = operand.split('.').at(-1) ?? operand;
   return operand.startsWith('response.') ? `response ${name}` : name;

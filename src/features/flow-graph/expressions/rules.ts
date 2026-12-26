@@ -5,6 +5,7 @@ import {
   readPart,
   TOKENS,
   VARIABLES,
+  withoutText,
   writeUnfinished,
   type CelVariable,
   type ExpressionKind,
@@ -26,7 +27,7 @@ export interface ResponseCheck {
 }
 
 const SEPARATOR = ' && ';
-const OPERAND = `${TOKENS.PATH}|${TOKENS.STRING}|${TOKENS.NUMBER}|true|false|null|${TOKENS.UNFINISHED}`;
+const OPERAND = `${TOKENS.AS_TEXT}|${TOKENS.PATH}|${TOKENS.STRING}|${TOKENS.NUMBER}|true|false|null|${TOKENS.UNFINISHED}`;
 const COMPARISON = new RegExp(
   String.raw`(${OPERAND}) (==|!=|>=|<=|>|<) (${OPERAND})(${SEPARATOR}|$)`,
   'y',
@@ -44,12 +45,13 @@ export function comparisonProblem(
     return 'operand';
   }
   const canRead = (side: string) =>
-    LITERAL_PATTERN.test(side) || VARIABLES[kind].includes(side.split(/[.[]/, 1)[0] as CelVariable);
+    LITERAL_PATTERN.test(side) ||
+    VARIABLES[kind].includes(withoutText(side).split(/[.[]/, 1)[0] as CelVariable);
   return canRead(left) && canRead(right) ? null : 'variable';
 }
 
 export function isOperand(text: string): boolean {
-  return LITERAL_PATTERN.test(text) || PATH_PATTERN.test(text);
+  return LITERAL_PATTERN.test(text) || PATH_PATTERN.test(withoutText(text));
 }
 
 const writeOperand = (text: string) => (isOperand(text) ? text : writeUnfinished(text));

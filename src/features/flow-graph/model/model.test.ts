@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FlowGraph } from '@/api/types';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import {
+  addStageAfter,
   connect,
   copyStages,
   createStage,
@@ -169,6 +170,21 @@ describe('edits', () => {
     });
   });
 
+  it('give a last stage that counts exactly once a time as soon as something follows', () => {
+    const exact = updateStage(bookingFlow(), KEYS.complete, (it) => ({
+      ...it,
+      storagePolicy: 'SERVER',
+    }));
+    const next = createStage({ serviceId: 1, name: 'Next', position: { x: 0, y: 900 } });
+    const longer = addStageAfter(exact, KEYS.complete, next);
+    expect(stageOf(longer, KEYS.complete)).toMatchObject({
+      storagePolicy: 'SERVER',
+      ttlMs: 1_800_000,
+    });
+    const link = { fromStageKey: KEYS.complete, toStageKey: next.stageKey };
+    expect(stageOf(disconnect(longer, link), KEYS.complete)).toEqual(stageOf(exact, KEYS.complete));
+  });
+
   it('ignores a connector that already exists', () => {
     const graph = bookingFlow();
     expect(connect(graph, KEYS.create, KEYS.initiate)).toBe(graph);
@@ -256,6 +272,10 @@ describe('sameGraph', () => {
       })),
     };
     expect(sameGraph(graph, stored)).toBe(true);
+  });
+
+  it('notices that requests are shared', () => {
+    expect(sameGraph(bookingFlow(), { ...bookingFlow(), sharesRequests: true })).toBe(false);
   });
 
   it('tells keeping all context from keeping none', () => {

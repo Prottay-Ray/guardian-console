@@ -1,5 +1,5 @@
 /** Fields the server knows. It rejects any other field of request and response. */
-export const REQUEST_FIELDS = ['method', 'path', 'headers', 'query', 'body', 'route'] as const;
+export const REQUEST_FIELDS = ['method', 'path', 'headers', 'query', 'body', 'segments'] as const;
 export const RESPONSE_FIELDS = ['statusCode', 'headers', 'body'] as const;
 
 export type ExpressionKind =
@@ -16,15 +16,23 @@ export const VARIABLES: Record<ExpressionKind, readonly CelVariable[]> = {
 };
 
 const STRING = String.raw`"(?:[^"\\\n]|\\["\\nrt])*"`;
-const PATH = String.raw`(?:request|response|context)(?:\.[A-Za-z_]\w*|\[${STRING}\])+`;
+const PATH = String.raw`(?:request|response|context)(?:\.[A-Za-z_]\w*|\[${STRING}\]|\[\d+\])+`;
+/** A value as a text, to compare a number with a text. */
+const AS_TEXT = String.raw`string\(${PATH}\)`;
 const NUMBER = String.raw`-?\d+(?:\.\d+)?`;
 
 export const PATH_PATTERN = new RegExp(`^${PATH}$`);
+export const AS_TEXT_PATTERN = new RegExp(`^string\\((${PATH})\\)$`);
 export const LITERAL_PATTERN = new RegExp(`^(?:${STRING}|${NUMBER}|true|false|null)$`);
+/** What is inside of `string(…)`. Anything else stays as it is. */
+export function withoutText(operand: string): string {
+  return AS_TEXT_PATTERN.exec(operand)?.[1] ?? operand;
+}
+
 /** See `writeUnfinished`. */
 const UNFINISHED = `<${STRING}>`;
 const UNFINISHED_PATTERN = new RegExp(`^${UNFINISHED}$`);
-export const TOKENS = { STRING, PATH, NUMBER, UNFINISHED } as const;
+export const TOKENS = { STRING, PATH, AS_TEXT, NUMBER, UNFINISHED } as const;
 
 const AND = ' && ';
 const CLAUSE_TOKEN = new RegExp(`${STRING}|[()]|${AND}`, 'g');
