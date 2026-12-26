@@ -69,6 +69,25 @@ describe('select', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(12);
     expect(control).toHaveFocus();
   });
+
+  it('stays open when so many options arrive that it gets a search box', async () => {
+    const user = userEvent.setup();
+    const list = (options: SelectOption<number>[]) => (
+      <Select<number | null>
+        aria-label="Service"
+        value={null}
+        options={options}
+        onChange={vi.fn()}
+      />
+    );
+    const { rerender } = render(list(services(3)));
+    await user.click(screen.getByRole('combobox', { name: 'Service' }));
+
+    rerender(list(services(12)));
+
+    expect(screen.getByPlaceholderText('Search')).toHaveFocus();
+    expect(screen.getAllByRole('option')).toHaveLength(12);
+  });
 });
 
 describe('field with suggestions', () => {

@@ -73,12 +73,6 @@ test('a file with other services becomes the next version of a flow', async ({ p
   await dialog.getByLabel('File').setInputFiles(asFile(elsewhere, 'c.json'));
   await dialog.getByRole('button', { name: 'Open in the editor' }).click();
   await dialog.getByRole('combobox', { name: 'service-of-another-installation' }).click();
-  await page
-    .getByPlaceholder(/Search/)
-    .or(page.getByRole('listbox'))
-    .first()
-    .waitFor();
-  await page.keyboard.type(service.name);
   await page.getByRole('option', { name: service.name }).click();
   await expectAccessible(page, 'a choice of services');
   await dialog.getByRole('button', { name: 'Open in the editor' }).click();

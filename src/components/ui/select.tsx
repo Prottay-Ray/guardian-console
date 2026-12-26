@@ -32,12 +32,16 @@ interface SelectProps<T> {
   'aria-invalid'?: true | undefined;
 }
 
+interface OpenState {
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+}
+
 export function Select<T>(props: SelectProps<T>) {
-  return props.options.length > FITS_AT_A_GLANCE ? (
-    <SearchSelect {...props} />
-  ) : (
-    <ListSelect {...props} />
-  );
+  // Options that arrive while the list is open can bring the search box. The list then stays open.
+  const [isOpen, setIsOpen] = useState(false);
+  const List = props.options.length > FITS_AT_A_GLANCE ? SearchSelect : ListSelect;
+  return <List {...props} isOpen={isOpen} setIsOpen={setIsOpen} />;
 }
 
 /** Radix wants text as values, so an option is known by its position. */
@@ -47,8 +51,10 @@ function ListSelect<T>({
   onChange,
   placeholder,
   disabled = false,
+  isOpen,
+  setIsOpen,
   ...trigger
-}: SelectProps<T>) {
+}: SelectProps<T> & OpenState) {
   const current = options.findIndex((option) => option.value === value);
   const choose = (position: string) => {
     const option = options[Number.parseInt(position)];
@@ -60,6 +66,8 @@ function ListSelect<T>({
     <Primitive.Root
       value={current === -1 ? '' : String(current)}
       onValueChange={choose}
+      open={isOpen}
+      onOpenChange={setIsOpen}
       disabled={disabled}
     >
       <Primitive.Trigger asChild>
@@ -95,9 +103,10 @@ function SearchSelect<T>({
   onChange,
   placeholder,
   disabled = false,
+  isOpen,
+  setIsOpen,
   ...trigger
-}: SelectProps<T>) {
-  const [isOpen, setIsOpen] = useState(false);
+}: SelectProps<T> & OpenState) {
   const current = options.findIndex((option) => option.value === value);
   const matches = (position: string, search: string) =>
     options[Number(position)]?.label.toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0;
