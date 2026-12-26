@@ -27,8 +27,12 @@ const STATUSES: Record<AgentTokenStatus, StatusText> = {
     label: 'Revoked',
     tone: 'neutral',
     hasEnded: true,
-    why: ({ revokedAt, revokedByName }) =>
-      revokedAt === null ? '' : `By ${revokedByName ?? 'Guardian'}, ${formatDateTime(revokedAt)}`,
+    why: ({ revokedAt, revokedByName }) => {
+      const when = revokedAt === null ? '' : `, ${formatDateTime(revokedAt)}`;
+      return revokedByName === null
+        ? `Ended by Guardian${when}, because a copy of it was used. Connect the agent again.`
+        : `By ${revokedByName}${when}`;
+    },
   },
   ACCOUNT_CHANGED: {
     label: 'Stopped',

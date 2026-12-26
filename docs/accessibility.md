@@ -103,6 +103,7 @@ Each was done without a mouse, and runs as a test in [keyboard.spec.ts](../e2e/k
 | Switch it off                    | Yes   |                                                                                                                |
 | Add a person                     | Yes   |                                                                                                                |
 | Create a credential              | Yes   | "Done" stays disabled until the box about the secret is ticked, and Tab passes over it until then              |
+| Allow a program that signs in    | Yes   | The focus starts at the top of the page, and never on "Allow"                                                  |
 | Create and revoke an agent token | Yes   | "Done" stays disabled until the box about the token is ticked, as for a credential                             |
 
 In the outline, Enter on a stage leads to its settings, and Escape leads back to the stage.

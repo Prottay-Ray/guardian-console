@@ -33,7 +33,10 @@ export function RevokeDialog({ token, onClose }: { token: AgentToken; onClose: (
         {isOwn ? 'Your agent' : `The agent of ${token.userName}`} loses its access to Guardian at
         once. What it saved and published stays.
       </p>
-      <p>This cannot be undone. To connect the agent again, create a new token.</p>
+      <p>
+        This cannot be undone. To connect the agent again,{' '}
+        {token.browserSignIn ? 'let it sign in once more' : 'create a new token'}.
+      </p>
     </ConfirmDialog>
   );
 }

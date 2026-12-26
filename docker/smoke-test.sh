@@ -84,6 +84,12 @@ expect "$asset" "X-Content-Type-Options: nosniff"
 expect /assets/missing.js "404 Not Found"
 expect /api/v1/auth/me "502 Bad Gateway"
 expect /mcp "502 Bad Gateway"
+expect /mcp/oauth/token "502 Bad Gateway"
+expect /.well-known/oauth-protected-resource/mcp "502 Bad Gateway"
+expect /.well-known/oauth-authorization-server "502 Bad Gateway"
+# A page that asks for a decision must not lie in a page of somebody else, and its address stays here.
+expect "/connect-agent?request=1" "frame-ancestors 'none'"
+expect "/connect-agent?request=1" "Referrer-Policy: no-referrer"
 # Somebody who signs in during an outage gets a page of the console. "wget" follows the redirect to it.
 sign_in='Location: /sign-in?error=DEPENDENCY_UNAVAILABLE&to='
 expect "/api/v1/auth/sso?returnTo=%2Fflows%3Fpage%3D1" "$sign_in%2Fflows%3Fpage%3D1"
@@ -100,6 +106,7 @@ http {
   server {
     listen 8080;
     location / { return 200 "client=\$http_x_forwarded_for;\n"; }
+    location = /mcp/oauth/authorize { return 302 "http://'"$server"':8080/connect-agent?request=1"; }
     location = /mcp {
       default_type text/event-stream;
       limit_rate 60;
@@ -121,6 +128,9 @@ start_of_answer=$(docker exec "$name" timeout 5 wget --quiet --output-document=-
   --header "Authorization: Bearer abc" --header "Mcp-Method: tools/call" http://127.0.0.1:8080/mcp || true)
 echo "$start_of_answer" | contains "token=Bearer abc; method=tools/call;" ||
   fail "/mcp holds the answer of the server back, or changes the headers"
+
+# As the server wrote it, although it begins with the address that the console uses for the server.
+expect /mcp/oauth/authorize "Location: $server_url/connect-agent?request=1"
 
 start --env GUARDIAN_SERVER_URL="$server_url" --env GUARDIAN_TRUSTED_PROXIES="127.0.0.1, 10.9.0.0/16, 2001:db8:1::/64"
 expect_client "$name" http://127.0.0.1:8080 203.0.113.9

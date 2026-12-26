@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { TestProgram } from './support/agent-program';
 import { TestApi, unique } from './support/api';
 
 /** Safari on a Mac only stops at links and buttons when Option is held, unless a setting changes that. */
@@ -224,4 +225,22 @@ test('adds a person and creates a credential without a mouse', async ({ page }) 
   await tabTo(page, 'Done');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('table', { name: 'Credentials for Development' })).toBeVisible();
+});
+
+test('allows a program that signs in without a mouse', async ({ page }) => {
+  const program = await TestProgram.start(page, 'Robot');
+  await page.goto(program.signInAddress());
+  await expect(page.getByLabel('Name')).toHaveValue('Robot');
+  // Enter must not allow anything before somebody has gone through the page.
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Name')).toBeVisible();
+  await tabTo(page, /^Only read/);
+  await tabTo(page, /^Only the projects that I choose/);
+  await page.keyboard.press('ArrowDown', { delay: 50 });
+  await expect(page.getByRole('radio', { name: /^All my projects/ })).toBeChecked();
+  await tabTo(page, 'Allow');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Back in the program' })).toBeVisible();
+  expect(await (await program.connect()).status()).toBe(200);
+  program.stop();
 });

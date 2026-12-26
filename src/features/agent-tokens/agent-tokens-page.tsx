@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
+import { Globe, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { failureText } from '@/api/errors';
 import type { IssuedAgentToken } from '@/api/types';
@@ -10,6 +10,7 @@ import { Page } from '@/components/ui/page';
 import { Tabs } from '@/components/ui/tabs';
 import { useIsAdmin } from '@/features/auth';
 import { PersonFilter } from '@/features/users';
+import { BrowserConnectDialog } from './browser-connect-dialog';
 import { ConnectDialog } from './connect-dialog';
 import { CreateDialog } from './create-dialog';
 import { agentOptionsQuery } from './queries';
@@ -20,6 +21,7 @@ export function AgentTokensPage() {
   const options = useQuery(agentOptionsQuery);
   const { token } = useSearch({ from: '/signed-in/layout/agent-tokens' });
   const [isCreating, setCreating] = useState(false);
+  const [isConnecting, setConnecting] = useState(false);
   // Kept only here, so the secret is gone from memory once the dialog is closed.
   const [issued, setIssued] = useState<IssuedAgentToken | null>(null);
   return (
@@ -29,7 +31,7 @@ export function AgentTokensPage() {
         <div className="flex max-w-3xl flex-col gap-1">
           <p>
             A token lets a coding agent, such as Claude Code, Codex or Cursor, work in Guardian for
-            you.
+            you. An agent that signs in with the browser gets one by itself.
           </p>
           <p>
             An agent can never change Production, accounts, access or credentials, and never delete
@@ -39,9 +41,14 @@ export function AgentTokensPage() {
       }
       actions={
         options.data?.enabled && (
-          <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus aria-hidden /> Create token
-          </Button>
+          <>
+            <Button onClick={() => setCreating(true)}>
+              <Plus aria-hidden /> Create token
+            </Button>
+            <Button variant="primary" onClick={() => setConnecting(true)}>
+              <Globe aria-hidden /> Connect with the browser
+            </Button>
+          </>
         )
       }
     >
@@ -59,6 +66,9 @@ export function AgentTokensPage() {
       )}
       {options.data?.enabled === false && <SwitchedOff isAdmin={isAdmin} />}
       {isAdmin ? <OwnOrAll /> : <TokenList scope="own" linkedId={token} />}
+      {isConnecting && options.data && (
+        <BrowserConnectDialog url={options.data.url} onClose={() => setConnecting(false)} />
+      )}
       {isCreating && (
         <CreateDialog
           onClose={() => setCreating(false)}

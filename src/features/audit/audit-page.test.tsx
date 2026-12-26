@@ -258,6 +258,18 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     { action: 'AGENT_TOKEN_REVOKED', ...onToken, ...toVera },
   ],
   [
+    'Guardian revoked the agent token Claude on my laptop of Vera Viewer, because a copy of it was used',
+    {
+      action: 'AGENT_TOKEN_REVOKED',
+      actorType: 'SYSTEM',
+      actorId: null,
+      actorName: null,
+      systemPart: 'AGENT_SIGN_IN',
+      ...onToken,
+      ...toVera,
+    },
+  ],
+  [
     'Asha Admin did something that this console does not know yet: ' +
       'FLOW_PAUSED the flow Checkout for Vera Viewer in Productionreason: Holiday',
     {

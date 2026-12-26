@@ -4,6 +4,63 @@
  */
 
 export interface paths {
+    "/api/v1/agent-connections/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show what a program asks for
+         * @description The ID is `request` in the address of the page. It is not found after ten minutes, and after the first answer.
+         */
+        get: operations["getAgentConnection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-connections/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let a program act for you
+         * @description With the same limits as a token that you create yourself. It appears in the list of your tokens as soon as the program connects.
+         */
+        post: operations["approveAgentConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-connections/{requestId}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuse what a program asks for */
+        post: operations["denyAgentConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agent-tokens": {
         parameters: {
             query?: never;
@@ -1312,6 +1369,28 @@ export interface components {
         AccessListResponse: {
             items: components["schemas"]["PersonAccessResponse"][];
         };
+        AgentConnectionAnswerResponse: {
+            /** @description Send the browser there at once. The address contains a code that works for a minute, so do not show, store or log it */
+            redirectTo: string;
+        };
+        /** @description What a program asks a person for */
+        AgentConnectionResponse: {
+            /** @description The host that vouches for the program, such as claude.ai. The deployment lists such hosts. Null when the program only described itself */
+            clientHost: string | null;
+            /** @description What the program calls itself. Everybody can choose any name. Null when it said nothing */
+            clientName: string | null;
+            /**
+             * Format: date-time
+             * @description Until when the person can answer
+             */
+            expiresAt: string;
+            /** @description Whether the program only asks for reading. Then it gets nothing more */
+            readOnly: boolean;
+            /** @description Where the person goes after the answer, and with them the access */
+            returnsTo: string;
+            /** @description Whether that is a program on the computer of the person */
+            returnsToOwnComputer: boolean;
+        };
         AgentOptionsResponse: {
             /** @description Whether the deployment lets coding agents connect */
             enabled: boolean;
@@ -1327,6 +1406,10 @@ export interface components {
         AgentTokenResponse: {
             /** @description Whether the agent reaches all projects of the person. Otherwise only those in projects */
             allProjects: boolean;
+            /** @description Whether the person agreed in the browser. Otherwise they created the token in the console */
+            browserSignIn: boolean;
+            /** @description What the program calls itself, which nobody checked. Null when it said nothing */
+            clientName: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1435,7 +1518,7 @@ export interface components {
              * @description Which part of Guardian acted, for SYSTEM. SERVER_START is the first or an emergency administrator from the variables, IDENTITY_PROVIDER what single sign-on decided. Null in entries of earlier releases
              * @enum {string|null}
              */
-            systemPart: "SERVER_START" | "IDENTITY_PROVIDER" | "SCHEDULE" | null;
+            systemPart: "SERVER_START" | "IDENTITY_PROVIDER" | "AGENT_SIGN_IN" | "SCHEDULE" | null;
             /**
              * Format: int32
              * @description The number of the version of the flow, for entries about versions and settings. A setting has it after the change, and one that was removed had it before
@@ -2711,6 +2794,229 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAgentConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentConnectionResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approveAgentConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAgentTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentConnectionAnswerResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    denyAgentConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentConnectionAnswerResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listOwnAgentTokens: {
         parameters: {
             query?: {

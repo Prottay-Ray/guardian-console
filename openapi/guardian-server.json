@@ -60,6 +60,63 @@
         ],
         "type": "object"
       },
+      "AgentConnectionAnswerResponse": {
+        "properties": {
+          "redirectTo": {
+            "description": "Send the browser there at once. The address contains a code that works for a minute, so do not show, store or log it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "redirectTo"
+        ],
+        "type": "object"
+      },
+      "AgentConnectionResponse": {
+        "description": "What a program asks a person for",
+        "properties": {
+          "clientHost": {
+            "description": "The host that vouches for the program, such as claude.ai. The deployment lists such hosts. Null when the program only described itself",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clientName": {
+            "description": "What the program calls itself. Everybody can choose any name. Null when it said nothing",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "description": "Until when the person can answer",
+            "format": "date-time",
+            "type": "string"
+          },
+          "readOnly": {
+            "description": "Whether the program only asks for reading. Then it gets nothing more",
+            "type": "boolean"
+          },
+          "returnsTo": {
+            "description": "Where the person goes after the answer, and with them the access",
+            "type": "string"
+          },
+          "returnsToOwnComputer": {
+            "description": "Whether that is a program on the computer of the person",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clientHost",
+          "clientName",
+          "expiresAt",
+          "readOnly",
+          "returnsTo",
+          "returnsToOwnComputer"
+        ],
+        "type": "object"
+      },
       "AgentOptionsResponse": {
         "properties": {
           "enabled": {
@@ -99,6 +156,17 @@
           "allProjects": {
             "description": "Whether the agent reaches all projects of the person. Otherwise only those in projects",
             "type": "boolean"
+          },
+          "browserSignIn": {
+            "description": "Whether the person agreed in the browser. Otherwise they created the token in the console",
+            "type": "boolean"
+          },
+          "clientName": {
+            "description": "What the program calls itself, which nobody checked. Null when it said nothing",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "createdAt": {
             "format": "date-time",
@@ -179,6 +247,8 @@
         },
         "required": [
           "allProjects",
+          "browserSignIn",
+          "clientName",
           "createdAt",
           "expiresAt",
           "id",
@@ -481,6 +551,7 @@
             "enum": [
               "SERVER_START",
               "IDENTITY_PROVIDER",
+              "AGENT_SIGN_IN",
               "SCHEDULE",
               null
             ],
@@ -4859,6 +4930,295 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/agent-connections/{requestId}": {
+      "get": {
+        "description": "The ID is `request` in the address of the page. It is not found after ten minutes, and after the first answer.",
+        "operationId": "getAgentConnection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentConnectionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Show what a program asks for",
+        "tags": [
+          "Agent connections"
+        ]
+      }
+    },
+    "/api/v1/agent-connections/{requestId}/approve": {
+      "post": {
+        "description": "With the same limits as a token that you create yourself. It appears in the list of your tokens as soon as the program connects.",
+        "operationId": "approveAgentConnection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgentTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentConnectionAnswerResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`, `REAUTHENTICATION_REQUIRED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Let a program act for you",
+        "tags": [
+          "Agent connections"
+        ]
+      }
+    },
+    "/api/v1/agent-connections/{requestId}/deny": {
+      "post": {
+        "operationId": "denyAgentConnection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentConnectionAnswerResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccessDeniedProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Refuse what a program asks for",
+        "tags": [
+          "Agent connections"
+        ]
+      }
+    },
     "/api/v1/agent-tokens": {
       "get": {
         "description": "Newest first, with the ones that no longer work.",
@@ -13372,6 +13732,10 @@
     {
       "description": "Who can see and change a single flow",
       "name": "Flow access"
+    },
+    {
+      "description": "Programs that ask in the browser to act for a person",
+      "name": "Agent connections"
     },
     {
       "description": "Groups of flows, and the services that these flows may use",

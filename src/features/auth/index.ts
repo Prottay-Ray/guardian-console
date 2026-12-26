@@ -1,4 +1,5 @@
 export { ActorName } from './actor-name';
+export { AuthLayout } from './auth-layout';
 export { SessionDialogs, askToConfirm } from './session-dialogs';
 export { SignedInPage } from './signed-in-page';
 export {

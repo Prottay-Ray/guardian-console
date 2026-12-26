@@ -71,6 +71,39 @@ describe('the tokens of a person', () => {
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
+  it('tells apart what a person named and what a program calls itself', async () => {
+    const byBrowser = { browserSignIn: true, clientName: 'Claude Code' };
+    tokens = [
+      agentToken(byBrowser),
+      agentToken({
+        ...byBrowser,
+        id: 7,
+        name: 'Copied',
+        status: 'REVOKED',
+        revokedAt: '2026-01-05T10:00:00Z',
+      }),
+    ];
+    openPage('/agent-tokens');
+    const working = await row(/^Claude on my laptop/);
+    expect(working.getByText(/Signed in with the browser, calls itself/)).toHaveTextContent(
+      'Claude Code',
+    );
+    await click(/^Show 1 token/);
+    expect((await row(/^Copied/)).getByText(/because a copy of it was used/)).toBeInTheDocument();
+  });
+
+  it('says how an agent signs in with the browser', async () => {
+    openPage('/agent-tokens');
+    await click('Connect with the browser');
+    const steps = await dialog('Connect with the browser');
+    expect(steps.getByRole('group', { name: 'Command to add Guardian' })).toHaveTextContent(
+      `claude mcp add --transport http --scope user guardian ${URL_FOR_AGENTS}`,
+    );
+    expect(steps.getByRole('group', { name: 'Command to sign in' })).toHaveTextContent(
+      'claude mcp login guardian',
+    );
+  });
+
   it('keeps those that no longer work out of the way, with the reason', async () => {
     tokens = [
       agentToken({ status: 'ACCOUNT_CHANGED' }),

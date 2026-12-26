@@ -90,6 +90,7 @@ const FIELDS: Record<string, Field> = {
     isSaidWhenNew: true,
   },
   readOnly: { label: 'Can only read', show: yesOrNo, isSaidWhenNew: true },
+  client: { label: 'Calls itself', show: (name) => name, isSaidWhenNew: true },
   expiresAt: { label: 'Expires', show: formatDateTime, isSaidWhenNew: true },
 };
 

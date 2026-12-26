@@ -34,6 +34,9 @@ export type PasswordLinkCheck = Schemas['TokenCheckResponse'];
 export type AuthOptions = Schemas['AuthOptionsResponse'];
 
 /** `enabled` is false when no coding agent can connect, whatever token it has. */
+/** What a program asks a person for that wants to sign in as their agent. */
+export type AgentConnection = Schemas['AgentConnectionResponse'];
+export type AgentConnectionAnswer = Schemas['AgentConnectionAnswerResponse'];
 export type AgentOptions = Schemas['AgentOptionsResponse'];
 /** Lets a coding agent act for a person. An empty `projects` without `allProjects` reaches nothing. */
 export type AgentToken = Schemas['AgentTokenResponse'];

@@ -57,6 +57,18 @@ server {
     proxy_read_timeout 60s;
   }
 
+  # Agents that sign in with the browser. The console follows no redirect and changes none.
+  location /mcp/oauth/ {
+    proxy_pass ${GUARDIAN_SERVER_URL};
+    proxy_redirect off;
+  }
+  location /.well-known/oauth-protected-resource {
+    proxy_pass ${GUARDIAN_SERVER_URL};
+  }
+  location /.well-known/oauth-authorization-server {
+    proxy_pass ${GUARDIAN_SERVER_URL};
+  }
+
   # File names contain a hash of the content, so they never change.
   location /assets/ {
     include /etc/nginx/security-headers.conf;

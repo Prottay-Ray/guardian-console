@@ -21,7 +21,7 @@ pnpm dev                     # http://localhost:3000
 <http://localhost:3000/gallery.html> shows the shared parts, such as buttons and fields. It needs no
 server.
 
-The development server passes `/api` and `/mcp` on to `guardian-server`, because the server has no CORS setup
+The development server passes `/api`, `/mcp` and `/.well-known/oauth-…` on to `guardian-server`, because the server has no CORS setup
 and signs people in with a cookie. For a local server without HTTPS, start it with:
 
 | Variable                                                                 | Value                           |
@@ -117,7 +117,7 @@ docker build --tag guardian-console .
 ```
 
 The image serves the app on port 8080 without root, and passes `/api` on to the server,
-and `/mcp` for coding agents. It only writes
+and `/mcp` and `/.well-known/oauth-…` for coding agents. It only writes
 below `/tmp`, so it can run with a read-only file system:
 
 ```bash

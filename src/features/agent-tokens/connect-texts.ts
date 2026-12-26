@@ -1,6 +1,6 @@
 /*
- * How to connect the common coding agents. Checked on 25 December 2026 against:
- * - https://code.claude.com/docs/en/mcp
+ * How to connect the common coding agents. Checked on 26 December 2026 against:
+ * - https://code.claude.com/docs/en/mcp and `claude mcp login --help`
  * - https://learn.chatgpt.com/docs/extend/mcp and `codex mcp add --help`
  * - https://cursor.com/docs/context/mcp
  *
@@ -14,6 +14,22 @@ export interface ConnectStep {
   /** Names the code for people who cannot see it. */
   label: string;
   code: string;
+}
+
+/** Without a token: the agent opens the browser, and the person agrees there. */
+export function browserStepsFor(url: string): ConnectStep[] {
+  return [
+    {
+      text: 'Add Guardian to Claude Code, for all your projects.',
+      label: 'Command to add Guardian',
+      code: `claude mcp add --transport http --scope user guardian ${quoted(url)}`,
+    },
+    {
+      text: 'Let it sign in. Your browser opens a page of Guardian, where you decide what it can do.',
+      label: 'Command to sign in',
+      code: 'claude mcp login guardian',
+    },
+  ];
 }
 
 export const AGENT_LABELS: Record<AgentKind, string> = {

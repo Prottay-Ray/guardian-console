@@ -128,6 +128,7 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
           of <AffectedUser event={event} />
         </>
       )}
+      {event.systemPart === 'AGENT_SIGN_IN' && ', because a copy of it was used'}
     </>
   ),
   SECRETS_RE_ENCRYPTED: (event) => {

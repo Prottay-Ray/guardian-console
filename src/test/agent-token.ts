@@ -11,6 +11,8 @@ export function agentToken(changes: Partial<AgentToken> = {}): AgentToken {
     userName: 'Eli Editor',
     status: 'ACTIVE',
     readOnly: false,
+    browserSignIn: false,
+    clientName: null,
     allProjects: false,
     projects: [{ id: 1, name: 'Main' }],
     createdAt: CREATED,

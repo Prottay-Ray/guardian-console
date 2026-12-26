@@ -1,6 +1,32 @@
 import { request } from '../client';
-import type { AgentOptions, AgentToken, IssuedAgentToken, NewAgentToken, Page } from '../types';
+import type {
+  AgentConnection,
+  AgentConnectionAnswer,
+  AgentOptions,
+  AgentToken,
+  IssuedAgentToken,
+  NewAgentToken,
+  Page,
+} from '../types';
 import type { PageRequest } from './paging';
+
+/** Programs that want to sign in as the agent of a person. The person decides within ten minutes. */
+export const agentConnectionsApi = {
+  get: (requestId: string) =>
+    request<AgentConnection>('GET', '/api/v1/agent-connections/{requestId}', {
+      path: { requestId },
+    }),
+  /** The answer has a code for the program, so it must not be kept or shown. */
+  approve: (requestId: string, token: NewAgentToken) =>
+    request<AgentConnectionAnswer>('POST', '/api/v1/agent-connections/{requestId}/approve', {
+      path: { requestId },
+      json: token,
+    }),
+  deny: (requestId: string) =>
+    request<AgentConnectionAnswer>('POST', '/api/v1/agent-connections/{requestId}/deny', {
+      path: { requestId },
+    }),
+};
 
 export const agentTokensApi = {
   /** Whether coding agents can connect at all, and to which address. */

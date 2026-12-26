@@ -51,6 +51,7 @@ Left sidebar: Projects, Flows, Services, and for administrators Environments, Us
 | `/master-keys`                       | Which keys encrypt the secrets of credentials, and moving all secrets to the active one | Administrators                                           |
 | `/users`                             | User list with a detail drawer                                                          | Administrators                                           |
 | `/audit`                             | Audit log with filters                                                                  | Administrators                                           |
+| `/connect-agent`                     | A program asks to work as the coding agent of a person: allow it or not                 | Everyone                                                 |
 | `/agent-tokens`                      | Tokens for coding agents: create, connect, revoke                                       | Everyone; those of others are for administrators         |
 | `/account`                           | Profile, theme, change or reset password                                                | Everyone                                                 |
 
@@ -168,6 +169,14 @@ Someone can let a coding agent, such as Claude Code, work in Guardian for them. 
 - **Tokens that never work again are behind a button.** The others say why they do not work at the moment. A token rests when its person has not signed in for 7 days, and the next sign-in wakes it up.
 - **Revoking asks first and applies at once.** Administrators also see and revoke the tokens of everybody.
 - Only administrators have the link from a token to what the agent did, because only they can read the audit log.
+- **An agent can also sign in with the browser.** This is the first choice on the page, because nobody has to copy a secret. The token remains for agents without a browser, and for those that return to an application, such as Cursor. The program opens Guardian, and `/connect-agent` asks the person.
+  - The page is there to be refused. A website or a program that somebody was talked into could have opened it, so it says where the access goes, with which account, and to go on only after having started this oneself.
+  - The name of a program is only what it calls itself, and it stands in quotation marks. Everybody can call a program Claude Code, so nothing on the page sounds as if Guardian knew it. The list of tokens and the audit log say the same.
+  - The form is that of a new token and begins with the least: reading only, and no project chosen when there are several. A program that asks for reading only gets no choice of more.
+  - Nothing is allowed by itself, not even for a program that was allowed before, and the focus is never on "Allow". No other page can show this one in a frame.
+  - The answer has a code for the program. The console sends the browser there and keeps it nowhere. It follows only `http` and `https`, because another address could run code or open an application.
+  - Why a program cannot ask is for everybody to read, also without an account. The text belongs to the console, and an unknown reason counts as a mistake of the program, so a link cannot put words on the page.
+- **Guardian can end a token itself,** when somebody used a part of it twice. The list and the audit log say why, because the person did not do it.
 - When the server has agents switched off, the page says so, and tells administrators which variable switches them on.
 - **What an agent did is never "You".** The lists of versions, settings and publications, what comes next and a conflict while publishing name the agent and its person, in the words of the audit log. Otherwise people would wonder when they did that.
 
@@ -375,7 +384,7 @@ The flow model is its own feature because the version page and the comparison dr
 
 ### API and security rules
 
-- **Same origin.** The server has no CORS setup and uses a `SameSite=Lax` session cookie. Vite proxies both `/api` and `/mcp` in development. In production an nginx image serves the app and proxies `/api` and `/mcp`. It names the address of the browser in `X-Forwarded-For`, and believes that header only from the proxies in `GUARDIAN_TRUSTED_PROXIES`, by the same rules as the server.
+- **Same origin.** The server has no CORS setup and uses a `SameSite=Lax` session cookie. Vite proxies `/api`, `/mcp` and the two addresses below `/.well-known/` that agents ask for in development. In production an nginx image serves the app and proxies the same. It names the address of the browser in `X-Forwarded-For`, and believes that header only from the proxies in `GUARDIAN_TRUSTED_PROXIES`, by the same rules as the server.
 - **CSRF.** Call `/auth/csrf` at start and again after sign-in; send `X-XSRF-TOKEN` on writes. On a 403 `ACCESS_DENIED` for a write, refresh the token and retry once, unless it names a `requiredLevel`: then the access is missing, not the token.
 - **Sign-in** is form-encoded, unlike every other endpoint.
 - **401 has two meanings.** `UNAUTHENTICATED` opens sign-in. `INVALID_CREDENTIALS` is a wrong password and stays on the field.

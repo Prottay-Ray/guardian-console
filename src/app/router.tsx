@@ -8,15 +8,17 @@ import {
   redirect,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
-import { hasCode } from '@/api/errors';
-import type { User } from '@/api/types';
 import { AccountPage } from '@/features/account';
-import { AgentTokensPage, parseAgentTokenSearch } from '@/features/agent-tokens';
+import {
+  AgentTokensPage,
+  ConnectAgentPage,
+  parseAgentTokenSearch,
+  parseConnectionSearch,
+} from '@/features/agent-tokens';
 import { AuditPage, parseAuditSearch } from '@/features/audit';
 import {
   ForgotPasswordPage,
   IdleWarning,
-  meQuery,
   parseSignInSearch,
   SessionDialogs,
   SetPasswordPage,
@@ -34,13 +36,12 @@ import { ServicePage, ServicesPage } from '@/features/services';
 import { UsersPage } from '@/features/users';
 import { parseId } from '@/lib/ids';
 import { AppLayout } from './app-layout';
+import { ForbiddenError, requireAdmin, requireSignIn } from './route-guards';
 import { ForbiddenPage, NotFoundPage, RouteErrorPage } from './status-pages';
 
 interface RouterContext {
   queryClient: QueryClient;
 }
-
-class ForbiddenError extends Error {}
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => (
@@ -79,6 +80,26 @@ const setPasswordRoute = createRoute({
   component: SetPasswordPage,
 });
 
+/** A program sends people here. It is no part of the console, so there is no navigation. */
+const connectAgentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/connect-agent',
+  validateSearch: parseConnectionSearch,
+  // Why a program cannot ask is for everybody, and a request is for somebody who is signed in.
+  beforeLoad: async ({ context, location, search }) => {
+    if (search.request !== undefined) {
+      await requireSignIn(context.queryClient, location.href);
+    }
+  },
+  component: () => (
+    <>
+      <ConnectAgentPage />
+      {connectAgentRoute.useSearch().request !== undefined && <IdleWarning />}
+    </>
+  ),
+  errorComponent: RouteErrorPage,
+});
+
 const signedInRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'signed-in',
@@ -88,18 +109,9 @@ const signedInRoute = createRoute({
       <IdleWarning />
     </>
   ),
-  beforeLoad: async ({ context, location }) => {
-    try {
-      return { me: await context.queryClient.query({ ...meQuery, staleTime: 'static' }) };
-    } catch (error) {
-      if (hasCode(error, 'UNAUTHENTICATED')) {
-        const to = location.href === '/' ? undefined : location.href;
-        // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's API.
-        throw redirect({ to: '/sign-in', search: { to } });
-      }
-      throw error;
-    }
-  },
+  beforeLoad: async ({ context, location }) => ({
+    me: await requireSignIn(context.queryClient, location.href),
+  }),
   errorComponent: RouteErrorPage,
 });
 
@@ -257,6 +269,7 @@ const routeTree = rootRoute.addChildren([
   providerDoneRoute,
   forgotPasswordRoute,
   setPasswordRoute,
+  connectAgentRoute,
   signedInRoute.addChildren([
     editorRoute,
     layoutRoute.addChildren([
@@ -297,13 +310,6 @@ declare module '@tanstack/react-router' {
 /** Keeps the navigation, so that people can go on from here. */
 function AdminErrorPage(props: ErrorComponentProps) {
   return props.error instanceof ForbiddenError ? <ForbiddenPage /> : <RouteErrorPage {...props} />;
-}
-
-/** What people may do elsewhere depends on their access to a project or a flow, not on their role. */
-function requireAdmin(user: User): void {
-  if (user.role !== 'ADMIN') {
-    throw new ForbiddenError('This page is only for administrators');
-  }
 }
 
 function numericParam<const Name extends string>(name: Name) {
