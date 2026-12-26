@@ -51,8 +51,9 @@ function StepsUntilDone({ onHide }: { onHide: () => void }) {
       <UnsavedFlows />
       <Steps
         serviceIds={services.map(({ id }) => id)}
-        flow={published[0] ?? flows[0]}
+        flow={arrival.broken ?? published[0] ?? flows[0]}
         waitingFor={arrival.waitingFor}
+        isBroken={arrival.broken !== undefined}
         onHide={onHide}
       />
     </>
@@ -74,7 +75,7 @@ function useArrival(flows: readonly Flow[]) {
   const rollouts = useQueries({
     queries: places.map((query) => ({ ...query, refetchInterval })),
   });
-  const parts = rollouts.flatMap((it) => it.data ?? []);
+  const parts = rollouts.flatMap((it) => it.data?.items ?? []);
   const serviceIds = [...new Set(parts.map((it) => it.serviceId))];
   const connections = useQueries({ queries: serviceIds.map(connectionsQuery) });
   if ([...rollouts, ...connections].some((it) => it.isPending)) {
@@ -87,11 +88,17 @@ function useArrival(flows: readonly Flow[]) {
     )?.lastSeenAt;
     return setting !== undefined && isAfter(seen, setting);
   };
+  const broken = parts.find((it) => it.problems.length > 0);
   return {
-    hasArrived: parts.some((it) => it.updatedInstances > 0 || wasThere(it)),
-    waitingFor: parts.find((it) => it.connectedInstances === 0) ?? parts[0],
+    // Whoever has the flow but cannot use all of it protects less than people believe.
+    hasArrived: parts.some((it) => works(it) || (it.connectedInstances === 0 && wasThere(it))),
+    broken: flows.find((flow) => flow.settings.some((it) => broken?.settingId === it.id)),
+    waitingFor: parts.find((it) => it.connectedInstances === 0) ?? (broken ? undefined : parts[0]),
   };
 }
+
+const works = ({ updatedInstances, reportingInstances, problems }: ServiceRollout) =>
+  updatedInstances > 0 && reportingInstances > 0 && problems.length === 0;
 
 const isAfter = (seen: string | null | undefined, { publishedAt }: FlowSetting) =>
   typeof seen === 'string' && Date.parse(seen) > Date.parse(publishedAt);
@@ -101,10 +108,12 @@ interface StepsProps {
   flow: Flow | undefined;
   /** A service that has to connect before the published flow checks anything. */
   waitingFor: ServiceRollout | undefined;
+  /** A running service has the published flow, but cannot do everything in it. */
+  isBroken: boolean;
   onHide: () => void;
 }
 
-function Steps({ serviceIds, flow, waitingFor, onHide }: StepsProps) {
+function Steps({ serviceIds, flow, waitingFor, isBroken, onHide }: StepsProps) {
   const [dialog, setDialog] = useState<'service' | 'flow' | null>(null);
   const isPublished = (flow?.settings.length ?? 0) > 0;
   const firstService = waitingFor?.serviceId ?? serviceIds[0];
@@ -129,7 +138,7 @@ function Steps({ serviceIds, flow, waitingFor, onHide }: StepsProps) {
         ? 'The flow is published, but no running instance has it yet, so it checks nothing. Generate a credential, give it to the Guardian SDK in the service, and start the service.'
         : 'Generate a credential for Development, give it to the Guardian SDK in the service, and start the service. The flow can be built before that.',
       // Once a flow is published, only a service that has it counts, and then these steps are over.
-      isDone: wasSeen && !isPublished,
+      isDone: wasSeen && (!isPublished || (isBroken && !waitingFor)),
       action: (look) =>
         firstService !== undefined && (
           <Button {...look} asChild>
@@ -159,15 +168,21 @@ function Steps({ serviceIds, flow, waitingFor, onHide }: StepsProps) {
         ),
     },
     {
-      title: 'Publish it to Development',
-      text: 'Begin with the mode Monitor. Guardian then reports what it would block, and lets every request through.',
-      isDone: isPublished,
+      title: isBroken ? 'Correct what does not work' : 'Publish it to Development',
+      text: isBroken
+        ? 'The flow is published, but it does not protect everything yet. The page of the flow says what is wrong and what to do.'
+        : 'Begin with the mode Monitor. Guardian then reports what it would block, and lets every request through.',
+      isDone: isPublished && !isBroken,
       action: (look) =>
         flow &&
         isFinalized && (
           <Button {...look} asChild>
-            <Link to="/flows/$flowId" params={{ flowId: flow.id }} search={{ tab: 'environments' }}>
-              Choose where it runs
+            <Link
+              to="/flows/$flowId"
+              params={{ flowId: flow.id }}
+              search={{ tab: isBroken ? 'overview' : 'environments' }}
+            >
+              {isBroken ? 'See what is wrong' : 'Choose where it runs'}
             </Link>
           </Button>
         ),

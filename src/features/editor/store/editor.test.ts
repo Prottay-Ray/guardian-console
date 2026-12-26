@@ -19,6 +19,8 @@ const version: FlowVersion = {
   revision: 0,
   status: 'DRAFT',
   contextPropagationEnabled: true,
+  sharesRequests: false,
+  randomId: null,
   createdBy: 1,
   createdByName: 'Asha Admin',
   modifiedBy: 1,

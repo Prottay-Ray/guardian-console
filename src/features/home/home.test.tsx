@@ -4,16 +4,8 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, Service, ServiceConnections } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import {
-  connections,
-  flow,
-  flowVersion,
-  project,
-  service,
-  serviceRollout,
-  setting,
-  user,
-} from '@/test/records';
+import { instanceProblem, serviceRollout } from '@/test/health-records';
+import { connections, flow, flowVersion, project, service, setting, user } from '@/test/records';
 import { api, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -107,9 +99,27 @@ describe('the first steps', () => {
   const arrived = (updatedInstances: number, connectedInstances = updatedInstances) =>
     server.use(
       get('/flows/3/environments/1/rollout', {
+        stages: [],
         items: [serviceRollout({ connectedInstances, updatedInstances })],
       }),
     );
+
+  it('stay while the running service cannot do everything in the flow', async () => {
+    show([service()], seen, [published]);
+    server.use(
+      get('/flows/3/environments/1/rollout', {
+        stages: [],
+        items: [serviceRollout({ problems: [instanceProblem()] })],
+      }),
+    );
+    const list = await steps();
+    expect(list.getByRole('heading', { name: 'Correct what does not work' })).toBeInTheDocument();
+    expect(list.getByRole('link', { name: 'See what is wrong' })).toHaveAttribute(
+      'href',
+      '/flows/3?tab=overview',
+    );
+    expect(doneCount()).toBe(3);
+  });
 
   it('stay after publishing, and lead to the service that has to connect', async () => {
     show([service({ id: 4, name: 'other' }), service()], seen, [flow({ id: 9 }), published]);

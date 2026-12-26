@@ -21,13 +21,30 @@ export {
   flowQuery,
   flowsQuery,
   forgetFlow,
+  publicationCheckQuery,
   publicationsQuery,
   refreshFlows,
   rolloutQuery,
   versionQuery,
   versionsQuery,
 } from './queries';
-export { RolloutState, useRollout } from './rollout-state';
+export {
+  healthOf,
+  healthSummary,
+  problemTextOf,
+  stageNames,
+  stagesWithoutRequest,
+  type Health,
+  type HealthProblem,
+} from './health';
+export {
+  HealthProblems,
+  HealthState,
+  HealthSummaryLine,
+  SettingProblems,
+  silenceText,
+} from './health-state';
+export { useHealth } from './use-health';
 export { SessionNotice } from './session-notice';
 export { audienceText, effectiveFrom, environmentsRunning, settingsIn } from './settings';
 export { TakesEffect } from './takes-effect';

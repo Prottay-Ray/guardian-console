@@ -1,0 +1,47 @@
+import { expect, it } from 'vitest';
+import type { PublicationState } from '@/api/types';
+import { stageActivity } from '@/test/health-records';
+import { ENVIRONMENTS, publicationState } from '@/test/records';
+import { requestsFact } from './publish-facts';
+import { effectOnRequests } from './publish-plan';
+
+const state = (changes: Partial<PublicationState>) =>
+  publicationState({ enabled: true, ...changes });
+const enforced = state({ enforcementMode: 'ENFORCE' });
+
+it('says whose run has to start again when Monitor becomes Enforce', () => {
+  const text = effectOnRequests(state({ enforcementMode: 'MONITOR' }), enforced);
+  expect(text).toMatch(/^Guardian will block requests that break this flow/);
+  expect(text).toMatch(/Users whose run has already broken the flow have to start it again/);
+});
+
+it('recommends Monitor first after a time without checks', () => {
+  const text = effectOnRequests(state({ enforcementMode: 'DISABLED' }), enforced);
+  expect(text).toMatch(/everyone in the middle of the flow has to start it again/);
+  expect(text).toMatch(/Choose Monitor first/);
+  expect(effectOnRequests(null, enforced)).toMatch(/Consider Monitor first/);
+});
+
+it('never promises to block while something is known to not work', () => {
+  const text = effectOnRequests(null, enforced, true);
+  expect(text).toMatch(/^Enforce would not protect the whole flow/);
+  expect(text).not.toMatch(/will block/);
+});
+
+it('says where no request has come, and that nothing is known without a place', () => {
+  const [development, , production] = ENVIRONMENTS as [never, never, never];
+  const health = {
+    problems: [],
+    missing: [],
+    silent: [],
+    late: [],
+    connected: [],
+    isWorking: true,
+    stages: [stageActivity(), stageActivity({ stageName: 'Confirm', lastRequestAt: null })],
+  };
+  expect(requestsFact(production, [{ environment: development, health }])).toEqual({
+    text: 'No request yet at Confirm in Development',
+    isWarning: true,
+  });
+  expect(requestsFact(production, [])).toEqual({ text: 'Not known', isWarning: true });
+});

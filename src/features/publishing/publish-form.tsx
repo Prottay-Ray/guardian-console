@@ -18,7 +18,7 @@ const MODES: readonly EnforcementMode[] = ['MONITOR', 'ENFORCE', 'DISABLED'];
 
 /** What to publish, where, for whom and in which mode. */
 export function PublishForm({ flow, publishing }: { flow: Flow; publishing: Publishing }) {
-  const { input, change, finalized, version, environments, environment, isProduction } = publishing;
+  const { input, change, finalized, version, environments, environment, isProtected } = publishing;
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -35,7 +35,10 @@ export function PublishForm({ flow, publishing }: { flow: Flow; publishing: Publ
         </Field>
         <Field
           label="Environment"
-          hint={!hasAccess(flow, 'MANAGER') && 'Only managers can publish to Production.'}
+          hint={
+            !hasAccess(flow, 'MANAGER') &&
+            'Only managers can publish to Production and other protected environments.'
+          }
         >
           {(control) => (
             <Select
@@ -48,7 +51,7 @@ export function PublishForm({ flow, publishing }: { flow: Flow; publishing: Publ
           )}
         </Field>
       </div>
-      {!isProduction && <AudienceFields publishing={publishing} />}
+      {!isProtected && <AudienceFields publishing={publishing} />}
       <ModeFields version={version} mode={publishing.mode} onChange={(mode) => change({ mode })} />
       <Field label="Comment (optional)" hint="Shown in the history.">
         {(control) => (

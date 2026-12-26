@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, FlowSetting } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
-import { flow, flowVersion, serviceRollout, setting, user } from '@/test/records';
+import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
+import { flow, flowVersion, setting, user } from '@/test/records';
 import { api, problem, serverBusy, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -148,7 +149,7 @@ describe('publishing a version', () => {
     const away = { settingId: 101, connectedInstances: 0, updatedInstances: 0 };
     server.use(
       get('/auth/me', user({ role: 'ADMIN' })),
-      get('/flows/3/environments/1/rollout', { items: [serviceRollout(away)] }),
+      get('/flows/3/environments/1/rollout', { stages: [], items: [serviceRollout(away)] }),
     );
     await publishTo('Development');
     await click('Publish to Development');
@@ -206,6 +207,7 @@ describe('publishing a version', () => {
   it('says after the last environment, too, who has the version already', async () => {
     server.use(
       get('/flows/3/environments/3/rollout', {
+        stages: [],
         items: [serviceRollout({ settingId: 101, updatedInstances: 1 })],
       }),
     );
@@ -222,7 +224,9 @@ describe('publishing a version', () => {
   it('does not offer Production to an editor', async () => {
     current = { ...current, accessLevel: 'EDITOR' };
     const form = await publishTo('Staging');
-    expect(form.getByText('Only managers can publish to Production.')).toBeInTheDocument();
+    expect(
+      form.getByText('Only managers can publish to Production and other protected environments.'),
+    ).toBeInTheDocument();
     await userEvent.click(form.getByRole('combobox', { name: 'Environment' }));
     const options = (await screen.findAllByRole('option')).map((it) => it.textContent);
     expect(options).toEqual(['Development', 'Staging']);
@@ -276,6 +280,62 @@ describe('publishing a version', () => {
     await click('Publish to Development');
     expect(await dialog().findByText(/Create booking: uses a service/)).toBeInTheDocument();
     expect(dialog().getByRole('link', { name: 'Services of Main' })).toBeInTheDocument();
+  });
+});
+
+describe('publishing what is known to not work', () => {
+  const runsInStaging = () => {
+    current = flow({
+      accessLevel: 'MANAGER',
+      settings: [setting({ id: 12, environmentId: 2, versionId: 8, version: 2 })],
+    });
+  };
+
+  it('warns about a service that would answer with an error, before it is published', async () => {
+    server.use(
+      get('/flows/3/environments/3/publication-check', {
+        warnings: [
+          {
+            code: 'SERVER_STORAGE_MISSING',
+            message: 'Set `guardian.redis.url` in booking-service',
+            serviceId: 5,
+            serviceName: 'booking-service',
+            instances: 2,
+          },
+        ],
+      }),
+    );
+    const form = await publishTo('Production');
+    expect(
+      await form.findByText('Version 2 would not work completely in Production'),
+    ).toBeInTheDocument();
+    expect(form.getByText(/guardian\.redis\.url/)).toBeInTheDocument();
+  });
+
+  it('tells for Production what already does not work in Staging', async () => {
+    runsInStaging();
+    server.use(
+      get('/flows/3/environments/2/rollout', {
+        items: [serviceRollout({ settingId: 12, problems: [instanceProblem()] })],
+        stages: [stageActivity({ settingId: 12 })],
+      }),
+    );
+    const form = await publishTo('Production');
+    expect(
+      await form.findByText('Version 2 does not work completely in Staging'),
+    ).toBeInTheDocument();
+    expect(form.getByText('Initiate payment')).toBeInTheDocument();
+    expect(form.getByText('1 of 2 instances')).toBeInTheDocument();
+  });
+
+  it('says that nothing is known when the server cannot tell', async () => {
+    server.use(
+      http.get(api('/flows/3/environments/3/publication-check'), () =>
+        problem(403, 'ACCESS_DENIED'),
+      ),
+    );
+    const form = await publishTo('Production');
+    expect(await form.findByText(/so nothing is known about that/)).toBeInTheDocument();
   });
 });
 

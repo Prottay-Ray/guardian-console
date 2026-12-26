@@ -66,6 +66,7 @@ function Canvas({
   issues,
   marks,
   tries,
+  health,
   selection,
   onSelectionChange,
   editing = null,
@@ -81,8 +82,8 @@ function Canvas({
   const isDragging = useRef(false);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const view = useMemo(
-    () => ({ graph, serviceNames, issues, marks, tries }),
-    [graph, serviceNames, issues, marks, tries],
+    () => ({ graph, serviceNames, issues, marks, tries, health }),
+    [graph, serviceNames, issues, marks, tries, health],
   );
   const { nodes, edges, setNodes } = useElements(view);
 

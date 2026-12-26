@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useRef, useState } from 'react';
-import type { Environment, Flow, FlowGraph, FlowVersion } from '@/api/types';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Environment, Flow, FlowGraph, FlowSetting, FlowVersion } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
 import { Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
@@ -18,10 +18,12 @@ import {
   StageFacts,
   stagesInOrder,
 } from '@/features/flow-graph';
+import { healthOf, rolloutQuery } from '@/features/flows';
 import { useServiceNames } from '@/features/services';
 import { drawnVersionQuery } from '@/features/versions';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { shownVersion } from './shown-version';
+import { healthMarks, StageHealth } from './stage-health';
 import { WhatComesNext } from './what-comes-next';
 import { WhereItRuns } from './where-it-runs';
 
@@ -37,7 +39,7 @@ export function FlowOverview({ flow, versions }: FlowOverviewProps) {
   if (!environments.data) {
     return <QueryPanel query={environments}>{() => null}</QueryPanel>;
   }
-  const { version, environment } = shownVersion(flow, environments.data, versions);
+  const { version, environment, setting } = shownVersion(flow, environments.data, versions);
   return (
     version && (
       <Overview
@@ -48,6 +50,7 @@ export function FlowOverview({ flow, versions }: FlowOverviewProps) {
         environments={environments.data}
         shown={version}
         runsIn={environment}
+        setting={setting}
       />
     )
   );
@@ -58,17 +61,29 @@ interface OverviewProps extends FlowOverviewProps {
   shown: FlowVersion;
   /** The environment that the version was chosen for. */
   runsIn: Environment | undefined;
+  setting: FlowSetting | undefined;
 }
 
-function Overview({ flow, versions, environments, shown, runsIn }: OverviewProps) {
+function Overview({ flow, versions, environments, shown, runsIn, setting }: OverviewProps) {
   // Without room for both, a canvas would also catch the finger that scrolls the page.
   const isWide = useMediaQuery('(min-width: 64rem)');
   const detail = useQuery(drawnVersionQuery(flow.id, shown.id));
   const serviceNames = useServiceNames();
   const [selection, setSelection] = useState(NO_SELECTION);
+  const health = useShownHealth(flow.id, setting);
   const facts = useRef<HTMLDivElement>(null);
   const graph = detail.data?.graph;
   const selected = isWide && graph?.stages.find((it) => it.stageKey === selection.stageKeys[0]);
+
+  const healthOfStage = (stageKey: string) =>
+    health && setting && runsIn ? (
+      <StageHealth
+        health={health.health}
+        mode={setting.enforcementMode}
+        stageKey={stageKey}
+        place={runsIn.name}
+      />
+    ) : null;
 
   const picture = (
     <div className="flex min-w-0 flex-col">
@@ -94,11 +109,12 @@ function Overview({ flow, versions, environments, shown, runsIn }: OverviewProps
             label={`Stages of version ${shown.version}`}
             graph={graph}
             serviceNames={serviceNames}
+            health={health?.marks}
             selection={selection}
             onSelectionChange={setSelection}
           />
         ) : (
-          <StageList graph={graph} serviceNames={serviceNames} />
+          <StageList graph={graph} serviceNames={serviceNames} healthOfStage={healthOfStage} />
         )}
       </div>
     </div>
@@ -129,6 +145,7 @@ function Overview({ flow, versions, environments, shown, runsIn }: OverviewProps
               graph={graph}
               stage={selected}
               serviceName={serviceNameOf({ serviceNames }, selected.serviceId)}
+              health={healthOfStage(selected.stageKey)}
             />
           </div>
         ) : (
@@ -149,12 +166,28 @@ function Overview({ flow, versions, environments, shown, runsIn }: OverviewProps
   );
 }
 
+/** What is known about the version that is drawn. Where the flow shows its state, it is kept up to date. */
+function useShownHealth(flowId: number, setting: FlowSetting | undefined) {
+  const rollout = useQuery({
+    ...rolloutQuery(flowId, setting?.environmentId ?? 0),
+    enabled: setting !== undefined,
+  }).data;
+  return useMemo(() => {
+    if (!rollout || !setting) {
+      return undefined;
+    }
+    const health = healthOf(setting, rollout);
+    return { health, marks: healthMarks(health) };
+  }, [rollout, setting]);
+}
+
 interface StageListProps {
   graph: FlowGraph;
   serviceNames: ReadonlyMap<number, string>;
+  healthOfStage: (stageKey: string) => ReactNode;
 }
 
-function StageList({ graph, serviceNames }: StageListProps) {
+function StageList({ graph, serviceNames, healthOfStage }: StageListProps) {
   const facts = factsOf(graph, serviceNames);
   return (
     <ol aria-label="Stages" className="divide-y divide-line">
@@ -162,6 +195,7 @@ function StageList({ graph, serviceNames }: StageListProps) {
         <li key={stage.stageKey} className="px-5 py-3">
           <h3 className="break-words">{nameOf(stage)}</h3>
           <StageFacts stage={stage} facts={facts} />
+          {healthOfStage(stage.stageKey)}
         </li>
       ))}
     </ol>

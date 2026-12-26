@@ -59,11 +59,24 @@ export const publicationsQuery = (flowId: number, environmentId?: number) =>
       ),
   });
 
-/** How far the settings of an environment have arrived. */
+/** How far the settings of an environment have arrived, and what does not work there. */
 export const rolloutQuery = (flowId: number, environmentId: number) =>
   queryOptions({
     queryKey: [...flowKey(flowId), 'rollout', environmentId],
-    queryFn: async () => (await flowsApi.getRollout(flowId, environmentId)).items,
+    queryFn: () => flowsApi.getRollout(flowId, environmentId),
+    staleTime: 0,
+  });
+
+/** What the instances that would get a version could not do with it. */
+export const publicationCheckQuery = (
+  flowId: number,
+  environmentId: number,
+  version: { versionId: number; audienceIds: readonly string[] },
+) =>
+  queryOptions({
+    queryKey: [...flowKey(flowId), 'publication-check', environmentId, version],
+    queryFn: () => flowsApi.checkPublication(flowId, environmentId, version),
+    // Somebody may have corrected a service a moment ago.
     staleTime: 0,
   });
 

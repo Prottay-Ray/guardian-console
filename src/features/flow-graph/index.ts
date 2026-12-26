@@ -6,6 +6,7 @@ export {
   SERVICE_DRAG_TYPE,
   type CanvasEditing,
   type ChangeMark,
+  type HealthMark,
   type IssueCounts,
   type Point,
   type Selection,

@@ -1,14 +1,14 @@
 import type { Tone } from '@/components/ui/badge';
-import type { ChangeMark, TryMark } from './types';
+import type { StageMark } from './types';
 
-export const STAGE_MARKS: Record<
-  ChangeMark | TryMark,
-  { label: string; tone: Tone; className: string }
-> = {
+export const STAGE_MARKS: Record<StageMark, { label: string; tone: Tone; className: string }> = {
   added: { label: 'Added', tone: 'success', className: 'border-success' },
   removed: { label: 'Removed', tone: 'danger', className: 'border-danger border-dashed' },
   changed: { label: 'Changed', tone: 'warning', className: 'border-warning' },
   done: { label: 'Done', tone: 'success', className: 'border-success' },
   blocked: { label: 'Blocked', tone: 'danger', className: 'border-danger' },
+  broken: { label: 'Does not work', tone: 'danger', className: 'border-danger' },
+  absent: { label: 'Not connected', tone: 'warning', className: 'border-warning border-dashed' },
+  idle: { label: 'No request yet', tone: 'neutral', className: 'border-dashed' },
   notCounted: { label: 'Not counted', tone: 'warning', className: 'border-warning' },
 };

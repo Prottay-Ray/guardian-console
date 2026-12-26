@@ -1,4 +1,4 @@
-import type { Environment, EnvironmentType, Flow, FlowVersion } from '@/api/types';
+import type { Environment, EnvironmentType, Flow, FlowSetting, FlowVersion } from '@/api/types';
 import { settingsIn } from '@/features/flows';
 import { known } from '@/lib/known';
 
@@ -17,15 +17,20 @@ export function shownVersion(
   flow: Flow,
   environments: readonly Environment[],
   versions: readonly FlowVersion[],
-): { version: FlowVersion | undefined; environment: Environment | undefined } {
+): {
+  version: FlowVersion | undefined;
+  environment: Environment | undefined;
+  /** What the version was chosen for. */
+  setting: FlowSetting | undefined;
+} {
   const byImportance = environments.toSorted((a, b) => rankOf(a) - rankOf(b));
   for (const environment of byImportance) {
     // The setting for the whole environment comes first.
     const setting = settingsIn(flow, environment.id).find((it) => it.enabled);
     const version = setting && versions.find((it) => it.id === setting.versionId);
     if (version) {
-      return { version, environment };
+      return { version, environment, setting };
     }
   }
-  return { version: versions[0], environment: undefined };
+  return { version: versions[0], environment: undefined, setting: undefined };
 }

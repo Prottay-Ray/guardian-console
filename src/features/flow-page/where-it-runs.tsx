@@ -8,9 +8,11 @@ import {
   effectiveFrom,
   MODE_EFFECTS,
   ModeLabel,
-  RolloutState,
+  HealthState,
   settingsIn,
+  SettingProblems,
   TakesEffect,
+  useHealth,
 } from '@/features/flows';
 import { known } from '@/lib/known';
 
@@ -72,6 +74,7 @@ function SettingsLink({ flow, children }: { flow: Flow; children: ReactNode }) {
 
 function Setting({ flow, setting }: { flow: Flow; setting: FlowSetting }) {
   const isForAll = setting.audienceIds.length === 0;
+  const { health } = useHealth({ flowId: flow.id, setting });
   return (
     <div className="mt-0.5">
       {!isForAll && (
@@ -92,10 +95,17 @@ function Setting({ flow, setting }: { flow: Flow; setting: FlowSetting }) {
         )}
         <TakesEffect at={effectiveFrom([setting])} />
       </div>
-      {setting.enabled && isForAll && (
+      {/* Only what is true at every stage and in every instance. */}
+      {setting.enabled && isForAll && health?.isWorking && (
         <p className="text-xs text-muted">{known(MODE_EFFECTS, setting.enforcementMode)}</p>
       )}
-      <RolloutState flowId={flow.id} setting={setting} />
+      <SettingProblems
+        flowId={flow.id}
+        setting={setting}
+        title={`Version ${setting.version} does not work completely`}
+        className="my-1.5"
+      />
+      <HealthState flowId={flow.id} setting={setting} />
     </div>
   );
 }

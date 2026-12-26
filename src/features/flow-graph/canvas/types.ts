@@ -20,6 +20,11 @@ export type ChangeMark = 'added' | 'removed' | 'changed';
 /** What happened at a stage when someone tried requests. */
 export type TryMark = 'done' | 'blocked' | 'notCounted';
 
+/** Whether a stage works where the flow runs. One that works has no mark. */
+export type HealthMark = 'broken' | 'absent' | 'idle';
+
+export type StageMark = ChangeMark | TryMark | HealthMark;
+
 export interface IssueCounts {
   errors: number;
   warnings: number;

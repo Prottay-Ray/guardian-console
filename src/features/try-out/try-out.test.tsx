@@ -105,11 +105,12 @@ it('goes through the whole flow, says why a stage is blocked and leads to its ch
       requestCheck: {
         result: 'FALSE',
         parts: [
-          { start: 0, end: 20, result: 'TRUE', reads: [] },
+          { start: 0, end: 20, result: 'TRUE', mixesTextAndNumber: false, reads: [] },
           {
             start: 24,
             end: 60,
             result: 'FALSE',
+            mixesTextAndNumber: false,
             reads: [
               { name: 'request.body.amount', value: 500, missing: false, shortened: false },
               { name: 'context.price', value: null, missing: true, shortened: false },
@@ -148,11 +149,12 @@ it('warns when no stage matches, and shows which part of the closest one did not
         evaluation: {
           result: 'FALSE',
           parts: [
-            { start: 0, end: 24, result: 'TRUE', reads: [] },
+            { start: 0, end: 24, result: 'TRUE', mixesTextAndNumber: false, reads: [] },
             {
               start: 28,
               end: 57,
               result: 'FALSE',
+              mixesTextAndNumber: false,
               reads: [
                 { name: 'request.path', value: '/payment', missing: false, shortened: false },
               ],

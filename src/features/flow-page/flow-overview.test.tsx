@@ -4,7 +4,8 @@ import { http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, FlowVersion } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { bookingFlow } from '@/test/booking-flow';
+import { bookingFlow, KEYS } from '@/test/booking-flow';
+import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
 import { flow, flowVersion, setting } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
@@ -45,7 +46,66 @@ describe('the first view of a flow', () => {
     expect(next.queryByRole('link')).not.toBeInTheDocument();
   });
 
+  const inProduction = setting({
+    id: 13,
+    environmentId: PRODUCTION,
+    versionId: 1,
+    enforcementMode: 'ENFORCE',
+  });
+  const everyStage = Object.values(KEYS).map((stageKey) =>
+    stageActivity({ settingId: 13, stageKey, stageName: stageKey }),
+  );
+
+  it('never says that Guardian blocks requests while a stage does not work', async () => {
+    show(finalized(1), { settings: [inProduction] });
+    server.use(
+      get('/flows/3/environments/3/rollout', {
+        items: [serviceRollout({ settingId: 13, problems: [instanceProblem()] })],
+        stages: everyStage,
+      }),
+    );
+    const where = await section('Where it runs');
+    expect(await where.findByRole('alert')).toHaveTextContent(
+      'Version 1 does not work completelyInitiate payment 1 of 2 instances',
+    );
+    expect(where.queryByText(/blocks requests/)).not.toBeInTheDocument();
+    // The stage itself says it too.
+    const stages = within(screen.getByRole('list', { name: 'Stages' }));
+    expect(stages.getByRole('alert')).toHaveTextContent('This stage does not work in Production');
+    expect(stages.getAllByText(/^Last request in Production/)).toHaveLength(4);
+  });
+
+  it.each([
+    ['an instance does not report', { reportingInstances: 1 }, /^Nothing is known about 1 of 2/],
+    [
+      'no instance is connected',
+      { connectedInstances: 0, updatedInstances: 0 },
+      /^No instance of booking-service is connected/,
+    ],
+  ])('does not claim that it blocks when %s', async (_, changes, text) => {
+    show(finalized(1), { settings: [inProduction] });
+    server.use(
+      get('/flows/3/environments/3/rollout', {
+        items: [serviceRollout({ settingId: 13, ...changes })],
+        stages: everyStage,
+      }),
+    );
+    const where = await section('Where it runs');
+    expect(
+      await where.findByText(
+        (_text, element) => text.test(element?.textContent ?? '') && element?.tagName === 'SPAN',
+      ),
+    ).toBeInTheDocument();
+    expect(where.queryByText(/blocks requests/)).not.toBeInTheDocument();
+  });
+
   it('shows what Production does, and not what is newest', async () => {
+    server.use(
+      get('/flows/3/environments/3/rollout', {
+        items: [serviceRollout({ settingId: 13 })],
+        stages: everyStage,
+      }),
+    );
     show([flowVersion({ id: 40, version: 40, status: 'DRAFT' }), ...finalized(39)], {
       settings: [
         setting({ versionId: 39, version: 39 }),
@@ -61,7 +121,7 @@ describe('the first view of a flow', () => {
     expect(await shownVersion()).toBe('Version 35, as it runs in Production');
     const where = await section('Where it runs');
     expect(where.getByText('Enforce')).toBeInTheDocument();
-    expect(where.getByText(/blocks requests that break the flow/)).toBeVisible();
+    expect(await where.findByText(/blocks requests that break the flow/)).toBeVisible();
 
     const next = await section('What comes next');
     expect(next.getByRole('link', { name: 'Compare with version 40' })).toHaveAttribute(

@@ -15,7 +15,7 @@ import { useCanvasEditing } from './editing-context';
 import { STAGE_MARKS } from './stage-marks';
 import { StageName } from './stage-name';
 import { StageService } from './stage-service';
-import type { ChangeMark, IssueCounts, TryMark } from './types';
+import type { IssueCounts, StageMark } from './types';
 
 export interface StageNodeData extends Record<string, unknown> {
   stage: Stage;
@@ -24,7 +24,7 @@ export interface StageNodeData extends Record<string, unknown> {
   countsOnce: boolean;
   errors: number;
   warnings: number;
-  mark: ChangeMark | TryMark | null;
+  mark: StageMark | null;
 }
 
 export type StageNodeType = Node<StageNodeData, 'stage'>;

@@ -4,7 +4,8 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { flow, project, service, user } from '@/test/records';
+import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
+import { flow, project, service, setting, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -127,6 +128,40 @@ describe('searching flows', () => {
     expect(await screen.findByText('No flows yet')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'New flow' })).toHaveLength(1);
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('whether flows work', () => {
+  beforeEach(() => {
+    answer = () => page([flow({ settings: [setting({ environmentId: 3 })] })]) as never;
+  });
+  const rollout = (body: object) =>
+    server.use(get('/flows/3/environments/3/rollout', { stages: [stageActivity()], ...body }));
+
+  it('says what does not work where the flow is on', async () => {
+    rollout({ items: [serviceRollout({ problems: [instanceProblem()] })] });
+    openPage('/flows');
+    expect(await screen.findByText('Initiate payment does not work')).toBeInTheDocument();
+  });
+
+  it('says that nothing is known while instances do not report', async () => {
+    rollout({ items: [serviceRollout({ reportingInstances: 1 })] });
+    openPage('/flows');
+    expect(await screen.findByText('Not known whether it works')).toBeInTheDocument();
+  });
+
+  it('says nothing about a flow that works', async () => {
+    let isAsked = false;
+    server.use(
+      http.get(api('/flows/3/environments/3/rollout'), () => {
+        isAsked = true;
+        return HttpResponse.json({ items: [serviceRollout()], stages: [stageActivity()] });
+      }),
+    );
+    openPage('/flows');
+    const rows = within(await table());
+    await waitFor(() => expect(isAsked).toBe(true));
+    expect(rows.queryByText(/work|connected|No request/)).not.toBeInTheDocument();
   });
 });
 

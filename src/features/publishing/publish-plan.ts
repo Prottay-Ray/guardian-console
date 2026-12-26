@@ -14,7 +14,7 @@ export function canPublishTo(flow: Flow, environment: Environment): boolean {
   return (
     flow.status === 'ACTIVE' &&
     environment.status === 'ACTIVE' &&
-    hasAccess(flow, environment.type === 'PRODUCTION' ? 'MANAGER' : 'EDITOR')
+    hasAccess(flow, environment.protected ? 'MANAGER' : 'EDITOR')
   );
 }
 
@@ -75,7 +75,7 @@ export function planPublish(input: PublishInput, context: PublishContext) {
     input.environmentId === null
       ? ((version && nextEnvironment(flow, environments, version.id)) ?? environments[0])
       : environments.find((it) => it.id === input.environmentId);
-  const isForAudiences = input.isForAudiences && environment?.type !== 'PRODUCTION';
+  const isForAudiences = input.isForAudiences && !environment?.protected;
   const audienceIds = isForAudiences ? input.audienceIds : [];
   const replaced =
     environment &&
@@ -152,17 +152,32 @@ export function settingChanges(
 const isBlocking = (state: PublicationState | null) =>
   state !== null && state.enabled && state.enforcementMode === 'ENFORCE';
 
-/** Tells what the change means for requests, when it is something to think about first. */
+/**
+ * Tells what the change means for requests, when it is something to think about first. `isBroken` when
+ * it is known that the version does not work there, so that nobody relies on it.
+ */
 export function effectOnRequests(
   before: PublicationState | null,
   after: PublicationState,
+  isBroken = false,
 ): string | null {
   if (isBlocking(after) && !isBlocking(before)) {
-    return before?.enabled
-      ? 'Guardian will block requests that break this flow. Until now it lets them through.'
-      : 'Guardian will block requests that break this flow. Consider Monitor first, to see what would be blocked.';
+    const effect = isBroken
+      ? 'Enforce would not protect the whole flow, because something in it does not work.'
+      : 'Guardian will block requests that break this flow.';
+    return `${effect} ${whoStartsAgain(before)}`;
   }
   return isBlocking(before) && !isBlocking(after)
     ? 'Guardian will stop blocking requests that break this flow.'
     : null;
+}
+
+/** A run that was not checked, or that broke the rules, is not trusted once the flow enforces. */
+function whoStartsAgain(before: PublicationState | null): string {
+  if (!before?.enabled) {
+    return 'Consider Monitor first, to see what would be blocked.';
+  }
+  return before.enforcementMode === 'DISABLED'
+    ? 'Nothing was checked until now, so everyone in the middle of the flow has to start it again. Choose Monitor first, to see what would be blocked.'
+    : 'Until now it lets them through. Users whose run has already broken the flow have to start it again. Nobody else notices the change.';
 }

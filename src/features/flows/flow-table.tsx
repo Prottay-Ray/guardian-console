@@ -6,13 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { SortableTh, Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { environmentsQuery } from '@/features/environments';
-import { plural, formatDateTime } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
 import { textFor } from '@/lib/known';
+import { EnvironmentStates } from './environment-states';
 import type { FlowOrder, SortableColumn } from './flows-search';
-import { ModeLabel } from './mode-label';
 import { ProjectName } from './project-name';
-import { settingsIn } from './settings';
-import { TakesEffect } from './takes-effect';
 
 interface FlowTableProps {
   flows: Flow[];
@@ -79,11 +77,7 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
         {flow.settings.length === 0 ? (
           <span className="whitespace-nowrap text-muted">Not published</span>
         ) : (
-          <ul className="flex flex-col gap-1">
-            {environments.map((environment) => (
-              <EnvironmentState key={environment.id} flow={flow} environment={environment} />
-            ))}
-          </ul>
+          <EnvironmentStates flow={flow} environments={environments} />
         )}
       </Td>
       <Td label="Newest" className="@2xl:whitespace-nowrap">
@@ -96,35 +90,5 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
         <div className="text-xs text-muted">edited {formatDateTime(newest.modifiedAt)}</div>
       </Td>
     </Tr>
-  );
-}
-
-/** One line for each environment, such as "Production v3 Enforce". */
-function EnvironmentState({ flow, environment }: { flow: Flow; environment: Environment }) {
-  const settings = settingsIn(flow, environment.id);
-  const whole = settings.find((it) => it.audienceIds.length === 0);
-  const running = settings.filter((it) => it !== whole && it.enabled).length;
-  if (settings.length === 0) {
-    return null;
-  }
-  return (
-    <li className="flex flex-wrap items-center gap-x-2 whitespace-nowrap">
-      <span className="text-muted">{environment.name}</span>
-      {whole?.enabled ? (
-        <>
-          <span className="font-medium">v{whole.version}</span>
-          <ModeLabel mode={whole.enforcementMode} />
-          <TakesEffect at={whole.effectiveAt} />
-        </>
-      ) : (
-        (whole ?? running === 0) && <span className="text-muted">Off</span>
-      )}
-      {running > 0 && (
-        <span className="text-xs text-muted">
-          {whole && '+'}
-          {plural(running, 'setting')} for audiences
-        </span>
-      )}
-    </li>
   );
 }

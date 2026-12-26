@@ -121,6 +121,8 @@ export function usePublish({ flow, versions, start, onPublished }: PublishOption
   });
 
   return {
+    /** With the settings that the user has seen. */
+    flow: seen,
     input,
     change: (changes: Partial<PublishInput>) => {
       setInput((it) => ({ ...it, ...changes }));
@@ -137,7 +139,8 @@ export function usePublish({ flow, versions, start, onPublished }: PublishOption
     environments,
     /** False when the same version goes on, for example in another mode. */
     isNewVersion: !replaced || replaced.versionId !== after?.versionId,
-    isProduction: environment?.type === 'PRODUCTION',
+    /** Real users depend on it, so the changes are reviewed first. */
+    isProtected: environment?.protected ?? false,
     audienceProblem: plan.isForAudiences ? audienceProblem(input.audienceIds) : null,
     changes: after ? settingChanges(replaced ?? null, after) : [],
     conflict,

@@ -22,10 +22,12 @@ interface StageDetailsProps {
   graph: FlowGraph;
   stage: Stage;
   serviceName: string;
+  /** Whether it works where the flow runs. */
+  health?: ReactNode;
 }
 
 /** The read-only counterpart of the editor's stage settings, with the same four questions. */
-export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
+export function StageDetails({ graph, stage, serviceName, health }: StageDetailsProps) {
   const topology = topologyOf(graph);
   const role = topology.roleOf(stage.stageKey);
   const repeats = topology.repeats(stage.stageKey);
@@ -36,6 +38,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
     <div>
       <h2 className="text-base break-words">{nameOf(stage)}</h2>
       <p className="text-muted">{serviceName}</p>
+      {health}
       <Question title="Match the request">
         <Fact label="Request">{matcher ? <RequestMatcher source={matcher} /> : 'Not set'}</Fact>
       </Question>

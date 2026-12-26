@@ -10,8 +10,9 @@ import { ActorName } from '@/features/auth';
 import {
   audienceText,
   effectiveFrom,
+  HealthState,
   ModeLabel,
-  RolloutState,
+  SettingProblems,
   TakesEffect,
 } from '@/features/flows';
 import { PublishFailure } from '@/features/publishing';
@@ -43,6 +44,19 @@ export function SettingTable(props: SettingTableProps) {
           <PublishFailure error={change.error} flow={flow} versionId={change.variables.versionId} />
         </div>
       )}
+      {settings.map((setting) => (
+        <SettingProblems
+          key={setting.id}
+          flowId={flow.id}
+          setting={setting}
+          title={
+            setting.audienceIds.length === 0
+              ? `Version ${setting.version} does not work completely in ${environment.name}`
+              : `Version ${setting.version} does not work completely for ${audienceText(setting)}`
+          }
+          className="mx-4 my-3 sm:mx-5"
+        />
+      ))}
       <Table
         label={`Settings in ${environment.name}`}
         head={
@@ -70,7 +84,7 @@ export function SettingTable(props: SettingTableProps) {
             onSwitch={
               canChange
                 ? () => {
-                    if (environment.type === 'PRODUCTION') {
+                    if (environment.protected) {
                       change.reset();
                       setAsked({ kind: 'switch', setting });
                     } else {
@@ -127,7 +141,7 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
             <div className="text-xs text-muted">Wins for these audiences</div>
           </>
         )}
-        <RolloutState flowId={flow.id} setting={setting} />
+        <HealthState flowId={flow.id} setting={setting} />
       </Td>
       <Td label="Version" className="@2xl:whitespace-nowrap">
         <Link

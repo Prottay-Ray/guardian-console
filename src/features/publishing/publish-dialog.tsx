@@ -5,6 +5,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { useMustWait } from '@/components/use-must-wait';
 import { bringIntoView } from '@/lib/bring-into-view';
+import { KnownProblems, useKnownProblems, type KnownProblemsOfVersion } from './known-problems';
 import { PublishConflict } from './publish-conflict';
 import { PublishFailure } from './publish-failure';
 import { PlannedChanges, PublishForm } from './publish-form';
@@ -66,10 +67,11 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
   // Everything is decided already when an earlier state comes back.
   const [isReviewing, setReviewing] = useState(start.restore !== undefined);
   const publishing = usePublish({ flow, versions, start, onPublished });
-  const { isProduction, isPending, conflict } = publishing;
+  const { isProtected, isPending, conflict } = publishing;
+  const known = useKnownProblems(publishing);
   const isBlocked = useMustWait(publishing.error) || isPending;
   // A conflict needs the form again, because the plan has changed.
-  const isReview = isReviewing && isProduction && !conflict;
+  const isReview = isReviewing && isProtected && !conflict;
   const { place, send } = wordsFor(publishing);
   const canPublish = isComplete(publishing);
   const close = () => {
@@ -96,7 +98,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
       <Button disabled={isPending} onClick={close}>
         Cancel
       </Button>
-      {isProduction ? (
+      {isProtected ? (
         <Button
           variant="warning"
           disabled={!canPublish}
@@ -149,12 +151,13 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
                 version={publishing.version}
                 environment={publishing.environment}
                 isEnforcing={publishing.mode === 'ENFORCE'}
+                places={known.places}
               />
             )}
           </>
         ) : (
           <>
-            {isProduction && (
+            {isProtected && (
               <Notice tone="warning">
                 Real users depend on {place}. You see what changes before anything happens.
               </Notice>
@@ -162,7 +165,8 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
             <PublishForm flow={flow} publishing={publishing} />
           </>
         )}
-        {canPublish && <Effects publishing={publishing} />}
+        <KnownProblems publishing={publishing} known={known} />
+        {canPublish && <Effects publishing={publishing} known={known} />}
       </div>
     </Dialog>
   );
@@ -180,12 +184,17 @@ function isComplete({ version, environment, changes, ...rest }: Publishing): boo
   return version !== undefined && environment !== undefined && hasTarget && changes.length > 0;
 }
 
-function Effects({ publishing }: { publishing: Publishing }): ReactNode {
+interface EffectsProps {
+  publishing: Publishing;
+  known: KnownProblemsOfVersion;
+}
+
+function Effects({ publishing, known }: EffectsProps): ReactNode {
   const { replaced, after, version } = publishing;
   if (!after || !version) {
     return null;
   }
-  const effect = effectOnRequests(replaced ?? null, after);
+  const effect = effectOnRequests(replaced ?? null, after, known.isBroken);
   return (
     <>
       {effect && <Notice tone="warning">{effect}</Notice>}

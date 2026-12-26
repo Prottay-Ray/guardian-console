@@ -6,7 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { useIsAdmin } from '@/features/auth';
 import { environmentsQuery } from '@/features/environments';
-import { effectiveFrom, RolloutState, TakesEffect, useRollout } from '@/features/flows';
+import {
+  effectiveFrom,
+  HealthState,
+  SettingProblems,
+  TakesEffect,
+  useHealth,
+} from '@/features/flows';
 import { nextEnvironment } from './publish-plan';
 import type { PublishStart } from './use-publish';
 
@@ -75,7 +81,13 @@ export function PublishedDialog(props: PublishedDialogProps) {
       {/* Outside of the status, which would read out every second. */}
       <TakesEffect at={effectiveFrom([setting])} />
       <div role="status">
-        <RolloutState flowId={flow.id} setting={setting} />
+        <SettingProblems
+          flowId={flow.id}
+          setting={setting}
+          title={`Version ${version} does not work completely in ${place}`}
+          className="mb-2"
+        />
+        <HealthState flowId={flow.id} setting={setting} />
       </div>
       <p className="mt-3 text-muted">
         You can close this. The overview of the flow shows the same.
@@ -88,8 +100,8 @@ export function PublishedDialog(props: PublishedDialogProps) {
 /** The service to connect first. Until one is there, the flow checks nothing in this environment. */
 function useUnconnected(flow: Flow, setting: FlowSetting) {
   const isAdmin = useIsAdmin();
-  const rollout = useRollout({ flowId: flow.id, setting });
-  const checksNothing = rollout?.every((it) => it.connectedInstances === 0);
+  const { health } = useHealth({ flowId: flow.id, setting });
+  const checksNothing = health?.connected.length === 0;
   // Only administrators can create the credential that a service needs.
-  return isAdmin && setting.enabled && checksNothing ? rollout?.[0] : undefined;
+  return isAdmin && setting.enabled && checksNothing ? health.missing[0] : undefined;
 }

@@ -14,7 +14,14 @@ import {
 } from './connector-edge';
 import { STORAGE_IN_TEXT } from '../run-texts';
 import { describeStage, type StageNodeData, type StageNodeType } from './stage-node';
-import { connectorId, type ChangeMark, type IssueCounts, type TryMark } from './types';
+import {
+  connectorId,
+  type ChangeMark,
+  type HealthMark,
+  type IssueCounts,
+  type StageMark,
+  type TryMark,
+} from './types';
 
 export interface GraphView {
   graph: FlowGraph;
@@ -23,6 +30,8 @@ export interface GraphView {
   marks?: ReadonlyMap<string, ChangeMark>;
   /** What happened to the requests that someone tried. */
   tries?: ReadonlyMap<string, TryMark>;
+  /** What the running services say about the stages. */
+  health?: ReadonlyMap<string, HealthMark>;
 }
 
 // Stages have a fixed size, so the handles are known and connectors never wait for a measurement.
@@ -53,7 +62,7 @@ export function buildNodes(view: GraphView, previous: readonly StageNodeType[]):
       countsOnce: counting?.get(stage.stageKey) === 'once',
       errors: counts?.errors ?? 0,
       warnings: counts?.warnings ?? 0,
-      mark: view.marks?.get(stage.stageKey) ?? view.tries?.get(stage.stageKey) ?? null,
+      mark: markOf(view, stage.stageKey),
     };
     const old = before.get(stage.stageKey);
     const samePosition = old?.position.x === stage.positionX && old.position.y === stage.positionY;
@@ -72,6 +81,10 @@ export function buildNodes(view: GraphView, previous: readonly StageNodeType[]):
       ariaLabel: describeStage(data),
     };
   });
+}
+
+function markOf({ marks, tries, health }: GraphView, stageKey: string): StageMark | null {
+  return marks?.get(stageKey) ?? tries?.get(stageKey) ?? health?.get(stageKey) ?? null;
 }
 
 export function buildEdges(

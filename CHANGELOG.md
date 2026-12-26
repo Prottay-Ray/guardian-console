@@ -35,6 +35,14 @@ The first release will be 1.0.0.
 - New and copied stages get a name of their own, because two stages can no longer have the same one
 - Versions that can be compared, published to environments and audiences. The history goes back to what ran
   before with one button
+- A flow never looks healthy while it protects nothing. Its page, the list, the page of a service and the review
+  before publishing say what does not work, at which stage, in how many instances, and what to do. They also
+  say where no request came yet, and when nothing is known
+- The page of a service names the projects and flows that use it
+- Staging environments can be protected like Production
+- Only administrators decide which services a project has. Before a service leaves, the console names the runs
+  that still need it
+- Before a flow enforces, one sentence says whose runs have to start again
 - Before Production, the summary says which services are connected there, where else the version runs, and
   whether it was in Monitor there
 - A flow opens with what it does, where it runs in which mode, and what comes next

@@ -4,17 +4,27 @@ import type { Environment, Flow, FlowVersion } from '@/api/types';
 import { environmentsQuery } from '@/features/environments';
 import { publicationsQuery, versionQuery } from '@/features/flows';
 import { connectionsQuery, useServiceNames } from '@/features/services';
-import { connectedFact, elsewhereFact, instancesIn, monitorFact, type Fact } from './publish-facts';
+import type { PlaceHealth } from './known-problems';
+import {
+  connectedFact,
+  elsewhereFact,
+  instancesIn,
+  monitorFact,
+  requestsFact,
+  type Fact,
+} from './publish-facts';
 
 interface ReviewFactsProps {
   flow: Flow;
   version: FlowVersion;
   environment: Environment;
   isEnforcing: boolean;
+  /** Where the version runs already. */
+  places: readonly PlaceHealth[];
 }
 
 /** What someone would otherwise look up on three pages before they publish. */
-export function ReviewFacts({ flow, version, environment, isEnforcing }: ReviewFactsProps) {
+export function ReviewFacts({ flow, version, environment, isEnforcing, places }: ReviewFactsProps) {
   const environments = useQuery(environmentsQuery).data;
   const publications = useQuery(publicationsQuery(flow.id));
   const connected = useConnectedFact(flow.id, version.id, environment.id);
@@ -32,6 +42,7 @@ export function ReviewFacts({ flow, version, environment, isEnforcing }: ReviewF
               : failed(publications.isError)
           }
         />
+        {places.length > 0 && <Row label="Requests" fact={requestsFact(environment, places)} />}
         {isEnforcing && (
           <Row
             label="Monitored"

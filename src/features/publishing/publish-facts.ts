@@ -5,7 +5,13 @@ import type {
   Publication,
   ServiceConnection,
 } from '@/api/types';
-import { audienceText, MODE_LABELS } from '@/features/flows';
+import {
+  audienceText,
+  MODE_LABELS,
+  stageNames,
+  stagesWithoutRequest,
+  type Health,
+} from '@/features/flows';
 import { formatDateTime, plural } from '@/lib/format';
 import { textFor } from '@/lib/known';
 
@@ -38,6 +44,33 @@ export function connectedFact(services: readonly ServiceInstances[]): Fact {
   const [first] = services;
   const who = services.length === 1 && first ? first.name : `All ${services.length} services`;
   return { text: `${who}, ${plural(instances, 'instance')}`, isWarning: false };
+}
+
+/**
+ * Whether real requests have reached every stage of the version. What nobody has tried may not work. The
+ * place where it goes says most, then the last one before it.
+ */
+export function requestsFact(
+  target: Environment,
+  places: readonly { environment: Environment; health: Health }[],
+): Fact {
+  const place = places.find((it) => it.environment.id === target.id) ?? places.at(-1);
+  if (!place) {
+    return { text: 'Not known', isWarning: true };
+  }
+  const { stages } = place.health;
+  const idle = stagesWithoutRequest(place.health);
+  const { name } = place.environment;
+  if (idle.length > 0) {
+    return {
+      text:
+        idle.length === stages.length
+          ? `No request yet in ${name}`
+          : `No request yet at ${stageNames(idle)} in ${name}`,
+      isWarning: true,
+    };
+  }
+  return { text: `Every stage has had requests in ${name}`, isWarning: false };
 }
 
 export function instancesIn(
