@@ -132,12 +132,12 @@ export function unreadableParts({ outcome, rule, request, response }: TryStepRes
       ? [bodyProblem('request', request.bodyProblem)]
       : []),
     ...(rule === 'RESPONSE_CHECK' && response && response.bodyProblem !== null
-      ? [bodyProblem('answer', response.bodyProblem)]
+      ? [bodyProblem('response', response.bodyProblem)]
       : []),
   ];
 }
 
-function bodyProblem(of: 'request' | 'answer', problem: 'UNSUPPORTED_TYPE' | 'INVALID_JSON') {
+function bodyProblem(of: 'request' | 'response', problem: 'UNSUPPORTED_TYPE' | 'INVALID_JSON') {
   return problem === 'INVALID_JSON'
     ? `The body of the ${of} is not valid JSON, so no expression can read it.`
     : `Guardian cannot read the body of the ${of}. The header Content-Type has to say that it is JSON${of === 'request' ? ' or a form' : ''}.`;
@@ -198,7 +198,7 @@ function ruleText({ rule }: TryStepResult, stage: Stage | undefined, status: num
     case 'RESPONSE_CHECK':
       return 'The response check failed.';
     case 'RESPONSE_STATUS':
-      return `The application answered ${status}, and only a success counts.`;
+      return `The response has the status ${status}. Without a response check, only a status below 400 counts.`;
     default:
       return rule ? `The rule that decided is “${inWords(rule)}”. ${UNKNOWN_TEXT}` : '';
   }

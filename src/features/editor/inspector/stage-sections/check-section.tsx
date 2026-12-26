@@ -1,8 +1,16 @@
 import { ListChecks } from 'lucide-react';
-import type { Stage } from '@/api/types';
+import type { FlowGraph, Stage } from '@/api/types';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field } from '@/components/ui/field';
-import { LIMITS, topologyOf, validatorOf, withValidator } from '@/features/flow-graph';
+import {
+  LIMITS,
+  nameOf,
+  stagesBefore,
+  topologyOf,
+  validatorOf,
+  withValidator,
+} from '@/features/flow-graph';
+import { formatDuration } from '@/lib/format';
 import { FieldBlock } from '../field-issues';
 import { RequestCheck, ResponseCheckField } from './check-fields';
 import { Repetition } from './repetition';
@@ -40,14 +48,17 @@ export function CheckSection({ stage }: { stage: Stage }) {
             </Field>
           </FieldBlock>
           <FieldBlock stageKey={stageKey} fields={['validator.delayMaxMs']}>
-            <Field label="Latest after the previous stage">
+            <Field
+              label="Latest after the previous stage"
+              hint={validator.delayMaxMs === null && whileTheRunIsKept(graph, stageKey)}
+            >
               {(control) => (
                 <DurationInput
                   {...control}
                   label="Latest"
                   value={validator.delayMaxMs}
                   max={LIMITS.runMs}
-                  placeholder="No limit"
+                  placeholder="Not set"
                   onChange={(ms) =>
                     edit((it) => withValidator(it, { delayMaxMs: ms }), 'delayMaxMs')
                   }
@@ -82,4 +93,18 @@ export function CheckSection({ stage }: { stage: Stage }) {
       />
     </Section>
   );
+}
+
+/** Without a time of its own, a stage still has the one for which the stage before keeps the run. */
+function whileTheRunIsKept(graph: FlowGraph, stageKey: string): string | null {
+  const limits = stagesBefore(graph, stageKey).flatMap((it) =>
+    it.ttlMs === null ? [] : { name: nameOf(it), time: formatDuration(it.ttlMs) },
+  );
+  const [first, ...others] = limits;
+  if (!first) {
+    return null;
+  }
+  return others.length === 0
+    ? `Now it is ${first.time}, because ${first.name} keeps the run that long.`
+    : `As long as the stage before keeps the run: ${limits.map((it) => `${it.time} after ${it.name}`).join(', ')}.`;
 }

@@ -1,11 +1,14 @@
 import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
 import {
   LIMITS,
+  nameOf,
   repetitionOf,
+  stagesBefore,
   topologyOf,
   unfinishedText,
   validatorOf,
 } from '@/features/flow-graph';
+import { formatDuration } from '@/lib/format';
 
 /**
  * What the server says in the names of its fields, in the words of the settings. Everything else is
@@ -54,7 +57,7 @@ export function problemText(issue: ValidationIssue, graph: FlowGraph): string {
   const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
   const text =
     unfinishedPart(issue, graph) ??
-    (stage && textInContext(problem, stage, graph)) ??
+    (stage && (timingText(issue, stage, graph) ?? textInContext(problem, stage, graph))) ??
     TEXTS[problem];
   if (text === undefined && issue.code === 'CONTEXT_NOT_PROPAGATED') {
     return 'This reads the context, which is always empty because this flow does not pass any between stages';
@@ -99,17 +102,41 @@ function textInContext(problem: string, stage: Stage, graph: FlowGraph): string 
         : 'This is the first stage, so there is no run to find yet. It has to start a new one';
     case 'INVALID_REPETITION validator.repeatMax':
       return repetitionText(stage, topologyOf(graph).repeats(stage.stageKey));
-    case 'INVALID_TIMING validator.delayMinMs':
-      return topologyOf(graph).roleOf(stage.stageKey) === 'start'
-        ? 'Time limits count from the previous stage, so the first stage cannot have any'
-        : undefined;
-    case 'INVALID_TIMING validator.delayMaxMs':
-      return hasReversedDelays(stage)
-        ? 'The latest time is before the earliest one. Change one of them'
-        : undefined;
     default:
       return undefined;
   }
+}
+
+function timingText(
+  { code, field, message }: ValidationIssue,
+  stage: Stage,
+  graph: FlowGraph,
+): string | undefined {
+  if (code !== 'INVALID_TIMING') {
+    return undefined;
+  }
+  if (topologyOf(graph).roleOf(stage.stageKey) === 'start') {
+    return 'Time limits count from the previous stage, so the first stage cannot have any';
+  }
+  const { delayMinMs, delayMaxMs } = validatorOf(stage);
+  if (field === 'validator.delayMaxMs' && delayMaxMs !== null) {
+    if (delayMaxMs < delayMinMs) {
+      return 'The latest time is before the earliest one. Change one of them';
+    }
+    if (delayMaxMs > LIMITS.runMs) {
+      return 'Every run ends 30 days after it started, so the latest time is at most 30 days';
+    }
+  }
+  // There is one problem for each stage before that forgets the run too early.
+  const before = stagesBefore(graph, stage.stageKey);
+  const source = before.find((it) => message.includes(`"${it.name}"`)) ?? before[0];
+  if (!source || source.ttlMs === null) {
+    return undefined;
+  }
+  const kept = `${nameOf(source)} keeps the run for ${formatDuration(source.ttlMs)}`;
+  return field === 'validator.delayMinMs'
+    ? `${kept}, so it is over before this stage is allowed. Lower the earliest time, or keep the run longer there`
+    : `${kept}, so nobody can come later than that. Lower the latest time, or keep the run longer there`;
 }
 
 function repetitionText(stage: Stage, repeats: boolean): string {
@@ -125,11 +152,6 @@ function repetitionText(stage: Stage, repeats: boolean): string {
 export function hasReversedLimits(stage: Stage): boolean {
   const { min, max } = repetitionOf(stage);
   return max !== null && max < min;
-}
-
-function hasReversedDelays(stage: Stage): boolean {
-  const { delayMinMs, delayMaxMs } = validatorOf(stage);
-  return delayMaxMs !== null && delayMaxMs < delayMinMs;
 }
 
 export function isLongerThanRun(stage: Stage | undefined): boolean {

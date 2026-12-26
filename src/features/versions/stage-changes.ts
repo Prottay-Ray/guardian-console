@@ -70,7 +70,9 @@ const VIEWS: Record<string, FieldView[]> = {
     validator('Earliest', (it) =>
       it.delayMinMs === 0 ? 'At once' : formatDuration(it.delayMinMs),
     ),
-    validator('Latest', (it) => (it.delayMaxMs === null ? 'No limit' : duration(it.delayMaxMs))),
+    validator('Latest', (it) =>
+      it.delayMaxMs === null ? 'While the run is kept' : duration(it.delayMaxMs),
+    ),
     validator('Runs at least', (it) => String(it.repeatMin)),
     validator('Runs at most', (it) => (it.repeatMax === null ? 'No limit' : String(it.repeatMax))),
     { ...validator('Request check', (it) => text(it.requestValidator)), isCode: true },

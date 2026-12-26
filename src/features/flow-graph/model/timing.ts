@@ -1,4 +1,4 @@
-import type { Stage } from '@/api/types';
+import type { FlowGraph, Stage } from '@/api/types';
 import { formatDuration } from '@/lib/format';
 import { validatorOf } from './stage';
 
@@ -17,6 +17,14 @@ export function timeWindowLabel(source: Stage, target: Stage): string | null {
     parts.push(`within ${formatDuration(Math.min(...limits))}`);
   }
   return parts.length > 0 ? parts.join(', ') : null;
+}
+
+/** The stages that lead to this one from outside, with the time for which they keep its run. */
+export function stagesBefore(graph: FlowGraph, stageKey: string): Stage[] {
+  const before = new Set(
+    graph.connectors.filter((it) => it.toStageKey === stageKey).map((it) => it.fromStageKey),
+  );
+  return graph.stages.filter((it) => it.stageKey !== stageKey && before.has(it.stageKey));
 }
 
 export function repetitionLabel(stage: Stage): string {

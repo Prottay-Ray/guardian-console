@@ -23,6 +23,11 @@ const SUGGESTIONS = {
   context: ['context.'],
 } as const;
 
+const EXAMPLES: Partial<Record<ExpressionKind, { left: string; right: string }>> = {
+  requestValidator: { left: 'request.body.amount', right: 'context.amount' },
+  responseValidator: { left: 'response.body.status', right: '"CONFIRMED"' },
+};
+
 const OPERATOR_NAMES: Record<Operator, string> = {
   '==': 'equals',
   '!=': 'is not',
@@ -77,7 +82,7 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
       {rows.map(({ id, value: comparison }, index) => {
         const problem = comparisonProblem(comparison, kind);
         const position = `Condition ${index + 1}`;
-        const operand = (side: 'left' | 'right', name: string, placeholder: string) => {
+        const operand = (side: 'left' | 'right', name: string) => {
           const value = comparison[side];
           return (
             <SuggestInput
@@ -85,7 +90,7 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
               aria-invalid={!isOperand(value) || undefined}
               suggestions={suggestions}
               value={value}
-              placeholder={placeholder}
+              placeholder={EXAMPLES[kind]?.[side]}
               spellCheck={false}
               className="font-mono text-xs"
               onChange={(text) => change(id, { ...comparison, [side]: text })}
@@ -96,14 +101,14 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
           <div key={id} data-row={id} className={ROW_STYLES}>
             <div className="flex gap-1.5">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                {operand('left', 'first value', 'request.body.amount')}
+                {operand('left', 'first value')}
                 <Select
                   aria-label={`${position}, comparison`}
                   value={comparison.operator}
                   options={OPERATOR_OPTIONS}
                   onChange={(operator) => change(id, { ...comparison, operator })}
                 />
-                {operand('right', 'second value', 'context.amount')}
+                {operand('right', 'second value')}
               </div>
               <Button
                 variant="ghost"

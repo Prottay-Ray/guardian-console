@@ -59,6 +59,12 @@ it('says why a stage cannot have its time limits', () => {
   const latest = { code, field: 'validator.delayMaxMs' } as const;
   expect(textWith(KEYS.create, between(5, 9), earliest)).toMatch(/the first stage cannot have any/);
   expect(textWith(KEYS.verify, between(9, 5), latest)).toMatch(/^The latest time is before/);
-  // Only the server knows after which stage the run expires too early.
-  expect(textWith(KEYS.verify, between(5, 9), earliest)).toBe('What the server says');
+  const hour = 3_600_000;
+  expect(textWith(KEYS.verify, between(hour, 2 * hour), earliest)).toMatch(
+    /^Process payment keeps the run for 30 min, so it is over before this stage is allowed/,
+  );
+  expect(textWith(KEYS.verify, between(0, hour), latest)).toMatch(
+    /^Process payment keeps the run for 30 min, so nobody can come later/,
+  );
+  expect(textWith(KEYS.verify, between(0, 31 * 24 * hour), latest)).toMatch(/at most 30 days$/);
 });

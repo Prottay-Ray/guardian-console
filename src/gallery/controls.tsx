@@ -176,7 +176,7 @@ function Choices() {
           onChange={() => setRole('editor')}
         />
       </RadioGroup>
-      <Checkbox label="The status is 2xx" defaultChecked />
+      <Checkbox label="The status is from 200 to 299" defaultChecked />
       <Checkbox label="Not allowed" disabled />
     </>
   );

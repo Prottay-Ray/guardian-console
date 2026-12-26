@@ -187,7 +187,7 @@ it('says when a run was over, and when a body cannot be read', async () => {
   await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
   expect(await panel.findByText('The time of the run was over before this request.')).toBeVisible();
   await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
-  expect(await panel.findByText(/Guardian cannot read the body of the answer/)).toBeVisible();
+  expect(await panel.findByText(/Guardian cannot read the body of the response/)).toBeVisible();
 });
 
 it('says that a path with dots cannot be read', async () => {

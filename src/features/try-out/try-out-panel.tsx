@@ -13,7 +13,7 @@ import { contextNames, onlyStage, wholeFlow } from './model/examples';
 import { createStep, MAX_STEPS, type StepDraft } from './model/steps';
 import { NamedTexts } from './named-texts';
 import { PasteDialog } from './paste-dialog';
-import { AnswerForm, RequestForm, StoresForm } from './step-forms';
+import { RequestForm, ResponseForm, StoresForm } from './step-forms';
 import { StepList } from './step-list';
 import { RunAfter, StepResult } from './step-result';
 import { START, type TryOut } from './use-try-out';
@@ -210,7 +210,7 @@ function StartForm({ tryOut: { attempt, changeStart, target } }: { tryOut: TryOu
   );
 }
 
-type StepTab = 'request' | 'answer' | 'stores' | 'run';
+type StepTab = 'request' | 'response' | 'stores' | 'run';
 
 interface StepProps {
   tryOut: TryOut;
@@ -241,9 +241,9 @@ function Step({ tryOut, step, onGoTo }: StepProps) {
             content: <RequestForm step={step} onChange={change} />,
           },
           {
-            value: 'answer',
-            label: 'Answer',
-            content: <AnswerForm step={step} onChange={change} />,
+            value: 'response',
+            label: 'Response',
+            content: <ResponseForm step={step} onChange={change} />,
           },
           {
             value: 'stores',

@@ -78,12 +78,12 @@ export function RequestForm({ step, onChange }: StepFormProps) {
   );
 }
 
-export function AnswerForm({ step, onChange }: StepFormProps) {
+export function ResponseForm({ step, onChange }: StepFormProps) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted">
-        What the application answers. A stage only counts after a success, and a response check can
-        read the answer.
+        What the application sends back. Without a response check, the stage counts when the status
+        is below 400.
       </p>
       <Field label="Status">
         {(control) => (
@@ -97,7 +97,7 @@ export function AnswerForm({ step, onChange }: StepFormProps) {
           />
         )}
       </Field>
-      <Field label="Headers of the answer">
+      <Field label="Headers of the response">
         {(control) => (
           <Textarea
             {...control}
@@ -108,7 +108,7 @@ export function AnswerForm({ step, onChange }: StepFormProps) {
           />
         )}
       </Field>
-      <Field label="Body of the answer">
+      <Field label="Body of the response">
         {(control) => (
           <Textarea
             {...control}
