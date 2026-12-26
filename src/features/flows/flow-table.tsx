@@ -34,6 +34,7 @@ export function FlowTable({
   return (
     <Table
       label="Flows"
+      widths={hidesProject ? ['32%', 'auto', '13.5rem'] : ['26%', '12%', 'auto', '13.5rem']}
       head={
         <>
           <SortableTh {...sortable('NAME')}>Name</SortableTh>
@@ -60,7 +61,7 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
   const newest = flow.newestVersion;
   return (
     <Tr>
-      <Td className="max-w-md min-w-44">
+      <Td className="break-words">
         <Link
           to="/flows/$flowId"
           params={{ flowId: flow.id }}
@@ -74,7 +75,7 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
         )}
       </Td>
       {!hidesProject && (
-        <Td label="Project" className="max-w-48 break-words">
+        <Td label="Project" className="break-words">
           <ProjectName project={flow.project} />
         </Td>
       )}
@@ -87,7 +88,7 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
           <EnvironmentStates flow={flow} environments={environments} />
         )}
       </Td>
-      <Td label="Newest" className="@2xl:whitespace-nowrap">
+      <Td label="Newest">
         <span className="flex items-center gap-2">
           Version {newest.version}
           {newest.status !== 'FINALIZED' && (

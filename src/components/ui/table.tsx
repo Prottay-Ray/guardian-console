@@ -5,15 +5,30 @@ import { cn } from '@/lib/cn';
 interface TableProps {
   label: string;
   head: ReactNode;
+  /** One for each column, or "auto" for the rest. Otherwise they move when more rows arrive. */
+  widths?: readonly string[];
   children: ReactNode;
 }
 
 /** Where the columns do not fit, every row becomes a block with one line for each cell. */
-export function Table({ label, head, children }: TableProps) {
+export function Table({ label, head, widths, children }: TableProps) {
   return (
     // Positioned, so that text for screen readers scrolls with the table instead of widening the page.
     <div className="@container relative overflow-x-auto">
-      <table className="w-full border-collapse text-left @max-2xl:block" aria-label={label}>
+      <table
+        className={cn(
+          'w-full border-collapse text-left @max-2xl:block',
+          widths && '@2xl:table-fixed',
+        )}
+        aria-label={label}
+      >
+        {widths && (
+          <colgroup className="@max-2xl:hidden">
+            {widths.map((width, index) => (
+              <col key={index} style={{ width }} />
+            ))}
+          </colgroup>
+        )}
         <thead className="@max-2xl:hidden">
           <tr className="border-b border-line bg-canvas/60">{head}</tr>
         </thead>
