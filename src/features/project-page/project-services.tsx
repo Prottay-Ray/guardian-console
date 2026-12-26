@@ -3,10 +3,10 @@ import { Link } from '@tanstack/react-router';
 import { Plus, Server } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { hasAccess } from '@/api/access';
 import { ApiError, failureText } from '@/api/errors';
 import type { Project, ProjectService } from '@/api/types';
 import { FlowsInUseList } from '@/components/flows-in-use';
+import { StillDeliveredList } from '@/components/still-delivered';
 import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -14,16 +14,16 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { useActorName } from '@/features/auth';
+import { useActorName, useIsAdmin } from '@/features/auth';
 import { AssignServiceDialog, assignedServicesQuery, useRemoveService } from '@/features/services';
 import { formatDateTime } from '@/lib/format';
 
 export function ProjectServices({ project }: { project: Project }) {
-  const canManage = hasAccess(project, 'MANAGER');
+  const isAdmin = useIsAdmin();
   const services = useQuery(assignedServicesQuery(project.id));
   const [isAssigning, setAssigning] = useState(false);
   const [removing, setRemoving] = useState<ProjectService | null>(null);
-  const assignButton = canManage && (
+  const assignButton = isAdmin && (
     <Button variant="primary" onClick={() => setAssigning(true)}>
       <Plus aria-hidden /> Assign a service
     </Button>
@@ -33,6 +33,7 @@ export function ProjectServices({ project }: { project: Project }) {
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <p className="min-w-0 flex-1 basis-64 text-muted">
           The stages of a flow can only use the services of its project.
+          {!isAdmin && ' An administrator decides which ones these are.'}
         </p>
         {services.data?.length !== 0 && assignButton}
       </div>
@@ -40,12 +41,12 @@ export function ProjectServices({ project }: { project: Project }) {
         {(items) =>
           items.length === 0 ? (
             <EmptyState title="No services yet" icon={Server} action={assignButton}>
-              {canManage
+              {isAdmin
                 ? 'Assign the services whose requests the flows of this project check.'
-                : 'A manager of the project can assign the services that its flows check.'}
+                : 'An administrator can assign the services that its flows check.'}
             </EmptyState>
           ) : (
-            <AssignedTable services={items} onRemove={canManage ? setRemoving : undefined} />
+            <AssignedTable services={items} onRemove={isAdmin ? setRemoving : undefined} />
           )
         }
       </QueryPanel>
@@ -128,15 +129,16 @@ interface RemoveDialogProps {
 }
 
 function RemoveDialog({ project, service, onClose }: RemoveDialogProps) {
-  const remove = useRemoveService(project.id);
+  const remove = useRemoveService(project.id, service.serviceId);
   const { error } = remove;
   const inUse = error instanceof ApiError ? error.flowsInUse : null;
+  const delivered = error instanceof ApiError ? error.stillDelivered : null;
   return (
     <ConfirmDialog
       open
       onOpenChange={onClose}
       title={`Remove ${service.name} from ${project.name}?`}
-      confirmLabel="Remove"
+      confirmLabel={delivered ? 'Remove anyway' : 'Remove'}
       tone="danger"
       pending={remove.isPending}
       error={
@@ -146,12 +148,14 @@ function RemoveDialog({ project, service, onClose }: RemoveDialogProps) {
               ? 'A flow of this project runs with this service. Publish a version without it, or switch the flow off first.'
               : `${inUse.flowCount} flows of this project run with this service. Publish versions without it, or switch the flows off first.`}
           </FlowsInUseList>
+        ) : delivered ? (
+          <StillDeliveredList {...delivered} serviceName={service.name} />
         ) : (
           failureText(error)
         )
       }
       onConfirm={() =>
-        remove.mutate(service.serviceId, {
+        remove.mutate(delivered !== null, {
           onSuccess: () => {
             onClose();
             toast.success(`${service.name} removed`);

@@ -36,7 +36,7 @@ export function useServiceChoices(
   return {
     options,
     chosen,
-    // With nothing to choose, only a manager can help, and has perhaps done so by now.
+    // With nothing to choose, only an administrator can help, and has perhaps done so by now.
     canContinue: options?.length === 0 || missing.every((name) => chosen.has(name)),
     choose: (name, serviceId) => setChoices((current) => new Map(current).set(name, serviceId)),
     reset: () => setChoices(new Map()),
@@ -56,7 +56,7 @@ export function MissingServices({ names, choices, hasTried }: MissingServicesPro
     return (
       <Notice tone="warning">
         The stages of this file belong to {names.join(', ')}, and this project has no active
-        service. A manager of the project can assign one. Then try again.
+        service. An administrator can assign one. Then try again.
       </Notice>
     );
   }
@@ -70,8 +70,8 @@ export function MissingServices({ names, choices, hasTried }: MissingServicesPro
       <div>
         <h3 id="missing-services">Services that this project does not have</h3>
         <p className="text-muted">
-          Choose which service of the project gets their requests, or ask a manager of the project
-          to assign the missing one.
+          Choose which service of the project gets their requests, or ask an administrator to assign
+          the missing one.
         </p>
       </div>
       {names.map((name) => (

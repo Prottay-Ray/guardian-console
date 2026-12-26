@@ -15,9 +15,11 @@ import {
   type FlowOrder,
   type NewFlowWay,
 } from '@/features/flows';
+import { useIsAdmin } from '@/features/auth';
 import { AssignServiceDialog, assignedServicesQuery } from '@/features/services';
 
 export function ProjectFlows({ project }: { project: Project }) {
+  const isAdmin = useIsAdmin();
   const canEdit = hasAccess(project, 'EDITOR');
   const [way, setWay] = useState<NewFlowWay | null>(null);
   const [order, setOrder] = useState<FlowOrder>(orderOf({}));
@@ -25,7 +27,7 @@ export function ProjectFlows({ project }: { project: Project }) {
   const services = useQuery(assignedServicesQuery(project.id));
   const [isAssigning, setAssigning] = useState(false);
   // Without a service there is nothing to build a flow from.
-  const needsService = hasAccess(project, 'MANAGER') && services.data?.length === 0;
+  const needsService = services.data?.length === 0;
   const newButtons = canEdit && <NewFlowButtons onChoose={setWay} />;
   const hasFlows = Boolean(list.data?.pages[0]?.items.length);
   return (
@@ -39,15 +41,18 @@ export function ProjectFlows({ project }: { project: Project }) {
         empty={
           needsService ? (
             <EmptyState
-              title="Assign a service first"
+              title={isAdmin ? 'Assign a service first' : 'No service yet'}
               icon={Server}
               action={
-                <Button variant="primary" onClick={() => setAssigning(true)}>
-                  <Plus aria-hidden /> Assign a service
-                </Button>
+                isAdmin && (
+                  <Button variant="primary" onClick={() => setAssigning(true)}>
+                    <Plus aria-hidden /> Assign a service
+                  </Button>
+                )
               }
             >
               Every stage of a flow belongs to a service, and this project has none yet.
+              {!isAdmin && ' An administrator can assign one.'}
             </EmptyState>
           ) : (
             <EmptyState title="No flows in this project yet" icon={Workflow} action={newButtons}>

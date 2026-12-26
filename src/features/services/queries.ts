@@ -22,6 +22,13 @@ export const serviceQuery = (serviceId: number) =>
     queryFn: () => servicesApi.get(serviceId),
   });
 
+/** Every project that uses it, also those that the user cannot see. */
+export const usageQuery = (serviceId: number) =>
+  queryOptions({
+    queryKey: [...SERVICES_KEY, 'usage', serviceId],
+    queryFn: async () => (await servicesApi.getUsage(serviceId)).projects,
+  });
+
 export const credentialsQuery = (serviceId: number) =>
   queryOptions({
     queryKey: [...SERVICES_KEY, 'credentials', serviceId],

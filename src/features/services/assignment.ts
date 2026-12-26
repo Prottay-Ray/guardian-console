@@ -9,19 +9,21 @@ export const assignedServicesQuery = (projectId: number) =>
     queryFn: async () => (await projectsApi.listServices(projectId)).items,
   });
 
-function useServiceChange(
-  projectId: number,
-  send: (projectId: number, serviceId: number) => Promise<unknown>,
-) {
+/** Only administrators may do this, because it opens the requests of the service to a project. */
+export function useAssignService(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (serviceId: number) => send(projectId, serviceId),
+    mutationFn: (serviceId: number) => projectsApi.assignService(projectId, serviceId),
     onSuccess: () => refreshServices(queryClient),
   });
 }
 
-export const useAssignService = (projectId: number) =>
-  useServiceChange(projectId, projectsApi.assignService);
-
-export const useRemoveService = (projectId: number) =>
-  useServiceChange(projectId, projectsApi.removeService);
+/** Only for administrators too. */
+export function useRemoveService(projectId: number, serviceId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (evenIfDelivered: boolean) =>
+      projectsApi.removeService(projectId, serviceId, evenIfDelivered),
+    onSuccess: () => refreshServices(queryClient),
+  });
+}

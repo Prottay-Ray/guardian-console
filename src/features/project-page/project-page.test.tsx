@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -32,6 +32,8 @@ function show(accessLevel: AccessLevel, tab = '') {
   openPage(`/projects/1${tab && `?tab=${tab}`}`);
 }
 
+const signInAsAdmin = () => server.use(get('/auth/me', user({ role: 'ADMIN' })));
+
 const tabs = async () => (await screen.findAllByRole('tab')).map((tab) => tab.textContent);
 
 describe('what someone sees of a project', () => {
@@ -64,6 +66,16 @@ describe('what someone sees of a project', () => {
 });
 
 describe('the services of a project', () => {
+  beforeEach(signInAsAdmin);
+
+  it('are for administrators to decide, and managers are told so', async () => {
+    server.use(get('/auth/me', user()));
+    show('MANAGER', 'services');
+    expect(await screen.findByRole('link', { name: 'booking-service' })).toBeInTheDocument();
+    expect(screen.getByText(/An administrator decides which ones/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Assign|Remove/ })).not.toBeInTheDocument();
+  });
+
   it('can be assigned, except those that are already', async () => {
     let isAssigned = false;
     server.use(
@@ -91,22 +103,62 @@ describe('the services of a project', () => {
     expect(await screen.findByRole('combobox', { name: 'Service' })).toBeInTheDocument();
   });
 
-  it('say so when there is none, and only an administrator can add one', async () => {
+  it('can be new to Guardian, too', async () => {
     server.use(get('/projects/1/services', { items: [] }), get('/services', page([])));
     show('MANAGER', 'services');
-    const open = async () => {
-      await screen.findByText('No services yet');
-      await userEvent.click(screen.getByRole('button', { name: 'Assign a service' }));
-    };
-    await open();
-    expect(await screen.findByText(/There is no service yet. An admin/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    server.use(get('/auth/me', user({ role: 'ADMIN' })));
-    cleanup();
-    show('MANAGER', 'services');
-    await open();
+    await screen.findByText('No services yet');
+    await userEvent.click(screen.getByRole('button', { name: 'Assign a service' }));
     expect(await screen.findByRole('dialog', { name: 'Add a service' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Project' })).not.toBeInTheDocument();
+  });
+
+  it('say who can help when there is none', async () => {
+    server.use(
+      get('/auth/me', user()),
+      get('/projects/1/services', { items: [] }),
+      get('/flows', page([])),
+    );
+    show('MANAGER');
+    expect(await screen.findByText(/An administrator can assign one/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assign a service' })).not.toBeInTheDocument();
+  });
+
+  it('are only removed under running users when that is asked for', async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      http.delete(api('/projects/1/services/5'), ({ request }) => {
+        const anyway = new URL(request.url).searchParams.get('evenIfDelivered');
+        asked.push(anyway);
+        return anyway === 'true'
+          ? new HttpResponse(null, { status: 204 })
+          : problem(409, 'SERVICE_STILL_DELIVERED', {
+              versions: [
+                {
+                  flowId: 3,
+                  flowName: 'Booking checkout',
+                  version: 2,
+                  environmentId: 3,
+                  environmentName: 'Production',
+                  deliveredUntil: '2026-01-02T00:00:00Z',
+                },
+              ],
+              versionCount: 3,
+            });
+      }),
+    );
+    show('MANAGER', 'services');
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove booking-service' }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    await userEvent.click(dialog.getByRole('button', { name: 'Remove' }));
+    expect(await dialog.findByText(/Without it, their requests fail/)).toBeInTheDocument();
+    expect(dialog.getByRole('listitem')).toHaveTextContent(
+      /^Booking checkout v2 in Production, until /,
+    );
+    expect(dialog.getByText('and 2 more')).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Remove anyway' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(asked).toHaveLength(2);
+    expect(asked[0]).not.toBe('true');
   });
 
   it('cannot be removed while flows run with them', async () => {

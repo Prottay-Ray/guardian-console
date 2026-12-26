@@ -8,6 +8,7 @@ import { servicesApi } from '@/api/endpoints';
 import { ApiError, failureText } from '@/api/errors';
 import type { Service } from '@/api/types';
 import { FlowsInUseList } from '@/components/flows-in-use';
+import { StillDeliveredList } from '@/components/still-delivered';
 import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -18,11 +19,16 @@ import { Notice } from '@/components/ui/notice';
 import { Page, SettingsSection } from '@/components/ui/page';
 import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin } from '@/features/auth';
+import {
+  ConnectionsPanel,
+  CredentialsPanel,
+  GRACE_PERIOD_HINT,
+  refreshServices,
+  serviceQuery,
+  serviceSettingsSchema,
+} from '@/features/services';
 import { showFieldErrors } from '@/lib/form-errors';
-import { ConnectionsPanel } from './connections-panel';
-import { CredentialsPanel } from './credentials-panel';
-import { refreshServices, serviceQuery } from './queries';
-import { GRACE_PERIOD_HINT, serviceSettingsSchema } from './service-form';
+import { UsagePanel } from './usage-panel';
 
 export function ServicePage() {
   const { serviceId } = useParams({ from: '/signed-in/layout/services/$serviceId' });
@@ -60,6 +66,7 @@ export function ServicePage() {
         </span>
       }
     >
+      <UsagePanel service={service.data} />
       {isAdmin ? (
         <>
           <CredentialsPanel service={service.data} />
@@ -155,7 +162,11 @@ function StatusPanel({ service }: { service: Service }) {
   const [isConfirming, setConfirming] = useState(false);
   const isActive = service.status === 'ACTIVE';
   const change = useMutation({
-    mutationFn: () => servicesApi.update(service.id, { status: isActive ? 'INACTIVE' : 'ACTIVE' }),
+    mutationFn: (evenIfDelivered: boolean) =>
+      servicesApi.update(service.id, {
+        status: isActive ? 'INACTIVE' : 'ACTIVE',
+        ...(evenIfDelivered && { evenIfDelivered }),
+      }),
     onSuccess: async () => {
       setConfirming(false);
       await refreshServices(queryClient);
@@ -168,6 +179,7 @@ function StatusPanel({ service }: { service: Service }) {
     },
   });
   const { error } = change;
+  const delivered = error instanceof ApiError ? error.stillDelivered : null;
   const failure =
     error instanceof ApiError && error.flowsInUse ? (
       <FlowsInUseList {...error.flowsInUse}>
@@ -175,6 +187,8 @@ function StatusPanel({ service }: { service: Service }) {
           ? 'A flow runs with this service. Publish a version without it, or switch the flow off first.'
           : `${error.flowsInUse.flowCount} flows run with this service. Publish versions without it, or switch the flows off first.`}
       </FlowsInUseList>
+    ) : delivered ? (
+      <StillDeliveredList {...delivered} serviceName={service.name} />
     ) : (
       failureText(error)
     );
@@ -189,7 +203,7 @@ function StatusPanel({ service }: { service: Service }) {
     >
       <Button
         pending={change.isPending}
-        onClick={() => (isActive ? setConfirming(true) : change.mutate())}
+        onClick={() => (isActive ? setConfirming(true) : change.mutate(false))}
       >
         {isActive ? 'Deactivate' : 'Activate'}
       </Button>
@@ -200,11 +214,11 @@ function StatusPanel({ service }: { service: Service }) {
           setConfirming(open);
         }}
         title={`Deactivate ${service.name}?`}
-        confirmLabel="Deactivate"
+        confirmLabel={delivered ? 'Deactivate anyway' : 'Deactivate'}
         tone="danger"
         pending={change.isPending}
         error={failure}
-        onConfirm={() => change.mutate()}
+        onConfirm={() => change.mutate(delivered !== null)}
       >
         <p>
           The SDK in this service can no longer connect to Guardian. You can activate the service

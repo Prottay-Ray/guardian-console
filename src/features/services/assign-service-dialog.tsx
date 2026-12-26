@@ -7,7 +7,6 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Select } from '@/components/ui/select';
-import { useIsAdmin } from '@/features/auth';
 import { AddServiceDialog } from './add-service-dialog';
 import { assignedServicesQuery, useAssignService } from './assignment';
 import { servicesQuery } from './queries';
@@ -29,15 +28,17 @@ function useOtherServices(projectId: number) {
   };
 }
 
-/** Lets the flows of a project use a service, also one that Guardian does not know yet. */
+/**
+ * Lets the flows of a project use a service, also one that Guardian does not know yet. Only for
+ * administrators.
+ */
 export function AssignServiceDialog({ project, onClose }: AssignServiceDialogProps) {
-  const isAdmin = useIsAdmin();
   const { others, existsNone, error } = useOtherServices(project.id);
   const [chosen, setChosen] = useState<number | null>(null);
   const [isAdding, setAdding] = useState(false);
   const assign = useAssignService(project.id);
   const hasNothingToChoose = others?.length === 0;
-  if (isAdding || (isAdmin && existsNone)) {
+  if (isAdding || existsNone) {
     return <AddServiceDialog project={project} onClose={onClose} />;
   }
   const failure = failureText(assign.error ?? error);
@@ -49,15 +50,13 @@ export function AssignServiceDialog({ project, onClose }: AssignServiceDialogPro
       description={`Flows in ${project.name} can use it at once.`}
       footer={
         <>
-          {isAdmin && (
-            <Button
-              variant={hasNothingToChoose ? 'primary' : 'ghost'}
-              className={hasNothingToChoose ? 'order-last' : 'mr-auto'}
-              onClick={() => setAdding(true)}
-            >
-              Add a new service
-            </Button>
-          )}
+          <Button
+            variant={hasNothingToChoose ? 'primary' : 'ghost'}
+            className={hasNothingToChoose ? 'order-last' : 'mr-auto'}
+            onClick={() => setAdding(true)}
+          >
+            Add a new service
+          </Button>
           <Button onClick={onClose}>Cancel</Button>
           {!hasNothingToChoose && (
             <Button
@@ -75,10 +74,7 @@ export function AssignServiceDialog({ project, onClose }: AssignServiceDialogPro
       <div className="flex flex-col gap-4">
         {failure && <Notice tone="danger">{failure}</Notice>}
         {hasNothingToChoose ? (
-          <Notice>
-            {existsNone ? 'There is no service yet.' : 'It has every service already.'}
-            {!isAdmin && ' An administrator can add one.'}
-          </Notice>
+          <Notice>It has every service already.</Notice>
         ) : (
           <Field label="Service">
             {(control) => (

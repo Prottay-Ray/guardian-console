@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { hasAccess } from '@/api/access';
 import { Button } from '@/components/ui/button';
+import { useIsAdmin } from '@/features/auth';
 import { projectQuery } from '@/features/projects';
 import { AssignServiceDialog } from '@/features/services';
 import { useEditorState } from './editor-context';
 
-/** For a project without services. Only its managers can change that, so others see nothing. */
+/** For a project without services. Only administrators can change that, so others see nothing. */
 export function AssignServiceButton() {
+  const isAdmin = useIsAdmin();
   const project = useQuery(projectQuery(useEditorState((state) => state.projectId))).data;
   const [isOpen, setOpen] = useState(false);
-  // Someone who only has the flow gets no project here.
-  if (!project || !hasAccess(project, 'MANAGER')) {
+  if (!project || !isAdmin) {
     return null;
   }
   return (
