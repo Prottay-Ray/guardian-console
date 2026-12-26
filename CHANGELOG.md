@@ -58,6 +58,7 @@ The first release will be 1.0.0.
 - A guide from an empty installation to the first flow that a running service checks, and short explanations of the words
   that only Guardian uses
 - Everything also works on a phone, where a flow is built in the outline
+- With the keyboard, a new page goes on from its content, and the editor from the stages
 - A review of all criteria of WCAG 2.2 A and AA, in [docs/accessibility.md](docs/accessibility.md)
 - A question before the session ends, for people who read or need more time
 - Light and dark themes

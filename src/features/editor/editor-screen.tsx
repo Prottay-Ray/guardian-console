@@ -4,6 +4,7 @@ import type { IssueCounts } from '@/features/flow-graph';
 import { useSession } from '@/features/auth';
 import { TryOutPanel, useTryOut, type TryOut } from '@/features/try-out';
 import { cn } from '@/lib/cn';
+import { focusContent } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { CommandMenu } from './command-menu';
 import { useLeaveGuard } from './dialogs/leave-guard';
@@ -43,6 +44,9 @@ export function EditorScreen({ source }: { source: EditorSource }) {
       editor.resume();
     }
   }, [editor, resumeCount]);
+
+  // It is about the stages, and the bar and the services before them are many stops.
+  useEffect(focusContent, []);
 
   return (
     <EditorContext value={editor}>

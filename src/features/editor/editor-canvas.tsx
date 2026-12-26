@@ -79,6 +79,16 @@ export function EditorCanvas({ issues, tries, sharesSpace, onShowIssues }: Edito
         }
       }}
     >
+      {/* Before the canvas, so that the keyboard gets here first. */}
+      {graph.stages.length === 0 ? (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+          <FirstStage hint="You can also double-click the canvas, or drag a service onto it." />
+        </div>
+      ) : (
+        <div className="absolute top-3 left-3 z-10">
+          <AddStageButton isFirst={false} />
+        </div>
+      )}
       <FlowCanvas
         label="Flow canvas"
         graph={graph}
@@ -98,15 +108,6 @@ export function EditorCanvas({ issues, tries, sharesSpace, onShowIssues }: Edito
       >
         {selection.stageKeys.length > 0 && <MoveButtons />}
       </FlowCanvas>
-      {graph.stages.length === 0 ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-          <FirstStage hint="You can also double-click the canvas, or drag a service onto it." />
-        </div>
-      ) : (
-        <div className="absolute top-3 left-3 z-10">
-          <AddStageButton isFirst={false} />
-        </div>
-      )}
       {place && (
         <AddStageHere
           at={place.at}

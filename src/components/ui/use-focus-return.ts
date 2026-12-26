@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { focusContent } from '@/lib/focus';
 
 /** The button behind an item of a menu, because the menu closes when the dialog opens. */
 function lastingControl(element: Element | null): Element | null {
@@ -26,9 +27,7 @@ export function useFocusReturn() {
         opener.current.focus();
       }
       // The opener can be gone because of the dialog. The keyboard then goes on from the page.
-      if (document.activeElement === document.body) {
-        document.querySelector('main')?.focus();
-      }
+      focusContent();
     },
   };
 }

@@ -35,6 +35,7 @@ import { projectsQuery } from '@/features/projects';
 import { ServicePage, ServicesPage } from '@/features/services';
 import { UsersPage } from '@/features/users';
 import { parseId } from '@/lib/ids';
+import { focusContent } from '@/lib/focus';
 import { AppLayout } from './app-layout';
 import { ForbiddenError, requireAdmin, requireSignIn } from './route-guards';
 import { ForbiddenPage, NotFoundPage, RouteErrorPage } from './status-pages';
@@ -293,12 +294,19 @@ const routeTree = rootRoute.addChildren([
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {
-  return createRouter({
+  const router = createRouter({
     routeTree,
     context: { queryClient },
     defaultPreload: false,
     scrollRestoration: true,
   });
+  router.subscribe('onRendered', ({ fromLocation, pathChanged }) => {
+    // A page that was just opened begins at its top, as everywhere.
+    if (fromLocation && pathChanged) {
+      focusContent();
+    }
+  });
+  return router;
 }
 
 declare module '@tanstack/react-router' {

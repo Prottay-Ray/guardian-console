@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TestProgram } from './support/agent-program';
-import { TestApi, unique } from './support/api';
+import type { EditorSession } from '../src/api/types';
+import { flowFor, TestApi, unique } from './support/api';
 
 /** Safari on a Mac only stops at links and buttons when Option is held, unless a setting changes that. */
 function tabKey(page: Page, key: string): string {
@@ -9,8 +10,8 @@ function tabKey(page: Page, key: string): string {
 }
 
 /** Moves through the page with Tab until the wanted control has the focus. */
-async function tabTo(page: Page, name: string | RegExp, key = 'Tab'): Promise<void> {
-  for (let step = 0; step < 60; step += 1) {
+async function tabTo(page: Page, name: string | RegExp, key = 'Tab', stops = 60): Promise<void> {
+  for (let step = 0; step < stops; step += 1) {
     await page.keyboard.press(tabKey(page, key));
     const focused = await page.evaluate(() => {
       const element = document.activeElement as HTMLInputElement | null;
@@ -243,4 +244,52 @@ test('allows a program that signs in without a mouse', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Back in the program' })).toBeVisible();
   expect(await (await program.connect()).status()).toBe(200);
   program.stop();
+});
+
+test('goes on from the content of a page that was just opened', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('focus'));
+  const name = unique('Focus');
+  await api.createFinalized(name, flowFor(service.id));
+  const main = page.getByRole('main');
+  await page.goto(`/flows?q=${encodeURIComponent(name)}`);
+  await tabTo(page, name);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(main).toBeFocused();
+  await tabTo(page, 'Flows', 'Tab', 1);
+
+  await tabTo(page, 'New version');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Flow canvas')).toBeVisible();
+  await expect(main).toBeFocused();
+  await tabTo(page, 'Add stage', 'Tab', 1);
+
+  const { id } = await api.send<EditorSession>('POST', '/editor-sessions', {
+    name: unique('Empty'),
+    projectId: await api.mainProject(),
+  });
+  await page.goto(`/editor/${id}`);
+  await expect(page.getByRole('button', { name: 'Add the first stage' })).toBeVisible();
+  await expect(main).toBeFocused();
+  await tabTo(page, 'Add the first stage', 'Tab', 1);
+});
+
+test('shows the whole focus mark of the zoom buttons', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('zoom'));
+  const { session } = await api.createDraft(unique('Zoom'), flowFor(service.id));
+  await page.goto(`/editor/${session.id}`);
+  await tabTo(page, 'Zoom Out');
+  const mark = await page.getByRole('button', { name: 'Zoom Out' }).evaluate((button) => {
+    const box = button.closest('.react-flow__controls')?.getBoundingClientRect();
+    const { left, right } = button.getBoundingClientRect();
+    const { outlineOffset, outlineWidth, outlineStyle } = getComputedStyle(button);
+    const reach = parseFloat(outlineOffset) + parseFloat(outlineWidth);
+    return {
+      outlineStyle,
+      isInside: box !== undefined && left - reach >= box.left && right + reach <= box.right,
+    };
+  });
+  expect(mark).toEqual({ outlineStyle: 'solid', isInside: true });
 });

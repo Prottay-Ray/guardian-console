@@ -74,6 +74,11 @@
   color: var(--muted);
 }
 
+/* The box around the buttons would cut off a mark outside of them. */
+.react-flow__controls-button:focus-visible {
+  outline-offset: -2px;
+}
+
 .react-flow__controls-button:hover {
   background: var(--hover);
   color: var(--ink);
