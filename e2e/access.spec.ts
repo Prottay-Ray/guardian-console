@@ -22,43 +22,41 @@ const EXPECTED: Record<AccessLevel, { publish: string[]; tabs: string[]; canEdit
     canEdit: false,
   },
   EDITOR: {
-    publish: ['Publish to Development', 'Publish to Staging'],
+    publish: ['Development', 'Staging'],
     tabs: ['Overview', 'Versions', 'History', 'Environments', 'Settings'],
     canEdit: true,
   },
   MANAGER: {
-    publish: ['Publish to Development', 'Publish to Staging', 'Publish to Production'],
+    publish: ['Development', 'Staging', 'Production'],
     tabs: ['Overview', 'Versions', 'History', 'People', 'Environments', 'Settings'],
     canEdit: true,
   },
 };
 
-test('each access level sees what it can do', async ({ page, browser }) => {
-  const api = new TestApi(page);
-  const { project, projectId, flow, flowId } = await prepare(api);
-  for (const level of ['VIEWER', 'EDITOR', 'MANAGER'] as const) {
-    await test.step(level, async () => {
-      const account = await api.createMember(`A ${level.toLowerCase()}`);
-      await api.giveAccess(`/projects/${projectId}`, account.user, level);
-      const guest = await signInAs(browser, account);
-      const { publish, tabs, canEdit } = EXPECTED[level];
-      await expect(guest.getByRole('link', { name: project })).toBeVisible();
-      await expect(guest.getByRole('button', { name: 'New flow' })).toHaveCount(canEdit ? 1 : 0);
-      await guest.getByRole('link', { name: flow }).click();
-      await expect(guest.getByRole('heading', { name: 'Where it runs' })).toBeVisible();
-      await expect(guest).toHaveURL(new RegExp(`/flows/${flowId}$`));
-      await guest.getByRole('tab', { name: 'Environments' }).click();
-      await expect(guest.getByRole('table', { name: 'Settings in Development' })).toBeVisible();
-      const publishButtons = guest.getByRole('button', { name: /^Publish to/ });
-      // Another test can have an environment of its own for a moment.
-      const labels = ['Development', 'Staging', 'Production'].map((it) => `Publish to ${it}`);
-      const names = await publishButtons.evaluateAll((all) => all.map((it) => it.ariaLabel ?? ''));
-      expect(names.filter((it) => labels.includes(it))).toEqual(publish);
-      await expect(guest.getByRole('tab')).toHaveText(tabs);
-      await guest.context().close();
-    });
-  }
-});
+for (const level of ['VIEWER', 'EDITOR', 'MANAGER'] as const) {
+  test(`access level ${level} sees what it can do`, async ({ page, browser }) => {
+    const api = new TestApi(page);
+    const { project, projectId, flow, flowId } = await prepare(api);
+    const account = await api.createMember(`A ${level.toLowerCase()}`);
+    await api.giveAccess(`/projects/${projectId}`, account.user, level);
+    const guest = await signInAs(browser, account);
+    const { publish, tabs, canEdit } = EXPECTED[level];
+    await expect(guest.getByRole('link', { name: project })).toBeVisible();
+    await expect(guest.getByRole('button', { name: 'New flow' })).toHaveCount(canEdit ? 1 : 0);
+    await guest.getByRole('link', { name: flow }).click();
+    await expect(guest.getByRole('heading', { name: 'Where it runs' })).toBeVisible();
+    await expect(guest).toHaveURL(new RegExp(`/flows/${flowId}$`));
+    await guest.getByRole('tab', { name: 'Environments' }).click();
+    await expect(guest.getByRole('table', { name: 'Settings in Development' })).toBeVisible();
+    // Another test can have an environment of its own for a moment.
+    for (const name of ['Development', 'Staging', 'Production']) {
+      const button = guest.getByRole('button', { name: `Publish to ${name}`, exact: true });
+      await expect(button).toHaveCount(publish.includes(name) ? 1 : 0);
+    }
+    await expect(guest.getByRole('tab')).toHaveText(tabs);
+    await guest.context().close();
+  });
+}
 
 test('someone who only has one flow works on it without its project', async ({ page, browser }) => {
   const api = new TestApi(page);
