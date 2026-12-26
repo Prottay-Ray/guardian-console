@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { Stage, ValidationIssue } from '@/api/types';
 import { updateStage, withValidator } from '@/features/flow-graph';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
+import { rawValuesIn } from '@/test/raw-values';
 import { problemText } from './problem-text';
 
 const issue = (changes: Partial<ValidationIssue>): ValidationIssue => ({
@@ -69,4 +70,27 @@ it('says why a stage cannot have its time limits', () => {
     /^Process payment keeps the run for 30 min, so nobody can come later/,
   );
   expect(textWith(KEYS.verify, between(0, 31 * 24 * hour), latest)).toMatch(/at most 30 days$/);
+});
+
+/** What guardian-server says about the storage and the lookup of a stage, with the values of the API. */
+const MESSAGES: [ValidationIssue['code'], field: string, message: string][] = [
+  ['REQUIRED', 'storagePolicy', 'Use CLIENT to keep the run in a cookie, or SERVER for Redis'],
+  ['REQUIRED', 'identifier.resolutionPolicy', 'Use INITIALIZE for the start stage'],
+  ['INVALID_RESOLUTION', 'identifier.resolutionPolicy', 'Only the start stage can use INITIALIZE'],
+  ['INVALID_RESOLUTION', 'identifier.lookupParams', 'COOKIE_ONLY does not use lookup parameters'],
+  ['INVALID_STORAGE', 'storagePolicy', 'Remove the storage policy unless it is SERVER'],
+  ['INVALID_STORAGE', 'ttlMs', 'With CLIENT storage, the TTL is at most 24 hours'],
+  ['INVALID_STORAGE', 'identifier.indexParams', 'Index parameters require SERVER storage'],
+  ['INEXACT_REPETITION', 'validator.repeatMax', 'With CLIENT storage, by an older cookie'],
+  ['INEXACT_BRANCH', 'storagePolicy', 'With CLIENT storage, by an older cookie'],
+  ['COOKIE_AFTER_LOOKUP', 'storagePolicy', 'Use SERVER, or COOKIE_ONLY to find the run'],
+  ['SERVER_STORAGE_AT_START', 'storagePolicy', 'With SERVER storage, many requests can fill Redis'],
+  ['UNRESOLVABLE_LOOKUP', 'identifier.lookupParams', 'That needs SERVER storage'],
+  ['CONTEXT_NOT_PROPAGATED', 'identifier.resolutionPolicy', 'Use COOKIE_ONLY'],
+];
+
+it.each(MESSAGES)('has its own words for %s of %s', (code, field, message) => {
+  const text = problemText({ code, field, message, stageKey: KEYS.process }, bookingFlow());
+  expect(rawValuesIn(text)).toEqual([]);
+  expect(text).not.toMatch(/cookie|redis/i);
 });

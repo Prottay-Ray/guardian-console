@@ -370,6 +370,7 @@ People choose a guarantee and not a product, so the console says **client-side**
 - **The technology has its name where somebody sets it up or looks for a fault:** Redis and the cookie in the guide for connecting a service, and real cookies of a request in conditions, in trying out and in `curl`.
 - **The values of the API never appear,** also not in a tooltip, in a name for screen readers or beside the label. They are for programs, the exported file and coding agents. The names of environment variables stay, because people type them.
 - **The server also writes for coding agents,** so its messages contain these values. `problemText` has words of its own for every problem about storage and lookups, and `serverText` replaces the values in everything else.
+- Every test watches the screens that it opens, and fails when a value of the API appears there. `src/test/raw-values.ts` takes the values from the schema.
 
 ## 5. Technology
 
