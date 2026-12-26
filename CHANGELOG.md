@@ -37,7 +37,8 @@ The first release will be 1.0.0.
   before with one button
 - A flow never looks healthy while it protects nothing. Its page, the list, the page of a service and the review
   before publishing say what does not work, at which stage, in how many instances, and what to do. They also
-  say where no request came yet, and when nothing is known
+  say where no request came yet, how long the first one takes to show, and when nothing is known. The list has all
+  of this at once, also with many flows
 - The page of a service names the projects and flows that use it
 - Staging environments can be protected like Production
 - Only administrators decide which services a project has. Before a service leaves, the console names the runs

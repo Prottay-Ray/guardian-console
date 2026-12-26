@@ -14,6 +14,7 @@ import { textLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import {
+  FIRST_REQUEST_DELAY,
   listed,
   names,
   problemTexts,
@@ -88,8 +89,9 @@ function Doubts({ health }: { health: Health }) {
       {connected.length > 0 && idle.length > 0 && (
         <Line icon={<CircleDashed aria-hidden />}>
           {idle.length === stages.length
-            ? 'No request yet at any stage'
-            : `No request yet at ${stageNames(idle)}`}
+            ? 'No request yet at any stage. '
+            : `No request yet at ${stageNames(idle)}. `}
+          {FIRST_REQUEST_DELAY}
         </Line>
       )}
       {idle.length === 0 && last && (

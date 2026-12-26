@@ -1,7 +1,7 @@
 import type { EnforcementMode } from '@/api/types';
 import { Notice } from '@/components/ui/notice';
 import type { HealthMark } from '@/features/flow-graph';
-import { HealthProblems, type Health } from '@/features/flows';
+import { FIRST_REQUEST_DELAY, HealthProblems, type Health } from '@/features/flows';
 import { formatDateTime } from '@/lib/format';
 
 /** A problem without a stage is about the whole version, so it concerns every stage of the service. */
@@ -63,7 +63,7 @@ export function StageHealth({ health, mode, stageKey, place }: StageHealthProps)
   return (
     <p className="mt-1 text-xs text-muted">
       {activity.lastRequestAt === null
-        ? `No request yet in ${place}`
+        ? `No request yet in ${place}. ${FIRST_REQUEST_DELAY}`
         : `Last request in ${place}: ${formatDateTime(activity.lastRequestAt)}`}
     </p>
   );

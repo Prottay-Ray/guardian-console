@@ -40,7 +40,7 @@ it('says where no request has come, and that nothing is known without a place', 
     stages: [stageActivity(), stageActivity({ stageName: 'Confirm', lastRequestAt: null })],
   };
   expect(requestsFact(production, [{ environment: development, health }])).toEqual({
-    text: 'No request yet at Confirm in Development',
+    text: 'No request yet at Confirm in Development. It can take 5 minutes until a first request shows here.',
     isWarning: true,
   });
   expect(requestsFact(production, [])).toEqual({ text: 'Not known', isWarning: true });

@@ -137,7 +137,11 @@ describe('whether a setting does what it promises', () => {
     });
     answer([serviceRollout()], [stageActivity(), idle]);
     show();
-    expect(await screen.findByText('No request yet at Initiate payment')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'No request yet at Initiate payment. It can take 5 minutes until a first request shows here.',
+      ),
+    ).toBeInTheDocument();
     answer(
       [serviceRollout()],
       [stageActivity(), { ...idle, lastRequestAt: '2026-01-02T00:00:00Z' }],
@@ -165,6 +169,12 @@ describe('what is known about a setting', () => {
 
   it('is not working without any service', () => {
     expect(health([]).isWorking).toBe(false);
+  });
+
+  it('is not working before each stage had a request, because many applications cannot say that they have no handler', () => {
+    const idle = stageActivity({ stageKey: KEYS.initiate, lastRequestAt: null });
+    expect(health([serviceRollout()], [stageActivity(), idle]).isWorking).toBe(false);
+    expect(health([serviceRollout()], [stageActivity()]).isWorking).toBe(true);
   });
 });
 

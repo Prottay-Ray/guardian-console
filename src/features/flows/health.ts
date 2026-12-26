@@ -26,7 +26,11 @@ export interface Health {
   connected: ServiceRollout[];
   /** In the order of the flow. */
   stages: StageActivity[];
-  /** Whether the flow does everywhere what its mode promises. Nothing less may be called protected. */
+  /**
+   * Whether the flow does everywhere what its mode promises. Nothing less may be called protected. Many
+   * applications cannot say that they handle no request of a stage, so only a request at each stage
+   * shows it.
+   */
   isWorking: boolean;
 }
 
@@ -43,6 +47,7 @@ export function healthOf(
   const missing = services.filter((it) => it.connectedInstances === 0);
   const silent = connected.filter((it) => it.reportingInstances < it.connectedInstances);
   const late = connected.filter((it) => !hasArrived(it));
+  const stages = rollout.stages.filter(isMeant);
   const problems = connected.flatMap((service) =>
     service.problems.map((problem) => ({ ...problem, service })),
   );
@@ -52,17 +57,24 @@ export function healthOf(
     silent,
     late,
     connected,
-    stages: rollout.stages.filter(isMeant),
+    stages,
     isWorking:
-      connected.length > 0 && [problems, missing, silent, late].every((it) => it.length === 0),
+      connected.length > 0 &&
+      [problems, missing, silent, late].every((it) => it.length === 0) &&
+      stages.every(hasHadRequests),
   };
 }
 
 export const hasArrived = ({ connectedInstances, updatedInstances }: ServiceRollout) =>
   updatedInstances >= connectedInstances;
 
+const hasHadRequests = ({ lastRequestAt }: StageActivity) => lastRequestAt !== null;
+
 export const stagesWithoutRequest = ({ stages }: Health) =>
-  stages.filter((it) => it.lastRequestAt === null);
+  stages.filter((it) => !hasHadRequests(it));
+
+/** Instances tell the server only every few minutes, so nobody should look for a mistake too early. */
+export const FIRST_REQUEST_DELAY = 'It can take 5 minutes until a first request shows here.';
 
 /** What a problem means, and what to do about it. */
 export interface ProblemText {

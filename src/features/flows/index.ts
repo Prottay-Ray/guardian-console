@@ -29,6 +29,7 @@ export {
   versionsQuery,
 } from './queries';
 export {
+  FIRST_REQUEST_DELAY,
   healthOf,
   problemTextOf,
   stageNames,

@@ -7,6 +7,7 @@ import type {
 } from '@/api/types';
 import {
   audienceText,
+  FIRST_REQUEST_DELAY,
   MODE_LABELS,
   stageNames,
   stagesWithoutRequest,
@@ -62,13 +63,8 @@ export function requestsFact(
   const idle = stagesWithoutRequest(place.health);
   const { name } = place.environment;
   if (idle.length > 0) {
-    return {
-      text:
-        idle.length === stages.length
-          ? `No request yet in ${name}`
-          : `No request yet at ${stageNames(idle)} in ${name}`,
-      isWarning: true,
-    };
+    const where = idle.length === stages.length ? '' : ` at ${stageNames(idle)}`;
+    return { text: `No request yet${where} in ${name}. ${FIRST_REQUEST_DELAY}`, isWarning: true };
   }
   return { text: `Every stage has had requests in ${name}`, isWarning: false };
 }
