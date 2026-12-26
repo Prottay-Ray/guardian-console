@@ -7,10 +7,12 @@ import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/ui/page';
+import { LoadingRows } from '@/components/ui/states';
 import { environmentsQuery } from '@/features/environments';
 import { settingsIn } from '@/features/flows';
 import { canPublishTo, PublishDialog, type PublishStart } from '@/features/publishing';
 import { SettingTable } from './setting-table';
+import { useProblemsKnown } from './use-problems-known';
 
 interface EnvironmentListProps {
   flow: Flow;
@@ -20,12 +22,20 @@ interface EnvironmentListProps {
 /** Which version runs where, for whom and in which mode. */
 export function EnvironmentList({ flow, versions }: EnvironmentListProps) {
   const environments = useQuery(environmentsQuery);
+  const areProblemsKnown = useProblemsKnown(flow);
   const [publishing, setPublishing] = useState<PublishStart | null>(null);
   const shown = environments.data?.filter(
     (it) => it.status === 'ACTIVE' || settingsIn(flow, it.id).length > 0,
   );
   if (!shown) {
     return <QueryPanel query={environments}>{() => null}</QueryPanel>;
+  }
+  if (!areProblemsKnown) {
+    return (
+      <Panel>
+        <LoadingRows />
+      </Panel>
+    );
   }
   return (
     <div className="flex flex-col gap-4">
