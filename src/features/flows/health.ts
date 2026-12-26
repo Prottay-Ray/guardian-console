@@ -73,8 +73,8 @@ const hasHadRequests = ({ lastRequestAt }: StageActivity) => lastRequestAt !== n
 export const stagesWithoutRequest = ({ stages }: Health) =>
   stages.filter((it) => !hasHadRequests(it));
 
-/** Instances tell the server only every few minutes, so nobody should look for a mistake too early. */
-export const FIRST_REQUEST_DELAY = 'It can take 5 minutes until a first request shows here.';
+/** Instances report it with their next refresh, so nobody should look for a mistake too early. */
+export const FIRST_REQUEST_DELAY = 'A first request shows here within a minute.';
 
 /** What a problem means, and what to do about it. */
 export interface ProblemText {

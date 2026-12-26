@@ -4,8 +4,9 @@ import { flowFor, TestApi, unique } from './support/api';
 import { SdkInstance } from './support/sdk';
 
 test('a flow never looks healthy while it protects nothing', async ({ page }) => {
-  // Waits several times until the page asks the server again.
+  // The page is never loaded again on the way, because it asks the server by itself.
   test.slow();
+  const shows = { timeout: 15_000 };
   const api = new TestApi(page);
   const service = await api.createService(unique('health'));
   const name = unique('Health');
@@ -27,23 +28,20 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
   await test.step('an instance has the version, but does not say whether it works', async () => {
     await instance.pull();
     await instance.pull();
-    await page.reload();
-    await expect(runs).toContainText(/Nothing is known about the connected instance/);
+    await expect(runs).toContainText(/Nothing is known about the connected instance/, shows);
     await expect(promise).toBeHidden();
   });
 
   await test.step('it reports, and no request came yet', async () => {
     await instance.report();
-    await page.reload();
-    await expect(runs).toContainText('No request yet at any stage');
+    await expect(runs).toContainText('No request yet at any stage', shows);
     await expect(runs).not.toContainText('Nothing is known');
   });
 
   await test.step('a stage fits nothing, and storage is missing: every page says so', async () => {
     await instance.report({ serverSideStorage: null, unhandled: [KEYS.verify] });
-    await page.reload();
     const problems = runs.getByText('Version 1 does not work completely');
-    await expect(problems).toBeVisible();
+    await expect(problems).toBeVisible(shows);
     await expect(promise).toBeHidden();
     await expect(runs).toContainText(/Verify payment.*fit nothing that/);
     await expect(runs).toContainText(

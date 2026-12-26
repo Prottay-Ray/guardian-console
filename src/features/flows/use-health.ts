@@ -1,11 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
-import type { FlowSetting } from '@/api/types';
+import type { FlowRollout, FlowSetting } from '@/api/types';
 import { usePolling } from '@/lib/use-polling';
 import { hasArrived, healthOf, type Health } from './health';
 import { rolloutQuery } from './queries';
 
 const WHILE_ARRIVING_MS = 5000;
+/** Somebody may be starting a service, correcting it or sending the first requests. */
+const WHILE_WAITING_MS = 10_000;
 const AFTERWARDS_MS = 30_000;
+
+function intervalFor(rollout: FlowRollout | undefined): number {
+  if (!rollout?.items.every(hasArrived)) {
+    return WHILE_ARRIVING_MS;
+  }
+  const isSettled =
+    rollout.items.every((it) => it.connectedInstances > 0 && it.problems.length === 0) &&
+    rollout.stages.every((it) => it.lastRequestAt !== null);
+  return isSettled ? AFTERWARDS_MS : WHILE_WAITING_MS;
+}
 
 export interface HealthRequest {
   flowId: number;
@@ -20,11 +32,11 @@ export function useHealth({ flowId, setting, serviceId }: HealthRequest): {
   health: Health | undefined;
   hasFailed: boolean;
 } {
-  const whileArriving = usePolling(WHILE_ARRIVING_MS);
+  const isInUse = usePolling(WHILE_ARRIVING_MS) !== false;
   const rollout = useQuery({
     ...rolloutQuery(flowId, setting.environmentId),
-    refetchInterval: ({ state }) =>
-      state.data?.items.every(hasArrived) ? whileArriving && AFTERWARDS_MS : whileArriving,
+    // It also stops by itself while the page is not visible.
+    refetchInterval: ({ state }) => isInUse && intervalFor(state.data),
   });
   return {
     health: rollout.data && healthOf(setting, rollout.data, serviceId),

@@ -37,8 +37,11 @@ The first release will be 1.0.0.
   before with one button
 - A flow never looks healthy while it protects nothing. Its page, the list, the page of a service and the review
   before publishing say what does not work, at which stage, in how many instances, and what to do. They also
-  say where no request came yet, how long the first one takes to show, and when nothing is known. The list has all
+  say where no request came yet, how soon the first one shows, and when nothing is known. The page follows this by itself. The list has all
   of this at once, also with many flows
+- The editor says which stages do not work where the flow runs now, until their request or service changes
+- The first condition for a response also asks for a status from 200 to 299, so that an error does not count by
+  accident
 - The page of a service names the projects and flows that use it
 - Staging environments can be protected like Production
 - Only administrators decide which services a project has. Before a service leaves, the console names the runs

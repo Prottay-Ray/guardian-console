@@ -139,7 +139,7 @@ describe('whether a setting does what it promises', () => {
     show();
     expect(
       await screen.findByText(
-        'No request yet at Initiate payment. It can take 5 minutes until a first request shows here.',
+        'No request yet at Initiate payment. A first request shows here within a minute.',
       ),
     ).toBeInTheDocument();
     answer(
@@ -147,7 +147,7 @@ describe('whether a setting does what it promises', () => {
       [stageActivity(), { ...idle, lastRequestAt: '2026-01-02T00:00:00Z' }],
     );
     act(() => {
-      vi.advanceTimersByTime(30_000);
+      vi.advanceTimersByTime(10_000);
     });
     expect(await screen.findByText(/^Every stage has had requests, the last one/)).toBeVisible();
   });
