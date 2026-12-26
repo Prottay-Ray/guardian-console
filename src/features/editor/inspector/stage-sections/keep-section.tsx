@@ -10,6 +10,7 @@ import {
   hasStorageSettings,
   LIMITS,
   looksUpRun,
+  parseGroups,
   REDIS_AT_START_HINT,
   STORAGE_HINTS,
   STORAGE_LABELS,
@@ -23,7 +24,7 @@ import { offerUndo } from '../../offer-undo';
 import { ExpressionField } from '../expression-field';
 import { CountingNote } from '../counting-note';
 import { FieldBlock } from '../field-issues';
-import { GroupsForm, groupsFit } from '../groups-form';
+import { GroupsForm } from '../groups-form';
 import { WhitelistField } from '../whitelist-field';
 import { Section } from './section';
 import { useStageEditing } from './use-stage-editing';
@@ -150,7 +151,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
           }
           value={index}
           onChange={changeIndex}
-          fitsForm={(source) => groupsFit(source, 'context')}
+          fitsForm={(source) => parseGroups(source) !== null}
           example={'{"payment": [context.paymentId]}'}
         >
           <GroupsForm value={index} onChange={changeIndex} variable="context" />

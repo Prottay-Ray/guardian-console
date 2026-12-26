@@ -1,11 +1,14 @@
 import {
   escapePattern,
+  exactly,
   LITERAL_PATTERN,
   quote,
+  readPart,
   splitClauses,
   TOKENS,
   unescapePattern,
   unquote,
+  writeUnfinished,
 } from './syntax';
 
 export const REQUEST_PARTS = ['query', 'header', 'cookie', 'body'] as const;
@@ -75,6 +78,9 @@ function isPattern(text: string): boolean {
 }
 
 export function writeCondition(condition: RequestCondition): string {
+  if (conditionProblem(condition) !== null) {
+    return writeUnfinishedCondition(condition);
+  }
   // The opposite covers a request without the value too, so two stages can share one path and
   // every request still belongs to exactly one of them.
   if (condition.test === 'differs') {
@@ -106,6 +112,33 @@ function writeClauses({ part, name, test, value }: RequestCondition): string {
       ? `${text}.matches(${quote(`^${pattern}$`)})`
       : `${read} == ${part === 'body' ? bodyLiteral(value) : quote(value)}`;
   return [...guards, check].join(' && ');
+}
+
+const MAPS: Record<RequestPart, string> = {
+  query: 'query',
+  header: 'headers',
+  cookie: 'cookies',
+  body: 'body',
+};
+
+/** Only the form reads this again. The mark is on the part that is not finished. */
+function writeUnfinishedCondition(condition: RequestCondition): string {
+  const { part, name, test, value } = condition;
+  const isNameWrong = conditionProblem(condition) === 'name';
+  const field = `request.${MAPS[part]}[${isNameWrong ? writeUnfinished(name) : quote(name)}]`;
+  const compared = isNameWrong ? quote(value) : writeUnfinished(value);
+  switch (test) {
+    case 'equals':
+      return `${field} == ${compared}`;
+    case 'differs':
+      return `${field} != ${compared}`;
+    case 'matches':
+      return `${field}.matches(${compared})`;
+    case 'present':
+      return `has(${field})`;
+    case 'missing':
+      return `!has(${field})`;
+  }
 }
 
 function mapEntry(part: 'query' | 'header', name: string) {
@@ -159,6 +192,10 @@ export function parseConditions(clauses: readonly string[]): RequestCondition[] 
 
 function parseCondition(clauses: readonly string[]): RequestCondition | null {
   const source = clauses.join(' && ');
+  const unfinished = readUnfinishedCondition(source);
+  if (unfinished !== null) {
+    return unfinished;
+  }
   const isOpposite = source.startsWith('!(') && source.endsWith(')') && clauses.length === 1;
   const inner = isOpposite ? splitClauses(source.slice(2, -1)) : clauses;
   const read = readClause(inner.at(-1) ?? '');
@@ -181,6 +218,33 @@ function oppositeOf(condition: RequestCondition): RequestCondition | null {
 }
 
 const { STRING, NUMBER } = TOKENS;
+const PART = `${TOKENS.UNFINISHED}|${STRING}`;
+const UNFINISHED_FIELD = String.raw`request\.(query|headers|cookies|body)\[(${PART})\]`;
+const UNFINISHED_VALUE = new RegExp(
+  String.raw`^${UNFINISHED_FIELD}(?: (==|!=) (${PART})|\.matches\((${PART})\))$`,
+);
+const UNFINISHED_PRESENCE = new RegExp(String.raw`^(!?)has\(${UNFINISHED_FIELD}\)$`);
+
+function readUnfinishedCondition(source: string): RequestCondition | null {
+  const read = (map = '', name = '', test: RequestTest = 'equals', value = '""') => {
+    const part = REQUEST_PARTS.find((it) => MAPS[it] === map);
+    const text = (it: string) => (it.startsWith('<') ? readPart(it) : unquote(it));
+    return part ? { part, name: text(name), test, value: text(value) } : null;
+  };
+  const compared = UNFINISHED_VALUE.exec(source);
+  const asked = UNFINISHED_PRESENCE.exec(source);
+  let condition: RequestCondition | null = null;
+  if (compared) {
+    const [, map, name, operator, value, pattern] = compared;
+    const test = pattern ? 'matches' : operator === '!=' ? 'differs' : 'equals';
+    condition = read(map, name, test, pattern ?? value);
+  } else if (asked) {
+    condition = read(asked[2], asked[3], asked[1] ? 'missing' : 'present');
+  }
+  const isUnfinished = condition !== null && conditionProblem(condition) !== null;
+  return isUnfinished ? exactly(source, condition, writeCondition) : null;
+}
+
 const FIELD = String.raw`request\.body\.([\w.]+)`;
 const ENTRY = String.raw`request\.(query|headers)\[(${STRING})\]`;
 const CLAUSES = {

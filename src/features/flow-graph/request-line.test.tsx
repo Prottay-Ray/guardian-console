@@ -23,6 +23,10 @@ describe('RequestLine', () => {
     expect(textOf(source)).toBe('GET /a2 conditions');
   });
 
+  it('says when the path is not entered yet', () => {
+    expect(textOf('request.method == "PUT" && request.path == <"">')).toBe('PUT path not set');
+  });
+
   it('says when no request is set', () => {
     expect(textOf(null)).toBe('Request not set');
   });

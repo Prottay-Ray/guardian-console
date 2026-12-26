@@ -9,9 +9,11 @@ import {
   REQUEST_PARTS,
   REQUEST_TEST_LABELS,
   REQUEST_TESTS,
+  type ConditionProblem,
   type RequestCondition,
 } from '@/features/flow-graph';
-import { useFormRows, type FormRow } from './use-form-rows';
+import { ROW_STYLES, UnfinishedText } from './unfinished-row';
+import { useFormRows } from './use-form-rows';
 
 const NEW_CONDITION: RequestCondition = { part: 'query', name: '', test: 'equals', value: '' };
 
@@ -46,14 +48,13 @@ interface RequestConditionsProps {
 
 /** What else a request must have, for requests that share a method and path. */
 export function RequestConditions({ conditions, onChange }: RequestConditionsProps) {
-  const { rows, add, change, remove } = useFormRows<RequestCondition>({
+  const { form, rows, add, change, remove } = useFormRows<RequestCondition>({
     stored: conditions,
-    isComplete: (condition) => conditionProblem(condition) === null,
-    write: (complete) => JSON.stringify(complete),
+    write: (all) => JSON.stringify(all),
     onChange,
   });
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={form} className="flex flex-col gap-2">
       <div>
         <h5 className="font-medium">Conditions</h5>
         <p className="text-xs text-muted">
@@ -65,7 +66,8 @@ export function RequestConditions({ conditions, onChange }: RequestConditionsPro
       {rows.map((row, index) => (
         <ConditionRow
           key={row.id}
-          row={row}
+          condition={row.value}
+          id={row.id}
           label={`Condition ${index + 1}`}
           onChange={(condition) => change(row.id, condition)}
           onRemove={() => remove(row.id)}
@@ -79,49 +81,52 @@ export function RequestConditions({ conditions, onChange }: RequestConditionsPro
 }
 
 interface ConditionRowProps {
-  row: FormRow<RequestCondition>;
+  condition: RequestCondition;
+  id: number;
   label: string;
   onChange: (condition: RequestCondition) => void;
   onRemove: () => void;
 }
 
-function ConditionRow({ row: { draft, stored }, label, onChange, onRemove }: ConditionRowProps) {
-  const { part, name, test, value } = draft;
-  const problem = problemText(draft);
+function ConditionRow({ condition, id, label, onChange, onRemove }: ConditionRowProps) {
+  const { part, name, test, value } = condition;
+  const problem = conditionProblem(condition);
   return (
-    <div role="group" aria-label={label} className="rounded-md bg-hover p-2">
+    <div role="group" data-row={id} aria-label={label} className={ROW_STYLES}>
       <div className="flex gap-1.5">
         <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
           <Select
             aria-label={`${label}, part of the request`}
             value={part}
             options={PART_OPTIONS}
-            onChange={(next) => onChange({ ...draft, part: next, name: '' })}
+            onChange={(next) => onChange({ ...condition, part: next, name: '' })}
           />
           <Input
             aria-label={`${label}, name`}
+            aria-invalid={problem === 'name' || undefined}
             value={name}
             placeholder={NAME_EXAMPLES[part]}
             autoComplete="off"
             spellCheck={false}
             className="font-mono text-xs"
-            onChange={(event) => onChange({ ...draft, name: event.target.value.trim() })}
+            onChange={(event) => onChange({ ...condition, name: event.target.value.trim() })}
           />
           <Select
             aria-label={`${label}, comparison`}
             value={test}
             options={TEST_OPTIONS}
-            onChange={(next) => onChange({ ...draft, test: next })}
+            onChange={(next) => onChange({ ...condition, test: next })}
           />
           {needsValue(test) && (
             <Input
               aria-label={`${label}, value`}
+              aria-invalid={problem === 'value' || problem === 'pattern' || undefined}
               value={value}
               placeholder={test === 'matches' ? '[0-9]+' : 'card'}
               autoComplete="off"
               spellCheck={false}
               className="font-mono text-xs"
-              onChange={(event) => onChange({ ...draft, value: event.target.value })}
+              onChange={(event) => onChange({ ...condition, value: event.target.value })}
             />
           )}
         </div>
@@ -135,12 +140,7 @@ function ConditionRow({ row: { draft, stored }, label, onChange, onRemove }: Con
         </Button>
       </div>
       {problem ? (
-        <p className="mt-1.5 text-xs break-words text-warning">
-          {problem}{' '}
-          {stored && conditionProblem(draft) !== null
-            ? 'Until then the last complete version stays in use.'
-            : 'Until then this is not used.'}
-        </p>
+        <UnfinishedText className="mt-1.5">{problemText(problem, part)}</UnfinishedText>
       ) : (
         part === 'body' &&
         needsValue(test) &&
@@ -152,15 +152,13 @@ function ConditionRow({ row: { draft, stored }, label, onChange, onRemove }: Con
   );
 }
 
-function problemText(condition: RequestCondition): string | null {
-  switch (conditionProblem(condition)) {
+function problemText(problem: ConditionProblem, part: RequestCondition['part']): string {
+  switch (problem) {
     case 'name':
-      return NAME_PROBLEMS[condition.part];
+      return NAME_PROBLEMS[part];
     case 'value':
       return 'Enter a value.';
     case 'pattern':
       return 'This is not a pattern Guardian can read.';
-    case null:
-      return null;
   }
 }

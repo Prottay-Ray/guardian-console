@@ -1,4 +1,13 @@
-import { exactly, quote, TOKENS, unquote } from './syntax';
+import {
+  exactly,
+  PATH_PATTERN,
+  quote,
+  readPart,
+  TOKENS,
+  unquote,
+  writeUnfinished,
+  type CelVariable,
+} from './syntax';
 
 /** A named list of values. A lookup finds a run when all values of one group match its index. */
 export interface ValueGroup {
@@ -6,19 +15,26 @@ export interface ValueGroup {
   values: string[];
 }
 
+const VALUE = `${TOKENS.PATH}|${TOKENS.UNFINISHED}`;
 const GROUP = new RegExp(
-  String.raw`(${TOKENS.STRING}): \[((?:${TOKENS.PATH})?(?:, (?:${TOKENS.PATH}))*)\](, |$)`,
+  String.raw`(${TOKENS.STRING}): \[((?:${VALUE})?(?:, (?:${VALUE}))*)\](, |$)`,
   'y',
 );
 
 // A name in brackets may contain a comma, so the list cannot simply be split at commas.
-const PATHS = new RegExp(TOKENS.PATH, 'g');
+const VALUES = new RegExp(VALUE, 'g');
+
+const writeValue = (text: string) => (PATH_PATTERN.test(text) ? text : writeUnfinished(text));
+
+/** The server refuses a group without a name or a value, so only its values need a mark. */
 
 export function writeGroups(groups: readonly ValueGroup[]): string {
   if (groups.length === 0) {
     return '';
   }
-  const entries = groups.map((group) => `${quote(group.name)}: [${group.values.join(', ')}]`);
+  const entries = groups.map(
+    (group) => `${quote(group.name)}: [${group.values.map(writeValue).join(', ')}]`,
+  );
   return `{${entries.join(', ')}}`;
 }
 
@@ -35,7 +51,16 @@ export function parseGroups(source: string): ValueGroup[] | null {
     if (!match?.[1]) {
       return null;
     }
-    groups.push({ name: unquote(match[1]), values: match[2]?.match(PATHS) ?? [] });
+    groups.push({ name: unquote(match[1]), values: (match[2]?.match(VALUES) ?? []).map(readPart) });
   }
   return exactly(source, groups, writeGroups);
+}
+
+/** False when the group needs a name, or a value that this kind of expression can read. */
+export function isGroupComplete({ name, values }: ValueGroup, variable: CelVariable): boolean {
+  return (
+    name.trim() !== '' &&
+    values.length > 0 &&
+    values.every((value) => PATH_PATTERN.test(value) && value.startsWith(variable))
+  );
 }

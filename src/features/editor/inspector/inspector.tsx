@@ -233,6 +233,10 @@ const VALUE_CONTROL =
 const ADD_BUTTON = 'button:not(:disabled, [role=radio], [data-issue] *)';
 const CHOICE = '[role=radio][aria-checked=true]';
 
+/** The part of a form that somebody did not finish. */
+const unfinishedIn = (block: HTMLElement) =>
+  block.querySelector<HTMLElement>('[aria-invalid=true]');
+
 /** The control that changes the value. An empty list has none yet, only a button that adds to it. */
 function controlIn(block: HTMLElement): HTMLElement | undefined {
   return (
@@ -264,7 +268,7 @@ function useRequestedField() {
     // The innermost match is the most specific one.
     const block = [...blocks].at(-1);
     block?.scrollIntoView({ block: 'center' });
-    const control = block && controlIn(block);
+    const control = block && (unfinishedIn(block) ?? controlIn(block));
     control?.focus();
     // Typing replaces the name of a new stage, but never one that somebody chose.
     const isChosenName =

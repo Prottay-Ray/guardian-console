@@ -2,6 +2,7 @@ import { Check, Plus, TriangleAlert, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import {
+  isGroupComplete,
   matchingStages,
   parseGroups,
   PATH_PATTERN,
@@ -9,7 +10,9 @@ import {
   type LookupSources,
   type ValueGroup,
 } from '@/features/flow-graph';
+import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
+import { ROW_STYLES, UnfinishedText } from './unfinished-row';
 import { useFormRows } from './use-form-rows';
 
 interface GroupsFormProps {
@@ -21,40 +24,26 @@ interface GroupsFormProps {
   sources?: LookupSources;
 }
 
-function isValue(value: string, variable: string): boolean {
-  return PATH_PATTERN.test(value) && value.startsWith(variable);
-}
-
-function isComplete(group: ValueGroup, variable: string): boolean {
-  return (
-    group.name.trim() !== '' &&
-    group.values.length > 0 &&
-    group.values.every((value) => isValue(value, variable))
-  );
-}
-
-/** False when the form cannot show every group, or would call one of them incomplete. */
-export function groupsFit(source: string, variable: string): boolean {
-  return parseGroups(source)?.every((group) => isComplete(group, variable)) ?? false;
-}
+const isValue = (value: string, variable: string) =>
+  PATH_PATTERN.test(value) && value.startsWith(variable);
 
 export function GroupsForm({ value, onChange, variable, sources }: GroupsFormProps) {
-  const { rows, add, change, remove } = useFormRows<ValueGroup>({
+  const { form, rows, add, change, remove } = useFormRows<ValueGroup>({
     stored: parseGroups(value ?? '') ?? [],
-    isComplete: (group) => isComplete(group, variable),
     write: writeGroups,
     onChange: (groups) => onChange(writeGroups(groups) || null),
   });
   const unused =
-    sources?.offered.filter((it) => !rows.some((row) => row.draft.name === it.group.name)) ?? [];
+    sources?.offered.filter((it) => !rows.some((row) => row.value.name === it.group.name)) ?? [];
   const placeholder = variable === 'request' ? 'request.body.bookingId' : 'context.bookingId';
   return (
-    <div className="flex flex-col gap-2">
-      {rows.map(({ id, draft: group, stored }, index) => (
-        <div key={id} className="flex flex-col gap-1.5 rounded-md bg-hover p-2">
+    <div ref={form} className="flex flex-col gap-2">
+      {rows.map(({ id, value: group }, index) => (
+        <div key={id} data-row={id} className={cn(ROW_STYLES, 'flex flex-col gap-1.5')}>
           <div className="flex gap-1.5">
             <Input
               aria-label={`Group ${index + 1}, name`}
+              aria-invalid={group.name.trim() === '' || undefined}
               value={group.name}
               placeholder="Name, such as payment"
               autoComplete="off"
@@ -74,7 +63,7 @@ export function GroupsForm({ value, onChange, variable, sources }: GroupsFormPro
             <div key={at} className="flex gap-1.5 pl-3">
               <Input
                 aria-label={`Group ${index + 1}, value ${at + 1}`}
-                aria-invalid={(text !== '' && !isValue(text, variable)) || undefined}
+                aria-invalid={!isValue(text, variable) || undefined}
                 value={text}
                 placeholder={placeholder}
                 autoComplete="off"
@@ -103,17 +92,10 @@ export function GroupsForm({ value, onChange, variable, sources }: GroupsFormPro
           >
             <Plus aria-hidden /> Add a value
           </Button>
-          {!isComplete(group, variable) ? (
-            <p className="text-xs break-words text-warning">
-              It needs a name, and every value must start with {variable}.{' '}
-              {stored ? (
-                <>
-                  Until then this stays in use: <code>{writeGroups([stored])}</code>
-                </>
-              ) : (
-                'Until then this is not used.'
-              )}
-            </p>
+          {!isGroupComplete(group, variable) ? (
+            <UnfinishedText>
+              It needs a name, and every value must start with {variable}.
+            </UnfinishedText>
           ) : (
             sources && <Pairing group={group} sources={sources} />
           )}

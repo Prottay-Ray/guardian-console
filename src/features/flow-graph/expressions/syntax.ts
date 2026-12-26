@@ -21,7 +21,10 @@ const NUMBER = String.raw`-?\d+(?:\.\d+)?`;
 
 export const PATH_PATTERN = new RegExp(`^${PATH}$`);
 export const LITERAL_PATTERN = new RegExp(`^(?:${STRING}|${NUMBER}|true|false|null)$`);
-export const TOKENS = { STRING, PATH, NUMBER } as const;
+/** See `writeUnfinished`. */
+const UNFINISHED = `<${STRING}>`;
+const UNFINISHED_PATTERN = new RegExp(`^${UNFINISHED}$`);
+export const TOKENS = { STRING, PATH, NUMBER, UNFINISHED } as const;
 
 const AND = ' && ';
 const CLAUSE_TOKEN = new RegExp(`${STRING}|[()]|${AND}`, 'g');
@@ -43,6 +46,20 @@ export function unquote(literal: string): string {
     const control: Record<string, string> = { n: '\n', r: '\r', t: '\t' };
     return control[char] ?? char;
   });
+}
+
+/**
+ * Puts something that is not finished into an expression, such as a field with half of its name. No
+ * expression can contain this, so the server refuses the flow until it is finished. If a form kept
+ * it to itself, the check would be missing without anyone noticing.
+ */
+export function writeUnfinished(text: string): string {
+  return `<${quote(text)}>`;
+}
+
+/** What was typed, for an unfinished part as well as for any other one. */
+export function readPart(source: string): string {
+  return UNFINISHED_PATTERN.test(source) ? unquote(source.slice(1, -1)) : source;
 }
 
 /**

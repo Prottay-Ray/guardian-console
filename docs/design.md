@@ -238,6 +238,12 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 | **Keep the run**      | storage, TTL, whitelist, `indexParams`                   | Cookie or Redis with what each makes certain, duration, keep all context / only these fields / nothing |
 
 - Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code. The expression takes up the place of the form, so nothing below it moves.
+- **What is half entered is a problem, and never disappears.** "No problems" has to be true, because a flow with a missing check protects less than its author believes. So a row that is not finished is stored like any other, with its unfinished part as `<"text">`. No CEL expression can contain that, so the server refuses the flow until somebody finishes or removes the row, also for a coding agent. Nothing has to be remembered beside the flow: undo, drafts, a reload and other browsers have the row as it was typed.
+  - The form never keeps the last finished version in use instead. It did once, and people finalized checks that they had cleared.
+  - An unfinished part is marked even when CEL could read it. `2026-01-01` without quotes would be a subtraction, and the check would never be true.
+  - "Only these" without a field is stored as a list with an empty name, which the server refuses as well. An empty list would mean "nothing". The server does not store such a list in a draft either.
+  - While somebody works in a row, it says quietly what it needs. After leaving it, that is red.
+  - A number field does not take what is not a number. The browser calls "30-" empty, which would remove a limit without a word.
 - **Conditions of a request** tell apart requests that share a method and path, by a query parameter, header, cookie or body field.
   - Reading a value that a request does not have is an error in CEL, and Guardian does not let a request pass on an error. So the form first asks whether the value is there. `request.query["type"] == "card"` alone would fail for every request without `type`, instead of saying that it is not this stage.
   - The path has no conditions of its own. A fixed value is simply written into the path, and `{}` stands for a part that changes. A rule for that part, such as "only digits", needs an expression: `request.path.matches("^/payments/[0-9]+$")`.

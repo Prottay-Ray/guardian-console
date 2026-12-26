@@ -30,7 +30,9 @@ export function RequestLine({ matcher, className }: RequestLineProps) {
       <span className="shrink-0 rounded bg-hover px-1 py-0.5 font-medium text-muted">
         {request.method}
       </span>{' '}
-      <span className="min-w-0 truncate">{request.path}</span>
+      <span className={cn('min-w-0 truncate', !request.path && 'font-sans text-muted italic')}>
+        {request.path || 'path not set'}
+      </span>
       {request.conditionCount !== 0 && (
         <span className="flex shrink-0 items-center gap-0.5 font-sans text-muted">
           <Filter className="size-3" aria-hidden />

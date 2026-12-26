@@ -130,6 +130,7 @@ describe('a new stage', () => {
     const { missing, errors: problems } = sortIssues(
       { valid: false, errors, warnings: [] },
       state().newStageKey,
+      state().graph,
     );
     return { missing: missing.length, problems: problems.length };
   };

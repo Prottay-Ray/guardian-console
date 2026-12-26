@@ -3,16 +3,18 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { SuggestInput } from '@/components/ui/suggest-input';
 import {
-  LITERAL_PATTERN,
+  comparisonProblem,
+  isOperand,
   OPERATORS,
-  PATH_PATTERN,
   VARIABLES,
   writeComparisons,
   type Comparison,
+  type ComparisonProblem,
   type ExpressionKind,
   type Operator,
 } from '@/features/flow-graph';
 import { EmptyBox } from './empty-box';
+import { ROW_STYLES, UnfinishedText } from './unfinished-row';
 import { useFormRows } from './use-form-rows';
 
 const SUGGESTIONS = {
@@ -37,22 +39,10 @@ const OPERATOR_OPTIONS = OPERATORS.map((operator) => ({
 
 const NEW_COMPARISON: Comparison = { left: '', operator: '==', right: '' };
 
-function isOperand(value: string, kind: ExpressionKind): boolean {
-  if (LITERAL_PATTERN.test(value)) {
-    return true;
-  }
-  const variable = value.split(/[.[]/, 1)[0] ?? '';
-  return PATH_PATTERN.test(value) && (VARIABLES[kind] as readonly string[]).includes(variable);
-}
-
-function isComplete(comparison: Comparison, kind: ExpressionKind): boolean {
-  return isOperand(comparison.left, kind) && isOperand(comparison.right, kind);
-}
-
-/** False when the form cannot show every condition, or would call one of them incomplete. */
-export function comparisonsFit(rows: readonly Comparison[] | null, kind: ExpressionKind): boolean {
-  return rows?.every((row) => isComplete(row, kind)) ?? false;
-}
+const PROBLEMS: Record<ComparisonProblem, string> = {
+  operand: 'Each side needs a field, a number, or text in double quotes.',
+  variable: 'There is no response yet. Compare the request with the context.',
+};
 
 interface ComparisonsFormProps {
   kind: ExpressionKind;
@@ -64,9 +54,8 @@ interface ComparisonsFormProps {
 
 export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: ComparisonsFormProps) {
   const suggestions = VARIABLES[kind].flatMap((variable) => SUGGESTIONS[variable]);
-  const { rows, add, change, remove } = useFormRows({
+  const { form, rows, add, change, remove } = useFormRows({
     stored: comparisons,
-    isComplete: (row) => isComplete(row, kind),
     write: writeComparisons,
     onChange,
   });
@@ -84,15 +73,16 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
     );
   }
   return (
-    <div className="flex flex-col gap-2">
-      {rows.map(({ id, draft: comparison, stored }, index) => {
+    <div ref={form} className="flex flex-col gap-2">
+      {rows.map(({ id, value: comparison }, index) => {
+        const problem = comparisonProblem(comparison, kind);
         const position = `Condition ${index + 1}`;
         const operand = (side: 'left' | 'right', name: string, placeholder: string) => {
           const value = comparison[side];
           return (
             <SuggestInput
               aria-label={`${position}, ${name}`}
-              aria-invalid={(value !== '' && !isOperand(value, kind)) || undefined}
+              aria-invalid={!isOperand(value) || undefined}
               suggestions={suggestions}
               value={value}
               placeholder={placeholder}
@@ -103,7 +93,7 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
           );
         };
         return (
-          <div key={id} className="rounded-md bg-hover p-2">
+          <div key={id} data-row={id} className={ROW_STYLES}>
             <div className="flex gap-1.5">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 {operand('left', 'first value', 'request.body.amount')}
@@ -124,18 +114,7 @@ export function ComparisonsForm({ kind, comparisons, onChange, emptyText }: Comp
                 <X aria-hidden />
               </Button>
             </div>
-            {!isComplete(comparison, kind) && (
-              <p className="mt-1.5 text-xs break-words text-warning">
-                Each side needs a field, a number, or text in double quotes.{' '}
-                {stored ? (
-                  <>
-                    Until then this stays in use: <code>{writeComparisons([stored])}</code>
-                  </>
-                ) : (
-                  'Until then this is not used.'
-                )}
-              </p>
-            )}
+            {problem && <UnfinishedText className="mt-1.5">{PROBLEMS[problem]}</UnfinishedText>}
           </div>
         );
       })}

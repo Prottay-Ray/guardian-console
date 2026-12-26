@@ -4,10 +4,12 @@ import {
   escapePattern,
   exactly,
   quote,
+  readPart,
   splitClauses,
   TOKENS,
   unescapePattern,
   unquote,
+  writeUnfinished,
 } from './syntax';
 
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
@@ -22,6 +24,7 @@ export interface RequestMatch {
 
 const { STRING } = TOKENS;
 const METHOD = new RegExp(`^request\\.method == (${STRING})$`);
+const UNFINISHED_PATH = new RegExp(`^request\\.path == (${TOKENS.UNFINISHED})$`);
 const PATH = new RegExp(String.raw`^request\.path(?: == (${STRING})|\.matches\((${STRING})\))$`);
 const VARIABLE = /\{[^{}/]*\}/g;
 const ANY_SEGMENT = '[^/]+';
@@ -34,7 +37,14 @@ export function writeMatcher({ method, path, conditions }: RequestMatch): string
   ].join(' && ');
 }
 
+export function isPathComplete(path: string): boolean {
+  return path.startsWith('/');
+}
+
 function writePath(path: string): string {
+  if (!isPathComplete(path)) {
+    return `request.path == ${writeUnfinished(path)}`;
+  }
   const literals = path.split(VARIABLE);
   if (literals.length === 1) {
     return `request.path == ${quote(path)}`;
@@ -57,6 +67,10 @@ export function parseMatcher(source: string): RequestMatch | null {
 
 /** The names of variables are not part of an expression, so they come back as {}. */
 function readPath(clause: string): string | null {
+  const unfinished = UNFINISHED_PATH.exec(clause)?.[1];
+  if (unfinished !== undefined) {
+    return readPart(unfinished);
+  }
   const [, exact, pattern] = PATH.exec(clause) ?? [];
   if (exact !== undefined) {
     return unquote(exact);
@@ -95,8 +109,9 @@ export function summarizeMatcher(source: string | null): string | null {
     return source;
   }
   const { method, path, conditionCount: count } = summary;
+  const request = `${method} ${path || '(no path yet)'}`;
   if (count === 0) {
-    return `${method} ${path}`;
+    return request;
   }
-  return `${method} ${path} + ${count === null ? 'conditions' : plural(count, 'condition')}`;
+  return `${request} + ${count === null ? 'conditions' : plural(count, 'condition')}`;
 }

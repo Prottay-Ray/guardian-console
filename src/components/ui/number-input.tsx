@@ -48,6 +48,7 @@ export function NumberInput({
   max = Infinity,
   disabled,
   className,
+  onBlur,
   ...props
 }: NumberInputProps) {
   const input = useRef<HTMLInputElement>(null);
@@ -120,7 +121,18 @@ export function NumberInput({
         inputMode="decimal"
         value={value}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          // The browser calls "30-" empty, which would look like 30 and mean no number.
+          if (!event.target.validity.badInput) {
+            onChange(event.target.value);
+          }
+        }}
+        onBlur={(event) => {
+          if (event.target.validity.badInput) {
+            event.target.value = value;
+          }
+          onBlur?.(event);
+        }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             event.preventDefault();

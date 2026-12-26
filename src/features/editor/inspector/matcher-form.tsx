@@ -1,10 +1,20 @@
 import { Field, Input } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
-import { METHODS, parseMatcher, writeMatcher, type RequestMatch } from '@/features/flow-graph';
+import {
+  isPathComplete,
+  METHODS,
+  parseMatcher,
+  writeMatcher,
+  type RequestMatch,
+} from '@/features/flow-graph';
 import { RequestConditions } from './request-conditions';
 import { useFormValue } from './use-form-value';
 
 const EMPTY: RequestMatch = { method: 'POST', path: '', conditions: [] };
+
+/** Nothing was entered yet, so there is nothing to keep. */
+const isEmpty = ({ method, path, conditions }: RequestMatch) =>
+  method === EMPTY.method && path === '' && conditions.length === 0;
 
 interface MatcherFormProps {
   value: string | null;
@@ -16,7 +26,7 @@ export function MatcherForm({ value, onChange }: MatcherFormProps) {
     value,
     onChange,
     parse: parseMatcher,
-    write: (form) => (form.path === '' ? '' : writeMatcher(form)),
+    write: (form) => (isEmpty(form) ? '' : writeMatcher(form)),
     empty: EMPTY,
   });
   const methods = METHODS.some((method) => method === match.method)
@@ -39,7 +49,11 @@ export function MatcherForm({ value, onChange }: MatcherFormProps) {
           label="Path"
           className="min-w-0 flex-1"
           hint="Use {} for a part that changes"
-          error={match.path !== '' && !match.path.startsWith('/') && 'Start with a slash'}
+          error={
+            !isEmpty(match) &&
+            !isPathComplete(match.path) &&
+            (match.path === '' ? 'Enter the path' : 'Start with a slash')
+          }
         >
           {(control) => (
             <Input

@@ -5,6 +5,7 @@ import { TextButton } from '@/components/ui/text-link';
 import {
   lookupSources,
   nameOf,
+  parseGroups,
   POLICY_LABELS,
   suggestedPolicy,
   usesLookup,
@@ -14,7 +15,7 @@ import {
 import { offerUndo } from '../../offer-undo';
 import { ExpressionField } from '../expression-field';
 import { FieldBlock } from '../field-issues';
-import { GroupsForm, groupsFit } from '../groups-form';
+import { GroupsForm } from '../groups-form';
 import { Section } from './section';
 import { useStageEditing } from './use-stage-editing';
 
@@ -92,7 +93,7 @@ export function RunSection({ stage }: { stage: Stage }) {
           hint="Say which values of this request lead to the run, such as a payment ID. The run is found when all values of a group equal those that an earlier stage kept under the same name."
           value={lookup}
           onChange={changeLookup}
-          fitsForm={(source) => groupsFit(source, 'request')}
+          fitsForm={(source) => parseGroups(source) !== null}
           example={'{"booking": [request.body.bookingId]}'}
         >
           <GroupsForm value={lookup} onChange={changeLookup} variable="request" sources={sources} />

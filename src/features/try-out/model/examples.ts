@@ -1,5 +1,7 @@
 import type { FlowGraph, Stage } from '@/api/types';
 import {
+  conditionProblem,
+  isOperand,
   parseComparisons,
   parseMatcher,
   topologyOf,
@@ -98,7 +100,7 @@ function shortestWay(graph: FlowGraph): Stage[] {
 export function exampleStep(stage: Stage): StepDraft {
   const match = parseMatcher(stage.identifier?.requestMatcher ?? '');
   const matched = (match?.conditions ?? []).filter(
-    ({ test }) => test !== 'missing' && test !== 'differs',
+    (it) => conditionProblem(it) === null && it.test !== 'missing' && it.test !== 'differs',
   );
   const conditions = [...matched, ...lookedUp(stage, matched)];
   const of = (part: RequestCondition['part']) => conditions.filter((it) => it.part === part);
@@ -107,7 +109,7 @@ export function exampleStep(stage: Stage): StepDraft {
   );
   const cookies = of('cookie').map(({ name, ...it }) => `${name}=${valueOf(it)}`);
   const body = exampleBody(stage, of('body'));
-  const path = (match?.path ?? '/').replace(/\{[^{}/]*\}/g, EXAMPLE);
+  const path = (match?.path === '' ? '/' : (match?.path ?? '/')).replace(/\{[^{}/]*\}/g, EXAMPLE);
   return createStep({
     method: match?.method ?? 'GET',
     target: query.length > 0 ? `${path}?${query.join('&')}` : path,
@@ -167,7 +169,8 @@ function setField(fields: Record<string, unknown>, name: string, value: unknown)
 /** A value that a check compares the field with, when it is a simple one. */
 function literalFor(field: string, check: string): unknown {
   const comparison = parseComparisons(check)?.find(
-    ({ left, operator }) => left === field && ['==', '>=', '<='].includes(operator),
+    ({ left, operator, right }) =>
+      left === field && isOperand(right) && ['==', '>=', '<='].includes(operator),
   );
   return comparison && !/^(?:request|response|context)\b/.test(comparison.right)
     ? readLiteral(comparison.right)

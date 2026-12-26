@@ -45,7 +45,7 @@ export function ExpressionField({
   }
   const length = value?.length ?? 0;
   return (
-    <FieldBlock stageKey={stageKey} fields={[field]}>
+    <FieldBlock stageKey={stageKey} fields={[field]} showsUnfinished={mode === 'form'}>
       <div className="flex items-center gap-2">
         <h4 className="min-w-0 flex-1 font-medium">{label}</h4>
         <Segmented

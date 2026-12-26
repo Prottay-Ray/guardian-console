@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { parseComparisons, writeComparisons } from '@/features/flow-graph';
-import { ComparisonsForm, comparisonsFit } from './comparisons-form';
+import { ComparisonsForm } from './comparisons-form';
 import { GroupsForm } from './groups-form';
 import { MatcherForm } from './matcher-form';
 import { WhitelistField } from './whitelist-field';
@@ -26,7 +26,7 @@ function Holder<T>({
 }
 
 describe('request form', () => {
-  it('stores nothing until there is a path, then the matching expression', async () => {
+  it('stores what is entered, also without a path', async () => {
     const onChange = vi.fn();
     render(
       <Holder<string | null> initial={null} onChange={onChange}>
@@ -36,11 +36,13 @@ describe('request form', () => {
     const user = userEvent.setup();
     await user.click(screen.getByLabelText('Method'));
     await user.click(screen.getByRole('option', { name: 'PUT' }));
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith('request.method == "PUT" && request.path == <"">');
+    await user.type(screen.getByLabelText('Path'), 'a');
+    expect(onChange).toHaveBeenLastCalledWith('request.method == "PUT" && request.path == <"a">');
+    expect(screen.getByText('Start with a slash')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Path'));
     await user.type(screen.getByLabelText('Path'), '/a');
     expect(onChange).toHaveBeenLastCalledWith('request.method == "PUT" && request.path == "/a"');
-    await user.clear(screen.getByLabelText('Path'));
-    expect(onChange).toHaveBeenLastCalledWith(null);
   });
 });
 
@@ -56,18 +58,21 @@ describe('conditions of the request form', () => {
   };
   const base = 'request.method == "GET" && request.path == "/a"';
 
-  it('adds a condition once it is complete, and keeps it while it is edited', async () => {
+  it('stores a condition from the start, and marks what is not finished', async () => {
     const { user, onChange } = setUp(base);
     await user.click(screen.getByRole('button', { name: 'Add a condition' }));
-    await user.type(screen.getByLabelText('Condition 1, name'), 'type');
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith(`${base} && request.query[<"">] == ""`);
+    expect(screen.getByLabelText('Condition 1, name')).toHaveFocus();
+    await user.keyboard('type');
+    expect(onChange).toHaveBeenLastCalledWith(`${base} && request.query["type"] == <"">`);
     expect(screen.getByText(/Enter a value/)).toBeInTheDocument();
-    const complete = `${base} && "type" in request.query && request.query["type"] == "c"`;
     await user.type(screen.getByLabelText('Condition 1, value'), 'c');
-    expect(onChange).toHaveBeenLastCalledWith(complete);
+    expect(onChange).toHaveBeenLastCalledWith(
+      `${base} && "type" in request.query && request.query["type"] == "c"`,
+    );
+    // The last finished version must not stay in use.
     await user.clear(screen.getByLabelText('Condition 1, value'));
-    expect(onChange).toHaveBeenLastCalledWith(complete);
-    expect(screen.getByText(/last complete version stays in use/)).toBeInTheDocument();
+    expect(onChange).toHaveBeenLastCalledWith(`${base} && request.query["type"] == <"">`);
     await user.click(screen.getByRole('button', { name: 'Remove condition 1' }));
     expect(onChange).toHaveBeenLastCalledWith(base);
   });
@@ -95,14 +100,18 @@ describe('groups form', () => {
     return { onChange, user: userEvent.setup() };
   };
 
-  it('never sends a group that is not complete', async () => {
+  it('stores a group from the start, and marks what is not finished', async () => {
     const { onChange, user } = setUp();
     await user.click(screen.getByRole('button', { name: 'Add a group' }));
-    await user.type(screen.getByLabelText('Group 1, name'), 'booking');
-    expect(screen.getByText(/Until then this is not used/)).toBeInTheDocument();
-    expect(onChange).not.toHaveBeenCalled();
-    await user.type(screen.getByLabelText('Group 1, value 1'), 'request.body.id');
+    expect(onChange).toHaveBeenLastCalledWith('{"": [<"">]}');
+    expect(screen.getByLabelText('Group 1, name')).toHaveFocus();
+    await user.keyboard('booking');
+    expect(screen.getByText(/every value must start with request/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Group 1, value 1'), 'request.');
+    expect(onChange).toHaveBeenLastCalledWith('{"booking": [<"request.">]}');
+    await user.type(screen.getByLabelText('Group 1, value 1'), 'body.id');
     expect(onChange).toHaveBeenLastCalledWith('{"booking": [request.body.id]}');
+    expect(screen.queryByText(/every value must start with/)).not.toBeInTheDocument();
   });
 
   it('warns when the number of values differs and confirms when it matches', async () => {
@@ -138,14 +147,21 @@ describe('conditions form', () => {
     return { onChange, user: userEvent.setup() };
   };
 
-  it('keeps the stored condition while it is edited', async () => {
+  it('stores an unfinished condition instead of the one from before', async () => {
     const { onChange, user } = setUp();
     const second = screen.getByLabelText('Condition 1, second value');
     await user.clear(second);
-    expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByText(FIRST)).toBeInTheDocument();
+    expect(onChange).toHaveBeenLastCalledWith(`request.body.amount == <""> && ${SECOND}`);
+    expect(screen.getByText(/Each side needs/)).toBeInTheDocument();
     await user.type(second, '5');
     expect(onChange).toHaveBeenLastCalledWith(`request.body.amount == 5 && ${SECOND}`);
+  });
+
+  it('adds an empty condition as one that is not finished', async () => {
+    const { onChange, user } = setUp();
+    await user.click(screen.getByRole('button', { name: 'Add a condition' }));
+    expect(onChange).toHaveBeenLastCalledWith(`${FIRST} && ${SECOND} && <""> == <"">`);
+    expect(screen.getByLabelText('Condition 3, first value')).toHaveFocus();
   });
 
   it('keeps an unfinished condition when another one changes', async () => {
@@ -153,16 +169,19 @@ describe('conditions form', () => {
     await user.clear(screen.getByLabelText('Condition 1, first value'));
     await user.click(screen.getByLabelText('Condition 2, comparison'));
     await user.click(screen.getByRole('option', { name: 'is not' }));
-    expect(onChange).toHaveBeenLastCalledWith(`${FIRST} && ${SECOND.replace('==', '!=')}`);
-    expect(screen.getByLabelText('Condition 1, first value')).toHaveValue('');
+    expect(onChange).toHaveBeenLastCalledWith(
+      `<""> == context.amount && ${SECOND.replace('==', '!=')}`,
+    );
     await user.click(screen.getByRole('button', { name: 'Remove condition 1' }));
     expect(onChange).toHaveBeenLastCalledWith(SECOND.replace('==', '!='));
   });
 
-  it('is not offered for a condition it would call incomplete', () => {
-    const rows = parseComparisons('response.statusCode == 200');
-    expect(comparisonsFit(rows, 'requestValidator')).toBe(false);
-    expect(comparisonsFit(rows, 'responseValidator')).toBe(true);
+  it('says that a request check cannot read the response', async () => {
+    const { user } = setUp();
+    const first = screen.getByLabelText('Condition 1, first value');
+    await user.clear(first);
+    await user.type(first, 'response.statusCode');
+    expect(screen.getByText(/There is no response yet/)).toBeInTheDocument();
   });
 });
 
@@ -177,7 +196,8 @@ describe('context to keep', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: 'Only these' }));
     expect(screen.getByText(/Enter at least one field/)).toBeInTheDocument();
-    expect(onChange).not.toHaveBeenCalled();
+    // Until then the flow has a problem, and does not go on keeping everything.
+    expect(onChange).toHaveBeenLastCalledWith(['']);
     await user.type(screen.getByRole('textbox'), 'bookingId{Enter}userId,');
     expect(onChange).toHaveBeenLastCalledWith(['bookingId', 'userId']);
     await user.click(screen.getByRole('radio', { name: 'Nothing' }));

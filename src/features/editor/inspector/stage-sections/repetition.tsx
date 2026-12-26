@@ -44,7 +44,8 @@ export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: bool
               <CountInput
                 {...control}
                 value={min}
-                onChange={(next) => next !== null && change({ min: next, max }, 'repeatMin')}
+                placeholder="1"
+                onChange={(next) => change({ min: next ?? 1, max }, 'repeatMin')}
               />
             )}
           </Field>
@@ -70,10 +71,11 @@ interface CountInputProps {
   id: string;
   value: number | null;
   onChange: (value: number | null) => void;
-  placeholder?: string;
+  /** What an empty field means. */
+  placeholder: string;
 }
 
-/** Shows what is typed, and goes back to the stored number when the text is left unusable. */
+/** Stores what is typed, also a number that makes no sense, because the server says so then. */
 function CountInput({ value, onChange, ...props }: CountInputProps) {
   const [typed, setTyped] = useState<{ text: string; stored: number | null } | null>(null);
   const stored = value === null ? '' : String(value);
@@ -88,11 +90,8 @@ function CountInput({ value, onChange, ...props }: CountInputProps) {
       onBlur={() => setTyped(null)}
       onChange={(text) => {
         const next = text === '' ? null : Math.trunc(Number(text));
-        const isUsable = next === null ? props.placeholder !== undefined : next >= 1;
-        setTyped({ text, stored: isUsable ? next : value });
-        if (isUsable) {
-          onChange(next);
-        }
+        onChange(next);
+        setTyped({ text, stored: next });
       }}
     />
   );

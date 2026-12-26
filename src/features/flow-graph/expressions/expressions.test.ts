@@ -10,6 +10,7 @@ import {
   writeResponseCheck,
 } from './rules';
 import { quote, unquote } from './syntax';
+import { unfinishedText } from './unfinished';
 
 const identifier = fc.stringMatching(/^[A-Za-z_]\w{0,8}$/);
 const path = fc
@@ -160,5 +161,59 @@ describe('comparisons', () => {
         expect(parsed && writeResponseCheck(parsed)).toBe(source);
       }),
     );
+  });
+});
+
+describe('unfinished parts', () => {
+  const anything = fc.oneof(
+    fc.string(),
+    fc.constantFrom('', 'request.', 'EUR', '2026-01-01', 'size(x)', '"a', 'a && b', '<"">', ' > '),
+  );
+
+  it('come back as they were typed', async () => {
+    const row = fc.record({
+      left: anything,
+      operator: fc.constantFrom(...OPERATORS),
+      right: anything,
+    });
+    const group = fc.record({ name: anything, values: fc.array(anything, { maxLength: 3 }) });
+    await fc.assert(
+      fc.property(
+        fc.array(row, { minLength: 1, maxLength: 3 }),
+        fc.array(group, { minLength: 1, maxLength: 3 }),
+        (rows, groups) => {
+          expect(parseComparisons(writeComparisons(rows))).toEqual(rows);
+          expect(parseGroups(writeGroups(groups))).toEqual(groups);
+        },
+      ),
+    );
+  });
+
+  it('are marked, also when CEL could read them as something else', () => {
+    // CEL would subtract, and the check would never be true.
+    const rows = [{ left: 'request.body.date', operator: '==', right: '2026-01-01' }] as const;
+    expect(writeComparisons(rows)).toBe('request.body.date == <"2026-01-01">');
+  });
+
+  it('are named by their place', () => {
+    const post = 'request.method == "POST"';
+    expect(unfinishedText('requestValidator', 'request.body.a == 1')).toBeNull();
+    expect(unfinishedText('requestValidator', 'request.body.a == 1 && context.b == <"">')).toBe(
+      'Condition 2 of the request check is not finished. Complete or remove it',
+    );
+    expect(unfinishedText('responseValidator', '<""> == <""> && <""> == 1')).toBe(
+      'Conditions 1, 2 of the response check are not finished. Complete or remove them',
+    );
+    expect(unfinishedText('requestMatcher', `${post} && request.path == <"">`)).toMatch(/^Enter/);
+    expect(unfinishedText('requestMatcher', `${post} && request.path == <"a">`)).toMatch(/slash/);
+    expect(
+      unfinishedText(
+        'requestMatcher',
+        `${post} && request.path == "/a" && has(request.body[<"">])`,
+      ),
+    ).toMatch(/^Condition 1 of the request is/);
+    expect(unfinishedText('lookupParams', '{"": [request.body.a]}')).toMatch(/^Group 1 of the/);
+    expect(unfinishedText('indexParams', '{"a": [context.a]}')).toBeNull();
+    expect(unfinishedText('requestValidator', 'this is not a form')).toBeNull();
   });
 });

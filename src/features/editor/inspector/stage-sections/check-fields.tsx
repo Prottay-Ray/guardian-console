@@ -6,7 +6,7 @@ import {
   writeResponseCheck,
   type ResponseCheck,
 } from '@/features/flow-graph';
-import { ComparisonsForm, comparisonsFit } from '../comparisons-form';
+import { ComparisonsForm } from '../comparisons-form';
 import { ExpressionField } from '../expression-field';
 
 interface CheckFieldProps {
@@ -25,7 +25,7 @@ export function RequestCheck({ stageKey, value, onChange }: CheckFieldProps) {
       hint="All conditions must be true before the request is handled."
       value={value}
       onChange={onChange}
-      fitsForm={(source) => comparisonsFit(parseComparisons(source), 'requestValidator')}
+      fitsForm={(source) => parseComparisons(source) !== null}
       example="request.body.amount == context.amount"
     >
       <ComparisonsForm
@@ -53,9 +53,7 @@ export function ResponseCheckField({ stageKey, value, onChange }: CheckFieldProp
       hint="The run only moves on when this is true. It cannot undo what the service has done."
       value={value}
       onChange={onChange}
-      fitsForm={(source) =>
-        comparisonsFit(parseResponseCheck(source)?.comparisons ?? null, 'responseValidator')
-      }
+      fitsForm={(source) => parseResponseCheck(source) !== null}
       example='response.body.status == "CONFIRMED"'
     >
       <Checkbox

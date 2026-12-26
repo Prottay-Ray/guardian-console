@@ -10,6 +10,11 @@ interface WhitelistFieldProps {
   onChange: (value: string[] | null) => void;
 }
 
+/** The server refuses an empty name. An empty list would mean "nothing", which nobody has chosen. */
+const UNFINISHED = [''];
+
+const namesIn = (value: string[] | null) => (value ?? []).filter((name) => name.trim() !== '');
+
 const choiceOf = (value: string[] | null): Choice =>
   value === null ? 'all' : value.length === 0 ? 'none' : 'some';
 
@@ -17,11 +22,11 @@ export function WhitelistField({ value, onChange }: WhitelistFieldProps) {
   const [known, setKnown] = useState(value);
   const [choice, setChoice] = useState(() => choiceOf(value));
   // Another choice keeps the list, so that coming back to it does not start again.
-  const [fields, setFields] = useState(value ?? []);
+  const [fields, setFields] = useState(() => namesIn(value));
   if (value !== known) {
     setKnown(value);
     setChoice(choiceOf(value));
-    setFields(value ?? []);
+    setFields(namesIn(value));
   }
   const store = (next: string[] | null) => {
     setKnown(next);
@@ -33,11 +38,10 @@ export function WhitelistField({ value, onChange }: WhitelistFieldProps) {
       store(null);
     } else if (next === 'none') {
       store([]);
-    } else if (fields.length > 0) {
-      store(fields);
+    } else {
+      store(fields.length > 0 ? fields : UNFINISHED);
     }
   };
-  // An empty list means "nothing", so an empty "only these" is not sent.
   const isMissing = choice === 'some' && fields.length === 0;
   return (
     <>
@@ -65,15 +69,11 @@ export function WhitelistField({ value, onChange }: WhitelistFieldProps) {
               className="min-h-18.5"
               onChange={(next) => {
                 setFields(next);
-                if (next.length > 0) {
-                  store(next);
-                }
+                store(next.length > 0 ? next : UNFINISHED);
               }}
             />
             {isMissing ? (
-              <p className="text-xs text-danger">
-                Enter at least one field, or choose Nothing. Until then the previous setting stays.
-              </p>
+              <p className="text-xs text-danger">Enter at least one field, or choose Nothing.</p>
             ) : (
               <p className="text-xs text-muted">Press Enter or type a comma after each field.</p>
             )}

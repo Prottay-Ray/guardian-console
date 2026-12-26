@@ -4,22 +4,34 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
 import { ISSUE_LOOKS, useIssues, type IssueKind } from '../problems/issues';
-import { problemText } from '../problems/problem-text';
+import { problemText, unfinishedPart } from '../problems/problem-text';
 import { quickFix } from '../problems/quick-fixes';
 
 interface FieldBlockProps {
   /** The names the server uses for this field in validation issues. */
   fields: readonly string[];
   stageKey: string | null;
+  /** The rows of a form say themselves what they still need. */
+  showsUnfinished?: boolean;
   className?: string;
   children: ReactNode;
 }
 
 /** One field with its problems. The problems list finds it through `data-field`. */
-export function FieldBlock({ fields, stageKey, className, children }: FieldBlockProps) {
+export function FieldBlock({
+  fields,
+  stageKey,
+  showsUnfinished = false,
+  className,
+  children,
+}: FieldBlockProps) {
+  const graph = useEditorState((state) => state.graph);
   const { errors, missing, warnings } = useIssues();
   const isHere = (issue: ValidationIssue) =>
-    issue.stageKey === stageKey && issue.field !== null && fields.includes(issue.field);
+    issue.stageKey === stageKey &&
+    issue.field !== null &&
+    fields.includes(issue.field) &&
+    !(showsUnfinished && unfinishedPart(issue, graph) !== null);
   return (
     <div data-field={fields.join(' ')} className={cn('flex flex-col gap-1.5', className)}>
       {children}

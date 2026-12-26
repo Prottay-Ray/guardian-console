@@ -1,4 +1,14 @@
-import { exactly, TOKENS } from './syntax';
+import {
+  exactly,
+  LITERAL_PATTERN,
+  PATH_PATTERN,
+  readPart,
+  TOKENS,
+  VARIABLES,
+  writeUnfinished,
+  type CelVariable,
+  type ExpressionKind,
+} from './syntax';
 
 export const OPERATORS = ['==', '!=', '>=', '<=', '>', '<'] as const;
 export type Operator = (typeof OPERATORS)[number];
@@ -16,15 +26,39 @@ export interface ResponseCheck {
 }
 
 const SEPARATOR = ' && ';
-const OPERAND = `${TOKENS.PATH}|${TOKENS.STRING}|${TOKENS.NUMBER}|true|false|null`;
+const OPERAND = `${TOKENS.PATH}|${TOKENS.STRING}|${TOKENS.NUMBER}|true|false|null|${TOKENS.UNFINISHED}`;
 const COMPARISON = new RegExp(
   String.raw`(${OPERAND}) (==|!=|>=|<=|>|<) (${OPERAND})(${SEPARATOR}|$)`,
   'y',
 );
 const SUCCESS = 'response.statusCode >= 200 && response.statusCode < 300';
 
+export type ComparisonProblem = 'operand' | 'variable';
+
+/** What keeps a comparison from being finished. */
+export function comparisonProblem(
+  { left, right }: Comparison,
+  kind: ExpressionKind,
+): ComparisonProblem | null {
+  if (!isOperand(left) || !isOperand(right)) {
+    return 'operand';
+  }
+  const canRead = (side: string) =>
+    LITERAL_PATTERN.test(side) || VARIABLES[kind].includes(side.split(/[.[]/, 1)[0] as CelVariable);
+  return canRead(left) && canRead(right) ? null : 'variable';
+}
+
+export function isOperand(text: string): boolean {
+  return LITERAL_PATTERN.test(text) || PATH_PATTERN.test(text);
+}
+
+const writeOperand = (text: string) => (isOperand(text) ? text : writeUnfinished(text));
+
+/** Contains every row, also one that is not finished. */
 export function writeComparisons(comparisons: readonly Comparison[]): string {
-  return comparisons.map((it) => `${it.left} ${it.operator} ${it.right}`).join(SEPARATOR);
+  return comparisons
+    .map((it) => `${writeOperand(it.left)} ${it.operator} ${writeOperand(it.right)}`)
+    .join(SEPARATOR);
 }
 
 /** Returns null for an expression that comparison rows cannot show. */
@@ -36,7 +70,11 @@ export function parseComparisons(source: string): Comparison[] | null {
     if (!match?.[1] || !match[2] || !match[3]) {
       return null;
     }
-    comparisons.push({ left: match[1], operator: match[2] as Operator, right: match[3] });
+    comparisons.push({
+      left: readPart(match[1]),
+      operator: match[2] as Operator,
+      right: readPart(match[3]),
+    });
   }
   return exactly(source, comparisons, writeComparisons);
 }

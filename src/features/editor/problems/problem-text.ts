@@ -1,5 +1,11 @@
 import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
-import { LIMITS, repetitionOf, topologyOf, validatorOf } from '@/features/flow-graph';
+import {
+  LIMITS,
+  repetitionOf,
+  topologyOf,
+  unfinishedText,
+  validatorOf,
+} from '@/features/flow-graph';
 
 /**
  * What the server says in the names of its fields, in the words of the settings. Everything else is
@@ -38,17 +44,46 @@ const TEXTS: Record<string, string> = {
     'A run is looked up through its context, and this flow does not pass any. Find the run from the cookie, or pass context between stages',
   'CONTEXT_NOT_PROPAGATED identifier.indexParams':
     'A run is made findable through its context, and this flow does not pass any. Remove the values, or pass context between stages',
+  'INVALID_VALUE contextWhitelist': 'Enter which fields of the context to keep, or keep nothing',
+  'INVALID_REPETITION validator.repeatMin': '"At least" is 1 or more',
   'INVALID_STORAGE identifier.indexParams': 'A run can only be findable when it is kept in Redis',
 };
 
 export function problemText(issue: ValidationIssue, graph: FlowGraph): string {
   const problem = `${issue.code} ${issue.field ?? ''}`;
   const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
-  const text = (stage && textInContext(problem, stage, graph)) ?? TEXTS[problem];
+  const text =
+    unfinishedPart(issue, graph) ??
+    (stage && textInContext(problem, stage, graph)) ??
+    TEXTS[problem];
   if (text === undefined && issue.code === 'CONTEXT_NOT_PROPAGATED') {
     return 'This reads the context, which is always empty because this flow does not pass any between stages';
   }
   return text ?? issue.message;
+}
+
+/** What somebody began in a form and did not finish, if that is what the server refuses. */
+export function unfinishedPart(issue: ValidationIssue, graph: FlowGraph): string | null {
+  const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
+  if (!stage || issue.code !== 'INVALID_EXPRESSION') {
+    return null;
+  }
+  const { requestMatcher, lookupParams, indexParams } = stage.identifier ?? {};
+  const { requestValidator, responseValidator } = validatorOf(stage);
+  switch (issue.field) {
+    case 'identifier.requestMatcher':
+      return unfinishedText('requestMatcher', requestMatcher ?? '');
+    case 'identifier.lookupParams':
+      return unfinishedText('lookupParams', lookupParams ?? '');
+    case 'identifier.indexParams':
+      return unfinishedText('indexParams', indexParams ?? '');
+    case 'validator.requestValidator':
+      return unfinishedText('requestValidator', requestValidator ?? '');
+    case 'validator.responseValidator':
+      return unfinishedText('responseValidator', responseValidator ?? '');
+    default:
+      return null;
+  }
 }
 
 /** For problems with the same code and field that mean different things in different stages. */

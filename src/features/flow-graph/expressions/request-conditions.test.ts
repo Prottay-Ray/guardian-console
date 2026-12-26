@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseMatcher, summarizeMatcher, writeMatcher } from './matcher';
 import {
   conditionProblem,
+  needsValue,
   REQUEST_PARTS,
   REQUEST_TESTS,
   type RequestCondition,
@@ -108,6 +109,28 @@ describe('conditions of a request', () => {
         expect(parsed?.path, source).toBe(PATH);
         expect(parsed?.conditions).toHaveLength(conditions.length);
         expect(parsed && writeMatcher(parsed)).toBe(source);
+      }),
+    );
+  });
+
+  it('reads back conditions that are not finished', async () => {
+    const condition = fc
+      .record({
+        part: fc.constantFrom(...REQUEST_PARTS),
+        test: fc.constantFrom(...REQUEST_TESTS),
+        name: fc.oneof(fc.string(), fc.constantFrom('', 'a', 'x y', 'a.b')),
+        value: fc.oneof(fc.string(), fc.constantFrom('', '(', 'a && b')),
+      })
+      .filter((it) => conditionProblem(it) !== null)
+      // Without a comparison there is no value to keep.
+      .map((it) => (needsValue(it.test) ? it : { ...it, value: '' }));
+    await fc.assert(
+      fc.property(fc.array(condition, { maxLength: 3 }), anyCondition, (conditions, finished) => {
+        const source = writeMatcher({ method: 'POST', path: '/a', conditions });
+        expect(parseMatcher(source)?.conditions).toEqual(conditions);
+        const mixed = [finished, ...conditions];
+        const both = writeMatcher({ method: 'POST', path: '/a', conditions: mixed });
+        expect(parseMatcher(both)?.conditions).toHaveLength(mixed.length);
       }),
     );
   });

@@ -22,9 +22,11 @@ export {
   REQUEST_TEST_LABELS,
   REQUEST_TESTS,
   needsValue,
+  type ConditionProblem,
   type RequestCondition,
 } from './expressions/request-conditions';
 export * from './expressions/rules';
+export { unfinishedText } from './expressions/unfinished';
 export {
   LITERAL_PATTERN,
   PATH_PATTERN,

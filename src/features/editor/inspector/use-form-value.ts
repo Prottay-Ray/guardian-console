@@ -5,14 +5,13 @@ interface FormValueOptions<T> {
   value: string | null;
   onChange: (value: string | null) => void;
   parse: (source: string) => T | null;
-  /** Writes only the complete parts of the form. An empty text means no expression. */
+  /** Also writes what is not finished. An empty text means no expression. */
   write: (form: T) => string;
   empty: T;
 }
 
 /**
- * The expression is the only thing that is stored, and the form is a view of it. Parts that are not
- * complete yet exist only here, so they are never sent.
+ * The expression is the only thing that is stored, and the form is a view of it.
  */
 export function useFormValue<T>({ value, onChange, parse, write, empty }: FormValueOptions<T>) {
   const read = () => (value === null ? empty : (parse(value) ?? empty));
