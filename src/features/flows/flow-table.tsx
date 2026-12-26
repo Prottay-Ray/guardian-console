@@ -1,11 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { Environment, Flow } from '@/api/types';
+import type { Environment, FlowListItem } from '@/api/types';
 import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { SortableTh, Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { environmentsQuery } from '@/features/environments';
 import { formatDateTime } from '@/lib/format';
 import { textFor } from '@/lib/known';
 import { EnvironmentStates } from './environment-states';
@@ -13,15 +11,22 @@ import type { FlowOrder, SortableColumn } from './flows-search';
 import { ProjectName } from './project-name';
 
 interface FlowTableProps {
-  flows: Flow[];
+  flows: FlowListItem[];
+  /** `undefined` when they could not be loaded. */
+  environments: Environment[] | undefined;
   order: FlowOrder;
   onSort: (column: SortableColumn) => void;
   /** For the page of a project, where all flows have the same one. */
   hidesProject?: boolean;
 }
 
-export function FlowTable({ flows, order, onSort, hidesProject = false }: FlowTableProps) {
-  const environments = useQuery(environmentsQuery).data ?? [];
+export function FlowTable({
+  flows,
+  environments,
+  order,
+  onSort,
+  hidesProject = false,
+}: FlowTableProps) {
   const sortable = (column: SortableColumn) => ({
     direction: order.sort === column ? order.direction : null,
     onSort: () => onSort(column),
@@ -46,8 +51,8 @@ export function FlowTable({ flows, order, onSort, hidesProject = false }: FlowTa
 }
 
 interface FlowRowProps {
-  flow: Flow;
-  environments: Environment[];
+  flow: FlowListItem;
+  environments: Environment[] | undefined;
   hidesProject: boolean;
 }
 
@@ -76,6 +81,8 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
       <Td label="Runs in">
         {flow.settings.length === 0 ? (
           <span className="whitespace-nowrap text-muted">Not published</span>
+        ) : !environments ? (
+          <span className="text-muted">Could not be loaded</span>
         ) : (
           <EnvironmentStates flow={flow} environments={environments} />
         )}

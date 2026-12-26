@@ -2,10 +2,18 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Flow, Service, ServiceConnections } from '@/api/types';
+import type { FlowListItem, Service, ServiceConnections } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { instanceProblem, serviceRollout } from '@/test/health-records';
-import { connections, flow, flowVersion, project, service, setting, user } from '@/test/records';
+import {
+  connections,
+  flowListItem,
+  flowVersion,
+  project,
+  service,
+  setting,
+  user,
+} from '@/test/records';
 import { api, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -17,7 +25,7 @@ afterEach(() => localStorage.clear());
 const isAdmin = () => get('/auth/me', user({ role: 'ADMIN' }));
 
 describe('the first steps', () => {
-  const show = (services: Service[], connected: ServiceConnections, flows: Flow[]) => {
+  const show = (services: Service[], connected: ServiceConnections, flows: FlowListItem[]) => {
     server.use(
       isAdmin(),
       get('/projects', { items: [project({ accessLevel: 'MANAGER' })] }),
@@ -85,7 +93,7 @@ describe('the first steps', () => {
   });
 
   it('end with publishing the flow', async () => {
-    show([service()], seen, [flow()]);
+    show([service()], seen, [flowListItem()]);
     const list = await steps();
     await waitFor(() => expect(doneCount()).toBe(3));
     expect(list.getByRole('link', { name: 'Choose where it runs' })).toHaveAttribute(
@@ -95,7 +103,7 @@ describe('the first steps', () => {
   });
 
   /** A flow that was published after the service was seen. */
-  const published = flow({ settings: [setting({ publishedAt: '2026-01-03T00:00:00Z' })] });
+  const published = flowListItem({ settings: [setting({ publishedAt: '2026-01-03T00:00:00Z' })] });
   const arrived = (updatedInstances: number, connectedInstances = updatedInstances) =>
     server.use(
       get('/flows/3/environments/1/rollout', {
@@ -122,7 +130,10 @@ describe('the first steps', () => {
   });
 
   it('stay after publishing, and lead to the service that has to connect', async () => {
-    show([service({ id: 4, name: 'other' }), service()], seen, [flow({ id: 9 }), published]);
+    show([service({ id: 4, name: 'other' }), service()], seen, [
+      flowListItem({ id: 9 }),
+      published,
+    ]);
     arrived(0);
     const list = await steps();
     expect(list.getByRole('heading', { name: 'Connect booking-service' })).toBeInTheDocument();
@@ -165,7 +176,7 @@ describe('the first steps', () => {
 
 describe('home', () => {
   const beginAtHome = () => {
-    server.use(get('/projects', { items: [] }), get('/flows', page([flow()])));
+    server.use(get('/projects', { items: [] }), get('/flows', page([flowListItem()])));
     server.use(get('/flows/3/versions', page([flowVersion()])));
     return openPage('/');
   };

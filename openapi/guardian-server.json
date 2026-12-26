@@ -690,6 +690,26 @@
         ],
         "type": "object"
       },
+      "CountedNamesResponse": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "names": {
+            "description": "The first three. One without a name only counts",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "names"
+        ],
+        "type": "object"
+      },
       "CreateAgentTokenRequest": {
         "properties": {
           "expiresInDays": {
@@ -977,11 +997,11 @@
         ],
         "type": "object"
       },
-      "CursorPageResponseFlowResponse": {
+      "CursorPageResponseFlowListItemResponse": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/FlowResponse"
+              "$ref": "#/components/schemas/FlowListItemResponse"
             },
             "type": "array"
           },
@@ -1565,6 +1585,58 @@
         },
         "type": "object"
       },
+      "FlowHealthResponse": {
+        "properties": {
+          "environmentId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "failingServices": {
+            "$ref": "#/components/schemas/CountedNamesResponse",
+            "description": "Services with instances that cannot use the version at all"
+          },
+          "failingStages": {
+            "$ref": "#/components/schemas/CountedNamesResponse",
+            "description": "Stages with at least one problem, each counted once"
+          },
+          "missingServices": {
+            "$ref": "#/components/schemas/CountedNamesResponse",
+            "description": "Services of the flow without a connected instance, so nothing is checked there"
+          },
+          "problems": {
+            "description": "What connected instances cannot do. Empty does not mean that all is well: see the services and instances about which nothing is known",
+            "items": {
+              "$ref": "#/components/schemas/HealthProblemResponse"
+            },
+            "type": "array"
+          },
+          "silentInstances": {
+            "description": "Connected instances that did not say lately whether the flow works",
+            "format": "int32",
+            "type": "integer"
+          },
+          "stages": {
+            "description": "All stages of the versions that are on",
+            "format": "int32",
+            "type": "integer"
+          },
+          "stagesWithoutRequest": {
+            "$ref": "#/components/schemas/CountedNamesResponse",
+            "description": "Those that got no request in the last 90 days, in the order of the flow"
+          }
+        },
+        "required": [
+          "environmentId",
+          "failingServices",
+          "failingStages",
+          "missingServices",
+          "problems",
+          "silentInstances",
+          "stages",
+          "stagesWithoutRequest"
+        ],
+        "type": "object"
+      },
       "FlowInvalidProblem": {
         "properties": {
           "code": {
@@ -1612,6 +1684,82 @@
           "status",
           "title",
           "warnings"
+        ],
+        "type": "object"
+      },
+      "FlowListItemResponse": {
+        "properties": {
+          "accessLevel": {
+            "enum": [
+              "VIEWER",
+              "EDITOR",
+              "MANAGER"
+            ],
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "health": {
+            "description": "One entry for each environment where the flow is on, over all of its settings there. Null when the server could not find out, so nothing is known",
+            "items": {
+              "$ref": "#/components/schemas/FlowHealthResponse"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "modifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "newestVersion": {
+            "$ref": "#/components/schemas/VersionSummaryResponse"
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectSummaryResponse"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/FlowSettingResponse"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessLevel",
+          "createdAt",
+          "description",
+          "health",
+          "id",
+          "modifiedAt",
+          "name",
+          "newestVersion",
+          "project",
+          "settings",
+          "status"
         ],
         "type": "object"
       },
@@ -1936,6 +2084,31 @@
         "required": [
           "accessLevel",
           "source"
+        ],
+        "type": "object"
+      },
+      "HealthProblemResponse": {
+        "properties": {
+          "code": {
+            "description": "The same codes as in the rollout of the flow",
+            "example": "STAGE_UNHANDLED",
+            "type": "string"
+          },
+          "instances": {
+            "description": "How many connected instances say so. When it differs between the stages of a service, the largest number",
+            "format": "int32",
+            "type": "integer"
+          },
+          "stages": {
+            "description": "How many stages have it. 0 when it is about the whole version",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "instances",
+          "stages"
         ],
         "type": "object"
       },
@@ -8723,6 +8896,7 @@
     },
     "/api/v1/flows": {
       "get": {
+        "description": "Says for each flow what does not work where it is on. The rollout of a flow has the details.",
         "operationId": "listFlows",
         "parameters": [
           {
@@ -8869,7 +9043,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/CursorPageResponseFlowResponse"
+                  "$ref": "#/components/schemas/CursorPageResponseFlowListItemResponse"
                 }
               }
             },
@@ -14216,6 +14390,25 @@
             },
             "description": "Unauthorized: `SDK_AUTHENTICATION_FAILED`"
           },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `SERVER_BUSY`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait after `SERVER_BUSY`",
+                "schema": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "503": {
             "content": {
               "application/problem+json": {
@@ -14262,6 +14455,25 @@
               }
             },
             "description": "Unauthorized: `SDK_AUTHENTICATION_FAILED`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `SERVER_BUSY`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait after `SERVER_BUSY`",
+                "schema": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              }
+            }
           },
           "503": {
             "content": {
@@ -14342,6 +14554,25 @@
               }
             },
             "description": "Conflict: `CONFLICT`"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests: `SERVER_BUSY`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait after `SERVER_BUSY`",
+                "schema": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              }
+            }
           },
           "503": {
             "content": {

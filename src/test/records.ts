@@ -5,6 +5,7 @@ import type {
   EditorSessionSummary,
   Environment,
   Flow,
+  FlowListItem,
   FlowSetting,
   FlowVersion,
   Member,
@@ -55,6 +56,11 @@ export function flow(changes: Partial<Flow> = {}): Flow {
     modifiedAt: CREATED,
     ...changes,
   };
+}
+
+/** On nowhere, so there is nothing to say about how it works. */
+export function flowListItem(changes: Partial<FlowListItem> = {}): FlowListItem {
+  return { ...flow(), health: [], ...changes };
 }
 
 export function flowVersion(changes: Partial<FlowVersion> = {}): FlowVersion {

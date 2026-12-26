@@ -30,13 +30,13 @@ export {
 } from './queries';
 export {
   healthOf,
-  healthSummary,
   problemTextOf,
   stageNames,
   stagesWithoutRequest,
   type Health,
   type HealthProblem,
 } from './health';
+export { doubtsOf, doubtSummary } from './health-summary';
 export {
   HealthProblems,
   HealthState,

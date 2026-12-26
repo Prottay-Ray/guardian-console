@@ -4,7 +4,8 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AccessLevel, EditorSessionSummary } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { flow, flowVersion, openSession, publication, setting } from '@/test/records';
+import { flowHealth } from '@/test/health-records';
+import { flow, flowListItem, flowVersion, openSession, publication, setting } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -20,7 +21,7 @@ beforeEach(() => {
   sessions = [];
   server.use(...background());
   server.use(
-    get('/flows', page([flow()])),
+    get('/flows', page([flowListItem()])),
     get('/flows/3', flow()),
     get('/flows/3/versions', page([flowVersion()])),
     get('/flows/3/publications', page([])),
@@ -81,7 +82,7 @@ describe('flow list', () => {
       get(
         '/flows',
         page([
-          flow({
+          flowListItem({
             name: 'Live',
             settings: [
               setting({ version: 5, enforcementMode: 'DISABLED' }),
@@ -95,8 +96,9 @@ describe('flow list', () => {
               status: 'DRAFT',
               modifiedAt: '2026-01-02T00:00:00Z',
             },
+            health: [flowHealth(), flowHealth({ environmentId: 3 })],
           }),
-          flow({ id: 4, name: 'Never live' }),
+          flowListItem({ id: 4, name: 'Never live' }),
         ]),
       ),
     );

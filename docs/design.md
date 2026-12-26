@@ -4,7 +4,7 @@
 
 This document says how the console works and why. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
 
-This design is based on the implementation spec and on `guardian-server` branch `main` at commit `852f387`. Where they differ, the server wins, because that is what the console will call.
+This design is based on the implementation spec and on `guardian-server` branch `main` at commit `03d7fe2`. Where they differ, the server wins, because that is what the console will call.
 
 The hard part is the builder. A Guardian flow is not a list of actions like a payment workflow. It is a state machine, where each stage must recognise a request, find the right run, check it, and pass context on. The design makes those four things visible instead of exposing a form of 14 database fields.
 
@@ -107,7 +107,8 @@ Until a running service has a flow, the home page of an administrator shows four
   - No connected instance, and an instance that does not report, are amber. The second one says that nothing is known, and not that something is wrong.
   - A stage without a request yet is grey. It may be a mistake in the path, or simply a quiet night, so it is told and not reported as a problem.
   - The picture marks only stages that do not work, are not connected or had no request. One that works has no mark, so that a mark means something. The settings of a stage are the place for the whole text.
-  - Lists have one short line for it. They ask the server for each flow when its row is seen, because the list of flows does not contain it.
+  - The list of flows and the page of a project have one short line for each environment. It comes with the list, so nothing moves afterwards, and it adds up all settings there. A problem is red, and a flow that works has no line. When the server could not find out, a quiet line says that nothing is known, because it is the same for every flow and nobody can correct it there.
+  - The page of a service still asks for each flow when its row is seen, because the summary of the list is about all services of a flow and not about this one.
   - Before publishing, the dialog tells what is known from the instances that would get the version, and from the places where it runs already. It never prevents publishing: the way out of an incident can be a version that is not perfect.
 - **Changing the mode** says in one sentence whose runs have to start again. From Monitor to Enforce, these are the users whose run has already broken the flow. After Disabled, nothing was checked, so it is everybody in the middle of the flow, and the dialog advises Monitor first.
 - **The ID in logs:** the logs of a service name a version by an ID of its own, because numbers can come back after a database was restored. The list of versions shows it, so the search of the browser finds it, and the page of a version has it to copy.

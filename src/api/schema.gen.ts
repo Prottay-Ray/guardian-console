@@ -604,7 +604,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search the flows that the caller can see */
+        /**
+         * Search the flows that the caller can see
+         * @description Says for each flow what does not work where it is on. The rollout of a flow has the details.
+         */
         get: operations["listFlows"];
         put?: never;
         post?: never;
@@ -1622,6 +1625,12 @@ export interface components {
             /** Format: uuid */
             toStageKey: string;
         };
+        CountedNamesResponse: {
+            /** Format: int32 */
+            count: number;
+            /** @description The first three. One without a name only counts */
+            names: string[];
+        };
         CreateAgentTokenRequest: {
             /**
              * Format: int32
@@ -1697,8 +1706,8 @@ export interface components {
             items: components["schemas"]["CredentialResponse"][];
             nextCursor: string | null;
         };
-        CursorPageResponseFlowResponse: {
-            items: components["schemas"]["FlowResponse"][];
+        CursorPageResponseFlowListItemResponse: {
+            items: components["schemas"]["FlowListItemResponse"][];
             nextCursor: string | null;
         };
         CursorPageResponseManagedServiceResponse: {
@@ -1876,6 +1885,30 @@ export interface components {
             sharesRequests?: boolean;
             stages?: components["schemas"]["StageNodeInput"][];
         };
+        FlowHealthResponse: {
+            /** Format: int64 */
+            environmentId: number;
+            /** @description Services with instances that cannot use the version at all */
+            failingServices: components["schemas"]["CountedNamesResponse"];
+            /** @description Stages with at least one problem, each counted once */
+            failingStages: components["schemas"]["CountedNamesResponse"];
+            /** @description Services of the flow without a connected instance, so nothing is checked there */
+            missingServices: components["schemas"]["CountedNamesResponse"];
+            /** @description What connected instances cannot do. Empty does not mean that all is well: see the services and instances about which nothing is known */
+            problems: components["schemas"]["HealthProblemResponse"][];
+            /**
+             * Format: int32
+             * @description Connected instances that did not say lately whether the flow works
+             */
+            silentInstances: number;
+            /**
+             * Format: int32
+             * @description All stages of the versions that are on
+             */
+            stages: number;
+            /** @description Those that got no request in the last 90 days, in the order of the flow */
+            stagesWithoutRequest: components["schemas"]["CountedNamesResponse"];
+        };
         FlowInvalidProblem: {
             /** @enum {string} */
             code: "FLOW_INVALID";
@@ -1890,6 +1923,25 @@ export interface components {
             /** @description Always about:blank, so tell errors by the code */
             type?: string;
             warnings: components["schemas"]["ValidationIssue"][];
+        };
+        FlowListItemResponse: {
+            /** @enum {string} */
+            accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
+            /** @description One entry for each environment where the flow is on, over all of its settings there. Null when the server could not find out, so nothing is known */
+            health: components["schemas"]["FlowHealthResponse"][] | null;
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            modifiedAt: string;
+            name: string;
+            newestVersion: components["schemas"]["VersionSummaryResponse"];
+            project: components["schemas"]["ProjectSummaryResponse"];
+            settings: components["schemas"]["FlowSettingResponse"][];
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
         };
         FlowReference: {
             /** Format: int64 */
@@ -1983,6 +2035,23 @@ export interface components {
             accessLevel: "VIEWER" | "EDITOR" | "MANAGER";
             /** @enum {string} */
             source: "ADMINISTRATOR" | "PROJECT" | "FLOW";
+        };
+        HealthProblemResponse: {
+            /**
+             * @description The same codes as in the rollout of the flow
+             * @example STAGE_UNHANDLED
+             */
+            code: string;
+            /**
+             * Format: int32
+             * @description How many connected instances say so. When it differs between the stages of a service, the largest number
+             */
+            instances: number;
+            /**
+             * Format: int32
+             * @description How many stages have it. 0 when it is about the whole version
+             */
+            stages: number;
         };
         HttpHeader: {
             name: string;
@@ -5540,7 +5609,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CursorPageResponseFlowResponse"];
+                    "*/*": components["schemas"]["CursorPageResponseFlowListItemResponse"];
                 };
             };
             /** @description Bad Request: `INVALID_REQUEST`, `INVALID_CURSOR` */
@@ -9378,6 +9447,17 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Too Many Requests: `SERVER_BUSY` */
+            429: {
+                headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
             503: {
                 headers: {
@@ -9410,6 +9490,17 @@ export interface operations {
             /** @description Unauthorized: `SDK_AUTHENTICATION_FAILED` */
             401: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `SERVER_BUSY` */
+            429: {
+                headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -9477,6 +9568,17 @@ export interface operations {
             /** @description Conflict: `CONFLICT` */
             409: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests: `SERVER_BUSY` */
+            429: {
+                headers: {
+                    /** @description Seconds to wait after `SERVER_BUSY` */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

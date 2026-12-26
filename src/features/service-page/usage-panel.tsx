@@ -7,9 +7,10 @@ import { textLink } from '@/components/ui/text-link';
 import { environmentsQuery } from '@/features/environments';
 import {
   audienceText,
+  doubtsOf,
+  doubtSummary,
   flowQuery,
   HealthProblems,
-  healthSummary,
   HealthSummaryLine,
   ModeLabel,
   settingsIn,
@@ -157,7 +158,7 @@ function SettingUsage({ flowId, environment, setting, serviceId }: SettingUsageP
     // This version has no stage of the service.
     return null;
   }
-  const summary = health && healthSummary(health);
+  const summary = health && doubtSummary(doubtsOf(health));
   return (
     <li>
       <span className="flex flex-wrap items-center gap-x-2">

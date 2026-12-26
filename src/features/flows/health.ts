@@ -135,45 +135,6 @@ function instancesText(count: number, connected: number): string {
   return count === 1 ? 'The connected instance' : `All ${plural(count, 'instance')}`;
 }
 
-export interface HealthSummary {
-  text: string;
-  tone: 'danger' | 'warning' | 'muted';
-}
-
-/** What a list has room for, or `null` when there is nothing to say. */
-export function healthSummary(health: Health): HealthSummary | null {
-  const { problems, missing, silent, stages } = health;
-  const [problem] = problems;
-  if (problem) {
-    const subjects = new Set(problems.map((it) => it.stageKey ?? it.service.serviceId));
-    const subject = problem.stageKey ? problem.stageName : problem.service.serviceName;
-    return {
-      text:
-        subjects.size === 1 && subject
-          ? `${subject} does not work`
-          : problems.every((it) => it.stageKey)
-            ? `${subjects.size} stages do not work`
-            : plural(subjects.size, 'problem'),
-      tone: 'danger',
-    };
-  }
-  if (missing.length > 0) {
-    return { text: `${names(missing)} not connected`, tone: 'warning' };
-  }
-  if (silent.length > 0) {
-    return { text: 'Not known whether it works', tone: 'warning' };
-  }
-  const idle = stagesWithoutRequest(health);
-  if (idle.length === 0) {
-    return null;
-  }
-  return {
-    text:
-      idle.length === stages.length ? 'No request yet' : `No request yet at ${stageNames(idle)}`,
-    tone: 'muted',
-  };
-}
-
 export const names = (services: readonly ServiceRollout[]) =>
   listed(services.map((it) => it.serviceName));
 

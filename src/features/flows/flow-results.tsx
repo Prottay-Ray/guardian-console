@@ -1,16 +1,17 @@
-import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
+import { useQuery, type InfiniteData, type UseInfiniteQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { failureText } from '@/api/errors';
-import type { Flow, Page } from '@/api/types';
+import type { FlowListItem, Page } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Panel } from '@/components/ui/page';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
+import { environmentsQuery } from '@/features/environments';
 import { cn } from '@/lib/cn';
 import { FlowTable } from './flow-table';
 import type { FlowOrder, SortableColumn } from './flows-search';
 
-export type FlowList = UseInfiniteQueryResult<InfiniteData<Page<Flow>, string | null>>;
+export type FlowList = UseInfiniteQueryResult<InfiniteData<Page<FlowListItem>, string | null>>;
 
 interface FlowResultsProps {
   list: FlowList;
@@ -23,6 +24,7 @@ interface FlowResultsProps {
 
 /** The pages of flows that were loaded so far. */
 export function FlowResults({ list, empty, ...table }: FlowResultsProps) {
+  const environments = useQuery(environmentsQuery);
   const flows = list.data && withoutRepeats(list.data.pages);
   return (
     <>
@@ -31,14 +33,15 @@ export function FlowResults({ list, empty, ...table }: FlowResultsProps) {
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
         ) : hasNothing(list) ? (
           <div role="status">{empty}</div>
-        ) : !flows?.length ? (
+        ) : !flows?.length || environments.isPending ? (
+          // The rows would grow when the names of the environments arrive.
           <LoadingRows />
         ) : (
           <div
             className={cn('transition-opacity', list.isPlaceholderData && 'opacity-60')}
             aria-busy={list.isPlaceholderData}
           >
-            <FlowTable flows={flows} {...table} />
+            <FlowTable flows={flows} environments={environments.data} {...table} />
           </div>
         )}
       </Panel>
@@ -64,6 +67,6 @@ export function hasNothing(list: FlowList): boolean {
 }
 
 /** A flow that changed since the first page was loaded can be on a later one again. */
-function withoutRepeats(pages: Page<Flow>[]): Flow[] {
+function withoutRepeats(pages: Page<FlowListItem>[]): FlowListItem[] {
   return [...new Map(pages.flatMap(({ items }) => items).map((flow) => [flow.id, flow])).values()];
 }

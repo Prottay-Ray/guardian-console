@@ -1,11 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
-import type { Flow } from '@/api/types';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FlowListItem } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
-import { flow, project, service, setting, user } from '@/test/records';
+import { counted, flowHealth } from '@/test/health-records';
+import { ENVIRONMENTS, flowListItem, project, service, setting, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -13,11 +13,11 @@ const NEWEST_FIRST = 'sort=NEWEST_VERSION_MODIFIED_AT&direction=DESC';
 
 /** The query of every request for the list, in order. */
 let queries: string[];
-let answer: (query: URLSearchParams) => { items: Flow[]; nextCursor: string | null };
+let answer: (query: URLSearchParams) => { items: FlowListItem[]; nextCursor: string | null };
 
 beforeEach(() => {
   queries = [];
-  answer = () => ({ items: [flow()], nextCursor: null });
+  answer = () => ({ items: [flowListItem()], nextCursor: null });
   server.use(...background());
   server.use(
     get('/services', page([service(), service({ id: 6, name: 'payment-service' })])),
@@ -48,9 +48,9 @@ describe('searching flows', () => {
         queries.push(searchParams.toString());
         if (searchParams.has('name')) {
           await isReleased;
-          return HttpResponse.json(page([flow({ id: 4, name: 'Refund' })]));
+          return HttpResponse.json(page([flowListItem({ id: 4, name: 'Refund' })]));
         }
-        return HttpResponse.json(page([flow()]));
+        return HttpResponse.json(page([flowListItem()]));
       }),
     );
     const router = openPage('/flows');
@@ -76,7 +76,7 @@ describe('searching flows', () => {
     await waitFor(() => expect(lastQuery().get('published')).toBe('false'));
     await choose('Newest version', 'Newest is a draft');
     await waitFor(() => expect(lastQuery().get('newestVersionStatus')).toBe('DRAFT'));
-    answer = (query) => (query.has('serviceId') ? page([]) : page([flow()])) as never;
+    answer = (query) => (query.has('serviceId') ? page([]) : page([flowListItem()])) as never;
     await choose('Service', 'payment-service');
 
     expect(await screen.findByText('No flow matches')).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('searching flows', () => {
           return HttpResponse.json(page([]));
         }
         await isReleased;
-        return HttpResponse.json(page([flow()]));
+        return HttpResponse.json(page([flowListItem()]));
       }),
     );
     openPage('/flows?status=ARCHIVED');
@@ -132,43 +132,81 @@ describe('searching flows', () => {
 });
 
 describe('whether flows work', () => {
-  beforeEach(() => {
-    answer = () => page([flow({ settings: [setting({ environmentId: 3 })] })]) as never;
-  });
-  const rollout = (body: object) =>
-    server.use(get('/flows/3/environments/3/rollout', { stages: [stageActivity()], ...body }));
-
-  it('says what does not work where the flow is on', async () => {
-    rollout({ items: [serviceRollout({ problems: [instanceProblem()] })] });
-    openPage('/flows');
-    expect(await screen.findByText('Initiate payment does not work')).toBeInTheDocument();
-  });
-
-  it('says that nothing is known while instances do not report', async () => {
-    rollout({ items: [serviceRollout({ reportingInstances: 1 })] });
-    openPage('/flows');
-    expect(await screen.findByText('Not known whether it works')).toBeInTheDocument();
-  });
-
-  it('says nothing about a flow that works', async () => {
-    let isAsked = false;
+  const show = (health: FlowListItem['health']) => {
+    answer = () => ({
+      items: [flowListItem({ settings: [setting({ environmentId: 3 })], health })],
+      nextCursor: null,
+    });
+    // The list has everything, so a request for each row would be a mistake.
     server.use(
       http.get(api('/flows/3/environments/3/rollout'), () => {
-        isAsked = true;
-        return HttpResponse.json({ items: [serviceRollout()], stages: [stageActivity()] });
+        rollouts += 1;
+        return HttpResponse.json({ items: [], stages: [] });
       }),
     );
     openPage('/flows');
-    const rows = within(await table());
-    await waitFor(() => expect(isAsked).toBe(true));
+    return table();
+  };
+  let rollouts: number;
+  beforeEach(() => {
+    rollouts = 0;
+  });
+  afterEach(() => expect(rollouts).toBe(0));
+
+  it('says what does not work where the flow is on', async () => {
+    const failingStages = counted('Initiate payment');
+    const rows = within(await show([flowHealth({ environmentId: 3, failingStages })]));
+    expect(rows.getByText('Initiate payment does not work')).toBeInTheDocument();
+  });
+
+  it('says that nothing is known when the server could not find out', async () => {
+    const rows = within(await show(null));
+    expect(rows.getByText('Not known whether it works')).toBeInTheDocument();
+  });
+
+  it('says nothing about a flow that works', async () => {
+    const rows = within(await show([flowHealth({ environmentId: 3 })]));
+    expect(rows.getByText('Production')).toBeInTheDocument();
     expect(rows.queryByText(/work|connected|No request/)).not.toBeInTheDocument();
+  });
+});
+
+describe('the names of the environments', () => {
+  beforeEach(() => {
+    answer = () => ({
+      items: [flowListItem({ settings: [setting()], health: [flowHealth()] })],
+      nextCursor: null,
+    });
+  });
+
+  it('come with the rows, which would grow otherwise', async () => {
+    let release: () => void = () => undefined;
+    const isReleased = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(api('/environments'), async () => {
+        await isReleased;
+        return HttpResponse.json({ items: ENVIRONMENTS });
+      }),
+    );
+    openPage('/flows');
+    await waitFor(() => expect(queries).toHaveLength(1));
+    expect(await screen.findByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    release();
+    expect(within(await table()).getByText('Development')).toBeInTheDocument();
+  });
+
+  it('do not take the list away when they cannot be loaded', async () => {
+    server.use(http.get(api('/environments'), () => problem(409, 'CONFLICT')));
+    openPage('/flows');
+    expect(within(await table()).getByText('Could not be loaded')).toBeInTheDocument();
   });
 });
 
 describe('flows that were shared without their project', () => {
   beforeEach(() => {
     answer = () => ({
-      items: [flow({ project: { id: 2, name: 'Payments' } })],
+      items: [flowListItem({ project: { id: 2, name: 'Payments' } })],
       nextCursor: null,
     });
   });
@@ -296,8 +334,11 @@ describe('loading more flows', () => {
   beforeEach(() => {
     answer = (query) =>
       query.has('cursor')
-        ? { items: [flow(), flow({ id: 4, name: 'Second page' })], nextCursor: null }
-        : { items: [flow()], nextCursor: 'next' };
+        ? {
+            items: [flowListItem(), flowListItem({ id: 4, name: 'Second page' })],
+            nextCursor: null,
+          }
+        : { items: [flowListItem()], nextCursor: 'next' };
   });
   const loadMore = async () =>
     userEvent.click(await screen.findByRole('button', { name: 'Load more' }));

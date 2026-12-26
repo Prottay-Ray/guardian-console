@@ -21,8 +21,8 @@ import {
   stagesWithoutRequest,
   type Health,
   type HealthProblem,
-  type HealthSummary,
 } from './health';
+import type { HealthSummary } from './health-summary';
 import { useHealth, type HealthRequest } from './use-health';
 
 /**

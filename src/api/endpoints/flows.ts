@@ -2,6 +2,7 @@ import { request, requestFile } from '../client';
 import type {
   EnforcementMode,
   Flow,
+  FlowListItem,
   FlowListRequest,
   FlowRollout,
   FlowSetting,
@@ -37,7 +38,7 @@ type SettingReference = Pick<FlowSetting, 'id' | 'environmentId' | 'revision'>;
 export const flowsApi = {
   /** A cursor only works with the `sort` and `direction` it came from. */
   list: (list: FlowListRequest & PageRequest) =>
-    request<Page<Flow>>('GET', '/api/v1/flows', { query: { ...list } }),
+    request<Page<FlowListItem>>('GET', '/api/v1/flows', { query: { ...list } }),
   get: (flowId: number) => request<Flow>('GET', '/api/v1/flows/{flowId}', { path: { flowId } }),
   update: (flowId: number, changes: FlowChanges) =>
     request<Flow>('PATCH', '/api/v1/flows/{flowId}', { path: { flowId }, json: changes }),

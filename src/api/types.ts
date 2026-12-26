@@ -69,6 +69,12 @@ export type PersonAccess = Schemas['PersonAccessResponse'];
 export type AccessSource = PersonAccess['grants'][number]['source'];
 
 export type Flow = Schemas['FlowResponse'];
+/** In a list. A `health` of `null` means that nothing is known, never that all is well. */
+export type FlowListItem = Schemas['FlowListItemResponse'];
+/** What does not work in one environment, over all settings of the flow that are on there. */
+export type FlowHealth = Schemas['FlowHealthResponse'];
+/** `names` has only the first ones, and none for what has no name. `count` is all of them. */
+export type CountedNames = Schemas['CountedNamesResponse'];
 export type FlowStatus = Flow['status'];
 /** What a flow does in an environment. No `audienceIds` means the whole environment. */
 export type FlowSetting = Schemas['FlowSettingResponse'];

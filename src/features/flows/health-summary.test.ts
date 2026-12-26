@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import type { FlowHealth } from '@/api/types';
+import { counted, flowHealth, serviceRollout, stageActivity } from '@/test/health-records';
+import { flowListItem, setting } from '@/test/records';
+import { healthOf } from './health';
+import { doubtsOf, doubtSummary, healthSummary } from './health-summary';
+
+const summary = (changes: Partial<FlowHealth>) =>
+  healthSummary(flowListItem({ settings: [setting()], health: [flowHealth(changes)] }), 1);
+
+describe('what a list says about a flow', () => {
+  const failing = { failingStages: counted('Pay') };
+  const away = { missingServices: counted('payment-service') };
+  const silent = { silentInstances: 1 };
+  const idle = { stagesWithoutRequest: counted('Pay', 'Verify') };
+
+  it('is only the most urgent, and nothing when all is well', () => {
+    expect(summary({ ...failing, ...away, ...silent, ...idle })).toEqual({
+      text: 'Pay does not work',
+      tone: 'danger',
+    });
+    expect(summary({ ...away, ...silent, ...idle })).toEqual({
+      text: 'payment-service not connected',
+      tone: 'warning',
+    });
+    expect(summary({ ...silent, ...idle })).toEqual({
+      text: 'Not known whether it works',
+      tone: 'warning',
+    });
+    expect(summary(idle)).toEqual({ text: 'No request yet at Pay and Verify', tone: 'muted' });
+    expect(summary({})).toBeNull();
+  });
+
+  it.each<[string, Partial<FlowHealth>]>([
+    ['2 stages do not work', { failingStages: counted('Pay', 'Verify') }],
+    ['booking-service does not work', { failingServices: counted('booking-service') }],
+    ['2 problems', { ...failing, failingServices: counted('booking-service') }],
+    ['A stage does not work', { failingStages: { count: 1, names: [] } }],
+    ['No request yet', { stages: 2, ...idle }],
+    [
+      'No request yet at A, B, C and 2 more',
+      { stagesWithoutRequest: counted('A', 'B', 'C', 'D', 'E') },
+    ],
+    ['No request yet at 2 stages', { stagesWithoutRequest: { count: 2, names: [] } }],
+    ['No request yet at A and 1 more', { stagesWithoutRequest: { count: 2, names: ['A'] } }],
+  ])('counts what it cannot name: %s', (text, changes) => {
+    expect(summary(changes)?.text).toBe(text);
+  });
+
+  it('never takes silence of the server for good news', () => {
+    const unknown = { text: 'Not known whether it works', tone: 'muted' };
+    const settings = [setting()];
+    expect(healthSummary(flowListItem({ settings, health: null }), 1)).toEqual(unknown);
+    // The setting is newer than what is known.
+    expect(healthSummary(flowListItem({ settings, health: [] }), 1)).toEqual(unknown);
+  });
+
+  it('is nothing where the flow is off', () => {
+    const settings = [setting({ enabled: false })];
+    expect(healthSummary(flowListItem({ settings, health: null }), 1)).toBeNull();
+    expect(healthSummary(flowListItem({ settings, health: null }), 2)).toBeNull();
+  });
+});
+
+it('says the same about a single setting', () => {
+  const text = (...rollout: Parameters<typeof serviceRollout>) =>
+    doubtSummary(
+      doubtsOf(
+        healthOf(setting(), {
+          items: [serviceRollout(...rollout)],
+          stages: [stageActivity({ lastRequestAt: null })],
+        }),
+      ),
+    )?.text;
+  expect(text({ connectedInstances: 0 })).toBe('booking-service not connected');
+  expect(text({ reportingInstances: 1 })).toBe('Not known whether it works');
+  expect(text()).toBe('No request yet');
+});

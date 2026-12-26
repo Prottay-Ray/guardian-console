@@ -1,4 +1,10 @@
-import type { InstanceProblem, ServiceRollout, StageActivity } from '@/api/types';
+import type {
+  CountedNames,
+  FlowHealth,
+  InstanceProblem,
+  ServiceRollout,
+  StageActivity,
+} from '@/api/types';
 import { KEYS } from './booking-flow';
 
 /*
@@ -38,6 +44,26 @@ export function instanceProblem(changes: Partial<InstanceProblem> = {}): Instanc
     stageKey: KEYS.initiate,
     stageName: 'Initiate payment',
     instances: 1,
+    ...changes,
+  };
+}
+
+export const counted = (...names: string[]): CountedNames => ({
+  count: names.length,
+  names: names.slice(0, 3),
+});
+
+/** What the list of flows says about one environment. Everything works there. */
+export function flowHealth(changes: Partial<FlowHealth> = {}): FlowHealth {
+  return {
+    environmentId: 1,
+    problems: [],
+    failingStages: counted(),
+    failingServices: counted(),
+    missingServices: counted(),
+    silentInstances: 0,
+    stages: 4,
+    stagesWithoutRequest: counted(),
     ...changes,
   };
 }

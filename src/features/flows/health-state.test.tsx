@@ -13,7 +13,7 @@ import { KEYS } from '@/test/booking-flow';
 import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
 import { setting } from '@/test/records';
 import { startMockServer } from '@/test/server';
-import { healthOf, healthSummary, problemTextOf } from './health';
+import { healthOf, problemTextOf } from './health';
 import { HealthState, SettingProblems } from './health-state';
 
 const server = startMockServer();
@@ -165,21 +165,6 @@ describe('what is known about a setting', () => {
 
   it('is not working without any service', () => {
     expect(health([]).isWorking).toBe(false);
-  });
-
-  it('says what is most urgent, and nothing when all is well', () => {
-    const idle = stageActivity({ lastRequestAt: null });
-    const broken = serviceRollout({ problems: [instanceProblem()] });
-    const away = serviceRollout({ ...payment, connectedInstances: 0, updatedInstances: 0 });
-    expect(healthSummary(health([broken, away], [idle]))).toEqual({
-      text: 'Initiate payment does not work',
-      tone: 'danger',
-    });
-    expect(healthSummary(health([serviceRollout(), away], [idle]))?.text).toBe(
-      'payment-service not connected',
-    );
-    expect(healthSummary(health([serviceRollout()], [idle]))?.text).toBe('No request yet');
-    expect(healthSummary(health([serviceRollout()], [stageActivity()]))).toBeNull();
   });
 });
 
