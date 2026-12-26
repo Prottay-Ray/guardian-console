@@ -19,8 +19,8 @@ export const COLORS = [
   { name: 'warning-soft', swatch: 'bg-warning-soft', use: 'Behind a warning' },
   { name: 'danger', swatch: 'bg-danger', use: 'Errors, and actions that destroy' },
   { name: 'danger-soft', swatch: 'bg-danger-soft', use: 'Behind an error' },
-  { name: 'cookie', swatch: 'bg-cookie', use: 'Only for runs kept in the cookie' },
-  { name: 'redis', swatch: 'bg-redis', use: 'Only for runs kept in Redis' },
+  { name: 'client-side', swatch: 'bg-client-side', use: 'Only for runs kept client-side' },
+  { name: 'server-side', swatch: 'bg-server-side', use: 'Only for runs kept server-side' },
   { name: 'overlay', swatch: 'bg-overlay', use: 'Over the page behind a dialog' },
 ] as const;
 

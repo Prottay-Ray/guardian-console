@@ -13,8 +13,8 @@ export const LIMITS = {
   stages: 200,
   connectors: 2000,
   expressionLength: 4096,
-  /** An old or stolen cookie needs a certain end. */
-  cookieTtlMs: 24 * 3_600_000,
+  /** An old or stolen state needs a certain end. */
+  clientSideTtlMs: 24 * 3_600_000,
   /** Every run ends this long after it started. */
   runMs: 30 * 86_400_000,
 } as const;
@@ -110,14 +110,14 @@ export function usesLookup(policy: ResolutionPolicy): boolean {
   return policy === 'IDENTIFIER_ONLY' || policy === 'COOKIE_OR_IDENTIFIER';
 }
 
-/** Such a stage cannot pass the run on in a cookie: whoever sends the request would get the run. */
+/** Such a stage cannot leave the run to the client: whoever sends the request would get the run. */
 export function looksUpRun({ identifier }: Stage): boolean {
   return Boolean(identifier?.resolutionPolicy && usesLookup(identifier.resolutionPolicy));
 }
 
 /**
- * The server refuses lookup values on a stage that does not look anything up, and a cookie on one that
- * does.
+ * The server refuses lookup values on a stage that does not look anything up, and client-side storage
+ * on one that does.
  */
 export function withPolicy(graph: FlowGraph, stage: Stage, policy: ResolutionPolicy): Stage {
   if (!usesLookup(policy)) {
@@ -127,12 +127,12 @@ export function withPolicy(graph: FlowGraph, stage: Stage, policy: ResolutionPol
   return changed.storagePolicy === 'CLIENT' ? withStorage(graph, changed, 'SERVER') : changed;
 }
 
-/** Only a run in Redis can be found through an index, or last longer than a cookie. */
+/** Only a run that is kept server-side can be found through an index, or last longer than a day. */
 export function withStorage(graph: FlowGraph, stage: Stage, policy: StoragePolicy): Stage {
   if (policy === 'SERVER') {
     return { ...stage, storagePolicy: policy };
   }
-  const ttlMs = stage.ttlMs === null ? null : Math.min(stage.ttlMs, LIMITS.cookieTtlMs);
+  const ttlMs = stage.ttlMs === null ? null : Math.min(stage.ttlMs, LIMITS.clientSideTtlMs);
   const stored = { ...stage, storagePolicy: policy, ttlMs };
   return stage.identifier?.indexParams
     ? withIdentifier(graph, stored, { indexParams: null })

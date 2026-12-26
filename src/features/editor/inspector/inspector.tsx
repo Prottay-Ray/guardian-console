@@ -201,7 +201,7 @@ function ConnectorPanel({ graph, connector }: ConnectorPanelProps) {
               <dd>{timeWindowLabel(from, to) ?? 'No limit set'}</dd>
             </>
           )}
-          <dt className="text-muted">Kept in</dt>
+          <dt className="text-muted">Kept</dt>
           <dd className="min-w-0">
             {from.storagePolicy ? textFor(STORAGE_LABELS, from.storagePolicy) : 'Not set'}
           </dd>

@@ -26,14 +26,16 @@ it('uses the words of the settings, and otherwise those of the server', () => {
   const graph = bookingFlow();
   expect(problemText(issue({ field: 'ttlMs' }), graph)).toMatch(/^Set how long to keep the run/);
   const atStart = issue({ code: 'SERVER_STORAGE_AT_START', field: 'storagePolicy' });
-  expect(problemText(atStart, graph)).toMatch(/can fill Redis/);
+  expect(problemText(atStart, graph)).toMatch(/can fill that store/);
   expect(problemText(issue({ code: 'START_COUNT' }), graph)).toBe('What the server says');
 });
 
-it('tells apart what is too long for a cookie and what is too long for any run', () => {
+it('tells apart what is too long client-side and what is too long for any run', () => {
   const problem = { code: 'INVALID_STORAGE', field: 'ttlMs' } as const;
   const keptFor = (days: number) => (stage: Stage) => ({ ...stage, ttlMs: days * 86_400_000 });
-  expect(textWith(KEYS.create, keptFor(2), problem)).toMatch(/^A cookie can keep the run/);
+  expect(textWith(KEYS.create, keptFor(2), problem)).toMatch(
+    /^Client-side, a run is kept for at most 24 hours/,
+  );
   expect(textWith(KEYS.create, keptFor(31), problem)).toMatch(/^Every run ends 30 days/);
 });
 

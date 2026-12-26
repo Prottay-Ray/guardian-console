@@ -183,7 +183,7 @@ function Choices() {
 }
 
 function SegmentedDemo() {
-  const [storage, setStorage] = useState<'cookie' | 'redis'>('cookie');
+  const [storage, setStorage] = useState<'client' | 'server'>('client');
   return (
     <Segmented
       label="Keep context in"
@@ -191,8 +191,8 @@ function SegmentedDemo() {
       value={storage}
       onChange={setStorage}
       options={[
-        { value: 'cookie', label: 'Browser cookie' },
-        { value: 'redis', label: 'Redis' },
+        { value: 'client', label: 'Client-side' },
+        { value: 'server', label: 'Server-side' },
       ]}
     />
   );

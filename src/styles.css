@@ -25,8 +25,8 @@
   --success: #1b6b3a;
   --success-soft: #e4f4e9;
   /* Reserved for where the runs of a flow are kept. */
-  --cookie: #0b7a66;
-  --redis: #6a45c9;
+  --client-side: #0b7a66;
+  --server-side: #6a45c9;
   /* Dims the page behind a dialog, the same in both themes. */
   --overlay: rgb(0 0 0 / 40%);
   --raised: 0 1px 2px rgb(22 25 29 / 7%);
@@ -51,8 +51,8 @@
   --warning-soft: #352a12;
   --success: #82d29d;
   --success-soft: #173121;
-  --cookie: #45c9ae;
-  --redis: #b09aff;
+  --client-side: #45c9ae;
+  --server-side: #b09aff;
   --raised: 0 1px 2px rgb(0 0 0 / 40%);
   --floating: 0 2px 6px rgb(0 0 0 / 40%), 0 12px 28px -6px rgb(0 0 0 / 60%);
 }
@@ -90,8 +90,8 @@
   --color-warning-soft: var(--warning-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
-  --color-cookie: var(--cookie);
-  --color-redis: var(--redis);
+  --color-client-side: var(--client-side);
+  --color-server-side: var(--server-side);
   --color-overlay: var(--overlay);
   --shadow-raised: var(--raised);
   --shadow-floating: var(--floating);

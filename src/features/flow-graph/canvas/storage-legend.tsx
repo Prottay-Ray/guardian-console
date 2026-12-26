@@ -3,8 +3,8 @@ import type { FlowGraph } from '@/api/types';
 import { STORAGE_LINES } from './connector-edge';
 
 const LEGEND = [
-  { key: 'CLIENT', label: 'Run in the cookie' },
-  { key: 'SERVER', label: 'Run in Redis' },
+  { key: 'CLIENT', label: 'Run kept client-side' },
+  { key: 'SERVER', label: 'Run kept server-side' },
   { key: 'NONE', label: 'Storage not set' },
 ] as const;
 

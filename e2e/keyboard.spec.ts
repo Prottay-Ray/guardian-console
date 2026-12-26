@@ -54,7 +54,7 @@ test('builds and finalizes a flow without a mouse', async ({ page }) => {
   await page.keyboard.type('Create order');
   await tabTo(page, 'Path');
   await page.keyboard.type('/orders');
-  await tabTo(page, /^Browser cookie/);
+  await tabTo(page, /^Client-side/);
   await page.keyboard.press('Space');
   await tabTo(page, 'Keep it for');
   await page.keyboard.type('10');

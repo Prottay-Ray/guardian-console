@@ -35,17 +35,17 @@ test(
       await builder.addStage(bookings.name, 'Complete booking', '/bookings/complete');
 
       await builder.select('Create booking');
-      await builder.keepRun('Browser cookie', '5', 'minutes');
+      await builder.keepRun('Client-side', '5', 'minutes');
 
       await builder.select('Initiate payment');
-      await builder.keepRun('Redis', '15', 'minutes');
+      await builder.keepRun('Server-side', '15', 'minutes');
       await builder.addGroup('indexParams', 'booking_user', [
         'context.bookingId',
         'context.userId',
       ]);
 
       await builder.select('Process payment');
-      await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
+      await builder.settings.getByRole('radio', { name: /^Found by lookup/ }).check();
       await builder.settings.getByRole('button', { name: 'Use “booking_user”' }).click();
       await expect(
         builder.settings.getByText('Finds the runs that Initiate payment made findable'),
@@ -56,23 +56,25 @@ test(
         '20',
         'seconds',
       );
-      await builder.keepRun('Redis', '30', 'minutes');
+      await builder.keepRun('Server-side', '30', 'minutes');
       await builder.addGroup('indexParams', 'payment', ['context.paymentId']);
 
       await builder.select('Verify payment');
       await builder.settings.getByLabel('The status is from 200 to 299').check();
-      await builder.keepRun('Browser cookie', '5', 'minutes');
+      await builder.keepRun('Client-side', '5', 'minutes');
 
-      // The last stage would have only the cookie before it. Redis makes it count once.
+      // The last stage would have only a client-side run before it. Server-side makes it count once.
       await builder.select('Complete booking');
       await expect(
-        builder.settings.getByText(/Complete booking can be repeated with an older cookie/),
+        builder.settings.getByText(
+          /Complete booking can be repeated by sending an older state again/,
+        ),
       ).toBeVisible();
       await builder.select('Verify payment');
-      // A cookie would go to whoever sends the request, so a lookup moves the run to Redis.
-      await builder.settings.getByRole('radio', { name: /^By lookup/ }).check();
-      await expect(builder.settings.getByRole('radio', { name: 'Redis' })).toBeChecked();
-      await expect(builder.settings.getByRole('radio', { name: 'Browser cookie' })).toBeDisabled();
+      // Client-side, the run would go to whoever sends the request, so a lookup moves it to server-side.
+      await builder.settings.getByRole('radio', { name: /^Found by lookup/ }).check();
+      await expect(builder.settings.getByRole('radio', { name: /^Server-side/ })).toBeChecked();
+      await expect(builder.settings.getByRole('radio', { name: /^Client-side/ })).toBeDisabled();
       await builder.addGroup('lookupParams', 'payment', ['request.body.paymentId']);
       await builder.select('Complete booking');
       await expect(

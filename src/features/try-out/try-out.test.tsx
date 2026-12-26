@@ -123,13 +123,13 @@ it('goes through the whole flow, says why a stage is blocked and leads to its ch
   await userEvent.click(panel.getByRole('button', { name: 'Try the whole flow' }));
   expect(await panel.findByRole('heading', { name: 'Create booking is done' })).toBeVisible();
   await userEvent.click(panel.getByRole('tab', { name: 'Run after it' }));
-  expect(panel.getByText('Browser cookie')).toBeVisible();
+  expect(panel.getByText('Client-side')).toBeVisible();
   expect(panel.getByText('price: 450')).toBeVisible();
   expect(panel.getByText('userId')).toBeVisible();
 
   await userEvent.click(panel.getByRole('button', { name: /Initiate payment is blocked/ }));
   expect(
-    panel.getByRole('heading', { name: 'Initiate payment is blocked: 409 FLOW_VIOLATION' }),
+    panel.getByRole('heading', { name: 'Initiate payment is blocked with status 409' }),
   ).toBeVisible();
   expect(panel.getByText('request.body.amount is 500')).toBeVisible();
   expect(panel.getByText('missing')).toBeVisible();
@@ -234,9 +234,9 @@ describe('a lookup', () => {
     expect(await panel.findByText('No run has the values of this request.')).toBeVisible();
     expect(panel.getByText('payment: 5')).toBeVisible();
     expect(panel.getByText('payment: "5"')).toBeVisible();
-    expect(panel.getByText(/At Process payment, the run of the browser/)).toBeVisible();
+    expect(panel.getByText(/At Process payment, the run of the client/)).toBeVisible();
     expect(panel.getByText(/the number 5, and in the run the text "5"/)).toBeVisible();
-    expect(panel.getByText(/kept in the cookie of the browser/)).toBeVisible();
+    expect(panel.getByText(/kept client-side/)).toBeVisible();
     await userEvent.click(panel.getByRole('button', { name: 'Go to the lookup, Verify payment' }));
     const settings = within(screen.getByRole('complementary', { name: 'Settings' }));
     expect(await settings.findByDisplayValue('Verify payment')).toBeVisible();
@@ -282,10 +282,10 @@ describe('a lookup', () => {
     const panel = await openPanel();
     await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
     const reason = await panel.findByText(/The run is at a stage that does not lead here/);
-    expect(reason).toHaveTextContent(/The sender only gets FLOW_RUN_NOT_FOUND/);
+    expect(reason).toHaveTextContent(/The sender only learns that no run was found/);
   });
 
-  it('explains a webhook at a stage that needs the cookie', async () => {
+  it('explains a webhook at a stage that needs the run of the client', async () => {
     answer({
       outcome: 'BLOCKED',
       stageKey: KEYS.complete,
@@ -294,9 +294,9 @@ describe('a lookup', () => {
     });
     const panel = await openPanel();
     await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
-    await userEvent.click(await panel.findByRole('checkbox', { name: /Sent by the browser/ }));
-    expect(await panel.findByText(/For a webhook, let it look up the run/)).toBeVisible();
-    expect(panel.getByText('from another system, without the cookie')).toBeVisible();
+    await userEvent.click(await panel.findByRole('checkbox', { name: /Sent by the client/ }));
+    expect(await panel.findByText(/For a webhook, let the stage look up the run/)).toBeVisible();
+    expect(panel.getByText('from another system')).toBeVisible();
     await waitFor(() => expect(tried.at(-1)?.steps[0]?.sendsCookie).toBe(false));
     expect(panel.getByRole('button', { name: 'Go to this setting' })).toBeVisible();
   });
@@ -330,8 +330,7 @@ it('shows results that only a newer server knows', async () => {
   await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
   expect(await panel.findByRole('heading', { name: /Postponed by limit/ })).toBeVisible();
   await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
-  // The code is what the sender gets, so it stays as it is.
-  expect(await panel.findByRole('heading', { name: /TOO_MANY_RUNS/ })).toBeVisible();
+  expect(await panel.findByRole('heading', { name: 'Initiate payment is blocked' })).toBeVisible();
   expect(panel.getByText(/The rule that decided is “Rate limit”/)).toBeVisible();
   expect(panel.getByText('Too long to read')).toBeVisible();
 });
@@ -433,7 +432,7 @@ describe('while the server is busy', () => {
     const panel = await openPanel();
     await userEvent.click(panel.getByRole('button', { name: 'Add a request' }));
     const again = await panel.findByRole('button', { name: 'Try again' });
-    expect(panel.getByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(panel.getByText('Detail of server busy.')).toBeInTheDocument();
     expect(panel.queryByRole('alert')).not.toBeInTheDocument();
     expect(again).toHaveAttribute('aria-disabled', 'true');
     await waitFor(() => expect(again).not.toHaveAttribute('aria-disabled'));
@@ -449,7 +448,7 @@ describe('while the server is busy', () => {
     openPage('/editor/session-1');
     await userEvent.click(await screen.findByRole('button', { name: 'Not checked' }));
     const problems = within(screen.getByRole('region', { name: 'Problems' }));
-    expect(problems.getByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(problems.getByText('Detail of server busy.')).toBeInTheDocument();
     const again = problems.getByRole('button', { name: 'Check again' });
     await waitFor(() => expect(again).not.toHaveAttribute('aria-disabled'));
     await userEvent.click(again);
@@ -464,7 +463,7 @@ describe('while the server is busy', () => {
     const dialog = within(await screen.findByRole('alertdialog'));
     const finalize = dialog.getByRole('button', { name: 'Finalize' });
     await userEvent.click(finalize);
-    expect(await dialog.findByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(await dialog.findByText('Detail of server busy.')).toBeInTheDocument();
     expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
     await waitFor(() => expect(finalize).not.toHaveAttribute('aria-disabled'));
     expect(calls()).toBe(1);

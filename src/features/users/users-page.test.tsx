@@ -272,7 +272,7 @@ describe('with single sign-on', () => {
     const drawer = await openDrawer('Spare Admin');
     await userEvent.click(drawer.getByRole('checkbox', { name: /Emergency account/ }));
     await userEvent.click(drawer.getByRole('button', { name: 'Save changes' }));
-    expect(await drawer.findByRole('alert')).toHaveTextContent('Detail of LAST_EMERGENCY_ACCOUNT');
+    expect(await drawer.findByRole('alert')).toHaveTextContent('Detail of last emergency account');
   });
 
   it('shows a role that the provider decides, without a choice', async () => {

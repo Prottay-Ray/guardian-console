@@ -23,20 +23,20 @@ export function CountingNote({ stage }: { stage: Stage }) {
           {topology.repeats(stage.stageKey) && 'Each repetition of '}
           {nameOf(stage)} counts exactly once,
         </Strong>{' '}
-        because the run is in Redis before or after it.
+        because the run is kept server-side before or after it.
       </Note>
     );
   }
   const before = topology.predecessorsOf(stage.stageKey);
-  const inCookie = graph.stages.filter(
+  const clientSide = graph.stages.filter(
     (it) => it !== stage && it.storagePolicy === 'CLIENT' && before.includes(it.stageKey),
   );
   const isEnd = topology.roleOf(stage.stageKey) === 'end';
   return (
     <Note>
-      <Strong>{nameOf(stage)} can be repeated with an older cookie.</Strong> If it has to count
-      exactly once, keep the run in Redis {isEnd ? 'after ' : 'here or after '}
-      {inCookie.map((it, index) => (
+      <Strong>{nameOf(stage)} can be repeated by sending an older state again.</Strong> If it has to
+      count exactly once, keep the run server-side {isEnd ? 'after ' : 'here or after '}
+      {clientSide.map((it, index) => (
         <span key={it.stageKey}>
           {index > 0 && ' and '}
           <TextButton onClick={() => editor.goTo(it.stageKey, 'storagePolicy')}>

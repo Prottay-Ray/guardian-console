@@ -21,9 +21,11 @@ import { useStageEditing } from './use-stage-editing';
 
 const POLICY_HINTS: Record<ResolutionPolicy, string> = {
   INITIALIZE: 'Every matching request begins its own run. Only the first stage does this.',
-  COOKIE_ONLY: 'The browser sends the cookie that the previous stage set.',
-  IDENTIFIER_ONLY: 'For requests without the cookie, such as calls from another system.',
-  COOKIE_OR_IDENTIFIER: 'Works for browsers and for other systems.',
+  COOKIE_ONLY:
+    'The client of the user sends what it got at the previous stage. There is nothing to look up.',
+  IDENTIFIER_ONLY:
+    'For requests that do not come from the client of the user, such as the webhook of a payment provider.',
+  COOKIE_OR_IDENTIFIER: 'For a stage that both the client of the user and other systems call.',
 };
 
 const LATER_POLICIES: readonly ResolutionPolicy[] = [
@@ -50,7 +52,7 @@ export function RunSection({ stage }: { stage: Stage }) {
     if (withPolicy(graph, stage, policy).storagePolicy !== stage.storagePolicy) {
       offerUndo(
         editor,
-        'The run is now kept in Redis after this stage, because it cannot be in a cookie after a lookup',
+        'The run is now kept server-side after this stage. Client-side, it would go to whoever sends the request',
       );
     }
     if (lookup !== null && !usesLookup(policy)) {

@@ -10,7 +10,7 @@ const server = startMockServer();
 it('does not ask people to sign in when only the database of the server is gone', async () => {
   server.use(http.get(api('/auth/me'), () => problem(503, 'DEPENDENCY_UNAVAILABLE')));
   const router = openPage('/projects');
-  expect(await screen.findByText('Detail of DEPENDENCY_UNAVAILABLE')).toBeInTheDocument();
+  expect(await screen.findByText('Detail of dependency unavailable')).toBeInTheDocument();
   expect(router.state.location.pathname).toBe('/projects');
   server.use(...background());
   await userEvent.click(screen.getByRole('button', { name: /again/i }));

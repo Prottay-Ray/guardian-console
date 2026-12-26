@@ -271,7 +271,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
   ],
   [
     'Asha Admin did something that this console does not know yet: ' +
-      'FLOW_PAUSED the flow Checkout for Vera Viewer in Productionreason: Holiday',
+      '“Flow paused”, the flow Checkout for Vera Viewer in ProductionReason: Holiday',
     {
       action: invented('FLOW_PAUSED'),
       ...inProduction,
@@ -280,7 +280,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     },
   ],
   [
-    'Asha Admin did something that this console does not know yet: TEAM_CREATED the team Payments',
+    'Asha Admin did something that this console does not know yet: “Team created”, the team Payments',
     {
       action: invented('TEAM_CREATED'),
       actorType: invented('PARTNER'),

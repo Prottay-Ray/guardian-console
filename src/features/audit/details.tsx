@@ -5,7 +5,7 @@ import { textLink } from '@/components/ui/text-link';
 import { MODE_LABELS } from '@/features/flows';
 import { ROLES } from '@/features/users';
 import { formatDateTime, formatDuration } from '@/lib/format';
-import { inWords, known, textFor } from '@/lib/known';
+import { fieldInWords, inWords, known, textFor } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
 import { ProjectNameOf } from './names';
 import { hasSentence } from './sentence';
@@ -144,7 +144,7 @@ function Change({
   change: AuditChange;
   event: AuditEvent;
 }) {
-  const { label, show } = known(FIELDS, field) ?? { label: field, show: asItIs };
+  const { label, show } = known(FIELDS, field) ?? { label: fieldInWords(field), show: inWords };
   if (before === null && after === null) {
     // The server keeps no texts that people write about each other or about their work.
     return `${label} changed`;

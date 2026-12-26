@@ -67,7 +67,7 @@ it('begins with the first stage itself', () => {
   expect(onlyStage(graph, stageIn(graph, KEYS.create)).startAfter).toBeNull();
 });
 
-it('gives a webhook the values that find the run, and no cookie', () => {
+it('gives a webhook the values that find the run, and does not let the client send it', () => {
   const { steps } = toRequest(wholeFlow(bookingFlow()));
   expect(steps.map(({ sendsCookie }) => sendsCookie)).toEqual([true, true, false, false, true]);
   // Where the run becomes findable by it, because a stage before could drop it again.

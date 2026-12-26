@@ -47,10 +47,8 @@ export function StepList({ tryOut }: { tryOut: TryOut }) {
             {step.afterMs > 0 && (
               <span className="block text-xs text-muted">after {formatDuration(step.afterMs)}</span>
             )}
-            {!step.sendsCookie && (
-              <span className="block text-xs text-muted">
-                from another system, without the cookie
-              </span>
+            {!step.isFromClient && (
+              <span className="block text-xs text-muted">from another system</span>
             )}
             {result && look && (
               <span className="flex min-w-0 items-start gap-1 text-xs">

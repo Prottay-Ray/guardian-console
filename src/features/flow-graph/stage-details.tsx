@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { FlowGraph, ResolutionPolicy, Stage } from '@/api/types';
+import type { FlowGraph, Stage } from '@/api/types';
 import { formatDuration } from '@/lib/format';
 import { textFor } from '@/lib/known';
 import { ExpressionText } from './expression-text';
@@ -9,15 +9,7 @@ import { countingOf, type Counting } from './model/counting';
 import { nameOf, validatorOf } from './model/stage';
 import { repetitionLabel } from './model/timing';
 import { topologyOf } from './model/topology';
-import { countingText, STORAGE_LABELS } from './run-texts';
-
-/** Plain labels for the server's terms, used wherever a stage is shown or edited. */
-export const POLICY_LABELS: Record<ResolutionPolicy, string> = {
-  INITIALIZE: 'Start a new run',
-  COOKIE_ONLY: 'From the cookie',
-  IDENTIFIER_ONLY: 'By lookup',
-  COOKIE_OR_IDENTIFIER: 'From the cookie, or by lookup if there is none',
-};
+import { countingText, POLICY_LABELS, STORAGE_LABELS } from './run-texts';
 
 export function whitelistLabel(whitelist: readonly string[] | null): string {
   if (whitelist === null) {
@@ -65,7 +57,7 @@ export function StageDetails({ graph, stage, serviceName }: StageDetailsProps) {
           <p className="text-muted">The run ends here.</p>
         ) : (
           <>
-            <Fact label="Kept in">
+            <Fact label="Kept">
               {stage.storagePolicy ? textFor(STORAGE_LABELS, stage.storagePolicy) : 'Not set'}
             </Fact>
             <Fact label="Kept for">

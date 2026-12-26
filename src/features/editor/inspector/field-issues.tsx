@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useEditor, useEditorState } from '../editor-context';
 import { ISSUE_LOOKS, useIssues, type IssueKind } from '../problems/issues';
-import { problemText, unfinishedPart } from '../problems/problem-text';
+import { problemText, unfinishedPart } from '@/features/flow-graph';
 import { quickFix } from '../problems/quick-fixes';
 
 interface FieldBlockProps {

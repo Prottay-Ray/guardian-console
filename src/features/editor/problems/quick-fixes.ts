@@ -1,6 +1,8 @@
 import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
 import {
   freeStageName,
+  hasReversedLimits,
+  isLongerThanRun,
   repetitionOf,
   setRepetition,
   topologyOf,
@@ -11,24 +13,23 @@ import {
   withStorage,
   withValidator,
 } from '@/features/flow-graph';
-import { hasReversedLimits, isLongerThanRun } from './problem-text';
 
 export interface QuickFix {
   label: string;
   apply: (graph: FlowGraph) => FlowGraph;
 }
 
-/** Someone chose what a cookie cannot do. */
-const NEEDS_REDIS = new Set([
+/** Someone chose what client-side storage cannot do. */
+const NEEDS_SERVER_SIDE = new Set([
   'INVALID_STORAGE ttlMs',
   'INEXACT_REPETITION validator.repeatMax',
   'INEXACT_BRANCH storagePolicy',
   'COOKIE_AFTER_LOOKUP storagePolicy',
 ]);
 
-function keepInRedis(stageKey: string): QuickFix {
+function keepServerSide(stageKey: string): QuickFix {
   return {
-    label: 'Keep the run in Redis',
+    label: 'Keep the run server-side',
     apply: (graph) => updateStage(graph, stageKey, (it) => withStorage(graph, it, 'SERVER')),
   };
 }
@@ -74,14 +75,14 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
   const topology = topologyOf(graph);
   const isStart = topology.roleOf(stageKey) === 'start';
   const problem = `${code} ${field ?? ''}`;
-  if (NEEDS_REDIS.has(problem)) {
-    // Not even Redis keeps a run for longer than it lasts.
-    return isLongerThanRun(stage) ? null : keepInRedis(stageKey);
+  if (NEEDS_SERVER_SIDE.has(problem)) {
+    // Even server-side, no run is kept for longer than it lasts.
+    return isLongerThanRun(stage) ? null : keepServerSide(stageKey);
   }
   switch (problem) {
     case 'INVALID_RESOLUTION identifier.resolutionPolicy':
       return {
-        label: isStart ? 'Start a new run here' : 'Find the run from the cookie',
+        label: isStart ? 'Start a new run here' : 'Let the client send the run',
         apply: (current) =>
           updateStage(current, stageKey, (it) =>
             withPolicy(current, it, isStart ? 'INITIALIZE' : 'COOKIE_ONLY'),
@@ -108,7 +109,7 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
             label: 'Clear storage settings',
             apply: (current) => updateStage(current, stageKey, (it) => withoutStorage(current, it)),
           }
-        : keepInRedis(stageKey);
+        : keepServerSide(stageKey);
     case 'INVALID_REPETITION validator.repeatMax':
       return repetitionFix(stage, topology.repeats(stageKey));
     case 'INVALID_TIMING validator.delayMinMs':

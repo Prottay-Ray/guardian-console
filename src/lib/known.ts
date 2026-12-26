@@ -11,6 +11,12 @@ export function textFor(texts: Readonly<Record<string, string>>, value: string):
   return known(texts, value) ?? inWords(value);
 }
 
+/** Makes words of the name of a field, such as "enforcementMode". */
+export function fieldInWords(field: string): string {
+  const words = field.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** Makes words of a code of the server. Anything else stays as it is. */
 export function inWords(code: string): string {
   return /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/.test(code)

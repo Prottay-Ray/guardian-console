@@ -7,7 +7,7 @@ import {
   whitelistLabel,
 } from '@/features/flow-graph';
 import { formatDuration } from '@/lib/format';
-import { textFor } from '@/lib/known';
+import { fieldInWords, textFor } from '@/lib/known';
 
 export interface FieldChange {
   label: string;
@@ -48,7 +48,7 @@ const VIEWS: Record<string, FieldView[]> = {
   ],
   storagePolicy: [
     {
-      label: 'Run kept in',
+      label: 'Run kept',
       show: ({ storagePolicy: policy }) => (policy ? textFor(STORAGE_LABELS, policy) : NOT_SET),
     },
   ],
@@ -103,5 +103,5 @@ export function onlyMoved(change: StageChange): boolean {
 }
 
 function unknownChange(field: string): FieldChange {
-  return { label: field, isCode: false, from: 'Changed', to: 'Changed' };
+  return { label: fieldInWords(field), isCode: false, from: 'Changed', to: 'Changed' };
 }

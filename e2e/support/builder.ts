@@ -39,8 +39,8 @@ export class Builder {
     await this.field('Path').fill(path);
   }
 
-  async keepRun(where: 'Browser cookie' | 'Redis', amount: string, unit: string): Promise<void> {
-    await this.settings.getByRole('radio', { name: where }).click();
+  async keepRun(where: 'Client-side' | 'Server-side', amount: string, unit: string): Promise<void> {
+    await this.settings.getByRole('radio', { name: new RegExp(`^${where}`) }).click();
     await this.setDuration('Keep it for', 'Keep it for unit', amount, unit);
   }
 

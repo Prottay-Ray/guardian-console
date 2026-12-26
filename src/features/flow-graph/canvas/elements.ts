@@ -1,6 +1,6 @@
 import { MarkerType, Position, type NodeHandle } from '@xyflow/react';
 import type { Connector, FlowGraph } from '@/api/types';
-import { known } from '@/lib/known';
+import { textFor } from '@/lib/known';
 import { countingOf } from '../model/counting';
 import { NODE_SIZE } from '../model/edits';
 import { nameOf } from '../model/stage';
@@ -12,10 +12,9 @@ import {
   type ConnectorEdgeType,
   type LabelPlace,
 } from './connector-edge';
+import { STORAGE_IN_TEXT } from '../run-texts';
 import { describeStage, type StageNodeData, type StageNodeType } from './stage-node';
 import { connectorId, type ChangeMark, type IssueCounts, type TryMark } from './types';
-
-const STORAGE_NAMES = { CLIENT: 'run in the cookie', SERVER: 'run in Redis' } as const;
 
 export interface GraphView {
   graph: FlowGraph;
@@ -99,7 +98,7 @@ export function buildEdges(
       mark: mark === 'changed' ? null : (mark ?? null),
       labelAt: labelPlace(topology, connector),
     };
-    const suffix = [data.label, data.storage && known(STORAGE_NAMES, data.storage)]
+    const suffix = [data.label, data.storage && textFor(STORAGE_IN_TEXT, data.storage)]
       .filter(Boolean)
       .map((it) => `, ${it}`)
       .join('');

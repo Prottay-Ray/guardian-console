@@ -34,8 +34,8 @@ export const STORAGE_LINES: Record<
   StoragePolicy | 'NONE',
   { color: string; dash: string | undefined }
 > = {
-  CLIENT: { color: 'var(--cookie)', dash: '6 4' },
-  SERVER: { color: 'var(--redis)', dash: undefined },
+  CLIENT: { color: 'var(--client-side)', dash: '6 4' },
+  SERVER: { color: 'var(--server-side)', dash: undefined },
   NONE: { color: 'var(--line-strong)', dash: '1 4' },
 };
 

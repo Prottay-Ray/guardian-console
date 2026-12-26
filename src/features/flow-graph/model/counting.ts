@@ -2,8 +2,8 @@ import type { FlowGraph } from '@/api/types';
 import { topologyOf } from './topology';
 
 /**
- * How often a stage can count within one run. Only Redis remembers what already happened, so a stage
- * counts exactly once when the run is there before or after it.
+ * How often a stage can count within one run. Only server-side storage remembers what already happened,
+ * so a stage counts exactly once when the run is there before or after it.
  */
 export type Counting = 'start' | 'once' | 'repeatable';
 

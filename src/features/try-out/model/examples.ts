@@ -120,7 +120,7 @@ export function exampleStep(stage: Stage): StepDraft {
     ]),
     body,
     // Whoever only looks up runs is called by another system, such as a payment provider.
-    sendsCookie: stage.identifier?.resolutionPolicy !== 'IDENTIFIER_ONLY',
+    isFromClient: stage.identifier?.resolutionPolicy !== 'IDENTIFIER_ONLY',
   });
 }
 

@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ApiError, failureText, isServerBusy } from '@/api/errors';
+import { serverText } from '@/api/server-text';
 import type { Flow } from '@/api/types';
 import { BusyNotice } from '@/components/busy-notice';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
+import { problemText } from '@/features/flow-graph';
 import { versionQuery } from '@/features/flows';
 import { useVisibleProject } from '@/features/projects';
 
@@ -39,7 +41,7 @@ export function PublishFailure({ error, flow, versionId }: PublishFailureProps) 
             return (
               <li key={index}>
                 {name && `${name}: `}
-                {issue.message}
+                {version.data ? problemText(issue, version.data.graph) : serverText(issue.message)}
               </li>
             );
           })}

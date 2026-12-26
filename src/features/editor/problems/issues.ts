@@ -2,7 +2,7 @@ import { CircleAlert, CircleDashed, TriangleAlert } from 'lucide-react';
 import { useMemo } from 'react';
 import type { FlowGraph, ValidationIssue, ValidationReport } from '@/api/types';
 import { useEditorState } from '../editor-context';
-import { unfinishedPart } from './problem-text';
+import { unfinishedPart } from '@/features/flow-graph';
 
 export interface Issues {
   errors: ValidationIssue[];

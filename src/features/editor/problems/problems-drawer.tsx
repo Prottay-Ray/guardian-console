@@ -11,7 +11,7 @@ import { useEditor, useEditorState } from '../editor-context';
 import { AssignServiceFix } from './assign-service-fix';
 import { isBasic } from './basic-problems';
 import { ISSUE_LOOKS, useIssues, type IssueKind } from './issues';
-import { problemText } from './problem-text';
+import { problemText } from '@/features/flow-graph';
 import { quickFix } from './quick-fixes';
 
 interface ProblemsDrawerProps {

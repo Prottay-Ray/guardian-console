@@ -22,7 +22,7 @@ export interface StepDraft {
   stores: NamedText[];
   afterMs: number;
   serviceId: number | null;
-  sendsCookie: boolean;
+  isFromClient: boolean;
 }
 
 export interface Attempt {
@@ -51,7 +51,7 @@ export function createStep(changes: Partial<StepDraft> = {}): StepDraft {
     stores: [],
     afterMs: 0,
     serviceId: null,
-    sendsCookie: true,
+    isFromClient: true,
     ...changes,
   };
 }
@@ -79,7 +79,7 @@ function toStep(draft: StepDraft): TryStep {
     afterMs: draft.afterMs,
     // Without it, the server finds the service.
     ...(draft.serviceId !== null && { serviceId: draft.serviceId }),
-    sendsCookie: draft.sendsCookie,
+    sendsCookie: draft.isFromClient,
     request: {
       method: draft.method,
       target: targetOf(draft),

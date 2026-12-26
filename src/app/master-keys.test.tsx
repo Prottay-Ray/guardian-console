@@ -75,7 +75,7 @@ it('keeps the button and says why when the secrets could not be moved', async ()
   );
   openPage('/master-keys');
   await userEvent.click(await screen.findByRole('button', MOVE));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Detail of CONFLICT');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Detail of conflict');
   expect(screen.getByRole('button', MOVE)).toBeEnabled();
 });
 

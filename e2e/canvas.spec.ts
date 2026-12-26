@@ -61,7 +61,7 @@ test('the legend hides nothing on the canvas in a small window', async ({ page }
   const builder = new Builder(page);
   await page.goto(`/editor/${session.id}`);
   const canvas = await builder.canvas.boundingBox();
-  const legend = await page.getByText('Run in the cookie').boundingBox();
+  const legend = await page.getByText('Run kept client-side').boundingBox();
   expect(legend?.y).toBeGreaterThanOrEqual((canvas?.y ?? 0) + (canvas?.height ?? 0));
 });
 
@@ -181,7 +181,7 @@ test('a stage moves with buttons, without dragging it', async ({ page }) => {
   const buttons = page.getByRole('group', { name: 'Move the selected stages' });
   const [below, legend] = await Promise.all([
     buttons.boundingBox(),
-    page.getByText('Run in the cookie').boundingBox(),
+    page.getByText('Run kept client-side').boundingBox(),
   ]);
   expect((below?.y ?? 0) + (below?.height ?? 0)).toBeLessThan(legend?.y ?? 0);
   await buttons.getByRole('button', { name: 'Move left' }).click();

@@ -1,18 +1,15 @@
+import { serverText } from '@/api/server-text';
 import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
-import {
-  LIMITS,
-  nameOf,
-  repetitionOf,
-  stagesBefore,
-  topologyOf,
-  unfinishedText,
-  validatorOf,
-} from '@/features/flow-graph';
 import { formatDuration } from '@/lib/format';
+import { unfinishedText } from './expressions/unfinished';
+import { repetitionOf } from './model/edits';
+import { LIMITS, nameOf, validatorOf } from './model/stage';
+import { stagesBefore } from './model/timing';
+import { topologyOf } from './model/topology';
 
 /**
- * What the server says in the names of its fields, in the words of the settings. Everything else is
- * shown as the server says it, because it knows details such as the names of other stages.
+ * What the server says in the names of its fields, in the words of the settings. Of everything else,
+ * only the values of the API are replaced, because it knows details such as the names of other stages.
  */
 const TEXTS: Record<string, string> = {
   'REQUIRED name': 'Give this stage a name',
@@ -23,33 +20,34 @@ const TEXTS: Record<string, string> = {
   'REQUIRED identifier.requestMatcher': 'Say which request this stage is, with its method and path',
   'REQUIRED identifier.resolutionPolicy': 'Choose how this request finds its run',
   'REQUIRED identifier.lookupParams': 'Add the values that find the run',
-  'REQUIRED storagePolicy': 'Choose where to keep the run: Browser cookie or Redis',
+  'REQUIRED storagePolicy': 'Choose where to keep the run: client-side or server-side',
   'REQUIRED ttlMs': 'Set how long to keep the run for the next stage',
   'INVALID_STORAGE storagePolicy': 'The run ends at this stage, so it cannot have storage settings',
   'INVALID_STORAGE ttlMs':
-    'A cookie can keep the run for at most 24 hours. Shorten the time, or keep the run in Redis',
+    'Client-side, a run is kept for at most 24 hours, so that an old or stolen state ends for certain. Shorten the time, or keep the run server-side',
   'INEXACT_REPETITION validator.repeatMax':
-    'This stage can be repeated more often than its limit, by sending an older cookie again. Keep the run in Redis to count exactly',
+    'This stage can be repeated more often than its limit, by sending an older state again. Keep the run server-side to count exactly',
   'INEXACT_BRANCH storagePolicy':
-    'An older cookie can take more than one of the next stages. Keep the run in Redis, so that only one of them counts',
+    'A client that sends an older state again can take more than one of the next stages. Keep the run server-side, so that only one of them counts',
   'COOKIE_AFTER_LOOKUP storagePolicy':
-    'This stage finds its run by lookup, so it cannot keep the run in a cookie: whoever sends the request would get the run. Keep the run in Redis',
+    'This stage finds its run by lookup. Kept client-side, the run would go to whoever sends the request. Keep the run server-side',
   'SERVER_STORAGE_AT_START storagePolicy':
-    'Every request to this stage takes space in Redis, so anyone who can send it can fill Redis. Keep the run in the browser cookie until you know who sends the request, and in Redis from the first critical stage on. If only signed-in users or your own services can send it, you can leave it',
+    'Every request to this stage adds a run to the store of your services, so anyone who can send it can fill that store. Keep the run client-side until you know who sends the request, and server-side from the first critical stage on. If only signed-in users or your own services can send it, you can leave it',
   'UNKNOWN_SERVICE serviceId': 'This service does not exist. Choose another one',
   'INVALID_RESOLUTION identifier.lookupParams':
     'This stage has values to look up its run, but does not look it up. Remove the values, or choose a way to find the run that uses them',
   'UNRESOLVABLE_LOOKUP identifier.lookupParams':
-    'The run cannot be looked up after every stage that leads here. Keep the run in Redis there, and make it findable by a group with the same name and as many values as one here',
+    'The run cannot be looked up after every stage that leads here. Keep the run server-side there, and make it findable by a group with the same name and as many values as one here',
   'BROAD_MATCHER identifier.requestMatcher':
     'This request has neither a method nor a path, so the stage can block requests that have nothing to do with it',
   'CONTEXT_NOT_PROPAGATED identifier.resolutionPolicy':
-    'A run is looked up through its context, and this flow does not pass any. Find the run from the cookie, or pass context between stages',
+    'A run is looked up through its context, and this flow does not pass any. Let the client send the run, or pass context between stages',
   'CONTEXT_NOT_PROPAGATED identifier.indexParams':
     'A run is made findable through its context, and this flow does not pass any. Remove the values, or pass context between stages',
   'INVALID_VALUE contextWhitelist': 'Enter which fields of the context to keep, or keep nothing',
   'INVALID_REPETITION validator.repeatMin': '"At least" is 1 or more',
-  'INVALID_STORAGE identifier.indexParams': 'A run can only be findable when it is kept in Redis',
+  'INVALID_STORAGE identifier.indexParams':
+    'A run can only be findable when it is kept server-side',
 };
 
 export function problemText(issue: ValidationIssue, graph: FlowGraph): string {
@@ -62,7 +60,7 @@ export function problemText(issue: ValidationIssue, graph: FlowGraph): string {
   if (text === undefined && issue.code === 'CONTEXT_NOT_PROPAGATED') {
     return 'This reads the context, which is always empty because this flow does not pass any between stages';
   }
-  return text ?? issue.message;
+  return text ?? serverText(issue.message);
 }
 
 /** What somebody began in a form and did not finish, if that is what the server refuses. */

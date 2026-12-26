@@ -6,6 +6,7 @@ import { ExpressionText, nameOf } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
+import { fieldInWords } from '@/lib/known';
 import type { CountingChanges } from './merged-graph';
 import { fieldChanges, onlyMoved, type FieldChange } from './stage-changes';
 
@@ -54,7 +55,7 @@ export function ChangeList(props: ChangeListProps) {
       <h2 className="text-base font-medium">{summarize(diff)}</h2>
       {counting.noLongerOnce.length > 0 && (
         <p className="mt-2">
-          Can now be repeated with an older cookie: {counting.noLongerOnce.join(', ')}
+          Can now be repeated by sending an older state again: {counting.noLongerOnce.join(', ')}
         </p>
       )}
       {counting.nowOnce.length > 0 && (
@@ -185,7 +186,8 @@ function Fields({ changes }: { changes: FieldChange[] }) {
 
 function settingChanges(fields: string[], from: FlowVersion, to: FlowVersion): FieldChange[] {
   return fields.map((field) => {
-    const label = field === 'contextPropagationEnabled' ? 'Pass context between stages' : field;
+    const label =
+      field === 'contextPropagationEnabled' ? 'Pass context between stages' : fieldInWords(field);
     const show = (version: FlowVersion) => (version.contextPropagationEnabled ? 'On' : 'Off');
     return { label, isCode: false, from: show(from), to: show(to) };
   });

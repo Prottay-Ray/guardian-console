@@ -21,33 +21,33 @@ function show(stageKey: string, changes: Partial<Stage> = {}) {
     </EditorContext>,
   );
 }
-const redis = () => screen.getByRole('radio', { name: /^Redis/ });
+const serverSide = () => screen.getByRole('radio', { name: /^Server-side/ });
 
-it('says at the first stage that anyone could fill Redis, before it is chosen', () => {
+it('says at the first stage that anyone could fill the store, before it is chosen', () => {
   show(KEYS.create);
-  expect(redis()).not.toBeChecked();
-  expect(redis()).toHaveAccessibleName(/many requests can fill Redis/);
+  expect(serverSide()).not.toBeChecked();
+  expect(serverSide()).toHaveAccessibleName(/many requests can fill the store/);
 });
 
 it('does not say so later, where the run exists already', () => {
   show(KEYS.initiate);
-  expect(redis()).toBeChecked();
-  expect(redis()).not.toHaveAccessibleName(/fill Redis/);
+  expect(serverSide()).toBeChecked();
+  expect(serverSide()).not.toHaveAccessibleName(/fill the store/);
 });
 
-const cookie = () => screen.getByRole('radio', { name: /^Browser cookie/ });
+const clientSide = () => screen.getByRole('radio', { name: /^Client-side/ });
 
-it('offers no cookie after a lookup, and says why', () => {
+it('offers nothing client-side after a lookup, and says why', () => {
   show(KEYS.process, { storagePolicy: 'SERVER' });
-  expect(cookie()).toBeDisabled();
-  expect(cookie()).toHaveAccessibleName(/finds its run by lookup/);
+  expect(clientSide()).toBeDisabled();
+  expect(clientSide()).toHaveAccessibleName(/finds its run by lookup/);
 });
 
-it('shows the cookie of an older flow, and lets people leave it', () => {
+it('shows client-side storage of an older flow, and lets people leave it', () => {
   show(KEYS.process, { storagePolicy: 'CLIENT' });
-  expect(cookie()).toBeChecked();
-  expect(cookie()).toBeEnabled();
-  expect(redis()).toBeEnabled();
+  expect(clientSide()).toBeChecked();
+  expect(clientSide()).toBeEnabled();
+  expect(serverSide()).toBeEnabled();
 });
 
 it('says which values make a run findable', () => {

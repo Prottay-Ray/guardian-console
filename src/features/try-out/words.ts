@@ -66,9 +66,7 @@ export function headline(result: TryStepResult, graph: FlowGraph): string {
     case 'BLOCKED': {
       const reason = result.blockedReason;
       const status = reason && known(STATUS_CODES, reason);
-      return [`${name} is blocked`, reason && [status, reason].filter(Boolean).join(' ')]
-        .filter(Boolean)
-        .join(': ');
+      return status ? `${name} is blocked with status ${status}` : `${name} is blocked`;
     }
     case 'NO_STAGE':
       return 'No stage matches';
@@ -151,14 +149,14 @@ function whyNot(result: TryStepResult, stage: Stage | undefined, step: StepDraft
   }
   const text = ruleText(result, stage, statusOf(step));
   return lookup?.result === 'FOUND' && outcome === 'BLOCKED'
-    ? `A lookup found the run. ${text} The sender only gets FLOW_RUN_NOT_FOUND, so that nobody can find out which values exist.`
+    ? `A lookup found the run. ${text} The sender only learns that no run was found, so that nobody can find out which values exist.`
     : text;
 }
 
 function noRunText(
   lookup: TryStepResult['lookup'],
   stage: Stage | undefined,
-  { sendsCookie }: StepDraft,
+  { isFromClient }: StepDraft,
 ): string {
   switch (lookup?.result) {
     case 'NO_VALUES':
@@ -170,9 +168,9 @@ function noRunText(
         ? 'There is no run to find yet. The requests of the stages before have to come first.'
         : 'No run has the values of this request.';
     default:
-      return !sendsCookie && stage?.identifier?.resolutionPolicy === 'COOKIE_ONLY'
-        ? 'The request has no cookie, and this stage finds its run only with one. For a webhook, let it look up the run.'
-        : 'There is no run to go on with. It has not started, or the request has no cookie.';
+      return !isFromClient && stage?.identifier?.resolutionPolicy === 'COOKIE_ONLY'
+        ? 'This stage needs the run that the client sends, and this request comes from another system. For a webhook, let the stage look up the run.'
+        : 'There is no run to go on with. It has not started, or the client did not send it.';
   }
 }
 
@@ -220,10 +218,10 @@ export const MATCHER_SETTING = { field: 'identifier.requestMatcher', label: 'Go 
 export function settingFor(
   { rule, lookup }: TryStepResult,
   stage: Stage | undefined,
-  { sendsCookie }: StepDraft,
+  { isFromClient }: StepDraft,
 ) {
   if (rule === 'RUN') {
-    return !lookup && !sendsCookie && stage?.identifier?.resolutionPolicy === 'COOKIE_ONLY'
+    return !lookup && !isFromClient && stage?.identifier?.resolutionPolicy === 'COOKIE_ONLY'
       ? RULE_SETTINGS.RESOLUTION
       : null;
   }

@@ -6,12 +6,12 @@ import { DurationInput } from '@/components/ui/duration-input';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import {
-  COOKIE_AFTER_LOOKUP_HINT,
+  CLIENT_SIDE_AFTER_LOOKUP_HINT,
   hasStorageSettings,
   LIMITS,
   looksUpRun,
   parseGroups,
-  REDIS_AT_START_HINT,
+  SERVER_SIDE_AT_START_HINT,
   STORAGE_HINTS,
   STORAGE_LABELS,
   suggestedPolicy,
@@ -61,14 +61,14 @@ export function KeepSection({ stage }: { stage: Stage }) {
     );
   }
   const isFirst = suggestedPolicy(graph, stageKey) === 'INITIALIZE';
-  // A flow from before can still have the cookie. It stays visible, with the problem below it.
-  const isCookieRefused = looksUpRun(stage) && storage !== 'CLIENT';
+  // A flow from before can still be client-side. That stays visible, with the problem below it.
+  const isClientSideRefused = looksUpRun(stage) && storage !== 'CLIENT';
   const hintFor = (policy: StoragePolicy) => {
-    if (policy === 'CLIENT' && isCookieRefused) {
-      return COOKIE_AFTER_LOOKUP_HINT;
+    if (policy === 'CLIENT' && isClientSideRefused) {
+      return CLIENT_SIDE_AFTER_LOOKUP_HINT;
     }
     return policy === 'SERVER' && isFirst
-      ? `${STORAGE_HINTS.SERVER} ${REDIS_AT_START_HINT}`
+      ? `${STORAGE_HINTS.SERVER} ${SERVER_SIDE_AT_START_HINT}`
       : STORAGE_HINTS[policy];
   };
   const changeStorage = (policy: StoragePolicy) => {
@@ -79,7 +79,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
     ].filter((it) => it !== false);
     edit((it) => withStorage(graph, it, policy));
     if (lost.length > 0) {
-      offerUndo(editor, `The run is in a cookie now, so ${lost.join(' and ')}`);
+      offerUndo(editor, `The run is kept client-side now, so ${lost.join(' and ')}`);
     }
   };
   const changeIndex = (indexParams: string | null) =>
@@ -91,7 +91,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
       hint="Where is the run until the next stage, and for how long?"
     >
       <FieldBlock stageKey={stageKey} fields={['storagePolicy']}>
-        <RadioGroup legend="Keep it in">
+        <RadioGroup legend="Where to keep it">
           {STORAGES.map((policy) => (
             <Radio
               key={policy}
@@ -99,7 +99,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
               label={STORAGE_LABELS[policy]}
               hint={hintFor(policy)}
               checked={policy === storage}
-              disabled={policy === 'CLIENT' && isCookieRefused}
+              disabled={policy === 'CLIENT' && isClientSideRefused}
               onChange={() => changeStorage(policy)}
             />
           ))}
@@ -111,7 +111,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
           label="Keep it for"
           hint={
             storage === 'CLIENT'
-              ? 'The run expires if the next stage does not follow in time. In a cookie at most 24 hours, so that an old or stolen one ends for certain. Redis can keep it longer.'
+              ? 'The run expires if the next stage does not follow in time. Client-side, that is at most 24 hours, so that an old or stolen state ends for certain. Server-side, it can be up to 30 days.'
               : 'The run expires if the next stage does not follow in time. At most 30 days, because every run ends 30 days after it started.'
           }
         >
@@ -120,7 +120,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
               {...control}
               label="Keep it for"
               value={stage.ttlMs}
-              max={storage === 'CLIENT' ? LIMITS.cookieTtlMs : LIMITS.runMs}
+              max={storage === 'CLIENT' ? LIMITS.clientSideTtlMs : LIMITS.runMs}
               placeholder="For example 15"
               onChange={(ttlMs) => edit((it) => ({ ...it, ttlMs }), 'ttlMs')}
             />

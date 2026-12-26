@@ -50,7 +50,7 @@ it.each([
   expect(summary(request, response)).toBe(text);
 });
 
-it('says when the run is not only found by the cookie', () => {
+it('says when the run is not only sent by the client', () => {
   expect(summary(AMOUNT, null, 'IDENTIFIER_ONLY')).toBe('By lookup · Checks amount = price');
-  expect(summary(null, null, 'COOKIE_OR_IDENTIFIER')).toBe('By cookie or lookup');
+  expect(summary(null, null, 'COOKIE_OR_IDENTIFIER')).toBe('By client or lookup');
 });

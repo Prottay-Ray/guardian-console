@@ -69,10 +69,10 @@ export function RequestForm({ step, onChange }: StepFormProps) {
         )}
       </Field>
       <Checkbox
-        label="Sent by the browser of the user"
-        hint="Leave it out for a webhook. It comes from another system without the cookie, so Guardian has to look up the run."
-        checked={step.sendsCookie}
-        onChange={(event) => onChange({ sendsCookie: event.target.checked })}
+        label="Sent by the client of the user"
+        hint="Leave it out for a webhook. It comes from another system, which has no run to send, so Guardian has to look it up."
+        checked={step.isFromClient}
+        onChange={(event) => onChange({ isFromClient: event.target.checked })}
       />
     </div>
   );

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ACCESS_LABELS } from '@/api/access';
 import type { AuditAction, AuditEvent } from '@/api/types';
 import { formatDateTime, plural } from '@/lib/format';
-import { known, textFor } from '@/lib/known';
+import { inWords, known, textFor } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
 import { Actor, AffectedUser, EnvironmentName, isOwnAccount, ServiceName, Thing } from './names';
 
@@ -155,11 +155,11 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
 function unknownAction(event: AuditEvent): ReactNode {
   return (
     <>
-      <Actor event={event} /> did something that this console does not know yet:{' '}
-      <code className="font-mono text-xs">{event.action}</code>
+      <Actor event={event} /> did something that this console does not know yet: “
+      {inWords(event.action)}”
       {event.objectId !== null && (
         <>
-          {' '}
+          {', '}
           <Thing event={event} />
         </>
       )}

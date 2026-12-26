@@ -28,7 +28,7 @@ describe('resetting the own password', () => {
     expect(bodies).toHaveLength(0);
 
     await userEvent.click(screen.getByRole('button', { name: 'Send email' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Detail of RATE_LIMITED');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Detail of rate limited');
     await userEvent.click(screen.getByRole('button', { name: 'Send email' }));
     expect(
       await screen.findByText(/We sent a link and a code to editor@example.test/),

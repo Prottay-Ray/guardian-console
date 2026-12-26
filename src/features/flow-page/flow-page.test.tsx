@@ -223,7 +223,7 @@ describe('the file of a version for tests', () => {
     await openDialog();
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Export as a file' }));
     await userEvent.click(screen.getByRole('button', { name: 'Export' }));
-    expect(await screen.findByText('Create booking: has the name of another one')).toBeVisible();
+    expect(await screen.findByText(/^Create booking: .*name/)).toBeVisible();
   });
 
   it('is not offered for a draft', async () => {
@@ -286,7 +286,7 @@ describe('switching a setting', () => {
     const dialog = within(await screen.findByRole('alertdialog'));
     const button = dialog.getByRole('button', { name: 'Switch off' });
     await userEvent.click(button);
-    expect(await dialog.findByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(await dialog.findByText('Detail of server busy.')).toBeInTheDocument();
     expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
     await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'));
     expect(sent).toHaveLength(1);

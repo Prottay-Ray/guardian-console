@@ -1,6 +1,7 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { inWords } from '@/lib/known';
 
 /** Starts a mocked Guardian server for one test file. */
 export function startMockServer() {
@@ -27,7 +28,13 @@ export function api(path: string): string {
 
 /** An error the way Guardian sends it. */
 export function problem(status: number, code: string, extra: Record<string, unknown> = {}) {
-  const body: JsonBodyType = { status, code, title: code, detail: `Detail of ${code}`, ...extra };
+  const body: JsonBodyType = {
+    status,
+    code,
+    title: code,
+    detail: `Detail of ${inWords(code).toLowerCase()}`,
+    ...extra,
+  };
   return HttpResponse.json(body, {
     status,
     headers: { 'Content-Type': 'application/problem+json', 'X-Request-ID': 'request-1' },

@@ -3,7 +3,7 @@ import type { FlowGraph } from '../src/api/types';
 import { bookingFlow, KEYS } from '../src/test/booking-flow';
 import { flowFor, TestApi, unique } from './support/api';
 
-/** Every stage finds its run in the cookie, and the payment has to have the price of the booking. */
+/** Every stage gets its run from the client, and the payment has to have the price of the booking. */
 function checkedFlow(serviceId: number): FlowGraph {
   const graph = bookingFlow();
   return {
@@ -70,13 +70,13 @@ test('trying the whole flow passes, until a payment has the wrong amount', async
   await panel.getByRole('tab', { name: 'Stored in the context' }).click();
   await panel.getByLabel('Value 1').fill('450');
   await panel.getByRole('tab', { name: 'Run after it' }).click();
-  await expect(panel.getByText('Browser cookie')).toBeVisible();
+  await expect(panel.getByText('Client-side')).toBeVisible();
   await expect(panel.getByText('price: 450')).toBeVisible();
 
   await panel.getByRole('button', { name: /Initiate payment/ }).click();
   await panel.getByLabel('Body').fill('{"amount": 500}');
   await expect(
-    panel.getByRole('heading', { name: 'Initiate payment is blocked: 409 FLOW_VIOLATION' }),
+    panel.getByRole('heading', { name: 'Initiate payment is blocked with status 409' }),
   ).toBeVisible();
   await expect(panel.getByText('request.body.amount is 500')).toBeVisible();
   await expect(panel.getByText('context.price is 450')).toBeVisible();
@@ -175,7 +175,7 @@ test('a webhook finds its run by a value, and the panel says why when it does no
   const panel = panelOf(page);
   await panel.getByRole('button', { name: 'Try the whole flow' }).click();
   const canvas = page.getByLabel('Flow canvas');
-  // Nobody had to write a value or switch off the cookie for it.
+  // Nobody had to write a value or say that it comes from another system.
   await expect(canvas.getByText('Done', { exact: true })).toHaveCount(5);
 
   await panel.getByRole('button', { name: /Verify payment/ }).click();

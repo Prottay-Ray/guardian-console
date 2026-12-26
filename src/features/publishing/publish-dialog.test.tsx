@@ -94,7 +94,7 @@ describe('publishing a version', () => {
     const form = await publishTo('Development');
     await userEvent.type(form.getByRole('textbox', { name: /Comment/ }), 'First try');
     await click('Publish to Development');
-    expect(await form.findByText('Detail of SERVER_BUSY.')).toBeInTheDocument();
+    expect(await form.findByText('Detail of server busy.')).toBeInTheDocument();
     expect(form.queryByRole('alert')).not.toBeInTheDocument();
     const button = form.getByRole('button', { name: 'Publish to Development' });
     await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'));

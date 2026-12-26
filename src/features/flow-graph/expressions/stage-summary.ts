@@ -19,8 +19,8 @@ const SYMBOLS: Record<Operator, string> = {
 };
 
 /**
- * What makes a stage more than a step in an order: how it finds its run, when that is not by the
- * cookie, and what it checks. It has room on a card, so everything else is in the details.
+ * What makes a stage more than a step in an order: how it finds its run, when the client does
+ * not send it, and what it checks. It has room on a card, so everything else is in the details.
  */
 export function summarizeStage(stage: Stage): string[] {
   return [lookupText(stage), checksText(stage)].filter((it) => it !== null);
@@ -31,7 +31,7 @@ function lookupText({ identifier }: Stage): string | null {
     case 'IDENTIFIER_ONLY':
       return 'By lookup';
     case 'COOKIE_OR_IDENTIFIER':
-      return 'By cookie or lookup';
+      return 'By client or lookup';
     default:
       return null;
   }

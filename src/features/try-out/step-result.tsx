@@ -47,11 +47,11 @@ export function StepResult({ graph, step, result, onChange, onGoTo }: StepResult
           <p key={problem}>{problem}</p>
         ))}
         {lookup && <LookupResult graph={graph} lookup={lookup} onGoTo={onGoTo} />}
-        {!lookup && step.sendsCookie && outcome !== 'CANNOT_TRY' && canDoWithoutCookie(stage) && (
+        {!lookup && step.isFromClient && outcome !== 'CANNOT_TRY' && canLookUp(stage) && (
           <div className="flex flex-col items-start gap-1.5">
-            <p>The request has the cookie, so Guardian did not look up the run.</p>
-            <Button size="sm" onClick={() => onChange({ sendsCookie: false })}>
-              Try it without the cookie
+            <p>The client sent the run, so Guardian did not look it up.</p>
+            <Button size="sm" onClick={() => onChange({ isFromClient: false })}>
+              Try it with the lookup
             </Button>
           </div>
         )}
@@ -81,7 +81,7 @@ export function StepResult({ graph, step, result, onChange, onGoTo }: StepResult
   );
 }
 
-const canDoWithoutCookie = (stage: Stage | undefined) =>
+const canLookUp = (stage: Stage | undefined) =>
   stage?.identifier?.resolutionPolicy === 'COOKIE_OR_IDENTIFIER';
 
 interface CheckProps {
@@ -169,9 +169,9 @@ export function RunAfter({
   if (!run) {
     return (
       <p className="text-muted">
-        {step.sendsCookie
+        {step.isFromClient
           ? 'No run is left after this request.'
-          : 'The browser of the user has no run after this request.'}
+          : 'The client of the user has no run after this request.'}
       </p>
     );
   }
@@ -179,9 +179,9 @@ export function RunAfter({
   const context = Object.entries(run.context);
   return (
     <dl className="flex flex-col gap-3">
-      {!step.sendsCookie && <Fact label="Whose">The one of the browser of the user</Fact>}
+      {!step.isFromClient && <Fact label="Whose">The one of the client of the user</Fact>}
       <Fact label="At">{stage ? nameOf(stage) : 'A stage'}</Fact>
-      <Fact label="Kept in">{textFor(STORAGE_LABELS, run.storagePolicy)}</Fact>
+      <Fact label="Kept">{textFor(STORAGE_LABELS, run.storagePolicy)}</Fact>
       <Fact label="Kept for">{formatDuration(run.expiresAfterMs)}</Fact>
       <Fact label="Context">
         {context.length === 0

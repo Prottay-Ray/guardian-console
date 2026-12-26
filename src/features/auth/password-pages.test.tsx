@@ -101,7 +101,7 @@ describe('forgotten password', () => {
     openPage('/forgot-password');
     await userEvent.type(await screen.findByLabelText('Email'), 'eli@example.test');
     await userEvent.click(screen.getByRole('button', { name: 'Send link' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Detail of RATE_LIMITED');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Detail of rate limited');
     expect(screen.queryByText(SENT)).not.toBeInTheDocument();
   });
 
@@ -171,7 +171,7 @@ describe('setting a password', () => {
     await typePasswords();
     await submit();
     await waitFor(() =>
-      expect(code).toHaveAccessibleDescription(/Detail of INVALID_PASSWORD_CODE/),
+      expect(code).toHaveAccessibleDescription(/Detail of invalid password code/),
     );
     expect(code).toHaveFocus();
     expect(screen.getByLabelText('New password')).toHaveValue(PASSWORD);

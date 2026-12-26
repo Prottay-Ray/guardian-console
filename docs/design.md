@@ -124,7 +124,7 @@ Until a running service has a flow, the home page of an administrator shows four
 - **Deactivating a service:** when active flows still use it, the dialog lists them with links, so people know what to change first.
 - **Connecting a service:** a new credential opens a dialog with everything to paste into the service: the dependency, the settings as properties, YAML or environment variables, the secret, and the key for the cookies. "Configuration" shows the same again later, without the secret.
   - The secret is only ever shown as an environment variable. Spring reads the variable by itself, so the lines for a file do not mention it, and all of them can be committed.
-  - Services share the key for the cookies, and guardian-server must not know it. The console therefore shows the command that creates one, and does not create one itself.
+  - Services share the key that encrypts client-side runs, and guardian-server must not know it. The console therefore shows the command that creates one, and does not create one itself.
   - The address of guardian-server is filled in when the server knows it. Otherwise the console asks for it, and the browser remembers it.
   - The last step waits for the service and turns to "Connected" by itself. It only counts instances that use this credential. After a rotation, it therefore also says when the old secret is not needed any more.
   - It says that all services of a flow must be reachable under one host name, because a browser sends the cookies only there. People would otherwise learn that after deploying.
@@ -225,17 +225,17 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 - **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, one line with what is special about the stage ("By lookup", "Checks amount = price" or "2 checks", and nothing for a plain step), problem marker, and a seal when the stage counts exactly once (the shield belongs to Enforce). Start and End are derived from the connectors, never set by hand.
 - **Connector label:** the time window, for example "after 10 s, within 30 min". It combines the next stage's delay with the previous stage's TTL, which is the limit that really applies.
-- **Connector style:** dashed teal when the run is in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal. The legend is below the canvas and not on it, where it would hide stages in a small window.
+- **Connector style:** dashed teal when the run is kept client-side, solid violet when it is kept server-side. Line style and legend mean colour is never the only signal. The legend is below the canvas and not on it, where it would hide stages in a small window.
 - **Loop on a stage:** repetition, labelled "1 to 3 times".
 
 ### Stage settings: four questions
 
-| Section               | Covers                                                   | Default form                                                                                           |
-| --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Match the request** | `requestMatcher`                                         | Method, path and further conditions; `/bookings/{}` becomes an anchored `matches()` pattern            |
-| **Find the run**      | `resolutionPolicy`, `lookupParams`                       | "From the cookie", "By lookup", or both. Lookup lists the index groups that previous stages offer      |
-| **Check it**          | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, what counts without a check                                     |
-| **Keep the run**      | storage, TTL, whitelist, `indexParams`                   | Cookie or Redis with what each makes certain, duration, keep all context / only these fields / nothing |
+| Section               | Covers                                                   | Default form                                                                                                      |
+| --------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Match the request** | `requestMatcher`                                         | Method, path and further conditions; `/bookings/{}` becomes an anchored `matches()` pattern                       |
+| **Find the run**      | `resolutionPolicy`, `lookupParams`                       | "Sent by the client", "Found by lookup", or both. Lookup lists the index groups that previous stages offer        |
+| **Check it**          | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, what counts without a check                                                |
+| **Keep the run**      | storage, TTL, whitelist, `indexParams`                   | Client-side or server-side with what each makes certain, duration, keep all context / only these fields / nothing |
 
 - Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code. The expression takes up the place of the form, so nothing below it moves.
 - **An empty setting says what holds without it.** Without a latest time, a stage has as long as the stage before keeps the run, so the setting names that time and that stage. Without a response check, every status below 400 counts. With one, the check alone decides, so an error status can count too, and the box for the status says so as long as it is empty.
@@ -257,12 +257,12 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 The storage of a stage decides where the whole run is until the next stage, not only its context. It also decides what is certain, and that is what people need to know.
 
-- With the browser cookie, nobody can skip a stage or change the run, but an older cookie can be sent again until it expires. So a stage can be repeated. With Redis, every step counts once. A stage counts exactly once when the run is in Redis **before or after** it.
-- The two choices say this where they are chosen. Below them, one sentence says what it means for this stage. If the stage can be repeated, it names the stages where Redis would change that. A last stage has no storage of its own, so there the sentence is all it shows.
-- It is an explanation and not a warning, because the cookie is right for many steps. The server warns only when somebody raised the limit of repetitions on a stage with a cookie, because a cookie cannot hold that limit. Nothing is said while a storage is not chosen yet, and the first stage only says that each request starts a new run.
-- Every request to the first stage starts a run, and often nobody has signed in there. In Redis, anyone could fill it with runs. So the choice of Redis says this at the first stage, before the server warns about it. It stays possible, because some flows start behind a sign-in.
-- A cookie lasts for at most 24 hours, so that an old or stolen one ends for certain. The settings offer no longer units there and say why. Choosing the cookie for a stage with a longer time shortens it, with an offer to undo. In Redis, the limit is 30 days, because every run ends then.
-- A stage that finds its run by lookup never keeps it in a cookie, because whoever sends the request would get the run. The settings do not offer the cookie there and say why. Choosing the lookup for a stage with a cookie moves its run to Redis, with an offer to undo. A flow from before shows the problem with a button that fixes it.
+- Client-side, the client of the user keeps the run, encrypted, and the services store nothing. Nobody can skip a stage or change the run, but an older state can be sent again until it expires. So a stage can be repeated. Server-side, a store of the protected services keeps the run, never guardian-server, and every step counts once. A stage counts exactly once when the run is kept server-side **before or after** it.
+- The two choices say this where they are chosen. Below them, one sentence says what it means for this stage. If the stage can be repeated, it names the stages where server-side storage would change that. A last stage has no storage of its own, so there the sentence is all it shows.
+- It is an explanation and not a warning, because client-side is right for many steps. The server warns only when somebody raised the limit of repetitions on a stage that is kept client-side, because nothing there can hold that limit. Nothing is said while a storage is not chosen yet, and the first stage only says that each request starts a new run.
+- Every request to the first stage starts a run, and often nobody has signed in there. Server-side, anyone could fill the store with runs. So that choice says this at the first stage, before the server warns about it. It stays possible, because some flows start behind a sign-in.
+- Client-side, a run is kept for at most 24 hours, so that an old or stolen state ends for certain. The settings offer no longer units there and say why. Choosing client-side for a stage with a longer time shortens it, with an offer to undo. Server-side, the limit is 30 days, because every run ends then.
+- A stage that finds its run by lookup never keeps it client-side, because whoever sends the request would get the run. The settings do not offer that there and say why. Choosing the lookup for such a stage moves its run to server-side, with an offer to undo. A flow from before shows the problem with a button that fixes it.
 - A run is found by a value from its context. The settings say which value is good for this: new for every run and hard to guess, because two runs with the same value are both not found.
 - When several stages lead to one, it counts exactly once only if each way does.
 - The canvas marks only the stages that count exactly once, and the legend explains the sign. The outline and the version page say it in words.
@@ -275,7 +275,7 @@ The storage of a stage decides where the whole run is until the next stage, not 
 - Rename: click the name on the selected stage. The first click only selects, so that Delete and the other shortcuts work on the stage.
 - Repeat: one switch creates the self-connector **and** raises `repeatMax` together. The server rejects either one alone. It is unavailable on Start and End, with the reason shown.
 - Delete: the bin on the stage, or the Delete key. It removes the stage and its connectors, reconnects nothing, and offers Undo.
-- A stage that gets its first successor keeps the run in the browser cookie for 30 minutes, until someone chooses otherwise. Without this, every new connector would begin with two problems. The default goes away again with the last successor.
+- A stage that gets its first successor keeps the run client-side for 30 minutes, until someone chooses otherwise. Without this, every new connector would begin with two problems. The default goes away again with the last successor.
 - A stage that becomes an End keeps storage values that someone chose until the user accepts "Clear storage settings". They are never dropped silently.
 - Undo and redo, multi-select, copy and paste (new stage keys), Tidy up, minimap, zoom to fit, `Cmd/Ctrl+K` command menu.
 - **Outline view:** the same flow as an editable list, so it can be built entirely by keyboard or screen reader.
@@ -320,8 +320,8 @@ The server only checks a few flows at the same moment, and refuses more with `SE
 
 - **Nobody starts with an empty page.** "Try the whole flow" adds a request for each stage on the shortest way to an end. With a stage selected, "Try only" that stage starts with a run that has just reached it, in a context that can be changed. The requests come from the forms of the settings, as far as an expression is one.
 - **"No stage matches" is amber, never green.** A wrong matcher does not block anything, it silently protects nothing. The panel shows which part of the closest matchers did not fit.
-- **A lookup shows what was looked for and what the runs have,** because the two mostly just differ. For each run it says why it was not found, and names what people miss most: the number 5 is not the text "5", or the groups have other names. When a run was found but may not go on, the panel says the real reason, and that the sender only gets `FLOW_RUN_NOT_FOUND`.
-- **A webhook needs no preparation.** A stage that only finds its run by lookup is tried without the cookie from the start. Its request has the values that the lookup reads, and the stage before stores the same ones. A stage that accepts both begins with the cookie, with a button to try it without. A webhook at a stage that needs the cookie gets the advice to look up the run.
+- **A lookup shows what was looked for and what the runs have,** because the two mostly just differ. For each run it says why it was not found, and names what people miss most: the number 5 is not the text "5", or the groups have other names. When a run was found but may not go on, the panel says the real reason, and that the sender only learns that no run was found.
+- **A webhook needs no preparation.** A stage that only finds its run by lookup is tried as a request from another system from the start. Its request has the values that the lookup reads, and the stage before stores the same ones. A stage that accepts both begins with a run that the client sends, with a button to try the lookup. A webhook at a stage that needs the client gets the advice to look up the run.
 - **A check shows its conditions,** and those that failed show their values, with a button to the setting. On the page of a version the button selects the stage, because nothing can be changed there.
 - **The canvas and the outline mark the stages:** done, blocked or not counted. When several requests reach the same stage, the last one decides. The canvas shows the whole flow in the space that the panel leaves, so that no mark is out of sight. In a window below 1280 px, the panel has the full width, so that its tabs stay in one line.
 - **A mistake in the panel stays in the panel.** Someone may be building a flow above it.
@@ -347,10 +347,28 @@ An older server without these endpoints gets a message in the panel instead of a
 - **Headings** are semibold through the base style, so they need no class for it. Labels are medium.
 - **Motion:** it shows what a click changed, within 200 ms. What opens appears, the mark of a chosen tab slides there, and a number rolls up or down. Changing the theme fades the page. Nothing moves by itself, and nothing at all when the system asks for less motion.
 - **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for where the run is kept. All as tokens, in light and dark themes. Lint rejects any other colour, and the gallery page shows them all.
-- **Wording:** plain labels on screen ("By lookup"), with the technical name (`IDENTIFIER_ONLY`) in the field help so it can be matched with SDK logs.
+- **Wording:** plain labels that say what a choice means for the person who makes it, see below.
 - **Focus on a new page:** it goes to the content, because the link that led there is gone. Tab then leads to the first control of the page and not through the navigation again. The editor starts at the stages, so in an empty flow the first Tab reaches "Add the first stage".
 - **Focus in a dialog:** a form starts in its first field, because someone who opened it wants to fill it in. A question starts at "Cancel", the answer that changes nothing. Everything else, such as a guide, a secret that is shown once or what opens at the side, starts at the dialog itself: a screen reader then reads its title and text, Tab leads to its first control, and no button looks as if it were the one to press. The X comes last, because Escape does the same.
 - **Accessibility:** WCAG 2.2 AA. [accessibility.md](accessibility.md) says for each criterion how it is met and how it was checked.
+
+### The words for storage, and the values of the API
+
+People choose a guarantee and not a product, so the console says **client-side** and **server-side**. Which technology does it can change, and only matters to whoever sets it up.
+
+| Value                  | In the console                                |
+| ---------------------- | --------------------------------------------- |
+| `CLIENT`               | Client-side                                   |
+| `SERVER`               | Server-side                                   |
+| `INITIALIZE`           | Starts a new run                              |
+| `COOKIE_ONLY`          | Sent by the client                            |
+| `IDENTIFIER_ONLY`      | Found by lookup                               |
+| `COOKIE_OR_IDENTIFIER` | Sent by the client, otherwise found by lookup |
+
+- **What they mean** is explained once, where people choose. "Server-side" could be mistaken for guardian-server, so the text says "a store of your services". A stage card has less space and says "By lookup".
+- **The technology has its name where somebody sets it up or looks for a fault:** Redis and the cookie in the guide for connecting a service, and real cookies of a request in conditions, in trying out and in `curl`.
+- **The values of the API never appear,** also not in a tooltip, in a name for screen readers or beside the label. They are for programs, the exported file and coding agents. The names of environment variables stay, because people type them.
+- **The server also writes for coding agents,** so its messages contain these values. `problemText` has words of its own for every problem about storage and lookups, and `serverText` replaces the values in everything else.
 
 ## 5. Technology
 
@@ -404,7 +422,7 @@ The flow model is its own feature because the version page and the comparison dr
 - **`NETWORK_NOT_ALLOWED`** can answer every request, also before anyone signed in. The page that says so lies over the console and does not replace it, because a VPN can disconnect while someone builds a flow. Once the network is allowed again, saving goes on.
 - What changes by itself, such as connected instances, is asked for every few seconds. This stops when nobody has used the page for ten minutes, because every request keeps the session. A page left open must not stay signed in for ever.
 - `hasUnsavedChanges` of a session counts edits and does not compare content, so it stays true after an edit is undone. The editor therefore compares the flow with its draft itself.
-- **A newer server can send values that this console does not know**, such as a status or a mode. They are shown in words, so `SOME_NEW_MODE` is "Some new mode", and nothing is said or offered that is only true for a known value. A version is only called finalized, and can only be published, when the server says exactly that. What people compare with a log or a program keeps its code: the reason of a blocked request and an action in the audit log.
+- **A newer server can send values that this console does not know**, such as a status or a mode. They are shown in words, so `SOME_NEW_MODE` is "Some new mode", and nothing is said or offered that is only true for a known value. A version is only called finalized, and can only be published, when the server says exactly that. This also holds for an action in the audit log, for the name of a field, and for the reason of a blocked request, which only shows its status.
 - Unexpected errors show the `X-Request-ID` for support.
 - Strict content security policy, no external requests, `no-referrer`, and no tokens or secrets in logs, storage or URLs.
 

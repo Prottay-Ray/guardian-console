@@ -1,5 +1,6 @@
 import { ArrowDown, Repeat } from 'lucide-react';
 import type { FlowGraph, Stage } from '@/api/types';
+import { textFor } from '@/lib/known';
 import { serviceNameOf } from './canvas/elements';
 import { summarizeStage } from './expressions/stage-summary';
 import { countingOf } from './model/counting';
@@ -7,7 +8,7 @@ import { nameOf } from './model/stage';
 import { repetitionLabel, timeWindowLabel } from './model/timing';
 import { topologyOf } from './model/topology';
 import { RequestLine } from './request-line';
-import { countingText } from './run-texts';
+import { countingText, STORAGE_IN_TEXT } from './run-texts';
 
 const ROLE_TEXT = {
   start: 'Start',
@@ -15,8 +16,6 @@ const ROLE_TEXT = {
   end: 'End',
   unconnected: 'On its own',
 } as const;
-
-const KEPT_IN = { CLIENT: 'the cookie', SERVER: 'Redis' } as const;
 
 /** What the facts of all stages share, so that a long list works it out only once. */
 export function factsOf(graph: FlowGraph, serviceNames: ReadonlyMap<number, string>) {
@@ -72,7 +71,7 @@ export function StageFacts({ stage, facts }: StageFactsProps) {
                   Then {nameOf(target)}
                   <span className="text-muted">
                     {window && ` ${window}`}
-                    {stage.storagePolicy && `, run kept in ${KEPT_IN[stage.storagePolicy]}`}
+                    {stage.storagePolicy && `, ${textFor(STORAGE_IN_TEXT, stage.storagePolicy)}`}
                   </span>
                 </span>
               </li>

@@ -12,15 +12,18 @@ The first release will be 1.0.0.
 
 - A visual builder for flows, with autosave, undo, recovery after conflicts, and an outline that works
   with the keyboard alone
-- Each stage says whether it counts exactly once, which depends on where its run is kept. The choice
-  of Redis for the first stage says that anyone could fill it with runs
+- Each stage says whether it counts exactly once, which depends on where its run is kept. Client-side
+  and server-side say what each makes certain, and server-side at the first stage says that anyone could fill
+  the store with runs
 - A condition, group or path that is not finished is a problem until somebody finishes or removes it. It is never
   left out, and never replaced by what was there before
 - A stage on the canvas says what it checks and whether it finds its run by lookup. An empty time limit or
   response check says what holds without it
+- Plain words everywhere. No code of the server appears on a screen, and Redis has its name only where somebody
+  sets it up
 - Trying a flow out: what Guardian would do with a request or a pasted `curl` command, and why, while
   building and on every version
-- The settings lead away from combinations that are not safe, such as a cookie after a lookup, and say which
+- The settings lead away from combinations that are not safe, such as client-side storage after a lookup, and say which
   values are good for finding a run
 - A busy server never looks like a mistake in the flow. The console asks once more by itself, and keeps
   everything that was entered

@@ -18,7 +18,7 @@ const PROBLEMS: Record<Problem, string> = {
   UNSUPPORTED_VALUE: 'Only texts, whole numbers, true and false can find a run.',
   INVALID_EXPRESSION: 'The values that make it findable have a mistake.',
   NO_INDEX_PARAMS: 'This stage does not make its runs findable.',
-  IN_COOKIE: 'It is kept in the cookie of the browser, so nobody else can find it.',
+  IN_COOKIE: 'It is kept client-side, so no other request can find it.',
   EXPIRED: 'Its time was over.',
   ENDED: 'It had ended already.',
 };
@@ -87,7 +87,7 @@ export function LookupResult({ graph, lookup, onGoTo }: LookupResultProps) {
                   <div className="min-w-0">
                     <p>
                       At {nameIn(stageKey)}
-                      {ofBrowser && ', the run of the browser'}
+                      {ofBrowser && ', the run of the client'}
                     </p>
                     <Values values={values} />
                     {field && (
