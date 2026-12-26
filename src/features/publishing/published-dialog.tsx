@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { Flow, FlowSetting } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { useIsAdmin } from '@/features/auth';
 import { environmentsQuery } from '@/features/environments';
-import { effectiveFrom, RolloutState, TakesEffect } from '@/features/flows';
+import { effectiveFrom, RolloutState, TakesEffect, useRollout } from '@/features/flows';
 import { nextEnvironment } from './publish-plan';
 import type { PublishStart } from './use-publish';
 
@@ -40,6 +42,7 @@ export function PublishedDialog(props: PublishedDialogProps) {
   const environment = environments.find((it) => it.id === environmentId);
   const place = environment?.name ?? '';
   const next = environment && nextEnvironment(flow, environments, versionId, environment);
+  const unconnected = useUnconnected(flow, setting);
   return (
     <Dialog
       open
@@ -48,15 +51,22 @@ export function PublishedDialog(props: PublishedDialogProps) {
       description={description}
       footer={
         <>
-          <Button variant={next ? 'secondary' : 'primary'} onClick={onClose}>
+          <Button variant={next || unconnected ? 'secondary' : 'primary'} onClick={onClose}>
             Done
           </Button>
           {next && (
             <Button
-              variant="primary"
+              variant={unconnected ? 'secondary' : 'primary'}
               onClick={() => onContinue({ versionId, environmentId: next.id })}
             >
               Continue with {next.name}
+            </Button>
+          )}
+          {unconnected && (
+            <Button variant="primary" asChild>
+              <Link to="/services/$serviceId" params={{ serviceId: unconnected.serviceId }}>
+                Connect {unconnected.serviceName}
+              </Link>
             </Button>
           )}
         </>
@@ -73,4 +83,13 @@ export function PublishedDialog(props: PublishedDialogProps) {
       </p>
     </Dialog>
   );
+}
+
+/** The service to connect first. Until one is there, the flow checks nothing in this environment. */
+function useUnconnected(flow: Flow, setting: FlowSetting) {
+  const isAdmin = useIsAdmin();
+  const rollout = useRollout({ flowId: flow.id, setting });
+  const checksNothing = rollout?.every((it) => it.connectedInstances === 0);
+  // Only administrators can create the credential that a service needs.
+  return isAdmin && setting.enabled && checksNothing ? rollout?.[0] : undefined;
 }

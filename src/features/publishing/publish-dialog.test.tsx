@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, FlowSetting } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
-import { flow, flowVersion, serviceRollout, setting } from '@/test/records';
+import { flow, flowVersion, serviceRollout, setting, user } from '@/test/records';
 import { api, problem, serverBusy, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -141,6 +141,19 @@ describe('publishing a version', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue with Production' }));
     expect(dialog().queryByRole('radio', { name: /audiences/ })).not.toBeInTheDocument();
     expect(dialog().getByText(/Real users depend on Production/)).toBeInTheDocument();
+  });
+
+  it('leads an administrator to the service that is missing, before the next environment', async () => {
+    const away = { settingId: 101, connectedInstances: 0, updatedInstances: 0 };
+    server.use(
+      get('/auth/me', user({ role: 'ADMIN' })),
+      get('/flows/3/environments/1/rollout', { items: [serviceRollout(away)] }),
+    );
+    await publishTo('Development');
+    await click('Publish to Development');
+    const link = await screen.findByRole('link', { name: 'Connect booking-service' });
+    expect(link).toHaveAttribute('href', '/services/5');
+    expect(dialog().getByRole('button', { name: 'Continue with Staging' })).toBeInTheDocument();
   });
 
   it('says that a change applies at once when the services have the version already', async () => {

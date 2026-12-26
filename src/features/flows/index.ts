@@ -22,10 +22,11 @@ export {
   forgetFlow,
   publicationsQuery,
   refreshFlows,
+  rolloutQuery,
   versionQuery,
   versionsQuery,
 } from './queries';
-export { RolloutState } from './rollout-state';
+export { RolloutState, useRollout } from './rollout-state';
 export { SessionNotice } from './session-notice';
 export { audienceText, effectiveFrom, environmentsRunning, settingsIn } from './settings';
 export { TakesEffect } from './takes-effect';

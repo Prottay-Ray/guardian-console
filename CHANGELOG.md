@@ -50,7 +50,7 @@ The first release will be 1.0.0.
 - A view of the master keys for administrators, which moves all secrets to a new key and says when the old one can go
 - Values of a newer server are shown in words, and never take a page down
 - Works in Chrome, Edge, Firefox and Safari. Safari was only tested with its engine, not with the app itself
-- A guide from an empty installation to the first published flow, and short explanations of the words
+- A guide from an empty installation to the first flow that a running service checks, and short explanations of the words
   that only Guardian uses
 - Everything also works on a phone, where a flow is built in the outline
 - A review of all criteria of WCAG 2.2 A and AA, in [docs/accessibility.md](docs/accessibility.md)

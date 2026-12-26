@@ -1,4 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ServiceRollout } from '@/api/types';
@@ -15,9 +21,16 @@ const answer = (...items: ServiceRollout[]) =>
   server.use(get('/flows/3/environments/1/rollout', { items }));
 
 function show(changes = setting()) {
+  // It links to services, which needs a router.
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => <RolloutState flowId={3} setting={changes} />,
+    }),
+    history: createMemoryHistory(),
+  });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <RolloutState flowId={3} setting={changes} />
+      <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
 }
@@ -46,9 +59,12 @@ it('says when a service of a running version is not there at all', async () => {
   );
   show();
   expect(await screen.findByText('Received by the connected instance')).toBeInTheDocument();
-  expect(
-    screen.getByText('No connected instance of payment-service uses this'),
-  ).toBeInTheDocument();
+  const warning = screen.getByText(/^No connected instance of/);
+  expect(warning).toHaveTextContent('No connected instance of payment-service uses this');
+  expect(screen.getByRole('link', { name: 'payment-service' })).toHaveAttribute(
+    'href',
+    '/services/6',
+  );
   expect(screen.queryByText(/Waiting for/)).not.toBeInTheDocument();
 });
 

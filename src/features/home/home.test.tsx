@@ -1,15 +1,26 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, Service, ServiceConnections } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { connections, flow, flowVersion, project, service, setting, user } from '@/test/records';
+import {
+  connections,
+  flow,
+  flowVersion,
+  project,
+  service,
+  serviceRollout,
+  setting,
+  user,
+} from '@/test/records';
 import { api, startMockServer } from '@/test/server';
 
 const server = startMockServer();
 
 beforeEach(() => server.use(...background()));
+
+afterEach(() => localStorage.clear());
 
 const isAdmin = () => get('/auth/me', user({ role: 'ADMIN' }));
 
@@ -91,8 +102,52 @@ describe('the first steps', () => {
     );
   });
 
-  it('are gone once a flow was published', async () => {
-    show([service()], seen, [flow({ settings: [setting()] })]);
+  /** A flow that was published after the service was seen. */
+  const published = flow({ settings: [setting({ publishedAt: '2026-01-03T00:00:00Z' })] });
+  const arrived = (updatedInstances: number, connectedInstances = updatedInstances) =>
+    server.use(
+      get('/flows/3/environments/1/rollout', {
+        items: [serviceRollout({ connectedInstances, updatedInstances })],
+      }),
+    );
+
+  it('stay after publishing, and lead to the service that has to connect', async () => {
+    show([service({ id: 4, name: 'other' }), service()], seen, [flow({ id: 9 }), published]);
+    arrived(0);
+    const list = await steps();
+    expect(list.getByRole('heading', { name: 'Connect booking-service' })).toBeInTheDocument();
+    expect(doneCount()).toBe(3);
+    expect(list.getByRole('link', { name: 'Open the service' })).toHaveAttribute(
+      'href',
+      '/services/5',
+    );
+    expect(list.getAllByRole('link')).toHaveLength(1);
+  });
+
+  it.each([
+    ['a running service has the flow', seen, 1],
+    [
+      'a service had it and is away now',
+      connections([{ environmentId: 1, lastSeenAt: '2026-01-04T00:00:00Z' }]),
+      0,
+    ],
+  ])('are gone once %s', async (_, connected, count) => {
+    show([service()], connected, [published]);
+    arrived(count);
+    expect(await screen.findByRole('link', { name: 'Main' })).toBeInTheDocument();
+    // Remembered, so that the steps do not come back when that service stops one day.
+    await waitFor(() => expect(localStorage.length).toBe(1));
+    expect(screen.queryByText('Protect your first requests')).not.toBeInTheDocument();
+  });
+
+  it('can be hidden for good', async () => {
+    show([service()], seen, [published]);
+    arrived(0);
+    const list = await steps();
+    await userEvent.click(list.getByRole('button', { name: 'Hide the first steps' }));
+    expect(screen.queryByText('Protect your first requests')).not.toBeInTheDocument();
+    cleanup();
+    openPage('/projects');
     expect(await screen.findByRole('link', { name: 'Main' })).toBeInTheDocument();
     expect(screen.queryByText('Protect your first requests')).not.toBeInTheDocument();
   });

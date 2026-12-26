@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { CircleCheck, Hourglass, TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { FlowSetting, ServiceRollout } from '@/api/types';
+import { textLink } from '@/components/ui/text-link';
 import { usePolling } from '@/lib/use-polling';
 import { rolloutQuery } from './queries';
 
@@ -16,15 +18,21 @@ interface RolloutStateProps {
   setting: FlowSetting;
 }
 
-/** Whether the running services already have a setting, also one that was just switched off. */
-export function RolloutState({ flowId, setting }: RolloutStateProps) {
+/** How far a setting has arrived at each service, or `undefined` while nobody knows. */
+export function useRollout({ flowId, setting }: RolloutStateProps): ServiceRollout[] | undefined {
   const whileArriving = usePolling(WHILE_ARRIVING_MS);
   const rollout = useQuery({
     ...rolloutQuery(flowId, setting.environmentId),
     refetchInterval: ({ state }) =>
       state.data?.every(hasArrived) ? whileArriving && AFTERWARDS_MS : whileArriving,
   });
-  const services = rollout.data?.filter((it) => it.settingId === setting.id) ?? [];
+  return rollout.data?.filter((it) => it.settingId === setting.id);
+}
+
+/** Whether the running services already have a setting, also one that was just switched off. */
+export function RolloutState(props: RolloutStateProps) {
+  const { setting } = props;
+  const services = useRollout(props) ?? [];
   const connected = services.filter((it) => it.connectedInstances > 0);
   const missing = services.filter((it) => it.connectedInstances === 0);
   const late = connected.filter((it) => !hasArrived(it));
@@ -47,7 +55,16 @@ export function RolloutState({ flowId, setting }: RolloutStateProps) {
       {/* Nothing has to arrive where the flow is off. */}
       {setting.enabled && missing.length > 0 && (
         <Line icon={<TriangleAlert className="text-warning" aria-hidden />}>
-          No connected instance of {names(missing)} uses this
+          No connected instance of{' '}
+          {missing.map(({ serviceId, serviceName }, index) => (
+            <Fragment key={serviceId}>
+              {index > 0 && ', '}
+              <Link to="/services/$serviceId" params={{ serviceId }} className={textLink()}>
+                {serviceName}
+              </Link>
+            </Fragment>
+          ))}{' '}
+          uses this
         </Line>
       )}
     </>
