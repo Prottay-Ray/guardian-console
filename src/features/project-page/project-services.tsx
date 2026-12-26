@@ -70,7 +70,6 @@ function AssignedTable({ services, onRemove }: AssignedTableProps) {
       head={
         <>
           <Th>Name</Th>
-          <Th>Status</Th>
           <Th>Assigned</Th>
           {onRemove && (
             <Th>
@@ -90,12 +89,14 @@ function AssignedTable({ services, onRemove }: AssignedTableProps) {
             >
               {service.name}
             </Link>
+            {service.status !== 'ACTIVE' && (
+              <span className="ml-2">
+                <StatusBadge status={service.status} />
+              </span>
+            )}
             {service.description && (
               <p className="line-clamp-2 break-words text-muted">{service.description}</p>
             )}
-          </Td>
-          <Td label="Status">
-            <StatusBadge status={service.status} />
           </Td>
           <Td label="Assigned" className="@2xl:whitespace-nowrap">
             {formatDateTime(service.assignedAt)}

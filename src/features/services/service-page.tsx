@@ -55,7 +55,7 @@ export function ServicePage() {
       }
       description={
         <span className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={service.data.status} />
+          {service.data.status !== 'ACTIVE' && <StatusBadge status={service.data.status} />}
           {service.data.description}
         </span>
       }

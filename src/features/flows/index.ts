@@ -16,6 +16,7 @@ export {
 } from './open-sessions';
 export { ProjectName } from './project-name';
 export {
+  allFlowsQuery,
   flowKey,
   flowQuery,
   flowsQuery,

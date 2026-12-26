@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AuditEvent } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { auditEvent, user } from '@/test/records';
+import { auditEvent, flow, user } from '@/test/records';
 import { api, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -387,6 +387,29 @@ describe('the audit log', () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show all' }));
     await waitFor(() => expect(asked.at(-1)?.has('agentTokenId')).toBe(false));
+  });
+
+  it('can be about one flow, service or project, chosen by its name', async () => {
+    server.use(get('/flows', page([flow({ name: 'Checkout' })])));
+    const asked = answerWith(() => [auditEvent(onFlow)]);
+    openPage('/audit');
+    const about = await screen.findByRole('combobox', { name: 'About' });
+    await userEvent.click(about);
+    await userEvent.click(await screen.findByRole('option', { name: /^Checkout/ }));
+    await waitFor(() => expect(asked.at(-1)?.get('objectId')).toBe('3'));
+    expect(asked.at(-1)?.get('objectType')).toBe('FLOW');
+    await userEvent.click(about);
+    await userEvent.click(await screen.findByRole('option', { name: /^booking-service/ }));
+    await waitFor(() => expect(asked.at(-1)?.get('objectType')).toBe('SERVICE'));
+    expect(asked.at(-1)?.get('objectId')).toBe('5');
+  });
+
+  it('says so when it is about something that was deleted', async () => {
+    server.use(get('/flows', page([])));
+    answerWith(() => []);
+    openPage('/audit?flow=3');
+    const about = await screen.findByRole('combobox', { name: 'About' });
+    await waitFor(() => expect(about).toHaveTextContent('Flow 3, deleted'));
   });
 
   it('is only for administrators', async () => {

@@ -47,6 +47,23 @@ describe('account menu', () => {
   });
 });
 
+it.each([true, false])(
+  'the account page offers agents only when they are on: %s',
+  async (enabled) => {
+    server.use(
+      get('/agent-tokens/options', { enabled, url: 'http://localhost/mcp' }),
+      get('/auth/options', { emailEnabled: false }),
+    );
+    openPage('/account');
+    expect(await screen.findByRole('heading', { name: 'Change password' })).toBeVisible();
+    if (enabled) {
+      expect(await screen.findByRole('link', { name: 'Your agent tokens' })).toBeVisible();
+    } else {
+      expect(screen.queryByRole('heading', { name: 'Coding agents' })).not.toBeInTheDocument();
+    }
+  },
+);
+
 describe('the navigation', () => {
   it('starts with projects', async () => {
     openPage('/services');

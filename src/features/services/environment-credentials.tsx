@@ -98,7 +98,11 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
       {credentials.length > 0 && (
         <>
           <div className="px-5 pb-3">
-            <ConnectionState service={service} environment={environment} />
+            <ConnectionState
+              service={service}
+              environment={environment}
+              firstCredentialAt={credentials.map((it) => it.createdAt).toSorted()[0]}
+            />
           </div>
           <CredentialTable
             label={`Credentials for ${environment.name}`}

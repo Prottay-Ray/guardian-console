@@ -7,6 +7,7 @@ import { useIsAdmin } from '@/features/auth';
 import { formatDateTime, plural } from '@/lib/format';
 import { usePolling } from '@/lib/use-polling';
 import { InstancesDialog } from './instances-dialog';
+import { lastSeenText } from './last-seen';
 import { connectionsQuery } from './queries';
 
 const REFRESH_MS = 15_000;
@@ -19,10 +20,16 @@ export function useConnections(serviceId: number) {
 interface ConnectionStateProps {
   service: Service;
   environment: Environment;
+  /** When its first credential here was created. Without one, nothing could connect. */
+  firstCredentialAt?: string | undefined;
 }
 
 /** Answers whether the service is connected in one environment. */
-export function ConnectionState({ service, environment }: ConnectionStateProps) {
+export function ConnectionState({
+  service,
+  environment,
+  firstCredentialAt = service.createdAt,
+}: ConnectionStateProps) {
   const isAdmin = useIsAdmin();
   const connections = useConnections(service.id);
   const [isListing, setListing] = useState(false);
@@ -34,7 +41,7 @@ export function ConnectionState({ service, environment }: ConnectionStateProps) 
   }
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <State connection={connection} />
+      <State connection={connection} possibleSince={firstCredentialAt} />
       {isAdmin && connection.lastSeenAt && (
         <TextButton
           aria-label={`Instances in ${environment.name}`}
@@ -54,7 +61,12 @@ export function ConnectionState({ service, environment }: ConnectionStateProps) 
   );
 }
 
-function State({ connection }: { connection: ServiceConnection }) {
+interface StateProps {
+  connection: ServiceConnection;
+  possibleSince: string;
+}
+
+function State({ connection, possibleSince }: StateProps) {
   const { connectedInstances, lastSeenAt } = connection;
   if (connectedInstances > 0) {
     return (
@@ -71,7 +83,7 @@ function State({ connection }: { connection: ServiceConnection }) {
   ) : (
     <>
       <Badge>Not connected</Badge>
-      <span className="text-muted">Not seen in the last 30 days</span>
+      <span className="text-muted">{lastSeenText(possibleSince)}</span>
     </>
   );
 }

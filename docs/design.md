@@ -115,7 +115,7 @@ Until a running service has a flow, the home page of an administrator shows four
 - **Projects:** the list says how many flows, services and people each one has, and when something last happened in it. A project assigns the services that its flows may use. When flows still use one that should be removed, the dialog links to them.
 - **Environments:** only staging environments can be added, renamed, switched off and deleted. Development and Production always exist.
 - **Credentials:** grouped by environment, because each has its own. Generate, rotate (shows the grace period before confirming), revoke. A Retiring credential past its end date is shown as Expired, because the server keeps the status as RETIRING.
-- **Is it connected?** Each environment on the page of a service says so in its first line, for everybody, with the time when the service was last seen. Administrators can open the list of instances, with their addresses. Members see no addresses, because those describe the network of the company.
+- **Is it connected?** Each environment on the page of a service says so in its first line, for everybody, with the time when the service was last seen. The list of services says where each one is connected, because that is the first question about a service. A badge is only for a service that is switched off. The server remembers a connection for 30 days, so "Never connected" only appears where everything that could connect is younger than that. Administrators can open the list of instances, with their addresses. Members see no addresses, because those describe the network of the company.
 - **Allowed networks:** next to the credentials of each environment, because they limit who can use them. An empty list allows every network, and says so.
   - A wrong list shuts out a running service, so a second step says who can and can no longer connect. It compares the connected instances with the new list and names the addresses that it would lock out. That needs a confirmation. When everybody can still connect, it says so and needs none. When nothing is connected, only a person can know, so someone has to confirm that they checked the addresses.
   - The console compares addresses itself, because the question comes before anything is saved. The server still decides.
@@ -151,7 +151,7 @@ It is written for an auditor who has never seen Guardian, and for an administrat
 - Names lead to the flow, project, service or user. Something deleted appears with its last name and has no link. The server says for each entry whether the thing still exists.
 - The name of a coding agent leads to its token, and the token leads to everything that the agent did.
 - An entry about a version or about what runs somewhere names the number of the version.
-- The filters are who, what, where and when. "What" has six groups in the words of the console instead of the 44 actions of the server.
+- The filters are who, what, about which flow, service or project, where and when. "What" has six groups in the words of the console instead of the 44 actions of the server.
 - "Who" finds what someone did and also what was done to their account and access, because that is what "everything about this person" means. The server answers these two separately, so the console asks twice and merges the pages in the order of their time.
 - The pages of a user, a service and a project, and the history of a flow, lead to their entries. The filter is in the address, so an auditor can be sent a link.
 - Times have seconds, and the page names the time zone.

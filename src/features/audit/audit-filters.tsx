@@ -6,7 +6,14 @@ import { Select, type SelectOption } from '@/components/ui/select';
 import { environmentsQuery } from '@/features/environments';
 import { PersonFilter } from '@/features/users';
 import { cn } from '@/lib/cn';
-import { ACTIVITIES, ACTIVITY_NAMES, type Activity, type AuditSearch } from './audit-search';
+import {
+  ACTIVITIES,
+  ACTIVITY_NAMES,
+  OBJECT_NAMES,
+  type Activity,
+  type AuditSearch,
+} from './audit-search';
+import { ObjectFilter } from './object-filter';
 
 const ACTIVITY_OPTIONS: SelectOption<Activity | undefined>[] = [
   { value: undefined, label: 'Everything' },
@@ -21,7 +28,10 @@ interface AuditFiltersProps {
 export function AuditFilters({ search, onChange }: AuditFiltersProps) {
   const [isOpen, setOpen] = useState(false);
   const { person, activity, environment, from, to } = search;
-  const count = [person, activity, environment, from, to].filter((it) => it !== undefined).length;
+  const objects = OBJECT_NAMES.map((name) => search[name]);
+  const count = [person, activity, environment, from, to, ...objects].filter(
+    (it) => it !== undefined,
+  ).length;
   return (
     <div className="flex flex-wrap gap-3">
       {/* On a phone they would push every entry off the screen. */}
@@ -37,6 +47,7 @@ export function AuditFilters({ search, onChange }: AuditFiltersProps) {
           options={ACTIVITY_OPTIONS}
           onChange={(next) => onChange({ activity: next })}
         />
+        <ObjectFilter search={search} onChange={onChange} />
         <EnvironmentFilter
           value={environment}
           onChange={(next) => onChange({ environment: next })}

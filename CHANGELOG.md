@@ -36,14 +36,14 @@ The first release will be 1.0.0.
 - A flow opens with what it does, where it runs in which mode, and what comes next
 - After publishing, the time until the new version takes effect in all services, and how many of the
   running instances already have it
-- Each service says where it is connected, and with which instances. The dialog that connects a service
+- Each service says where it is connected, also in the list, and with which instances. The dialog that connects a service
   notices by itself when it worked
 - A change of the allowed networks names the running instances that it would lock out
 - Projects, with access levels for people on projects and single flows, and a list of everyone who has
   access and why
 - Services with credentials, allowed networks and the configuration to paste for each environment, staging environments, and users
-- An audit log for administrators, which says in sentences who did what, with filters for people, activities,
-  environments and days
+- An audit log for administrators, which says in sentences who did what, with filters for people, activities, flows,
+  services, projects, environments and days
 - Tokens for coding agents, such as Claude Code, Codex and Cursor, with the commands to connect them. The
   history and the audit log name the agent beside the person
 - Coding agents that sign in with the browser. A page says what a program asks for and where the access goes,

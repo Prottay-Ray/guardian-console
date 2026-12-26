@@ -24,7 +24,7 @@ test('an auditor finds out what someone was given, and what happened to a flow',
   await log.getByRole('link', { name: flowName }).click();
   await page.getByRole('tab', { name: 'History' }).click();
   await page.getByRole('link', { name: 'Everything about this flow in the audit log' }).click();
-  await expect(page.getByText(`Only entries about the flow ${flowName}`)).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'About' })).toContainText(flowName);
   await expect(log).toContainText(`published version 1 of the flow ${flowName} to Production`);
   await expect(log).toContainText(`finalized version 1 of the flow ${flowName}`);
   await page.getByRole('combobox', { name: 'What happened' }).click();

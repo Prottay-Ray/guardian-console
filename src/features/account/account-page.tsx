@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import { Notice } from '@/components/ui/notice';
 import { Page, SettingsSection } from '@/components/ui/page';
 import { Segmented } from '@/components/ui/segmented';
 import { textLink } from '@/components/ui/text-link';
+import { agentOptionsQuery } from '@/features/agent-tokens';
 import {
   MIN_PASSWORD_LENGTH,
   newPasswordSchema,
@@ -48,6 +49,8 @@ export function AccountPage() {
   const theme = useTheme();
   const options = useSignInOptions();
   const provider = options?.ssoName;
+  // The server can have them switched off, and then nobody can connect one.
+  const hasAgents = useQuery(agentOptionsQuery).data?.enabled;
   return (
     <Page title="Your account">
       <SettingsSection
@@ -75,14 +78,16 @@ export function AccountPage() {
           onChange={theme.choose}
         />
       </SettingsSection>
-      <SettingsSection
-        title="Coding agents"
-        hint="Claude Code, Codex, Cursor and others can work in Guardian for you."
-      >
-        <Link to="/agent-tokens" className={textLink()}>
-          Your agent tokens
-        </Link>
-      </SettingsSection>
+      {hasAgents && (
+        <SettingsSection
+          title="Coding agents"
+          hint="Claude Code, Codex, Cursor and others can work in Guardian for you."
+        >
+          <Link to="/agent-tokens" className={textLink()}>
+            Your agent tokens
+          </Link>
+        </SettingsSection>
+      )}
       {/* Without a wait, the form could show up for people who have no password here. */}
       {options &&
         (provider && !hasPassword(me) ? (

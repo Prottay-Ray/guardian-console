@@ -11,7 +11,6 @@ import { AgentFilter } from './agent-filter';
 import { AuditFilters } from './audit-filters';
 import { hasFilters, NO_FILTERS, type AuditSearch } from './audit-search';
 import { AuditTable } from './audit-table';
-import { ObjectFilter } from './object-filter';
 import { auditQuery } from './queries';
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -34,7 +33,6 @@ export function AuditPage() {
         events={events}
         onClear={() => change({ agent: undefined })}
       />
-      <ObjectFilter search={search} onClear={() => change(NO_OBJECT)} />
       <Panel>
         {list.isLoadingError ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
@@ -73,8 +71,6 @@ export function AuditPage() {
     </Page>
   );
 }
-
-const NO_OBJECT = { flow: undefined, service: undefined, project: undefined };
 
 function NoEntries({ isFiltered, onClear }: { isFiltered: boolean; onClear: () => void }) {
   return isFiltered ? (

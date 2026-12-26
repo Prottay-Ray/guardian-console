@@ -1,29 +1,63 @@
 import { useQuery } from '@tanstack/react-query';
-import { TextButton } from '@/components/ui/text-link';
-import { flowQuery } from '@/features/flows';
+import { Select, type SelectOption } from '@/components/ui/select';
+import { allFlowsQuery } from '@/features/flows';
 import { projectsQuery } from '@/features/projects';
 import { servicesQuery } from '@/features/services';
-import type { AuditSearch } from './audit-search';
+import { OBJECT_NAMES, type AuditObjectName, type AuditSearch } from './audit-search';
 
-/** Says that the list is only about one thing. Its page leads here, so there is no field to choose it. */
-export function ObjectFilter({ search, onClear }: { search: AuditSearch; onClear: () => void }) {
-  const { flow, service, project } = search;
-  const flowName = useQuery({ ...flowQuery(flow ?? 0), enabled: flow !== undefined }).data?.name;
-  const services = useQuery({ ...servicesQuery, enabled: service !== undefined }).data;
-  const projects = useQuery({ ...projectsQuery, enabled: project !== undefined }).data;
-  const about =
-    flow !== undefined
-      ? `the flow ${flowName ?? flow}`
-      : service !== undefined
-        ? `the service ${services?.find((it) => it.id === service)?.name ?? service}`
-        : project !== undefined
-          ? `the project ${projects?.find((it) => it.id === project)?.name ?? project}, without its flows`
-          : null;
+const NO_OBJECT = { flow: undefined, service: undefined, project: undefined };
+const TYPE_NAMES: Record<AuditObjectName, string> = {
+  flow: 'Flow',
+  service: 'Service',
+  project: 'Project',
+};
+const NOTES: Record<AuditObjectName, string> = {
+  flow: 'flow',
+  service: 'service',
+  project: 'project, without its flows',
+};
+
+/** An object as one value, because the list compares values. */
+type ObjectKey = `${AuditObjectName}-${number}`;
+
+interface ObjectFilterProps {
+  search: AuditSearch;
+  onChange: (changes: AuditSearch) => void;
+}
+
+/** Limits the list to one flow, service or project. Only administrators are here, who see all. */
+export function ObjectFilter({ search, onChange }: ObjectFilterProps) {
+  const flows = useQuery(allFlowsQuery);
+  const services = useQuery(servicesQuery);
+  const projects = useQuery(projectsQuery);
+  const optionsOf = (type: AuditObjectName, items: readonly { id: number; name: string }[] = []) =>
+    items.map(({ id, name }) => ({
+      value: `${type}-${id}` satisfies ObjectKey,
+      label: name,
+      note: NOTES[type],
+      change: { ...NO_OBJECT, [type]: id },
+    }));
+  const objects = [
+    ...optionsOf('flow', flows.data),
+    ...optionsOf('service', services.data),
+    ...optionsOf('project', projects.data),
+  ];
+  const options: SelectOption<ObjectKey | undefined>[] = [
+    { value: undefined, label: 'About anything' },
+    ...objects,
+  ];
+  const type = OBJECT_NAMES.find((it) => search[it] !== undefined);
+  const id = type && search[type];
+  const isPending = flows.isPending || services.isPending || projects.isPending;
   return (
-    about !== null && (
-      <p>
-        Only entries about {about}. <TextButton onClick={onClear}>Show all</TextButton>
-      </p>
-    )
+    <Select
+      aria-label="About"
+      className="w-full sm:w-52"
+      value={type && id !== undefined ? (`${type}-${id}` as const) : undefined}
+      options={options}
+      // Entries stay longer than what they are about.
+      placeholder={isPending || !type ? 'Loading…' : `${TYPE_NAMES[type]} ${id}, deleted`}
+      onChange={(key) => onChange(objects.find((it) => it.value === key)?.change ?? NO_OBJECT)}
+    />
   );
 }

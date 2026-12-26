@@ -21,6 +21,12 @@ export const flowsQuery = (request: FlowListRequest) =>
     placeholderData: keepPreviousData,
   });
 
+/** Also the archived ones, for someone who picks one flow by its name. */
+export const allFlowsQuery = queryOptions({
+  queryKey: [...FLOWS_KEY, 'all'],
+  queryFn: () => loadAll((page) => flowsApi.list(page)),
+});
+
 export const flowQuery = (flowId: number) =>
   queryOptions({
     queryKey: [...flowKey(flowId), 'flow'],

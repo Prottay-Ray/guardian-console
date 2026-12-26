@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import { AddServiceDialog } from './add-service-dialog';
 import { servicesQuery } from './queries';
+import { ServiceConnections } from './service-connections';
 
 export function ServicesPage() {
   const isAdmin = useIsAdmin();
@@ -70,7 +71,7 @@ function ServiceTable({ services }: { services: Service[] }) {
       head={
         <>
           <Th>Name</Th>
-          <Th>Status</Th>
+          <Th>Connected</Th>
           <Th>Added</Th>
         </>
       }
@@ -85,12 +86,17 @@ function ServiceTable({ services }: { services: Service[] }) {
             >
               {service.name}
             </Link>
+            {service.status !== 'ACTIVE' && (
+              <span className="ml-2">
+                <StatusBadge status={service.status} />
+              </span>
+            )}
             {service.description && (
               <p className="line-clamp-2 break-words text-muted">{service.description}</p>
             )}
           </Td>
-          <Td label="Status">
-            <StatusBadge status={service.status} />
+          <Td label="Connected">
+            <ServiceConnections service={service} />
           </Td>
           <Td label="Added" className="text-muted @2xl:whitespace-nowrap">
             {formatDateTime(service.createdAt)}

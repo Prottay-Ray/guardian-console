@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -193,6 +193,43 @@ describe('the connection of a service', () => {
     expect(await (await state('Development')).findByText('Connected')).toBeInTheDocument();
     expect((await state('Staging')).getByText(/^Last seen/)).toBeInTheDocument();
     expect((await state('Production')).getByText(/^Not seen in the last/)).toBeInTheDocument();
+  });
+
+  it('says that it was never there when its first credential is new', async () => {
+    const createdAt = new Date().toISOString();
+    server.use(get('/services/5/credentials', page([credential({ createdAt })])));
+    openPage('/services/5');
+    const development = within(await screen.findByRole('region', { name: 'Development' }));
+    expect(await development.findByText('Never connected')).toBeVisible();
+  });
+
+  it('is in the list of services, which only marks those that are off', async () => {
+    const now = new Date().toISOString();
+    server.use(
+      get(
+        '/services',
+        page([
+          service(),
+          service({ id: 6, name: 'new-service', createdAt: now }),
+          service({ id: 7, name: 'old-service', status: 'INACTIVE' }),
+        ]),
+      ),
+      get(
+        '/services/5/connections',
+        connections([{ environmentId: 3, connectedInstances: 2, lastSeenAt: now }]),
+      ),
+    );
+    openPage('/services');
+    const row = async (name: string) => screen.findByRole('row', { name: new RegExp(name) });
+    await waitFor(async () => expect(await row('booking-service')).toHaveTextContent('Production'));
+    await waitFor(async () =>
+      expect(await row('new-service')).toHaveTextContent('Never connected'),
+    );
+    await waitFor(async () =>
+      expect(await row('old-service')).toHaveTextContent(/Not seen in the/),
+    );
+    expect(await row('old-service')).toHaveTextContent('Inactive');
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
   });
 
   it('lists the instances with their address and what they use', async () => {
