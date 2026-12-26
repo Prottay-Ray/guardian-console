@@ -100,6 +100,21 @@ describe('what a coding agent did', () => {
   });
 });
 
+it('shows the ID that logs have for a version, to search for and to copy', async () => {
+  const randomId = '6f1c1c1e-9a53-4a49-8f1a-6a0f7a2d3b11';
+  const version = flowVersion({ randomId, sharesRequests: true });
+  server.use(
+    get('/flows/3/versions', page([version])),
+    get('/flows/3/versions/7', { version, graph: bookingFlow() }),
+  );
+  show({}, '?tab=versions');
+  expect(await screen.findByText(randomId)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('link', { name: 'Version 1' }));
+  expect(await screen.findByRole('textbox', { name: 'ID in logs' })).toHaveValue(randomId);
+  expect(screen.getByRole('button', { name: 'Copy id in logs' })).toBeInTheDocument();
+  expect(screen.getByText('Shared with other flows')).toBeInTheDocument();
+});
+
 describe('what someone sees of a flow', () => {
   it('starts with the overview, and keeps the chosen tab in the address', async () => {
     const router = show({ accessLevel: 'MANAGER' }, '');

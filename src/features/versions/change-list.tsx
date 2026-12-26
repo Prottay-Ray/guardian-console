@@ -6,7 +6,7 @@ import { ExpressionText, nameOf } from '@/features/flow-graph';
 import { useServiceNames } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
-import { fieldInWords } from '@/lib/known';
+import { fieldInWords, known } from '@/lib/known';
 import type { CountingChanges } from './merged-graph';
 import { fieldChanges, onlyMoved, type FieldChange } from './stage-changes';
 
@@ -184,11 +184,27 @@ function Fields({ changes }: { changes: FieldChange[] }) {
   );
 }
 
+const SETTINGS: Record<string, { label: string; isOn: (version: FlowVersion) => boolean }> = {
+  contextPropagationEnabled: {
+    label: 'Pass context between stages',
+    isOn: (version) => version.contextPropagationEnabled,
+  },
+  sharesRequests: {
+    label: 'Share requests with other flows',
+    isOn: (version) => version.sharesRequests,
+  },
+};
+
 function settingChanges(fields: string[], from: FlowVersion, to: FlowVersion): FieldChange[] {
   return fields.map((field) => {
-    const label =
-      field === 'contextPropagationEnabled' ? 'Pass context between stages' : fieldInWords(field);
-    const show = (version: FlowVersion) => (version.contextPropagationEnabled ? 'On' : 'Off');
-    return { label, isCode: false, from: show(from), to: show(to) };
+    const setting = known(SETTINGS, field);
+    const show = (version: FlowVersion) =>
+      setting ? (setting.isOn(version) ? 'On' : 'Off') : 'Not known to this console';
+    return {
+      label: setting?.label ?? fieldInWords(field),
+      isCode: false,
+      from: show(from),
+      to: show(to),
+    };
   });
 }

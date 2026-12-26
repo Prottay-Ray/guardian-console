@@ -192,6 +192,48 @@ it('says when a run was over, and when a body cannot be read', async () => {
   expect(await panel.findByText(/Guardian cannot read the body of the response/)).toBeVisible();
 });
 
+it('says that a text and a number never fit, and shows which is which', async () => {
+  answer({
+    outcome: 'BLOCKED',
+    stageKey: KEYS.initiate,
+    blockedReason: 'FLOW_VIOLATION',
+    rule: 'REQUEST_CHECK',
+    requestCheck: {
+      result: 'FALSE',
+      parts: [
+        {
+          start: 0,
+          end: 20,
+          result: 'FALSE',
+          mixesTextAndNumber: true,
+          reads: [
+            { name: 'request.segments[1]', value: '7', missing: false, shortened: false },
+            { name: 'context.tripId', value: 7, missing: false, shortened: false },
+          ],
+        },
+      ],
+    },
+  });
+  const panel = await openPanel();
+  await userEvent.click(panel.getByRole('button', { name: 'Try the whole flow' }));
+  expect(await panel.findByText(/^One is a text and the other one a number/)).toBeVisible();
+  expect(panel.getByText('request.segments[1] is "7"')).toBeVisible();
+  expect(panel.getByText('context.tripId is 7')).toBeVisible();
+});
+
+it('says that another flow could allow a request, when this one shares its requests', async () => {
+  server.use(get('/editor-sessions/:id', editorSession({ ...graph, sharesRequests: true })));
+  answer({
+    outcome: 'BLOCKED',
+    stageKey: KEYS.initiate,
+    blockedReason: 'FLOW_RUN_NOT_FOUND',
+    rule: 'RUN',
+  });
+  const panel = await openPanel();
+  await userEvent.click(panel.getByRole('button', { name: 'Try the whole flow' }));
+  expect(await panel.findByText(/another flow of the project could still allow/)).toBeVisible();
+});
+
 it('says that a path with dots cannot be read', async () => {
   answer({
     outcome: 'BLOCKED',

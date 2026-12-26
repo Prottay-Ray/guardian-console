@@ -43,6 +43,12 @@ export function StepResult({ graph, step, result, onChange, onGoTo }: StepResult
           <h3 className="text-base wrap-anywhere">{headline(result, graph)}</h3>
           <p>{explanation(result, graph, step)}</p>
         </div>
+        {outcome === 'BLOCKED' && rule === 'RUN' && graph.sharesRequests && (
+          <p>
+            This flow shares its requests, so another flow of the project could still allow this
+            one. Trying it out only looks at this flow.
+          </p>
+        )}
         {unreadableParts(result).map((problem) => (
           <p key={problem}>{problem}</p>
         ))}

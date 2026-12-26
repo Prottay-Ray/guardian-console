@@ -43,6 +43,12 @@ The first release will be 1.0.0.
 - Only administrators decide which services a project has. Before a service leaves, the console names the runs
   that still need it
 - Before a flow enforces, one sentence says whose runs have to start again
+- The last stage of a flow can count exactly once by itself
+- The check of a request offers every changing part of its path by its place, and says when nothing checks
+  that such a part belongs to the run
+- Two flows with the same request can share it. The switch explains what that costs, and the better way first
+- Trying out says when a text is compared with a number, which is never equal
+- A version shows the ID that the logs of a service have for it
 - Before Production, the summary says which services are connected there, where else the version runs, and
   whether it was in Monitor there
 - A flow opens with what it does, where it runs in which mode, and what comes next

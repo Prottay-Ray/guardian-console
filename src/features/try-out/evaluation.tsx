@@ -15,7 +15,7 @@ const UNKNOWN_LOOK = { Icon: CircleHelp, color: 'text-muted', label: 'Unknown:' 
 export function Evaluation({ source, evaluation }: { source: string; evaluation: TryEvaluation }) {
   return (
     <ul className="flex flex-col gap-1.5">
-      {evaluation.parts.map(({ start, end, result, reads }) => {
+      {evaluation.parts.map(({ start, end, result, reads, mixesTextAndNumber }) => {
         const { Icon, color, label } = known(LOOKS, result) ?? UNKNOWN_LOOK;
         return (
           <li key={start} className="flex items-start gap-2">
@@ -24,7 +24,15 @@ export function Evaluation({ source, evaluation }: { source: string; evaluation:
               <code className="font-mono text-xs">
                 <ExpressionText source={source.slice(start, end)} />
               </code>
-              {(result === 'FALSE' || result === 'ERROR') && <Reads reads={reads} />}
+              {(result === 'FALSE' || result === 'ERROR' || mixesTextAndNumber) && (
+                <Reads reads={reads} />
+              )}
+              {mixesTextAndNumber && (
+                <p className="mt-0.5 text-xs">
+                  One is a text and the other one a number. Write{' '}
+                  <code className="font-mono">string(…)</code> around the number.
+                </p>
+              )}
             </div>
           </li>
         );

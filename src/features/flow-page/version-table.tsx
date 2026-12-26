@@ -34,6 +34,10 @@ export function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVer
                 Version {version.version}
               </Link>
               <VersionBadges flow={flow} version={version} />
+              {/* Whoever has it from a log finds it here with the search of the browser. */}
+              {version.randomId && (
+                <div className="font-mono text-xs break-all text-muted">{version.randomId}</div>
+              )}
             </Td>
             <Td label="Last change">
               <span className="@2xl:whitespace-nowrap">{formatDateTime(version.modifiedAt)}</span>

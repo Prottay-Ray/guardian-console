@@ -8,6 +8,7 @@ import { tryOutApi } from '@/api/endpoints';
 import { failureText, hasCode } from '@/api/errors';
 import type { Flow, FlowVersion, VersionDetail } from '@/api/types';
 import { MissingState } from '@/components/query-panel';
+import { CopyField } from '@/components/ui/copy-field';
 import { Button } from '@/components/ui/button';
 import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
@@ -197,7 +198,24 @@ function VersionSummary({ version, stageCount }: { version: FlowVersion; stageCo
               : 'Stages do not receive values from earlier ones.'}
           </dd>
         </div>
+        {version.sharesRequests && (
+          <div>
+            <dt className="text-xs text-muted">Requests</dt>
+            <dd className="mt-0.5 font-medium">Shared with other flows</dd>
+            <dd className="text-muted">
+              Another flow of this project can allow a request for which this flow has no run.
+            </dd>
+          </div>
+        )}
       </dl>
+      {version.randomId && (
+        <div className="mt-4 border-t border-line pt-3">
+          <CopyField label="ID in logs" value={version.randomId} />
+          <p className="mt-1 text-xs text-muted">
+            The logs of your services call this version by it.
+          </p>
+        </div>
+      )}
     </>
   );
 }
