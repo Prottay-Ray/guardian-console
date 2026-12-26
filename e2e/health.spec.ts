@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test';
+import { KEYS } from '../src/test/booking-flow';
+import { flowFor, TestApi, unique } from './support/api';
+import { SdkInstance } from './support/sdk';
+
+test('a flow never looks healthy while it protects nothing', async ({ page }) => {
+  // Waits several times until the page asks the server again.
+  test.slow();
+  const api = new TestApi(page);
+  const service = await api.createService(unique('health'));
+  const name = unique('Health');
+  const version = await api.createFinalized(name, flowFor(service.id));
+  await api.publish(version, 'Development');
+  const flowPage = `/flows/${version.flowId}`;
+  const servicePage = `/services/${service.id}`;
+  const runs = page.getByRole('region', { name: 'Where it runs' });
+  const promise = runs.getByText(/^Guardian lets every request through/);
+
+  await test.step('no instance is connected', async () => {
+    await page.goto(flowPage);
+    await expect(runs).toContainText(`No instance of ${service.name} is connected`);
+    await expect(promise).toBeHidden();
+  });
+
+  const instance = new SdkInstance(await api.connect(service, 'Development'));
+
+  await test.step('an instance has the version, but does not say whether it works', async () => {
+    await instance.pull();
+    await instance.pull();
+    await page.reload();
+    await expect(runs).toContainText(/Nothing is known about the connected instance/);
+    await expect(promise).toBeHidden();
+  });
+
+  await test.step('it reports, and no request came yet', async () => {
+    await instance.report();
+    await page.reload();
+    await expect(runs).toContainText('No request yet at any stage');
+    await expect(runs).not.toContainText('Nothing is known');
+  });
+
+  await test.step('a stage fits nothing, and storage is missing: every page says so', async () => {
+    await instance.report({ serverSideStorage: null, unhandled: [KEYS.verify] });
+    await page.reload();
+    const problems = runs.getByText('Version 1 does not work completely');
+    await expect(problems).toBeVisible();
+    await expect(promise).toBeHidden();
+    await expect(runs).toContainText(/Verify payment.*fit nothing that/);
+    await expect(runs).toContainText(
+      `Set guardian.redis.url in the configuration of ${service.name}`,
+    );
+
+    await page.goto(servicePage);
+    const usage = page.getByRole('main');
+    await expect(usage).toContainText('Version 1 does not work completely in Development');
+    await page.goto(`/flows?q=${name}`);
+    await expect(page.getByRole('row', { name: name })).toContainText('4 stages do not work');
+
+    await page.goto(`${flowPage}?tab=environments`);
+    await page.getByRole('button', { name: 'Publish to Production' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('radio', { name: /^Enforce/ }).check();
+    await dialog.getByRole('button', { name: 'Review changes' }).click();
+    await expect(dialog).toContainText('Version 1 does not work completely in Development');
+    await dialog.getByRole('button', { name: 'Back' }).click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  await test.step('everything works, and has had requests', async () => {
+    await instance.report({ matched: Object.values(KEYS) });
+    await page.goto(flowPage);
+    await expect(runs).toContainText('Every stage has had requests');
+    await expect(promise).toBeVisible();
+    await expect(runs).not.toContainText('does not work');
+  });
+});

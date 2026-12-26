@@ -98,7 +98,10 @@ test(
       await press('Publish to Development');
       await press('Continue with Staging');
       await press('Publish to Staging');
-      await press('Continue with Production');
+      // The next one can also be an environment that another test has for a moment.
+      await press('Continue with');
+      await dialog.getByRole('combobox', { name: 'Environment' }).click();
+      await page.getByRole('option', { name: 'Production' }).click();
       await press('Review changes');
       await press('Publish to Production');
       await press('Done');

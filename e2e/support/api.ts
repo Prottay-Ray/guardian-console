@@ -7,11 +7,13 @@ import type {
   Flow,
   FlowGraph,
   FlowVersion,
+  IssuedCredential,
   PasswordLink,
   Project,
   Service,
   User,
 } from '../../src/api/types';
+import type { Connection } from './sdk';
 import { bookingFlow } from '../../src/test/booking-flow';
 
 export type Schemas = components['schemas'];
@@ -89,6 +91,20 @@ export class TestApi {
       throw new Error(`The test server has no environment ${name}`);
     }
     return found;
+  }
+
+  /** What an instance of the service needs to ask for its flows. */
+  async connect(service: Service, environment: 'Development' | 'Production'): Promise<Connection> {
+    const { id: environmentId } = await this.environment(environment);
+    const path = `/services/${service.id}/credentials`;
+    const issued = await this.send<IssuedCredential>('POST', path, { environmentId });
+    const port = process.env.E2E_SERVER_PORT ?? '8080';
+    return {
+      serverUrl: `http://localhost:${port}`,
+      serviceName: service.name,
+      credentialId: String(issued.credentialId),
+      secret: issued.secret,
+    };
   }
 
   async publish(

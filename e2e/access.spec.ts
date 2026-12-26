@@ -50,9 +50,10 @@ test('each access level sees what it can do', async ({ page, browser }) => {
       await guest.getByRole('tab', { name: 'Environments' }).click();
       await expect(guest.getByRole('table', { name: 'Settings in Development' })).toBeVisible();
       const publishButtons = guest.getByRole('button', { name: /^Publish to/ });
-      await expect(publishButtons).toHaveCount(publish.length);
-      const names = await publishButtons.evaluateAll((all) => all.map((it) => it.ariaLabel));
-      expect(names).toEqual(publish);
+      // Another test can have an environment of its own for a moment.
+      const labels = ['Development', 'Staging', 'Production'].map((it) => `Publish to ${it}`);
+      const names = await publishButtons.evaluateAll((all) => all.map((it) => it.ariaLabel ?? ''));
+      expect(names.filter((it) => labels.includes(it))).toEqual(publish);
       await expect(guest.getByRole('tab')).toHaveText(tabs);
       await guest.context().close();
     });
@@ -108,7 +109,7 @@ test('losing access while editing keeps the work on the screen', async ({ page, 
   await guest.context().close();
 });
 
-test('a manager assigns a missing service from the problem about it', async ({ page }) => {
+test('an administrator assigns a missing service from the problem about it', async ({ page }) => {
   const api = new TestApi(page);
   const { projectId, service, flowId } = await prepare(api);
   const other = await api.createService(unique('elsewhere'));
