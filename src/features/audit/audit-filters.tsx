@@ -52,13 +52,16 @@ export function AuditFilters({ search, onChange }: AuditFiltersProps) {
           value={environment}
           onChange={(next) => onChange({ environment: next })}
         />
-        <DayFilter
-          label="From"
-          value={from}
-          max={to}
-          onChange={(next) => onChange({ from: next })}
-        />
-        <DayFilter label="To" value={to} min={from} onChange={(next) => onChange({ to: next })} />
+        {/* They belong together, so they also move to the next line together. */}
+        <div className="flex flex-wrap gap-3 max-sm:w-full">
+          <DayFilter
+            label="From"
+            value={from}
+            max={to}
+            onChange={(next) => onChange({ from: next })}
+          />
+          <DayFilter label="To" value={to} min={from} onChange={(next) => onChange({ to: next })} />
+        </div>
       </div>
     </div>
   );

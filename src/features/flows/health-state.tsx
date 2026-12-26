@@ -14,8 +14,9 @@ import { textLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import {
+  listed,
   names,
-  problemTextOf,
+  problemTexts,
   stageNames,
   stagesWithoutRequest,
   type Health,
@@ -116,11 +117,19 @@ interface HealthProblemsProps {
   mode: EnforcementMode;
   /** What does not work, such as "This does not work in Production". */
   title: string;
+  /** Shown beside the name of the stage, which is not repeated then. */
+  isOneStage?: boolean;
   className?: string;
 }
 
 /** Everything that does not work: what, where, in how many instances, and what to do. */
-export function HealthProblems({ problems, mode, title, className }: HealthProblemsProps) {
+export function HealthProblems({
+  problems,
+  mode,
+  title,
+  isOneStage = false,
+  className,
+}: HealthProblemsProps) {
   if (problems.length === 0) {
     return null;
   }
@@ -128,19 +137,15 @@ export function HealthProblems({ problems, mode, title, className }: HealthProbl
     <Notice tone="danger" className={className}>
       <p className="font-medium">{title}</p>
       <ul className="mt-1 flex flex-col gap-2">
-        {problems.map((problem) => {
-          const { subject, what, toDo, instances } = problemTextOf(problem, mode);
-          const key = `${problem.code} ${problem.stageKey} ${problem.service.serviceId}`;
-          return (
-            <li key={key}>
-              <span className="font-medium">{subject}</span>{' '}
-              <span className="text-xs text-muted">{instances}</span>
-              <p>
-                {what} <span className="font-medium">{toDo}</span>
-              </p>
-            </li>
-          );
-        })}
+        {problemTexts(problems, mode).map(({ subjects, what, toDo, instances }) => (
+          <li key={`${what} ${instances}`}>
+            {!isOneStage && <span className="font-medium">{listed(subjects, 10)} </span>}
+            <span className="text-xs text-muted">{instances}</span>
+            <p>
+              {what} <span className="font-medium">{toDo}</span>
+            </p>
+          </li>
+        ))}
       </ul>
     </Notice>
   );

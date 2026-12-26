@@ -79,14 +79,14 @@ const cannotUse = 'New runs use the version before it. Without one, nothing is c
 
 const PROBLEMS: Record<string, Describe> = {
   STAGE_UNHANDLED: (service) => ({
-    what: `Its method and path fit nothing that ${service} handles, so Guardian never sees its requests.`,
+    what: `The method and the path fit nothing that ${service} handles, so Guardian never sees the requests.`,
     toDo: 'Look for a mistake in the method and the path, and publish a version without it.',
   }),
   SERVER_STORAGE_MISSING: (service, mode) => ({
     what:
       mode === 'ENFORCE'
-        ? `It needs server-side storage, and ${service} has none. Its requests are answered with 503.`
-        : `It needs server-side storage, and ${service} has none. With Enforce, its requests would be answered with 503.`,
+        ? `Server-side storage is needed here, and ${service} has none. Requests are answered with 503.`
+        : `Server-side storage is needed here, and ${service} has none. With Enforce, requests would be answered with 503.`,
     toDo: `Set guardian.redis.url in the configuration of ${service}.`,
   }),
   RULE_UNKNOWN: (service) => ({
@@ -113,6 +113,20 @@ export function problemTextOf(problem: HealthProblem, mode: EnforcementMode): Pr
   };
 }
 
+/** One cause can stop many stages, and is told once for all of them. */
+export function problemTexts(
+  problems: readonly HealthProblem[],
+  mode: EnforcementMode,
+): (Omit<ProblemText, 'subject'> & { subjects: string[] })[] {
+  const groups = new Map<string, Omit<ProblemText, 'subject'> & { subjects: string[] }>();
+  for (const { subject, ...text } of problems.map((it) => problemTextOf(it, mode))) {
+    const key = `${text.what} ${text.toDo} ${text.instances}`;
+    const subjects = groups.get(key)?.subjects ?? [];
+    groups.set(key, { ...text, subjects: [...new Set([...subjects, subject])] });
+  }
+  return [...groups.values()];
+}
+
 /** The server can count at two moments, so there may be more with the problem than are connected. */
 function instancesText(count: number, connected: number): string {
   if (count < connected) {
@@ -137,7 +151,9 @@ export function healthSummary(health: Health): HealthSummary | null {
       text:
         subjects.size === 1 && subject
           ? `${subject} does not work`
-          : plural(problems.length, 'problem'),
+          : problems.every((it) => it.stageKey)
+            ? `${subjects.size} stages do not work`
+            : plural(subjects.size, 'problem'),
       tone: 'danger',
     };
   }
@@ -165,7 +181,7 @@ export const stageNames = (stages: readonly StageActivity[]) =>
   listed(stages.map((it) => it.stageName ?? 'a stage without a name'));
 
 /** Names the first ones, because a flow can have many. */
-function listed(texts: readonly string[], shown = 3): string {
+export function listed(texts: readonly string[], shown = 3): string {
   if (texts.length > shown) {
     return `${texts.slice(0, shown).join(', ')} and ${texts.length - shown} more`;
   }

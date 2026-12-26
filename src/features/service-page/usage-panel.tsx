@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { Environment, Flow, FlowSetting, Service, ServiceUser } from '@/api/types';
-import { QueryPanel } from '@/components/query-panel';
 import { SettingsSection } from '@/components/ui/page';
+import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { textLink } from '@/components/ui/text-link';
 import { environmentsQuery } from '@/features/environments';
 import {
@@ -27,23 +27,25 @@ export function UsagePanel({ service }: { service: Service }) {
       title="Used by"
       hint="The projects and flows that need this service, and what does not work in it."
     >
-      <QueryPanel query={usage}>
-        {(projects) =>
-          projects.length === 0 ? (
-            <p className="text-muted">
-              No project uses it yet. An administrator can assign it on the page of a project.
-            </p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {projects.map((project) => (
-                <li key={project.id} className="py-3 first:pt-0 last:pb-0">
-                  <ProjectUsage project={project} serviceId={service.id} />
-                </li>
-              ))}
-            </ul>
-          )
-        }
-      </QueryPanel>
+      {!usage.data ? (
+        usage.isPending ? (
+          <LoadingRows />
+        ) : (
+          <ErrorState error={usage.error} onRetry={() => void usage.refetch()} />
+        )
+      ) : usage.data.length === 0 ? (
+        <p className="text-muted">
+          No project uses it yet. An administrator can assign it on the page of a project.
+        </p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {usage.data.map((project) => (
+            <li key={project.id} className="py-3 first:pt-0 last:pb-0">
+              <ProjectUsage project={project} serviceId={service.id} />
+            </li>
+          ))}
+        </ul>
+      )}
     </SettingsSection>
   );
 }

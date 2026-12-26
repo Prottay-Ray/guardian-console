@@ -46,6 +46,7 @@ export function StageHealth({ health, mode, stageKey, place }: StageHealthProps)
       <HealthProblems
         problems={problems}
         mode={mode}
+        isOneStage
         title={`This stage does not work in ${place}`}
         className="my-2"
       />

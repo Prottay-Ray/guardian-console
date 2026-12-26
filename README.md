@@ -187,7 +187,9 @@ src/
     try-out/           what Guardian would do with requests
     home/              the list of projects and the first steps
     projects/ project-page/ people/ environments/
-    services/ master-keys/ users/ audit/ auth/ account/ agent-tokens/
+    services/          the list, credentials, and assigning a service to a project
+    service-page/      the page of one service, with who uses it
+    master-keys/ users/ audit/ auth/ account/ agent-tokens/
 e2e/                   end-to-end tests
 ```
 

@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ServiceRollout, StageActivity } from '@/api/types';
 import { get } from '@/test/app';
@@ -102,6 +102,23 @@ describe('whether a setting does what it promises', () => {
     expect(alert).toHaveTextContent('Look for a mistake in the method and the path');
   });
 
+  it('tells one cause once, with every stage that it stops', async () => {
+    const missing = { code: 'SERVER_STORAGE_MISSING' };
+    answer([
+      serviceRollout({
+        problems: [
+          instanceProblem(missing),
+          instanceProblem({ ...missing, stageKey: KEYS.verify, stageName: 'Verify payment' }),
+          instanceProblem(),
+        ],
+      }),
+    ]);
+    show();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Initiate payment and Verify payment 1 of 2 instances');
+    expect(within(alert).getAllByRole('listitem')).toHaveLength(2);
+  });
+
   it('claims nothing about instances that do not report', async () => {
     answer([serviceRollout({ reportingInstances: 1 })]);
     show();
@@ -175,7 +192,7 @@ describe('the text of a problem', () => {
 
   it('names the property only for storage that is missing, and 503 as a fact only in Enforce', () => {
     const { what, toDo, instances } = text('SERVER_STORAGE_MISSING', KEYS.initiate);
-    expect(what).toContain('Its requests are answered with 503');
+    expect(what).toContain('Requests are answered with 503');
     expect(toDo).toContain('guardian.redis.url');
     expect(instances).toBe('All 2 instances');
     expect(text('SERVER_STORAGE_MISSING', KEYS.initiate, 'MONITOR').what).toContain('With Enforce');

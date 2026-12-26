@@ -49,7 +49,14 @@ const VIEWS: Record<string, FieldView[]> = {
   storagePolicy: [
     {
       label: 'Run kept',
-      show: ({ storagePolicy: policy }) => (policy ? textFor(STORAGE_LABELS, policy) : NOT_SET),
+      show: ({ storagePolicy: policy, ttlMs }) => {
+        // Without a time, it is a last stage, which keeps no run.
+        return policy === 'SERVER' && ttlMs === null
+          ? 'Only that it happened, so that it counts exactly once'
+          : policy
+            ? textFor(STORAGE_LABELS, policy)
+            : NOT_SET;
+      },
     },
   ],
   ttlMs: [{ label: 'Run kept for', show: (stage) => duration(stage.ttlMs) }],
