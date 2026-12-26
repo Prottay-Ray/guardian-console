@@ -31,20 +31,17 @@ export {
 export {
   FIRST_REQUEST_DELAY,
   healthOf,
-  problemTextOf,
+  isFault,
+  MONITORED_FLOWS_PROPERTY,
   stageNames,
   stagesWithoutRequest,
   type Health,
   type HealthProblem,
 } from './health';
 export { doubtsOf, doubtSummary } from './health-summary';
-export {
-  HealthProblems,
-  HealthState,
-  HealthSummaryLine,
-  SettingProblems,
-  silenceText,
-} from './health-state';
+export { monitoredText, usesOlderVersion } from './health-problem-text';
+export { HealthProblems, MonitoredNotice, SettingProblems } from './health-problems';
+export { HealthState, HealthSummaryLine, silenceText } from './health-state';
 export { useHealth } from './use-health';
 export { SessionNotice } from './session-notice';
 export { audienceText, effectiveFrom, environmentsRunning, settingsIn } from './settings';

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FlowRollout, FlowSetting } from '@/api/types';
 import { usePolling } from '@/lib/use-polling';
-import { hasArrived, healthOf, type Health } from './health';
+import { hasArrived, healthOf, isFault, type Health } from './health';
 import { rolloutQuery } from './queries';
 
 const WHILE_ARRIVING_MS = 5000;
@@ -14,7 +14,7 @@ function intervalFor(rollout: FlowRollout | undefined): number {
     return WHILE_ARRIVING_MS;
   }
   const isSettled =
-    rollout.items.every((it) => it.connectedInstances > 0 && it.problems.length === 0) &&
+    rollout.items.every((it) => it.connectedInstances > 0 && !it.problems.some(isFault)) &&
     rollout.stages.every((it) => it.lastRequestAt !== null);
   return isSettled ? AFTERWARDS_MS : WHILE_WAITING_MS;
 }

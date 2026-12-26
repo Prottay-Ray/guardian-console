@@ -6,7 +6,7 @@ import type { Flow, FlowSetting, ServiceRollout } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/ui/page';
 import { TextButton } from '@/components/ui/text-link';
-import { flowsQuery, NewFlowDialog, rolloutQuery, UnsavedFlows } from '@/features/flows';
+import { flowsQuery, isFault, NewFlowDialog, rolloutQuery, UnsavedFlows } from '@/features/flows';
 import { AddServiceDialog, connectionsQuery, servicesQuery } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { safeStorage } from '@/lib/storage';
@@ -88,7 +88,7 @@ function useArrival(flows: readonly Flow[]) {
     )?.lastSeenAt;
     return setting !== undefined && isAfter(seen, setting);
   };
-  const broken = parts.find((it) => it.problems.length > 0);
+  const broken = parts.find((it) => it.problems.some(isFault));
   return {
     // Whoever has the flow but cannot use all of it protects less than people believe.
     hasArrived: parts.some((it) => works(it) || (it.connectedInstances === 0 && wasThere(it))),
@@ -98,7 +98,7 @@ function useArrival(flows: readonly Flow[]) {
 }
 
 const works = ({ updatedInstances, reportingInstances, problems }: ServiceRollout) =>
-  updatedInstances > 0 && reportingInstances > 0 && problems.length === 0;
+  updatedInstances > 0 && reportingInstances > 0 && !problems.some(isFault);
 
 const isAfter = (seen: string | null | undefined, { publishedAt }: FlowSetting) =>
   typeof seen === 'string' && Date.parse(seen) > Date.parse(publishedAt);

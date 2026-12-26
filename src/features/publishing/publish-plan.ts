@@ -154,7 +154,7 @@ const isBlocking = (state: PublicationState | null) =>
 
 /**
  * Tells what the change means for requests, when it is something to think about first. `isBroken` when
- * it is known that the version does not work there, so that nobody relies on it.
+ * it is known that the flow would not be protected there, so that nobody relies on it.
  */
 export function effectOnRequests(
   before: PublicationState | null,
@@ -163,7 +163,7 @@ export function effectOnRequests(
 ): string | null {
   if (isBlocking(after) && !isBlocking(before)) {
     const effect = isBroken
-      ? 'Enforce would not protect the whole flow, because something in it does not work.'
+      ? 'Enforce would not protect the whole flow, for the reasons above.'
       : 'Guardian will block requests that break this flow.';
     return `${effect} ${whoStartsAgain(before)}`;
   }

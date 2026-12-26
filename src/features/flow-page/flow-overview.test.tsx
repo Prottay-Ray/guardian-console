@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, FlowVersion } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
-import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
+import {
+  instanceProblem,
+  onlyMonitors,
+  serviceRollout,
+  stageActivity,
+} from '@/test/health-records';
 import { flow, flowVersion, setting } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
@@ -73,6 +78,23 @@ describe('the first view of a flow', () => {
     const stages = within(screen.getByRole('list', { name: 'Stages' }));
     expect(stages.getByRole('alert')).toHaveTextContent('This stage does not work in Production');
     expect(stages.getAllByText(/^Last request in Production/)).toHaveLength(4);
+  });
+
+  it('never looks protected when a service only monitors the flow', async () => {
+    show(finalized(1), { settings: [inProduction] });
+    server.use(
+      get('/flows/3/environments/3/rollout', {
+        items: [serviceRollout({ settingId: 13, problems: [onlyMonitors()] })],
+        stages: everyStage,
+      }),
+    );
+    const text = /^booking-service only monitors this flow/;
+    const where = await section('Where it runs');
+    expect(await where.findByText(text)).toBeInTheDocument();
+    expect(where.queryByText(/blocks requests/)).not.toBeInTheDocument();
+    const stages = within(screen.getByRole('list', { name: 'Stages' }));
+    expect(stages.getAllByText(text)).toHaveLength(everyStage.length);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it.each([

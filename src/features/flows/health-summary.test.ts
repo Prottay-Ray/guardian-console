@@ -11,13 +11,19 @@ const summary = (changes: Partial<FlowHealth>) =>
 describe('what a list says about a flow', () => {
   const failing = { failingStages: counted('Pay') };
   const away = { missingServices: counted('payment-service') };
+  const monitored = { monitoringServices: counted('refund-service') };
   const silent = { silentInstances: 1 };
   const idle = { stagesWithoutRequest: counted('Pay', 'Verify') };
 
   it('is only the most urgent, and nothing when all is well', () => {
-    expect(summary({ ...failing, ...away, ...silent, ...idle })).toEqual({
+    expect(summary({ ...failing, ...monitored, ...away, ...silent, ...idle })).toEqual({
       text: 'Pay does not work',
       tone: 'danger',
+    });
+    // Somebody decided it, so it is no fault, but "Enforce" stands right above it.
+    expect(summary({ ...monitored, ...away, ...silent, ...idle })).toEqual({
+      text: 'refund-service only monitors it',
+      tone: 'warning',
     });
     expect(summary({ ...away, ...silent, ...idle })).toEqual({
       text: 'payment-service not connected',
@@ -33,7 +39,8 @@ describe('what a list says about a flow', () => {
 
   it.each<[string, Partial<FlowHealth>]>([
     ['2 stages do not work', { failingStages: counted('Pay', 'Verify') }],
-    ['booking-service does not work', { failingServices: counted('booking-service') }],
+    ['booking-service cannot use this version', { failingServices: counted('booking-service') }],
+    ['a and b only monitor it', { monitoringServices: counted('a', 'b') }],
     ['2 problems', { ...failing, failingServices: counted('booking-service') }],
     ['A stage does not work', { failingStages: { count: 1, names: [] } }],
     ['No request yet', { stages: 2, ...idle }],

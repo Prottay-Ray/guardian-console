@@ -44,9 +44,20 @@ export function instanceProblem(changes: Partial<InstanceProblem> = {}): Instanc
     stageKey: KEYS.initiate,
     stageName: 'Initiate payment',
     instances: 1,
+    usesOlderVersion: null,
     ...changes,
   };
 }
+
+/** A service that only monitors the flow, by its own configuration. */
+export const onlyMonitors = (changes: Partial<InstanceProblem> = {}) =>
+  instanceProblem({
+    code: 'MONITORED_BY_SERVICE',
+    stageKey: null,
+    stageName: null,
+    instances: 2,
+    ...changes,
+  });
 
 export const counted = (...names: string[]): CountedNames => ({
   count: names.length,
@@ -60,6 +71,7 @@ export function flowHealth(changes: Partial<FlowHealth> = {}): FlowHealth {
     problems: [],
     failingStages: counted(),
     failingServices: counted(),
+    monitoringServices: counted(),
     missingServices: counted(),
     silentInstances: 0,
     stages: 4,

@@ -1156,8 +1156,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Say which projects use a service
-         * @description Names all of them, but only those of their flows that the caller can see.
+         * Say which projects and flows use a service
+         * @description Names all of them, also those that the caller cannot open, because each flow can block requests of the service. Says whom to ask about these.
          */
         get: operations["getServiceUsage"];
         put?: never;
@@ -1894,6 +1894,8 @@ export interface components {
             failingStages: components["schemas"]["CountedNamesResponse"];
             /** @description Services of the flow without a connected instance, so nothing is checked there */
             missingServices: components["schemas"]["CountedNamesResponse"];
+            /** @description Services that only monitor the flow, by their own configuration, although a setting has the mode ENFORCE */
+            monitoringServices: components["schemas"]["CountedNamesResponse"];
             /** @description What connected instances cannot do. Empty does not mean that all is well: see the services and instances about which nothing is known */
             problems: components["schemas"]["HealthProblemResponse"][];
             /**
@@ -1942,11 +1944,6 @@ export interface components {
             settings: components["schemas"]["FlowSettingResponse"][];
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
-        };
-        FlowReference: {
-            /** Format: int64 */
-            id: number;
-            name: string;
         };
         FlowResponse: {
             /** @enum {string} */
@@ -2088,7 +2085,7 @@ export interface components {
         };
         InstanceProblemResponse: {
             /**
-             * @description SERVER_STORAGE_MISSING: the stage needs server-side storage, and the instances have none. STAGE_UNHANDLED: the matcher of the stage fits no handler of the application. Without a stage, why the instances cannot use the version: NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID, VERSION_INVALID, or another code of a later SDK
+             * @description SERVER_STORAGE_MISSING: the stage needs server-side storage, and the instances have none. STAGE_UNHANDLED: the matcher of the stage fits no handler of the application. Without a stage: MONITORED_BY_SERVICE, the setting has the mode ENFORCE, but the service only monitors the flow, by its own configuration. All others without a stage say why the instances cannot use the version: NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID, VERSION_INVALID, or another code of a later SDK
              * @example STAGE_UNHANDLED
              */
             code: string;
@@ -2100,6 +2097,8 @@ export interface components {
             /** Format: uuid */
             stageKey: string | null;
             stageName: string | null;
+            /** @description Only when instances cannot use the version. True when all of them go on with an older one. False when at least one has none, so that it answers requests to these stages with 503 in ENFORCE. Null when it is not known */
+            usesOlderVersion: boolean | null;
         };
         InstanceStateRequest: {
             /**
@@ -2376,7 +2375,7 @@ export interface components {
         };
         PublicationWarningResponse: {
             /**
-             * @description SERVER_STORAGE_MISSING is the only one so far
+             * @description SERVER_STORAGE_MISSING or MONITORED_BY_SERVICE. Later ones are possible
              * @example SERVER_STORAGE_MISSING
              */
             code: string;
@@ -2512,6 +2511,26 @@ export interface components {
             /** @description Where services reach this server. Null when the deployment does not say it */
             serverUrl: string | null;
         };
+        /** @description A flow that checks requests of a service. Everybody who sees the service sees it, because it can block these requests. What the flow consists of is only for those who can open it */
+        ServiceFlowResponse: {
+            /** Format: int64 */
+            id: number;
+            /** @description Names of up to three Managers of the project, to ask about the flow. Empty when the caller can open the flow, or when the project has none. Then an administrator can help */
+            managers: string[];
+            name: string;
+            /** @description Where it is on and the service is part of it */
+            settings: components["schemas"]["ServiceFlowSettingResponse"][];
+            /** @description Whether the caller can open the flow */
+            visible: boolean;
+        };
+        ServiceFlowSettingResponse: {
+            /** @description Empty for the whole environment */
+            audienceIds: string[];
+            /** @enum {string} */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            /** Format: int64 */
+            environmentId: number;
+        };
         ServiceInUseProblem: {
             /** @enum {string} */
             code: "SERVICE_IN_USE";
@@ -2578,10 +2597,8 @@ export interface components {
         ServiceProjectResponse: {
             /** @description False when only versions from before still use the service */
             assigned: boolean;
-            /** @description The flows that check requests of the service now, as far as the caller can see them */
-            flows: components["schemas"]["FlowReference"][];
-            /** @description Whether there are more such flows, which the caller cannot see */
-            hasHiddenFlows: boolean;
+            /** @description All flows that check requests of the service now, also those that the caller cannot open */
+            flows: components["schemas"]["ServiceFlowResponse"][];
             /** Format: int64 */
             id: number;
             name: string;
@@ -3068,6 +3085,8 @@ export interface components {
             flowVersionId: string;
             /** @description Stages of the calling service whose matcher was true for a request since the last report */
             matchedStageKeys?: string[];
+            /** @description Whether the service only monitors the flow, by its own configuration. Send it whatever the mode of the setting is. Missing means false */
+            monitoredByService?: boolean | null;
             /**
              * @description Why the instance cannot use the version. Null when it can. NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID or VERSION_INVALID, and a later SDK can have others
              * @example RULE_UNKNOWN
@@ -3075,6 +3094,8 @@ export interface components {
             problem?: string | null;
             /** @description Stages of the calling service that certainly fit no handler of the application */
             unhandledStageKeys?: string[];
+            /** @description Only with a problem. True when the instance goes on with an older version. False when it has none, so that requests to these stages get 503 in ENFORCE. Leave it out when it is not known */
+            usesOlderVersion?: boolean | null;
         };
         VersionSummaryResponse: {
             /** Format: int64 */
@@ -5868,7 +5889,10 @@ export interface operations {
         parameters: {
             query: {
                 versionId: number;
-                audienceIds?: string[];
+                /** @description Empty for the whole environment */
+                audienceIds?: string[] | null;
+                /** @description The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE. Without a mode, it is there */
+                enforcementMode?: "DISABLED" | "MONITOR" | "ENFORCE" | null;
             };
             header?: never;
             path: {

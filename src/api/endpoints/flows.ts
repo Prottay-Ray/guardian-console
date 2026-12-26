@@ -10,6 +10,7 @@ import type {
   FlowVersion,
   Page,
   Publication,
+  PublicationPlan,
   PublicationWarning,
   VersionDetail,
   VersionDiff,
@@ -53,17 +54,13 @@ export const flowsApi = {
       path: { flowId, environmentId },
     }),
   /** What connected instances could not do with a version. None of it stops publishing. */
-  checkPublication: (
-    flowId: number,
-    environmentId: number,
-    version: { versionId: number; audienceIds: readonly string[] },
-  ) =>
+  checkPublication: (flowId: number, environmentId: number, plan: PublicationPlan) =>
     request<{ warnings: PublicationWarning[] }>(
       'GET',
       '/api/v1/flows/{flowId}/environments/{environmentId}/publication-check',
       {
         path: { flowId, environmentId },
-        query: { versionId: version.versionId, audienceIds: [...version.audienceIds] },
+        query: { ...plan, audienceIds: [...plan.audienceIds] },
       },
     ),
   listVersions: (flowId: number, page: PageRequest) =>

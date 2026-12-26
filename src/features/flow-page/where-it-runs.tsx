@@ -99,12 +99,7 @@ function Setting({ flow, setting }: { flow: Flow; setting: FlowSetting }) {
       {setting.enabled && isForAll && health?.isWorking && (
         <p className="text-xs text-muted">{known(MODE_EFFECTS, setting.enforcementMode)}</p>
       )}
-      <SettingProblems
-        flowId={flow.id}
-        setting={setting}
-        title={`Version ${setting.version} does not work completely`}
-        className="my-1.5"
-      />
+      <SettingProblems flowId={flow.id} setting={setting} className="my-1.5" />
       <HealthState flowId={flow.id} setting={setting} />
     </div>
   );

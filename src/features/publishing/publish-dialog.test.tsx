@@ -322,6 +322,30 @@ describe('publishing what is known to not work', () => {
     expect(form.getByText(/guardian\.redis\.url/)).toBeInTheDocument();
   });
 
+  it('says for the mode Enforce which service would only monitor the flow', async () => {
+    server.use(
+      http.get(api('/flows/3/environments/3/publication-check'), ({ request }) => {
+        const mode = new URL(request.url).searchParams.get('enforcementMode');
+        const warning = {
+          code: 'MONITORED_BY_SERVICE',
+          message: 'booking-service only monitors it',
+          serviceId: 5,
+          serviceName: 'booking-service',
+          instances: 2,
+        };
+        return HttpResponse.json({ warnings: mode === 'ENFORCE' ? [warning] : [] });
+      }),
+    );
+    const form = await publishTo('Production');
+    const text = /^booking-service only monitors this flow in Production/;
+    expect(form.queryByText(text)).not.toBeInTheDocument();
+    await pick(/Enforce/);
+    expect(await form.findByText(text)).toBeInTheDocument();
+    expect(form.getByText(/Enforce would not protect the whole flow/)).toBeInTheDocument();
+    // Somebody decided it, so nothing is called broken.
+    expect(form.queryByText(/not work completely/)).not.toBeInTheDocument();
+  });
+
   it('tells for Production what already does not work in Staging', async () => {
     runsInStaging();
     server.use(

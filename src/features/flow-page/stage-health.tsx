@@ -1,11 +1,19 @@
 import type { EnforcementMode } from '@/api/types';
 import { Notice } from '@/components/ui/notice';
 import type { HealthMark } from '@/features/flow-graph';
-import { FIRST_REQUEST_DELAY, HealthProblems, type Health } from '@/features/flows';
+import {
+  FIRST_REQUEST_DELAY,
+  HealthProblems,
+  HealthSummaryLine,
+  monitoredText,
+  usesOlderVersion,
+  type Health,
+  type HealthProblem,
+} from '@/features/flows';
 import { formatDateTime } from '@/lib/format';
 
 /** A problem without a stage is about the whole version, so it concerns every stage of the service. */
-function problemsAt({ problems }: Health, stageKey: string, serviceId: number | undefined) {
+function problemsAt(problems: readonly HealthProblem[], stageKey: string, serviceId: number) {
   return problems.filter((it) =>
     it.stageKey === null ? it.service.serviceId === serviceId : it.stageKey === stageKey,
   );
@@ -15,11 +23,15 @@ function problemsAt({ problems }: Health, stageKey: string, serviceId: number | 
 export function healthMarks(health: Health): ReadonlyMap<string, HealthMark> {
   return new Map(
     health.stages.flatMap(({ stageKey, serviceId, lastRequestAt }): [string, HealthMark][] => {
-      if (problemsAt(health, stageKey, serviceId).length > 0) {
-        return [[stageKey, 'broken']];
+      const problems = problemsAt(health.problems, stageKey, serviceId);
+      if (problems.length > 0) {
+        return [[stageKey, problems.every(usesOlderVersion) ? 'older' : 'broken']];
       }
       if (health.missing.some((it) => it.serviceId === serviceId)) {
         return [[stageKey, 'absent']];
+      }
+      if (problemsAt(health.monitoring, stageKey, serviceId).length > 0) {
+        return [[stageKey, 'monitored']];
       }
       return lastRequestAt === null ? [[stageKey, 'idle']] : [];
     }),
@@ -40,16 +52,31 @@ export function StageHealth({ health, mode, stageKey, place }: StageHealthProps)
   if (!activity) {
     return null;
   }
-  const problems = problemsAt(health, stageKey, activity.serviceId);
+  const problems = problemsAt(health.problems, stageKey, activity.serviceId);
+  const monitored = (
+    // One line, because every stage of the service says it.
+    <div className="mt-1">
+      {problemsAt(health.monitoring, stageKey, activity.serviceId).map((it) => (
+        <HealthSummaryLine
+          key={it.code}
+          summary={{ text: monitoredText(it, ` in ${place}`), tone: 'warning' }}
+        />
+      ))}
+    </div>
+  );
   if (problems.length > 0) {
     return (
-      <HealthProblems
-        problems={problems}
-        mode={mode}
-        isOneStage
-        title={`This stage does not work in ${place}`}
-        className="my-2"
-      />
+      <>
+        <HealthProblems
+          problems={problems}
+          mode={mode}
+          isOneStage
+          subject="This stage"
+          where={` in ${place}`}
+          className="my-2"
+        />
+        {monitored}
+      </>
     );
   }
   const missing = health.missing.find((it) => it.serviceId === activity.serviceId);
@@ -61,10 +88,13 @@ export function StageHealth({ health, mode, stageKey, place }: StageHealthProps)
     );
   }
   return (
-    <p className="mt-1 text-xs text-muted">
-      {activity.lastRequestAt === null
-        ? `No request yet in ${place}. ${FIRST_REQUEST_DELAY}`
-        : `Last request in ${place}: ${formatDateTime(activity.lastRequestAt)}`}
-    </p>
+    <>
+      {monitored}
+      <p className="mt-1 text-xs text-muted">
+        {activity.lastRequestAt === null
+          ? `No request yet in ${place}. ${FIRST_REQUEST_DELAY}`
+          : `Last request in ${place}: ${formatDateTime(activity.lastRequestAt)}`}
+      </p>
+    </>
   );
 }

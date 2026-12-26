@@ -1,186 +1,159 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { Environment, Flow, FlowSetting, Service, ServiceUser } from '@/api/types';
-import { SettingsSection } from '@/components/ui/page';
+import { Fragment, useState } from 'react';
+import type { Environment, Service, ServiceUser } from '@/api/types';
+import { Panel } from '@/components/ui/page';
+import { SearchInput } from '@/components/ui/search-input';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { textLink } from '@/components/ui/text-link';
+import { Table, Th } from '@/components/ui/table';
+import { textLink, TextButton } from '@/components/ui/text-link';
 import { environmentsQuery } from '@/features/environments';
-import {
-  audienceText,
-  doubtsOf,
-  doubtSummary,
-  flowQuery,
-  HealthProblems,
-  HealthSummaryLine,
-  ModeLabel,
-  settingsIn,
-  TakesEffect,
-  useHealth,
-} from '@/features/flows';
+import { MONITORED_FLOWS_PROPERTY } from '@/features/flows';
 import { usageQuery } from '@/features/services';
-import { useWasSeen } from '@/lib/use-was-seen';
+import { plural } from '@/lib/format';
+import { isLong, matchingRows, mostImportant, usageRows, type UsageRow } from './usage';
+import { UsageTableRow } from './usage-row';
 
-/** Who depends on a service, and whether it does there what the flows need. */
+/** Who can block requests to a service, and whom to ask about it. */
 export function UsagePanel({ service }: { service: Service }) {
   const usage = useQuery(usageQuery(service.id));
+  const environments = useQuery(environmentsQuery);
+  const failed = [usage, environments].find((it) => it.isLoadingError);
   return (
-    <SettingsSection
-      title="Used by"
-      hint="The projects and flows that need this service, and what does not work in it."
-    >
-      {!usage.data ? (
-        usage.isPending ? (
-          <LoadingRows />
-        ) : (
-          <ErrorState error={usage.error} onRetry={() => void usage.refetch()} />
-        )
+    <Panel>
+      <h2 className="px-4 pt-5 text-base sm:px-5">Used by</h2>
+      {failed ? (
+        <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />
+      ) : !usage.data || !environments.data ? (
+        <LoadingRows />
       ) : usage.data.length === 0 ? (
-        <p className="text-muted">
+        <p className="px-4 pt-1 pb-5 text-muted sm:px-5">
           No project uses it yet. An administrator can assign it on the page of a project.
         </p>
       ) : (
-        <ul className="divide-y divide-line">
-          {usage.data.map((project) => (
-            <li key={project.id} className="py-3 first:pt-0 last:pb-0">
-              <ProjectUsage project={project} serviceId={service.id} />
-            </li>
-          ))}
-        </ul>
+        <Usage service={service} projects={usage.data} environments={environments.data} />
       )}
-    </SettingsSection>
+    </Panel>
   );
 }
 
-function ProjectUsage({ project, serviceId }: { project: ServiceUser; serviceId: number }) {
-  const { id, name, visible, assigned, flows, hasHiddenFlows } = project;
+interface UsageProps {
+  service: Service;
+  projects: readonly ServiceUser[];
+  environments: readonly Environment[];
+}
+
+function Usage({ service, projects, environments }: UsageProps) {
+  const [search, setSearch] = useState('');
+  const [showsAll, setShowsAll] = useState(false);
+  const rows = usageRows(projects, environments);
+  const important = mostImportant(rows);
+  const folded = rows.length - important.length;
+  const isSearching = search.trim() !== '';
+  const shown = isSearching ? matchingRows(rows, search) : showsAll ? rows : important;
+  const idle = projects.filter((it) => it.flows.length === 0);
   return (
     <>
-      <h3 className="break-words">
-        {visible ? (
-          <Link
-            to="/projects/$projectId"
-            params={{ projectId: id }}
-            className={textLink({ variant: 'title' })}
-          >
-            {name}
-          </Link>
-        ) : (
-          name
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-4 pt-1 pb-4 sm:px-5">
+        <Summary service={service} rows={rows} />
+        {isLong(rows) && (
+          <SearchInput
+            label="Filter by flow, ID or project"
+            className="w-full sm:w-64"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
         )}
-      </h3>
-      {!assigned && (
-        <p className="text-muted">
-          The project does not have this service any more. Only flows from before still use it.
+      </div>
+      {shown.length > 0 && (
+        <div className="border-t border-line">
+          <Table
+            label="Flows that use this service"
+            widths={['30%', '26%', 'auto']}
+            head={
+              <>
+                <Th>Flow</Th>
+                <Th>Project</Th>
+                <Th>Runs in</Th>
+              </>
+            }
+          >
+            {shown.map((row) => (
+              <UsageTableRow
+                key={row.flow.id}
+                row={row}
+                environments={environments}
+                serviceId={service.id}
+              />
+            ))}
+          </Table>
+        </div>
+      )}
+      {isSearching && shown.length === 0 && (
+        <p className="border-t border-line px-4 py-4 text-muted sm:px-5">No flow matches</p>
+      )}
+      {!isSearching && folded > 0 && (
+        <p className="border-t border-line px-4 py-3 sm:px-5">
+          <TextButton aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+            {showsAll ? 'Show fewer flows' : `Show ${plural(folded, 'more flow')} not in Enforce`}
+          </TextButton>
         </p>
       )}
-      {flows.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-3">
-          {flows.map((flow) => (
-            <FlowUsage key={flow.id} flow={flow} serviceId={serviceId} />
-          ))}
-        </ul>
-      )}
-      {hasHiddenFlows ? (
-        <p className="mt-1 text-muted">
-          {flows.length > 0 ? 'And others that you cannot see' : 'Its flows are not visible to you'}
-        </p>
-      ) : (
-        flows.length === 0 && <p className="text-muted">No flow uses it yet</p>
-      )}
+      {idle.length > 0 && !isSearching && <IdleProjects projects={idle} />}
     </>
   );
 }
 
-interface FlowUsageProps {
-  flow: ServiceUser['flows'][number];
-  serviceId: number;
-}
-
-function FlowUsage({ flow: { id, name }, serviceId }: FlowUsageProps) {
-  const [watch, wasSeen] = useWasSeen();
-  const flow = useQuery({ ...flowQuery(id), enabled: wasSeen });
-  const environments = useQuery(environmentsQuery);
-  return (
-    <li ref={watch}>
-      <Link to="/flows/$flowId" params={{ flowId: id }} className={textLink()}>
-        {name}
-      </Link>
-      {flow.data && environments.data && (
-        <WhereItIsOn flow={flow.data} environments={environments.data} serviceId={serviceId} />
-      )}
-      {flow.isLoadingError && (
-        <p className="text-xs text-muted">Where it runs could not be loaded</p>
-      )}
-    </li>
-  );
-}
-
-interface WhereItIsOnProps {
-  flow: Flow;
-  environments: readonly Environment[];
-  serviceId: number;
-}
-
-function WhereItIsOn({ flow, environments, serviceId }: WhereItIsOnProps) {
-  const running = environments.flatMap((environment) =>
-    settingsIn(flow, environment.id)
-      .filter((setting) => setting.enabled)
-      .map((setting) => ({ environment, setting })),
-  );
-  if (running.length === 0) {
-    return <p className="text-muted">Not switched on anywhere</p>;
+function Summary({ service, rows }: { service: Service; rows: readonly UsageRow[] }) {
+  const enforced = rows.filter((it) => it.isEnforced).length;
+  if (rows.length === 0) {
+    return <p className="text-muted">No flow uses it yet.</p>;
+  }
+  if (enforced === 0) {
+    return (
+      <p className="text-muted">
+        {rows.length === 1 ? 'The flow is' : `None of ${rows.length} flows is`}
+        {rows.length === 1 ? ' not in Enforce' : ' in Enforce'}, so no request to this service is
+        blocked.
+      </p>
+    );
   }
   return (
-    <ul className="mt-1 flex flex-col gap-1">
-      {running.map(({ environment, setting }) => (
-        <SettingUsage
-          key={setting.id}
-          flowId={flow.id}
-          environment={environment}
-          setting={setting}
-          serviceId={serviceId}
-        />
+    <div className="max-w-2xl min-w-0">
+      <p>
+        <span className="font-medium">
+          {enforced === rows.length
+            ? plural(enforced, 'flow')
+            : `${enforced} of ${plural(rows.length, 'flow')}`}
+        </span>{' '}
+        {enforced === 1 ? 'is' : 'are'} in Enforce, the mode that blocks requests to this service.
+      </p>
+      <p className="mt-1 text-muted">
+        In an emergency, whoever runs {service.name} can stop that without asking anybody: put the
+        ID of the flow into <code className="break-words">{MONITORED_FLOWS_PROPERTY}</code> in its
+        configuration and restart it. The flow stays as it is for all other services.
+      </p>
+    </div>
+  );
+}
+
+function IdleProjects({ projects }: { projects: readonly ServiceUser[] }) {
+  return (
+    <p className="border-t border-line px-4 py-3 break-words text-muted sm:px-5">
+      Also assigned to{' '}
+      {projects.map(({ id, name, visible }, index) => (
+        <Fragment key={id}>
+          {index > 0 && ', '}
+          {visible ? (
+            <Link to="/projects/$projectId" params={{ projectId: id }} className={textLink()}>
+              {name}
+            </Link>
+          ) : (
+            name
+          )}
+        </Fragment>
       ))}
-    </ul>
-  );
-}
-
-interface SettingUsageProps {
-  flowId: number;
-  environment: Environment;
-  setting: FlowSetting;
-  serviceId: number;
-}
-
-function SettingUsage({ flowId, environment, setting, serviceId }: SettingUsageProps) {
-  const { health, hasFailed } = useHealth({ flowId, setting, serviceId });
-  if (health && health.connected.length + health.missing.length === 0) {
-    // This version has no stage of the service.
-    return null;
-  }
-  const summary = health && doubtSummary(doubtsOf(health));
-  return (
-    <li>
-      <span className="flex flex-wrap items-center gap-x-2">
-        <span className="text-muted">{environment.name}</span>
-        <span className="font-medium">v{setting.version}</span>
-        <ModeLabel mode={setting.enforcementMode} />
-        <TakesEffect at={setting.effectiveAt} />
-        {setting.audienceIds.length > 0 && (
-          <span className="font-mono text-xs break-words">{audienceText(setting)}</span>
-        )}
-      </span>
-      {health && health.problems.length > 0 ? (
-        <HealthProblems
-          problems={health.problems}
-          mode={setting.enforcementMode}
-          title={`Version ${setting.version} does not work completely in ${environment.name}`}
-          className="my-1.5"
-        />
-      ) : (
-        summary && <HealthSummaryLine summary={summary} />
-      )}
-      {hasFailed && <p className="text-xs text-muted">Whether it works could not be loaded</p>}
-    </li>
+      , without a flow that checks its requests
+    </p>
   );
 }

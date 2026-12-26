@@ -1,13 +1,19 @@
 import type {
-  EnforcementMode,
   FlowRollout,
   FlowSetting,
   InstanceProblem,
   ServiceRollout,
   StageActivity,
 } from '@/api/types';
-import { plural } from '@/lib/format';
-import { inWords, known } from '@/lib/known';
+
+/**
+ * A service lets everything through although the setting says Enforce. Somebody decided that in the
+ * configuration of the service, so it is no fault, but the flow is not protected there.
+ */
+const MONITORED_BY_SERVICE = 'MONITORED_BY_SERVICE';
+
+/** The property of the SDK with which somebody decides it, for the flows with these IDs. */
+export const MONITORED_FLOWS_PROPERTY = 'guardian.monitored-flows';
 
 /** Something that a service cannot do with the version of a setting. */
 export interface HealthProblem extends InstanceProblem {
@@ -17,6 +23,8 @@ export interface HealthProblem extends InstanceProblem {
 /** What is known about a setting that is on. */
 export interface Health {
   problems: HealthProblem[];
+  /** The services that only monitor the flow by their own configuration, one entry for each. */
+  monitoring: HealthProblem[];
   /** No instance of these is connected, so nothing is checked there. */
   missing: ServiceRollout[];
   /** Some instances of these are connected, but did not say whether the flow works. */
@@ -48,11 +56,14 @@ export function healthOf(
   const silent = connected.filter((it) => it.reportingInstances < it.connectedInstances);
   const late = connected.filter((it) => !hasArrived(it));
   const stages = rollout.stages.filter(isMeant);
-  const problems = connected.flatMap((service) =>
+  const reported = connected.flatMap((service) =>
     service.problems.map((problem) => ({ ...problem, service })),
   );
+  const problems = reported.filter(isFault);
+  const monitoring = reported.filter((it) => !isFault(it));
   return {
     problems,
+    monitoring,
     missing,
     silent,
     late,
@@ -60,10 +71,13 @@ export function healthOf(
     stages,
     isWorking:
       connected.length > 0 &&
-      [problems, missing, silent, late].every((it) => it.length === 0) &&
+      [problems, monitoring, missing, silent, late].every((it) => it.length === 0) &&
       stages.every(hasHadRequests),
   };
 }
+
+/** Whether something does not work, and was not decided by somebody. */
+export const isFault = ({ code }: Pick<InstanceProblem, 'code'>) => code !== MONITORED_BY_SERVICE;
 
 export const hasArrived = ({ connectedInstances, updatedInstances }: ServiceRollout) =>
   updatedInstances >= connectedInstances;
@@ -75,77 +89,6 @@ export const stagesWithoutRequest = ({ stages }: Health) =>
 
 /** Instances report it with their next refresh, so nobody should look for a mistake too early. */
 export const FIRST_REQUEST_DELAY = 'A first request shows here within a minute.';
-
-/** What a problem means, and what to do about it. */
-export interface ProblemText {
-  /** The stage or the service that it is about. */
-  subject: string;
-  what: string;
-  toDo: string;
-  instances: string;
-}
-
-type Describe = (service: string, mode: EnforcementMode) => { what: string; toDo: string };
-
-const cannotUse = 'New runs use the version before it. Without one, nothing is checked.';
-
-const PROBLEMS: Record<string, Describe> = {
-  STAGE_UNHANDLED: (service) => ({
-    what: `The method and the path fit nothing that ${service} handles, so Guardian never sees the requests.`,
-    toDo: 'Look for a mistake in the method and the path, and publish a version without it.',
-  }),
-  SERVER_STORAGE_MISSING: (service, mode) => ({
-    what:
-      mode === 'ENFORCE'
-        ? `Server-side storage is needed here, and ${service} has none. Requests are answered with 503.`
-        : `Server-side storage is needed here, and ${service} has none. With Enforce, requests would be answered with 503.`,
-    toDo: `Set guardian.redis.url in the configuration of ${service}.`,
-  }),
-  RULE_UNKNOWN: (service) => ({
-    what: `It cannot use this version, because its Guardian SDK is too old for it. ${cannotUse}`,
-    toDo: `Update the Guardian SDK in ${service}.`,
-  }),
-};
-
-/** Also for a code that only a newer SDK knows. */
-export function problemTextOf(problem: HealthProblem, mode: EnforcementMode): ProblemText {
-  const { code, stageKey, stageName, instances, service } = problem;
-  const name = service.serviceName;
-  const { what, toDo } = known(PROBLEMS, code)?.(name, mode) ?? {
-    what: stageKey
-      ? `Something does not work here: ${inWords(code)}.`
-      : `It cannot use this version. ${cannotUse}`,
-    toDo: `The log of ${name} says why.`,
-  };
-  return {
-    subject: stageKey ? (stageName ?? 'A stage without a name') : name,
-    what,
-    toDo,
-    instances: instancesText(instances, service.connectedInstances),
-  };
-}
-
-/** One cause can stop many stages, and is told once for all of them. */
-export function problemTexts(
-  problems: readonly HealthProblem[],
-  mode: EnforcementMode,
-): (Omit<ProblemText, 'subject'> & { subjects: string[] })[] {
-  const groups = new Map<string, Omit<ProblemText, 'subject'> & { subjects: string[] }>();
-  for (const { subject, ...text } of problems.map((it) => problemTextOf(it, mode))) {
-    const key = `${text.what} ${text.toDo} ${text.instances}`;
-    const subjects = groups.get(key)?.subjects ?? [];
-    groups.set(key, { ...text, subjects: [...new Set([...subjects, subject])] });
-  }
-  return [...groups.values()];
-}
-
-/** The server can count at two moments, so there may be more with the problem than are connected. */
-function instancesText(count: number, connected: number): string {
-  if (count < connected) {
-    return `${count} of ${connected} instances`;
-  }
-  return count === 1 ? 'The connected instance' : `All ${plural(count, 'instance')}`;
-}
 
 export const names = (services: readonly ServiceRollout[]) =>
   listed(services.map((it) => it.serviceName));

@@ -6,6 +6,8 @@ import {
   audienceText,
   healthOf,
   HealthProblems,
+  isFault,
+  MONITORED_FLOWS_PROPERTY,
   publicationCheckQuery,
   rolloutQuery,
   type Health,
@@ -24,7 +26,7 @@ export interface PlaceHealth {
  * What is known to not work with the version before it is published: from the instances that would get
  * it, and from the places where it runs already.
  */
-export function useKnownProblems({ flow, version, environment, after }: Publishing) {
+export function useKnownProblems({ flow, version, environment, after, mode }: Publishing) {
   const environments = useQuery(environmentsQuery).data ?? [];
   const running = flow.settings.filter((it) => it.enabled && it.versionId === version?.id);
   const environmentIds = [...new Set(running.map((it) => it.environmentId))];
@@ -35,6 +37,7 @@ export function useKnownProblems({ flow, version, environment, after }: Publishi
     ...publicationCheckQuery(flow.id, environment?.id ?? 0, {
       versionId: version?.id ?? 0,
       audienceIds: after?.audienceIds ?? [],
+      enforcementMode: mode,
     }),
     enabled: environment !== undefined && version !== undefined,
   });
@@ -54,7 +57,10 @@ export function useKnownProblems({ flow, version, environment, after }: Publishi
     /** Whether it is known that the flow would not do there what its mode promises. */
     isBroken:
       warnings.length > 0 ||
-      places.some((it) => it.environment.id === environment?.id && it.health.problems.length > 0),
+      places.some(
+        ({ environment: place, health }) =>
+          place.id === environment?.id && health.problems.length > 0,
+      ),
   };
 }
 
@@ -72,22 +78,37 @@ export function KnownProblems({ publishing, known }: KnownProblemsProps) {
   if (!environment || !version) {
     return null;
   }
+  const faults = warnings.filter(isFault);
   const isTold = (code: string, serviceId: number) =>
     warnings.some((it) => it.code === code && it.serviceId === serviceId);
   return (
     <>
-      {warnings.length > 0 && (
+      {faults.length > 0 && (
         <Notice tone={mode === 'ENFORCE' ? 'danger' : 'warning'}>
           <p className="font-medium">
             Version {version.version} would not work completely in {environment.name}
           </p>
           <ul className="mt-1 flex flex-col gap-2">
-            {warnings.map((warning) => (
+            {faults.map((warning) => (
               <Warning key={`${warning.code} ${warning.serviceId}`} warning={warning} />
             ))}
           </ul>
         </Notice>
       )}
+      {warnings
+        .filter((it) => !isFault(it))
+        .map((it) => (
+          <Notice key={it.serviceId} tone="warning">
+            <p className="font-medium">
+              {it.serviceName} only monitors this flow in {environment.name}, by its own
+              configuration
+            </p>
+            <p>
+              Its requests would not be blocked. Whoever runs {it.serviceName} decided that with{' '}
+              <code>{MONITORED_FLOWS_PROPERTY}</code>.
+            </p>
+          </Notice>
+        ))}
       {places.map(({ setting, environment: place, health }) => {
         const isHere = place.id === environment.id;
         const target = setting.audienceIds.length > 0 ? ` for ${audienceText(setting)}` : '';
@@ -99,7 +120,9 @@ export function KnownProblems({ publishing, known }: KnownProblemsProps) {
               (it) => !isHere || !isTold(it.code, it.service.serviceId),
             )}
             mode={isHere ? mode : setting.enforcementMode}
-            title={`Version ${version.version} does not work completely in ${place.name}${target}`}
+            isPlanned={isHere}
+            subject={`Version ${version.version}`}
+            where={` in ${place.name}${target}`}
           />
         );
       })}

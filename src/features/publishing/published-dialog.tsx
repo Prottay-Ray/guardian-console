@@ -84,7 +84,7 @@ export function PublishedDialog(props: PublishedDialogProps) {
         <SettingProblems
           flowId={flow.id}
           setting={setting}
-          title={`Version ${version} does not work completely in ${place}`}
+          where={` in ${place}`}
           className="mb-2"
         />
         <HealthState flowId={flow.id} setting={setting} />

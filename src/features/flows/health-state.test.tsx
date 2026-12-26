@@ -10,11 +10,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ServiceRollout, StageActivity } from '@/api/types';
 import { get } from '@/test/app';
 import { KEYS } from '@/test/booking-flow';
-import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
+import {
+  instanceProblem,
+  onlyMonitors,
+  serviceRollout,
+  stageActivity,
+} from '@/test/health-records';
 import { setting } from '@/test/records';
 import { startMockServer } from '@/test/server';
-import { healthOf, problemTextOf } from './health';
-import { HealthState, SettingProblems } from './health-state';
+import { healthOf, type HealthProblem } from './health';
+import { problemTextOf } from './health-problem-text';
+import { SettingProblems } from './health-problems';
+import { HealthState } from './health-state';
 
 const server = startMockServer();
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
@@ -29,7 +36,7 @@ function show(changes = setting()) {
     routeTree: createRootRoute({
       component: () => (
         <>
-          <SettingProblems flowId={3} setting={changes} title="It does not work" />
+          <SettingProblems flowId={3} setting={changes} />
           <HealthState flowId={3} setting={changes} />
         </>
       ),
@@ -119,6 +126,35 @@ describe('whether a setting does what it promises', () => {
     expect(within(alert).getAllByRole('listitem')).toHaveLength(2);
   });
 
+  it('is loudest where requests are answered with 503 now', async () => {
+    const unusable = { code: 'RULE_UNKNOWN', stageKey: null, stageName: null };
+    answer([
+      serviceRollout({ problems: [instanceProblem({ ...unusable, usesOlderVersion: false })] }),
+      serviceRollout({
+        ...payment,
+        problems: [instanceProblem({ ...unusable, usesOlderVersion: true })],
+      }),
+    ]);
+    show(setting({ enforcementMode: 'ENFORCE' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Users are blocked now. Version 1 does not work completely');
+    expect(alert).toHaveTextContent('Set the flow to Monitor now');
+    // The other service goes on, so users notice nothing.
+    expect(alert).not.toHaveTextContent('payment-service');
+    expect(screen.getByText('Version 1 is not used by every service yet')).toBeInTheDocument();
+  });
+
+  it('says without an alarm that a service only monitors an enforced flow', async () => {
+    answer([serviceRollout(), serviceRollout({ ...payment, problems: [onlyMonitors()] })]);
+    show(setting({ enforcementMode: 'ENFORCE' }));
+    expect(
+      await screen.findByText('payment-service only monitors this flow, by its own configuration'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Its requests are not blocked/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/does not work|cannot use/)).not.toBeInTheDocument();
+  });
+
   it('claims nothing about instances that do not report', async () => {
     answer([serviceRollout({ reportingInstances: 1 })]);
     show();
@@ -159,6 +195,7 @@ describe('what is known about a setting', () => {
 
   it.each([
     ['a problem', serviceRollout({ problems: [instanceProblem()] })],
+    ['a service that only monitors it', serviceRollout({ problems: [onlyMonitors()] })],
     ['nobody connected', serviceRollout({ connectedInstances: 0, updatedInstances: 0 })],
     ['an instance that does not report', serviceRollout({ reportingInstances: 1 })],
     ['an instance that is late', serviceRollout({ updatedInstances: 1 })],
@@ -179,9 +216,14 @@ describe('what is known about a setting', () => {
 });
 
 describe('the text of a problem', () => {
-  const text = (code: string, stageKey: string | null, mode: 'ENFORCE' | 'MONITOR' = 'ENFORCE') =>
+  const text = (
+    code: string,
+    stageKey: string | null,
+    mode: 'ENFORCE' | 'MONITOR' = 'ENFORCE',
+    { service = serviceRollout(), ...changes }: Partial<HealthProblem> = {},
+  ) =>
     problemTextOf(
-      { ...instanceProblem({ code, stageKey, instances: 2 }), service: serviceRollout() },
+      { ...instanceProblem({ code, stageKey, instances: 2, ...changes }), service },
       mode,
     );
 
@@ -196,9 +238,32 @@ describe('the text of a problem', () => {
   it('is about the service when the whole version cannot be used', () => {
     expect(text('RULE_UNKNOWN', null)).toMatchObject({
       subject: 'booking-service',
-      toDo: 'Update the Guardian SDK in booking-service.',
+      toDo: 'Update the Guardian SDK in booking-service. Set the flow to Monitor until then.',
     });
-    expect(text('EXPRESSION_INVALID', null).what).toContain('New runs use the version before it');
+    expect(text('EXPRESSION_INVALID', null).toDo).toContain('The log of booking-service says why');
+  });
+
+  it.each([
+    ['ENFORCE', true, /go on with an older one, so the change has no effect there yet\.$/],
+    ['ENFORCE', false, /so requests to its stages are answered with 503\.$/],
+    ['ENFORCE', null, /is not known .* Without one, requests .* are answered with 503\.$/],
+    ['MONITOR', false, /so nothing is checked there\. With Enforce, .* 503\.$/],
+    ['MONITOR', null, /is not known .* Without one, nothing is checked there\.$/],
+  ] as const)('says what a version that cannot be used means: %s, %s', (mode, older, what) => {
+    const { what: said, toDo } = text('RULE_UNKNOWN', null, mode, { usesOlderVersion: older });
+    expect(said).toMatch(what);
+    expect(toDo.includes('to Monitor')).toBe(mode === 'ENFORCE' && older !== true);
+  });
+
+  it('never says that a service blocks requests which only monitors the flow', () => {
+    const service = serviceRollout({ problems: [onlyMonitors()] });
+    const { what } = text('SERVER_STORAGE_MISSING', KEYS.initiate, 'ENFORCE', { service });
+    expect(what).toContain('With Enforce, requests would be');
+    // One of the two instances still blocks.
+    const partly = serviceRollout({ problems: [onlyMonitors({ instances: 1 })] });
+    expect(
+      text('SERVER_STORAGE_MISSING', KEYS.initiate, 'ENFORCE', { service: partly }).what,
+    ).toContain('Requests are answered');
   });
 
   it('has words for what only a newer SDK knows', () => {

@@ -8,20 +8,16 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
-import type { EnforcementMode, ServiceRollout } from '@/api/types';
-import { Notice } from '@/components/ui/notice';
+import type { ServiceRollout } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import {
   FIRST_REQUEST_DELAY,
-  listed,
   names,
-  problemTexts,
   stageNames,
   stagesWithoutRequest,
   type Health,
-  type HealthProblem,
 } from './health';
 import type { HealthSummary } from './health-summary';
 import { useHealth, type HealthRequest } from './use-health';
@@ -112,65 +108,6 @@ export function silenceText(silent: readonly ServiceRollout[]): string {
       ? `${total === 1 ? 'the connected instance' : `all ${total} instances`} of ${names(silent)}`
       : `${quiet} of ${total} instances of ${names(silent)}`;
   return `Nothing is known about ${who}, which ${quiet === 1 ? 'has' : 'have'} not reported whether the flow works`;
-}
-
-interface HealthProblemsProps {
-  problems: readonly HealthProblem[];
-  mode: EnforcementMode;
-  /** What does not work, such as "This does not work in Production". */
-  title: string;
-  /** Shown beside the name of the stage, which is not repeated then. */
-  isOneStage?: boolean;
-  /** `warning` where it is told as a hint. */
-  tone?: 'danger' | 'warning';
-  className?: string;
-}
-
-/** Everything that does not work: what, where, in how many instances, and what to do. */
-export function HealthProblems({
-  problems,
-  mode,
-  title,
-  isOneStage = false,
-  tone = 'danger',
-  className,
-}: HealthProblemsProps) {
-  if (problems.length === 0) {
-    return null;
-  }
-  return (
-    <Notice tone={tone} className={className}>
-      <p className="font-medium">{title}</p>
-      <ul className="mt-1 flex flex-col gap-2">
-        {problemTexts(problems, mode).map(({ subjects, what, toDo, instances }) => (
-          <li key={`${what} ${instances}`}>
-            {!isOneStage && <span className="font-medium">{listed(subjects, 10)} </span>}
-            <span className="text-xs text-muted">{instances}</span>
-            <p>
-              {what} <span className="font-medium">{toDo}</span>
-            </p>
-          </li>
-        ))}
-      </ul>
-    </Notice>
-  );
-}
-
-/** The problems of a setting that is on. */
-export function SettingProblems(props: HealthRequest & { title: string; className?: string }) {
-  const { setting, title, className } = props;
-  const { health } = useHealth(props);
-  return (
-    setting.enabled &&
-    health && (
-      <HealthProblems
-        problems={health.problems}
-        mode={setting.enforcementMode}
-        title={title}
-        className={className}
-      />
-    )
-  );
 }
 
 const TONES = { danger: 'text-danger', warning: 'text-warning', muted: 'text-muted' } as const;

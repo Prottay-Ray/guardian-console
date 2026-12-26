@@ -49,10 +49,10 @@ export function SettingTable(props: SettingTableProps) {
           key={setting.id}
           flowId={flow.id}
           setting={setting}
-          title={
+          where={
             setting.audienceIds.length === 0
-              ? `Version ${setting.version} does not work completely in ${environment.name}`
-              : `Version ${setting.version} does not work completely for ${audienceText(setting)}`
+              ? ` in ${environment.name}`
+              : ` for ${audienceText(setting)}`
           }
           className="mx-4 my-3 sm:mx-5"
         />

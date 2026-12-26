@@ -42,7 +42,12 @@ The first release will be 1.0.0.
 - The editor says which stages do not work where the flow runs now, until their request or service changes
 - The first condition for a response also asks for a status from 200 to 299, so that an error does not count by
   accident
-- The page of a service names the projects and flows that use it
+- The page of a service names every flow that uses it, where it runs and in which mode, and whom to ask about those
+  that you cannot open. Flows that can block requests come first. It also says how the team of a service lets
+  requests through without asking anybody
+- A flow in Enforce that a service only monitors, by its own configuration, never looks protected
+- When a service cannot use a version, the console says whether it goes on with an older one or answers with 503, and
+  what to do first
 - Staging environments can be protected like Production
 - Only administrators decide which services a project has. Before a service leaves, the console names the runs
   that still need it

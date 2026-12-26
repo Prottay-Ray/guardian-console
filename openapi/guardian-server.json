@@ -1603,6 +1603,10 @@
             "$ref": "#/components/schemas/CountedNamesResponse",
             "description": "Services of the flow without a connected instance, so nothing is checked there"
           },
+          "monitoringServices": {
+            "$ref": "#/components/schemas/CountedNamesResponse",
+            "description": "Services that only monitor the flow, by their own configuration, although a setting has the mode ENFORCE"
+          },
           "problems": {
             "description": "What connected instances cannot do. Empty does not mean that all is well: see the services and instances about which nothing is known",
             "items": {
@@ -1630,6 +1634,7 @@
           "failingServices",
           "failingStages",
           "missingServices",
+          "monitoringServices",
           "problems",
           "silentInstances",
           "stages",
@@ -1760,22 +1765,6 @@
           "project",
           "settings",
           "status"
-        ],
-        "type": "object"
-      },
-      "FlowReference": {
-        "properties": {
-          "id": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
         ],
         "type": "object"
       },
@@ -2254,7 +2243,7 @@
       "InstanceProblemResponse": {
         "properties": {
           "code": {
-            "description": "SERVER_STORAGE_MISSING: the stage needs server-side storage, and the instances have none. STAGE_UNHANDLED: the matcher of the stage fits no handler of the application. Without a stage, why the instances cannot use the version: NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID, VERSION_INVALID, or another code of a later SDK",
+            "description": "SERVER_STORAGE_MISSING: the stage needs server-side storage, and the instances have none. STAGE_UNHANDLED: the matcher of the stage fits no handler of the application. Without a stage: MONITORED_BY_SERVICE, the setting has the mode ENFORCE, but the service only monitors the flow, by its own configuration. All others without a stage say why the instances cannot use the version: NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID, VERSION_INVALID, or another code of a later SDK",
             "example": "STAGE_UNHANDLED",
             "type": "string"
           },
@@ -2275,13 +2264,21 @@
               "string",
               "null"
             ]
+          },
+          "usesOlderVersion": {
+            "description": "Only when instances cannot use the version. True when all of them go on with an older one. False when at least one has none, so that it answers requests to these stages with 503 in ENFORCE. Null when it is not known",
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
           "code",
           "instances",
           "stageKey",
-          "stageName"
+          "stageName",
+          "usesOlderVersion"
         ],
         "type": "object"
       },
@@ -3238,7 +3235,7 @@
       "PublicationWarningResponse": {
         "properties": {
           "code": {
-            "description": "SERVER_STORAGE_MISSING is the only one so far",
+            "description": "SERVER_STORAGE_MISSING or MONITORED_BY_SERVICE. Later ones are possible",
             "example": "SERVER_STORAGE_MISSING",
             "type": "string"
           },
@@ -3628,6 +3625,73 @@
         ],
         "type": "object"
       },
+      "ServiceFlowResponse": {
+        "description": "A flow that checks requests of a service. Everybody who sees the service sees it, because it can block these requests. What the flow consists of is only for those who can open it",
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "managers": {
+            "description": "Names of up to three Managers of the project, to ask about the flow. Empty when the caller can open the flow, or when the project has none. Then an administrator can help",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "settings": {
+            "description": "Where it is on and the service is part of it",
+            "items": {
+              "$ref": "#/components/schemas/ServiceFlowSettingResponse"
+            },
+            "type": "array"
+          },
+          "visible": {
+            "description": "Whether the caller can open the flow",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "managers",
+          "name",
+          "settings",
+          "visible"
+        ],
+        "type": "object"
+      },
+      "ServiceFlowSettingResponse": {
+        "properties": {
+          "audienceIds": {
+            "description": "Empty for the whole environment",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforcementMode": {
+            "enum": [
+              "DISABLED",
+              "MONITOR",
+              "ENFORCE"
+            ],
+            "type": "string"
+          },
+          "environmentId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "audienceIds",
+          "enforcementMode",
+          "environmentId"
+        ],
+        "type": "object"
+      },
       "ServiceInUseProblem": {
         "properties": {
           "code": {
@@ -3809,15 +3873,11 @@
             "type": "boolean"
           },
           "flows": {
-            "description": "The flows that check requests of the service now, as far as the caller can see them",
+            "description": "All flows that check requests of the service now, also those that the caller cannot open",
             "items": {
-              "$ref": "#/components/schemas/FlowReference"
+              "$ref": "#/components/schemas/ServiceFlowResponse"
             },
             "type": "array"
-          },
-          "hasHiddenFlows": {
-            "description": "Whether there are more such flows, which the caller cannot see",
-            "type": "boolean"
           },
           "id": {
             "format": "int64",
@@ -3834,7 +3894,6 @@
         "required": [
           "assigned",
           "flows",
-          "hasHiddenFlows",
           "id",
           "name",
           "visible"
@@ -5425,6 +5484,13 @@
             "minItems": 0,
             "type": "array"
           },
+          "monitoredByService": {
+            "description": "Whether the service only monitors the flow, by its own configuration. Send it whatever the mode of the setting is. Missing means false",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "problem": {
             "description": "Why the instance cannot use the version. Null when it can. NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID or VERSION_INVALID, and a later SDK can have others",
             "example": "RULE_UNKNOWN",
@@ -5443,6 +5509,13 @@
             "maxItems": 200,
             "minItems": 0,
             "type": "array"
+          },
+          "usesOlderVersion": {
+            "description": "Only with a problem. True when the instance goes on with an older version. False when it has none, so that requests to these stages get 503 in ENFORCE. Leave it out when it is not known",
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
@@ -9423,18 +9496,41 @@
             }
           },
           {
+            "description": "Empty for the whole environment",
             "in": "query",
             "name": "audienceIds",
             "required": false,
             "schema": {
-              "default": [],
+              "description": "Empty for the whole environment",
               "items": {
+                "description": "Empty for the whole environment",
                 "pattern": "[A-Za-z0-9._:-]{1,128}",
                 "type": "string"
               },
               "maxItems": 100,
               "minItems": 0,
-              "type": "array"
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE. Without a mode, it is there",
+            "in": "query",
+            "name": "enforcementMode",
+            "required": false,
+            "schema": {
+              "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE. Without a mode, it is there",
+              "enum": [
+                "DISABLED",
+                "MONITOR",
+                "ENFORCE"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
             }
           }
         ],
@@ -12929,7 +13025,7 @@
     },
     "/api/v1/services/{id}/usage": {
       "get": {
-        "description": "Names all of them, but only those of their flows that the caller can see.",
+        "description": "Names all of them, also those that the caller cannot open, because each flow can block requests of the service. Says whom to ask about these.",
         "operationId": "getServiceUsage",
         "parameters": [
           {
@@ -13004,7 +13100,7 @@
             "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
-        "summary": "Say which projects use a service",
+        "summary": "Say which projects and flows use a service",
         "tags": [
           "Services"
         ]

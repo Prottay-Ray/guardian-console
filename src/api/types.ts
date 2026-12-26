@@ -20,9 +20,11 @@ export type ServiceConnections = Schemas['ServiceConnectionsResponse'];
 export type ServiceConnection = ServiceConnections['items'][number];
 /** One running copy of a service. Administrators can see from which address it connects. */
 export type ServiceInstance = Schemas['ServiceInstanceResponse'];
-/** All projects that use a service, and those of their flows that the caller may see. */
+/** All projects and flows that use a service. What is not `visible` can only be named, not opened. */
 export type ServiceUsage = Schemas['ServiceUsageResponse'];
 export type ServiceUser = ServiceUsage['projects'][number];
+export type UsingFlow = ServiceUser['flows'][number];
+export type UsingSetting = UsingFlow['settings'][number];
 export type Credential = Schemas['CredentialResponse'];
 export type CredentialStatus = Credential['status'];
 /** What the secrets of credentials are encrypted with. Only its ID ever leaves the server. */
@@ -90,6 +92,12 @@ export type InstanceProblem = Schemas['InstanceProblemResponse'];
 /** `lastRequestAt` is `null` when no request came in the last 90 days. */
 export type StageActivity = Schemas['StageActivityResponse'];
 /** Something that connected instances could not do with a version. */
+/** What somebody is about to publish. */
+export interface PublicationPlan {
+  versionId: number;
+  audienceIds: readonly string[];
+  enforcementMode: EnforcementMode;
+}
 export type PublicationWarning = Schemas['PublicationWarningResponse'];
 export type EnforcementMode = FlowSetting['enforcementMode'];
 type FlowListParameters = NonNullable<paths['/api/v1/flows']['get']['parameters']['query']>;

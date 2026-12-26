@@ -5,7 +5,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { editorApi, flowsApi, loadAll } from '@/api/endpoints';
-import type { FlowListRequest } from '@/api/types';
+import type { FlowListRequest, PublicationPlan } from '@/api/types';
 
 const FLOWS_KEY = ['flows'] as const;
 /** Everything about one flow is cached below this key, so a change can refresh all of it. */
@@ -71,11 +71,11 @@ export const rolloutQuery = (flowId: number, environmentId: number) =>
 export const publicationCheckQuery = (
   flowId: number,
   environmentId: number,
-  version: { versionId: number; audienceIds: readonly string[] },
+  plan: PublicationPlan,
 ) =>
   queryOptions({
-    queryKey: [...flowKey(flowId), 'publication-check', environmentId, version],
-    queryFn: () => flowsApi.checkPublication(flowId, environmentId, version),
+    queryKey: [...flowKey(flowId), 'publication-check', environmentId, plan],
+    queryFn: () => flowsApi.checkPublication(flowId, environmentId, plan),
     // Somebody may have corrected a service a moment ago.
     staleTime: 0,
   });

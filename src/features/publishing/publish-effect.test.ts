@@ -27,7 +27,7 @@ it('never promises to block while something is known to not work', () => {
   expect(text).toMatch(/^Enforce would not protect the whole flow/);
   expect(text).not.toMatch(/will block/);
   expect(effectOnRequests(state({ enforcementMode: 'MONITOR' }), enforced, true)).toBe(
-    'Enforce would not protect the whole flow, because something in it does not work. Until now, requests that break the flow got through. Users whose run has already broken the flow have to start it again. Nobody else notices the change.',
+    'Enforce would not protect the whole flow, for the reasons above. Until now, requests that break the flow got through. Users whose run has already broken the flow have to start it again. Nobody else notices the change.',
   );
 });
 
@@ -35,6 +35,7 @@ it('says where no request has come, and that nothing is known without a place', 
   const [development, , production] = ENVIRONMENTS as [never, never, never];
   const health = {
     problems: [],
+    monitoring: [],
     missing: [],
     silent: [],
     late: [],

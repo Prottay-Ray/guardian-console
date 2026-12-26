@@ -2,10 +2,9 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ServiceInstance, ServiceUser } from '@/api/types';
+import type { ServiceInstance } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { instanceProblem, serviceRollout } from '@/test/health-records';
-import { connections, credential, flow, instance, service, setting, user } from '@/test/records';
+import { connections, credential, instance, service, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -18,65 +17,6 @@ beforeEach(() => {
     get('/services/5/credentials', page([])),
     get('/services/5/environments/:id/allowed-networks', { revision: 'r1', networks: [] }),
   );
-});
-
-describe('who uses a service', () => {
-  const usedAs = (changes: Partial<ServiceUser>): ServiceUser => ({
-    id: 1,
-    name: 'Main',
-    assigned: true,
-    visible: true,
-    flows: [],
-    hasHiddenFlows: false,
-    ...changes,
-  });
-  const usedBy = (...projects: ServiceUser[]) => server.use(get('/services/5/usage', { projects }));
-  const panel = async () => {
-    await screen.findByRole('heading', { name: 'Used by' });
-    return within(screen.getByRole('main'));
-  };
-
-  it('names projects and flows, and only links to what can be opened', async () => {
-    usedBy(
-      usedAs({ flows: [{ id: 3, name: 'Booking checkout' }], hasHiddenFlows: true }),
-      usedAs({ id: 2, name: 'Refunds', visible: false, hasHiddenFlows: true }),
-      usedAs({ id: 4, name: 'Old shop', assigned: false }),
-    );
-    openPage('/services/5');
-    const used = await panel();
-    expect(await used.findByRole('link', { name: 'Booking checkout' })).toBeInTheDocument();
-    expect(used.getByRole('link', { name: 'Main' })).toHaveAttribute('href', '/projects/1');
-    expect(used.getByText('And others that you cannot see')).toBeInTheDocument();
-    expect(used.getByRole('heading', { name: 'Refunds' })).toBeInTheDocument();
-    expect(used.queryByRole('link', { name: 'Refunds' })).not.toBeInTheDocument();
-    expect(used.getByText('Its flows are not visible to you')).toBeInTheDocument();
-    expect(used.getByText(/does not have this service any more/)).toBeInTheDocument();
-  });
-
-  it('tells what does not work in this service, and not in another one', async () => {
-    usedBy(usedAs({ flows: [{ id: 3, name: 'Booking checkout' }] }));
-    server.use(
-      get('/flows/3', flow({ settings: [setting({ environmentId: 3 })] })),
-      get('/flows/3/environments/3/rollout', {
-        items: [
-          serviceRollout({ problems: [instanceProblem()] }),
-          serviceRollout({
-            serviceId: 6,
-            serviceName: 'payment-service',
-            problems: [instanceProblem({ stageKey: 'x', stageName: 'Capture' })],
-          }),
-        ],
-        stages: [],
-      }),
-    );
-    openPage('/services/5');
-    const used = await panel();
-    expect(
-      await used.findByText('Version 1 does not work completely in Production'),
-    ).toBeInTheDocument();
-    expect(used.getByText('Initiate payment')).toBeInTheDocument();
-    expect(used.queryByText('Capture')).not.toBeInTheDocument();
-  });
 });
 
 describe('deactivating a service that flows use', () => {

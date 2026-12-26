@@ -22,11 +22,13 @@ export const serviceQuery = (serviceId: number) =>
     queryFn: () => servicesApi.get(serviceId),
   });
 
-/** Every project that uses it, also those that the user cannot see. */
+/** Every project and flow that uses it, also those that the user cannot open. */
 export const usageQuery = (serviceId: number) =>
   queryOptions({
     queryKey: [...SERVICES_KEY, 'usage', serviceId],
     queryFn: async () => (await servicesApi.getUsage(serviceId)).projects,
+    // Publishing a flow of any project changes it.
+    staleTime: 0,
   });
 
 export const credentialsQuery = (serviceId: number) =>

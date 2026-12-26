@@ -16,7 +16,7 @@ export function healthSummary(flow: FlowListItem, environmentId: number): Health
   const health = flow.health?.find((it) => it.environmentId === environmentId);
   // Nobody can do anything about it here, and it is the same for every flow of the list.
   return health
-    ? (failureSummary(health) ?? doubtSummary(health))
+    ? (failureSummary(health) ?? monitoredSummary(health) ?? doubtSummary(health))
     : { text: 'Not known whether it works', tone: 'muted' };
 }
 
@@ -25,18 +25,30 @@ function failureSummary({ failingStages, failingServices }: FlowHealth): HealthS
   if (count === 0) {
     return null;
   }
-  const [name] = [...failingStages.names, ...failingServices.names];
-  return {
-    text:
-      count === 1 && name
-        ? `${name} does not work`
-        : failingServices.count === 0
-          ? count === 1
-            ? 'A stage does not work'
-            : `${count} stages do not work`
-          : plural(count, 'problem'),
-    tone: 'danger',
-  };
+  return { text: failureText(failingStages, failingServices), tone: 'danger' };
+}
+
+function failureText(stages: CountedNames, services: CountedNames): string {
+  if (stages.count > 0 && services.count > 0) {
+    return plural(stages.count + services.count, 'problem');
+  }
+  if (services.count > 0) {
+    // The service itself may work. The list does not say whether it goes on with an older version.
+    return `${countedText(services, 'service')} cannot use this version`;
+  }
+  return stages.count === 1
+    ? `${stages.names[0] ?? 'A stage'} does not work`
+    : `${stages.count} stages do not work`;
+}
+
+/** Never quiet, because "Enforce" stands right above it. */
+function monitoredSummary({ monitoringServices: services }: FlowHealth): HealthSummary | null {
+  return services.count === 0
+    ? null
+    : {
+        text: `${countedText(services, 'service')} only ${services.count === 1 ? 'monitors' : 'monitor'} it`,
+        tone: 'warning',
+      };
 }
 
 type Doubts = Pick<
