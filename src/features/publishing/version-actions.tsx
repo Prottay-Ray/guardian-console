@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Download, Ellipsis, GitCompare, Pencil, Rocket, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -7,6 +7,7 @@ import { failureText } from '@/api/errors';
 import type { Flow, FlowVersion } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem } from '@/components/ui/menu';
+import { textLink } from '@/components/ui/text-link';
 import { useOpenEditor } from '@/features/flows';
 import { DeleteDraftDialog } from './delete-draft-dialog';
 import { DownloadDialog } from './download-dialog';
@@ -21,14 +22,35 @@ export function compareSearch(version: FlowVersion, versions: readonly FlowVersi
   return { from: other?.id, to: version.id };
 }
 
+type VersionProps = Pick<VersionActionsProps, 'flow' | 'version' | 'versions'>;
+
+/** Without a menu, for a list in which people look for a difference. */
+export function CompareLink({ flow, version, versions }: VersionProps) {
+  const search = compareSearch(version, versions, flow);
+  return search.from === undefined ? null : (
+    <Link
+      to="/flows/$flowId/compare"
+      params={{ flowId: flow.id }}
+      search={search}
+      aria-label={`Compare version ${version.version}`}
+      className={textLink()}
+    >
+      Compare
+    </Link>
+  );
+}
+
 interface VersionActionsProps {
   flow: Flow;
   version: FlowVersion;
   /** Newest first. */
   versions: readonly FlowVersion[];
+  /** Whether a `CompareLink` is beside the menu already. */
+  hasCompareLink?: boolean;
 }
 
-export function VersionActions({ flow, version, versions }: VersionActionsProps) {
+export function VersionActions(props: VersionActionsProps) {
+  const { flow, version, versions, hasCompareLink = false } = props;
   const canEdit = hasAccess(flow, 'EDITOR') && flow.status === 'ACTIVE';
   const navigate = useNavigate();
   const openEditor = useOpenEditor({ onError: (error) => toast.error(failureText(error)) });
@@ -36,7 +58,7 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
   const isDraft = version.status === 'DRAFT';
   const isFinalized = version.status === 'FINALIZED';
   const search = compareSearch(version, versions, flow);
-  const canCompare = search.from !== undefined;
+  const canCompare = !hasCompareLink && search.from !== undefined;
   if (!canCompare && !canEdit && !isFinalized) {
     return null;
   }
@@ -78,7 +100,7 @@ export function VersionActions({ flow, version, versions }: VersionActionsProps)
         )}
         {isFinalized && (
           <MenuItem onSelect={() => setOpen('download')}>
-            <Download aria-hidden /> Download for tests
+            <Download aria-hidden /> Export as a file
           </MenuItem>
         )}
         {canEdit && isDraft && (

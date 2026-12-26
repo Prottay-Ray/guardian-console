@@ -76,7 +76,7 @@ export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportF
       description={
         flow
           ? `The file takes the place of all stages. ${flow.newestVersion.status === 'DRAFT' ? `Saving it changes the draft, version ${flow.newestVersion.version}` : 'Saving it makes a new version'}, and the flow keeps its name.`
-          : 'Use a file from “Download for tests”, also of another Guardian. The flow gets its name from it.'
+          : 'Use a file from “Export as a file”, also of another Guardian. The flow gets its name from it.'
       }
       footer={
         <>

@@ -4,7 +4,7 @@ import { expectAccessible } from './support/accessible';
 import { flowFor, TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
 
-/** A finalized flow, and its file as "Download for tests" gives it. */
+/** A finalized flow, and its file as "Export as a file" gives it. */
 async function exportFlow(page: Page) {
   const api = new TestApi(page);
   const service = await api.createService(unique('service'));

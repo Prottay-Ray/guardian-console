@@ -16,6 +16,8 @@ The first release will be 1.0.0.
   of Redis for the first stage says that anyone could fill it with runs
 - A condition, group or path that is not finished is a problem until somebody finishes or removes it. It is never
   left out, and never replaced by what was there before
+- A stage on the canvas says what it checks and whether it finds its run by lookup. An empty time limit or
+  response check says what holds without it
 - Trying a flow out: what Guardian would do with a request or a pasted `curl` command, and why, while
   building and on every version
 - The settings lead away from combinations that are not safe, such as a cookie after a lookup, and say which
@@ -23,11 +25,14 @@ The first release will be 1.0.0.
 - A busy server never looks like a mistake in the flow. The console asks once more by itself, and keeps
   everything that was entered
 - Trying out a webhook: which values Guardian looked up, which ones the runs have, and why none was found
-- A finalized version as a file for the tests of an application
+- The export of a finalized version as a file, for the tests of an application or another project
 - The import of such a file, as a new flow or as the next version of one. It opens in the editor before anything
   is saved, and asks which service is meant when a name does not exist in the project
 - New and copied stages get a name of their own, because two stages can no longer have the same one
-- Versions that can be compared, published to environments and audiences, and gone back to
+- Versions that can be compared, published to environments and audiences. The history goes back to what ran
+  before with one button
+- Before Production, the summary says which services are connected there, where else the version runs, and
+  whether it was in Monitor there
 - A flow opens with what it does, where it runs in which mode, and what comes next
 - After publishing, the time until the new version takes effect in all services, and how many of the
   running instances already have it

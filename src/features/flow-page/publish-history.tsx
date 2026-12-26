@@ -1,28 +1,37 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { History } from 'lucide-react';
-import type { Flow, Publication, PublicationState } from '@/api/types';
+import { useState } from 'react';
+import type { Flow, FlowVersion, Publication, PublicationState } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
-import { textLink } from '@/components/ui/text-link';
+import { textLink, TextButton } from '@/components/ui/text-link';
 import { ActorName, useIsAdmin } from '@/features/auth';
 import { environmentsQuery, useEnvironmentName } from '@/features/environments';
 import { audienceText, ModeLabel, publicationsQuery } from '@/features/flows';
+import { canPublishTo, PublishDialog, type PublishStart } from '@/features/publishing';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 
 interface PublishHistoryProps {
   flow: Flow;
+  /** Newest first. */
+  versions: readonly FlowVersion[];
   environmentId: number | undefined;
   onEnvironmentChange: (environmentId: number | undefined) => void;
 }
 
-export function PublishHistory({ flow, environmentId, onEnvironmentChange }: PublishHistoryProps) {
+export function PublishHistory(props: PublishHistoryProps) {
+  const { flow, versions, environmentId, onEnvironmentChange } = props;
   const isAdmin = useIsAdmin();
   const publications = useQuery(publicationsQuery(flow.id, environmentId));
   const environments = useQuery(environmentsQuery).data ?? [];
+  const [goingBack, setGoingBack] = useState<PublishStart | null>(null);
+  const publishable = new Set(
+    environments.filter((it) => canPublishTo(flow, it)).map(({ id }) => id),
+  );
   const options: SelectOption<number | undefined>[] = [
     { value: undefined, label: 'All environments' },
     ...environments.map(({ id, name }) => ({ value: id, label: name })),
@@ -58,15 +67,36 @@ export function PublishHistory({ flow, environmentId, onEnvironmentChange }: Pub
               Every version that is published, switched on or off, or removed appears here.
             </EmptyState>
           ) : (
-            <HistoryTable flow={flow} publications={items} />
+            <HistoryTable
+              flow={flow}
+              publications={items}
+              publishable={publishable}
+              onGoBack={setGoingBack}
+            />
           )
         }
       </QueryPanel>
+      {goingBack && (
+        <PublishDialog
+          flow={flow}
+          versions={versions}
+          start={goingBack}
+          onClose={() => setGoingBack(null)}
+        />
+      )}
     </div>
   );
 }
 
-function HistoryTable({ flow, publications }: { flow: Flow; publications: Publication[] }) {
+interface HistoryTableProps {
+  flow: Flow;
+  publications: Publication[];
+  /** The environments that this person can publish to. */
+  publishable: ReadonlySet<number>;
+  onGoBack: (start: PublishStart) => void;
+}
+
+function HistoryTable({ flow, publications, publishable, onGoBack }: HistoryTableProps) {
   const environmentName = useEnvironmentName();
   return (
     <Table
@@ -78,6 +108,11 @@ function HistoryTable({ flow, publications }: { flow: Flow; publications: Public
           <Th>Before</Th>
           <Th>After</Th>
           <Th>Comment</Th>
+          {publishable.size > 0 && (
+            <Th>
+              <span className="sr-only">Actions</span>
+            </Th>
+          )}
         </>
       }
     >
@@ -113,9 +148,44 @@ function HistoryTable({ flow, publications }: { flow: Flow; publications: Public
           >
             {publication.comment}
           </Td>
+          {publishable.size > 0 && (
+            <Td className="text-right whitespace-nowrap">
+              {publishable.has(publication.environmentId) && isGone(flow, publication, after) && (
+                <TextButton
+                  aria-label={`Go back to this: version ${after.version} in ${environmentName(publication.environmentId)}, ${formatDateTime(publication.publishedAt)}`}
+                  onClick={() =>
+                    onGoBack({ environmentId: publication.environmentId, restore: after })
+                  }
+                >
+                  Go back to this
+                </TextButton>
+              )}
+            </Td>
+          )}
         </Tr>
       ))}
     </Table>
+  );
+}
+
+/** Whether something else runs there now, so that going back to this would change something. */
+function isGone(
+  flow: Flow,
+  { environmentId }: Pick<Publication, 'environmentId'>,
+  state: PublicationState | null,
+): state is PublicationState {
+  const key = (ids: readonly string[]) => ids.toSorted().join();
+  return (
+    state !== null &&
+    state.enabled &&
+    !flow.settings.some(
+      (it) =>
+        it.environmentId === environmentId &&
+        it.enabled &&
+        it.versionId === state.versionId &&
+        it.enforcementMode === state.enforcementMode &&
+        key(it.audienceIds) === key(state.audienceIds),
+    )
   );
 }
 

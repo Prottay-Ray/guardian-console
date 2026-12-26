@@ -57,7 +57,7 @@ Left sidebar: Projects, Flows, Services, and for administrators Environments, Us
 
 Words that only Guardian uses, such as stage, run and context, are explained in a few words where somebody meets them for the first time: at the first stage, in "Find the run" and in the settings of the flow.
 
-Main journey: **New flow → choose the project and name it → builder → Save draft → Finalize → publish to Development → Staging → Production.** Going back to an older version uses the same publish dialog.
+Main journey: **New flow → choose the project and name it → builder → Save draft → Finalize → publish to Development → Staging → Production.** Going back uses the same publish dialog: every state in the history that does not run now has "Go back to this", with its version, mode and audiences filled in.
 
 ### Who can do what
 
@@ -88,7 +88,7 @@ Until a running service has a flow, the home page of an administrator shows four
   - The empty state offers New flow and Import, "Add a service first" when no service exists, or says whom to ask for access. It only appears without any filter. With one, the list says "No flow matches" and offers to clear the filters.
   - Changes to a flow are only called changes to a deleted flow after the server has answered that this flow does not exist. That it is missing from the list proves nothing.
 - **Flow page:** one primary action that depends on state: "Edit version 4" for a draft, "New version" when the newest is finalized, "Continue editing" when the user has an editing session with changes that are not in a draft. The server lists these sessions, so they can be continued from any browser. With several, the button opens the most recently changed one that can still be saved, and each of them has a notice where it can be opened or discarded. The notice of a stale session says that it can no longer be saved. When the flow was deleted, the notice is on the flow list.
-- **Import of a flow file:** beside "New flow" for a new flow, and in the menu of a flow for its next version. It takes the files of "Download for tests", so a flow can move to another project or another installation, or come from a repository.
+- **Import of a flow file:** beside "New flow" for a new flow, and in the menu of a flow for its next version. It takes the files of "Export as a file", so a flow can move to another project or another installation, or come from a repository.
   - The flow opens in the editor and nothing is saved, so people see what is in the file before anyone else does. Even a flow with problems can be imported, because the editor is where they are fixed.
   - The server reads the file. The console sends its text as it is, and shows every mistake with its place in the file.
   - Services have other names elsewhere. The dialog then asks for a service of the project for each name, all at once. The server does not tell whether a service with that name exists outside the project, so the dialog does not claim it either.
@@ -106,9 +106,9 @@ Until a running service has a flow, the home page of an administrator shows four
   - When it was opened to change a setting and the version stays the same, it says "Apply" and "changed" and not "Publish". Whoever switches a flow to Monitor at night should not wonder what else goes live.
   - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
   - A new version takes effect up to 60 seconds later, because all services change at the same moment. A change of the mode, or a version that was used there within the last 30 days, applies as soon as the instances have it. The server says which it is with `effectiveAt`. The dialog says what is true for this change, and every place that shows the running version counts the seconds down. Otherwise people would think that publishing had failed.
-  - A finalized version has "Download for tests" in its menu, for viewers too, because it changes nothing. A small dialog says where the file belongs, and has room for the reason when an old version has two stages with the same name. The bytes are saved as the server sends them, so that a pull request only shows real changes.
+  - A finalized version has "Export as a file" in its menu, for viewers too, because it changes nothing. A small dialog says what it is good for and where the tests of an application expect it, and has room for the reason when an old version has two stages with the same name. The bytes are saved as the server sends them, so that a pull request only shows real changes.
   - After publishing, the dialog stays open and shows how many of the connected instances have the version. The overview and the Environments tab show the same, so nobody has to wait there. While no instance is connected, "Connect" with the name of the service is the main button for an administrator, because a flow that runs everywhere and checks nothing helps nobody.
-  - Production looks different, takes no audiences, and shows a summary to confirm. Starting to enforce gets a warning that requests can now be blocked.
+  - Production looks different, takes no audiences, and shows a summary to confirm. The summary also says what people would otherwise look up on three pages: whether the services of this version are connected there, where else it runs or ran, and, before it enforces, whether it was in Monitor there. These are facts and not one more confirmation. An amber mark is the only emphasis. Starting to enforce gets a warning that requests can now be blocked.
   - Publishing to a target that already has a setting changes that setting. People do not have to know whether one exists.
   - When someone else was faster, the dialog stays open with everything that was entered, and says who changed what. An audience that belongs to another setting is named, with a button to change that setting instead.
 - **People:** a manager finds accounts by name or email and gives them a level, which applies at once. Below the people who were added there, a second list shows who else has access and why: through the project, or as an administrator. The two are apart because only the first can be changed there. Someone in both is in both lists, and the second one shows the access that counts.
@@ -223,7 +223,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 ### Reading the canvas
 
-- **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, problem marker, and a shield when the stage counts exactly once. Start and End are derived from the connectors, never set by hand.
+- **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, one line with what is special about the stage ("By lookup", "Checks amount = price" or "2 checks", and nothing for a plain step), problem marker, and a shield when the stage counts exactly once. Start and End are derived from the connectors, never set by hand.
 - **Connector label:** the time window, for example "after 10 s, within 30 min". It combines the next stage's delay with the previous stage's TTL, which is the limit that really applies.
 - **Connector style:** dashed teal when the run is in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal. The legend is below the canvas and not on it, where it would hide stages in a small window.
 - **Loop on a stage:** repetition, labelled "1 to 3 times".
@@ -234,10 +234,11 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 | --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | **Match the request** | `requestMatcher`                                         | Method, path and further conditions; `/bookings/{}` becomes an anchored `matches()` pattern            |
 | **Find the run**      | `resolutionPolicy`, `lookupParams`                       | "From the cookie", "By lookup", or both. Lookup lists the index groups that previous stages offer      |
-| **Check it**          | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, "Status is 2xx"                                                 |
+| **Check it**          | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, what counts without a check                                     |
 | **Keep the run**      | storage, TTL, whitelist, `indexParams`                   | Cookie or Redis with what each makes certain, duration, keep all context / only these fields / nothing |
 
 - Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code. The expression takes up the place of the form, so nothing below it moves.
+- **An empty setting says what holds without it.** Without a latest time, a stage has as long as the stage before keeps the run, so the setting names that time and that stage. Without a response check, every status below 400 counts. With one, the check alone decides, so an error status can count too, and the box for the status says so as long as it is empty.
 - **What is half entered is a problem, and never disappears.** "No problems" has to be true, because a flow with a missing check protects less than its author believes. So a row that is not finished is stored like any other, with its unfinished part as `<"text">`. No CEL expression can contain that, so the server refuses the flow until somebody finishes or removes the row, also for a coding agent. Nothing has to be remembered beside the flow: undo, drafts, a reload and other browsers have the row as it was typed.
   - The form never keeps the last finished version in use instead. It did once, and people finalized checks that they had cleared.
   - An unfinished part is marked even when CEL could read it. `2026-01-01` without quotes would be a subtraction, and the check would never be true.

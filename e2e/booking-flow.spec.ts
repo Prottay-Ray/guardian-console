@@ -60,7 +60,7 @@ test(
       await builder.addGroup('indexParams', 'payment', ['context.paymentId']);
 
       await builder.select('Verify payment');
-      await builder.settings.getByLabel('The status is 2xx').check();
+      await builder.settings.getByLabel('The status is from 200 to 299').check();
       await builder.keepRun('Browser cookie', '5', 'minutes');
 
       // The last stage would have only the cookie before it. Redis makes it count once.
@@ -129,7 +129,15 @@ test(
     });
 
     await test.step('go back to the first version, then switch it off', async () => {
-      await publishToProduction('Version 1', /Monitor/, 'Too many blocked');
+      await page.getByRole('tab', { name: 'History' }).click();
+      await page.getByRole('button', { name: /Go back to this: version 1 in Production/ }).click();
+      await expect(dialog.getByRole('region', { name: 'What changes' })).toHaveText(
+        /Version 2.*Version 1.*Enforce.*Monitor/,
+      );
+      await expect(dialog.getByText('Development (Monitor), Staging (Monitor)')).toBeVisible();
+      await press('Publish to Production');
+      await press('Done');
+      await page.getByRole('tab', { name: 'Environments' }).click();
       await expect(settingsIn('Production')).toHaveText(/Version 1.*Monitor/);
       const toggle = page
         .getByRole('table', { name: 'Settings in Production' })

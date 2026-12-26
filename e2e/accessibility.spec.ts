@@ -170,7 +170,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       for (let step = 0; step < 4; step += 1) {
         await page.getByRole('button', { name: 'Zoom In' }).click();
       }
-      for (const tab of ['Request', 'Answer', 'Stored in the context', 'Run after it']) {
+      for (const tab of ['Request', 'Response', 'Stored in the context', 'Run after it']) {
         await panel.getByRole('tab', { name: tab }).click();
         await expectAccessible(page, `try out, ${tab}`);
       }

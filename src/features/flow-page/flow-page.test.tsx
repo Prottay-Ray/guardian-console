@@ -175,12 +175,16 @@ describe('what someone sees of a flow', () => {
 });
 
 describe('the file of a version for tests', () => {
-  async function openDialog(status: 'FINALIZED' | 'DRAFT' = 'FINALIZED') {
+  function openVersions(status: 'FINALIZED' | 'DRAFT') {
     server.use(
       get('/flows/3', flow({ accessLevel: 'VIEWER' })),
       get('/flows/3/versions', page([flowVersion({ status }), flowVersion({ id: 6, version: 0 })])),
     );
     openPage('/flows/3?tab=versions');
+  }
+
+  async function openDialog() {
+    openVersions('FINALIZED');
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for version 1' }));
   }
 
@@ -195,10 +199,10 @@ describe('the file of a version for tests', () => {
     );
     const saved = vi.spyOn(files, 'saveFile').mockImplementation(() => undefined);
     await openDialog();
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Download for tests' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Export as a file' }));
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText('src/test/resources/flows/')).toBeVisible();
-    await userEvent.click(dialog.getByRole('button', { name: 'Download' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(saved).toHaveBeenCalledOnce());
     const [file, name] = saved.mock.lastCall ?? [];
     expect(name).toBe('booking.json');
@@ -217,15 +221,16 @@ describe('the file of a version for tests', () => {
       ),
     );
     await openDialog();
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Download for tests' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Download' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Export as a file' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }));
     expect(await screen.findByText('Create booking: has the name of another one')).toBeVisible();
   });
 
   it('is not offered for a draft', async () => {
-    await openDialog('DRAFT');
-    expect(await screen.findByRole('menuitem', { name: 'Compare' })).toBeVisible();
-    expect(screen.queryByRole('menuitem', { name: /Download/ })).not.toBeInTheDocument();
+    openVersions('DRAFT');
+    // A viewer can only compare it, which is a link of its own.
+    expect(await screen.findByRole('link', { name: 'Compare version 1' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Actions for version 1' })).not.toBeInTheDocument();
   });
 });
 
@@ -373,6 +378,45 @@ it('shows the history of one environment, with what was there before', async () 
   await userEvent.click(screen.getByRole('combobox', { name: 'Environment' }));
   await userEvent.click(await screen.findByRole('option', { name: 'Production' }));
   await waitFor(() => expect(requested).toEqual(['all', '3']));
+});
+
+it('goes back to what ran before from the history, straight to the review', async () => {
+  const live = setting({ environmentId: 3, versionId: 8, version: 2, enforcementMode: 'ENFORCE' });
+  const old = publicationState({ enforcementMode: 'MONITOR' });
+  const now = publicationState({ versionId: 8, version: 2, enforcementMode: 'ENFORCE' });
+  show({ accessLevel: 'MANAGER', settings: [live] }, '?tab=history');
+  server.use(
+    get(
+      '/flows/3/publications',
+      page([
+        publication({ id: 2, environmentId: 3, before: old, after: now }),
+        publication({ environmentId: 3, after: old }),
+      ]),
+    ),
+    get('/flows/3/versions', page([flowVersion({ id: 8, version: 2 }), flowVersion()])),
+    get('/flows/3/versions/7', { version: flowVersion(), graph: bookingFlow() }),
+  );
+  // Only the older one, because the newer one runs now.
+  await userEvent.click(await screen.findByRole('button', { name: /^Go back to this: version 1/ }));
+  const review = within(screen.getByRole('dialog', { name: 'Publish to Production?' }));
+  const changes = within(review.getByRole('region', { name: 'What changes' }));
+  expect(changes.getByText('Version 1')).toBeInTheDocument();
+  expect(changes.getByText('Monitor')).toBeInTheDocument();
+  expect(review.getByRole('button', { name: 'Publish to Production' })).toBeEnabled();
+});
+
+it('does not offer an editor to go back in Production', async () => {
+  show({}, '?tab=history');
+  server.use(
+    get(
+      '/flows/3/publications',
+      page([
+        publication({ environmentId: 3, after: publicationState() }),
+        publication({ id: 2, environmentId: 2, after: publicationState() }),
+      ]),
+    ),
+  );
+  expect(await screen.findByRole('button', { name: /^Go back/ })).toHaveAccessibleName(/Staging/);
 });
 
 describe('the settings of a flow', () => {

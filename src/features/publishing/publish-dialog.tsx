@@ -10,6 +10,7 @@ import { PublishFailure } from './publish-failure';
 import { PlannedChanges, PublishForm } from './publish-form';
 import { effectOnRequests } from './publish-plan';
 import { PublishedDialog, type Published } from './published-dialog';
+import { ReviewFacts } from './review-facts';
 import { usePublish, type PublishStart, type Publishing } from './use-publish';
 
 export type { PublishStart };
@@ -62,7 +63,8 @@ interface PublishRoundProps extends Required<PublishDialogProps> {
 }
 
 function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRoundProps) {
-  const [isReviewing, setReviewing] = useState(false);
+  // Everything is decided already when an earlier state comes back.
+  const [isReviewing, setReviewing] = useState(start.restore !== undefined);
   const publishing = usePublish({ flow, versions, start, onPublished });
   const { isProduction, isPending, conflict } = publishing;
   const isBlocked = useMustWait(publishing.error) || isPending;
@@ -80,7 +82,12 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
       <Button disabled={isPending} onClick={() => setReviewing(false)}>
         Back
       </Button>
-      <Button variant="warning" pending={isBlocked} onClick={publishing.send}>
+      <Button
+        variant="warning"
+        disabled={!canPublish}
+        pending={isBlocked}
+        onClick={publishing.send}
+      >
         {send}
       </Button>
     </>
@@ -134,7 +141,17 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
           </div>
         )}
         {isReview ? (
-          <PlannedChanges flow={flow} publishing={publishing} />
+          <>
+            <PlannedChanges flow={flow} publishing={publishing} />
+            {publishing.version && publishing.environment && (
+              <ReviewFacts
+                flow={flow}
+                version={publishing.version}
+                environment={publishing.environment}
+                isEnforcing={publishing.mode === 'ENFORCE'}
+              />
+            )}
+          </>
         ) : (
           <>
             {isProduction && (

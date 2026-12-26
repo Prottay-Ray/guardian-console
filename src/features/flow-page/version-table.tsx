@@ -4,7 +4,7 @@ import { Panel } from '@/components/ui/page';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { ActorName } from '@/features/auth';
-import { VersionActions, VersionBadges } from '@/features/publishing';
+import { CompareLink, VersionActions, VersionBadges } from '@/features/publishing';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 
@@ -45,8 +45,9 @@ export function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVer
                 />
               </div>
             </Td>
-            <Td className="py-1.5 text-right">
-              <VersionActions flow={flow} version={version} versions={versions} />
+            <Td className="py-1.5 text-right whitespace-nowrap">
+              <CompareLink flow={flow} version={version} versions={versions} />
+              <VersionActions flow={flow} version={version} versions={versions} hasCompareLink />
             </Td>
           </Tr>
         ))}

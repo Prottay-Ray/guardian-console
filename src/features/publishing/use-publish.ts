@@ -20,6 +20,8 @@ export interface PublishStart {
   environmentId?: number;
   /** The setting to change. */
   setting?: FlowSetting;
+  /** What ran before and should run again, with the same audiences and mode. */
+  restore?: PublicationState;
 }
 
 /** Why the last attempt was refused, when someone else published in the meantime. */
@@ -34,13 +36,15 @@ interface PublishOptions {
   onPublished: (flow: Flow, setting: FlowSetting | undefined, isNewVersion: boolean) => void;
 }
 
-function initialInput({ versionId, environmentId, setting }: PublishStart): PublishInput {
+function initialInput(start: PublishStart): PublishInput {
+  const { versionId, environmentId, setting, restore } = start;
+  const audienceIds = (restore ?? setting)?.audienceIds ?? [];
   return {
-    versionId: versionId ?? setting?.versionId ?? null,
+    versionId: versionId ?? restore?.versionId ?? setting?.versionId ?? null,
     environmentId: environmentId ?? setting?.environmentId ?? null,
-    isForAudiences: Boolean(setting?.audienceIds.length),
-    audienceIds: setting?.audienceIds ?? [],
-    mode: null,
+    isForAudiences: audienceIds.length > 0,
+    audienceIds,
+    mode: restore?.enforcementMode ?? null,
     comment: '',
     editingId: setting?.id ?? null,
   };

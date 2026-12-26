@@ -59,6 +59,7 @@ beforeEach(() => {
       ]),
     ),
     get('/flows/3/versions/8', { version: flowVersion({ id: 8 }), graph: bookingFlow() }),
+    get('/flows/3/publications', page([])),
     http.get(api('/environments/:id/audiences'), () =>
       HttpResponse.json({ audienceIds: ['team-a', 'team-b'] }),
     ),
@@ -175,6 +176,10 @@ describe('publishing a version', () => {
     expect(review.getByText('Version 1')).toBeInTheDocument();
     expect(review.getByText('Version 2')).toBeInTheDocument();
     expect(review.getByText(/Guardian will block requests/)).toBeInTheDocument();
+    const facts = within(review.getByRole('region', { name: 'Before you publish' }));
+    expect(await facts.findByText(/^No instance of .*, so nothing is checked yet$/)).toBeVisible();
+    expect(await facts.findByText('Not yet in another environment')).toBeVisible();
+    expect(facts.getByText('This version was never in Monitor here')).toBeVisible();
     await click('Publish to Production');
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({

@@ -28,8 +28,8 @@ export function DownloadDialog({ flow, version, onClose }: DownloadDialogProps) 
     <Dialog
       open
       onOpenChange={onClose}
-      title={`Download version ${version.version} for tests`}
-      description="With this file, the tests of an application check its requests without a guardian-server."
+      title={`Export version ${version.version} as a file`}
+      description="Import it into another project or another Guardian, or test your application with it."
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
@@ -40,7 +40,7 @@ export function DownloadDialog({ flow, version, onClose }: DownloadDialogProps) 
               download.mutate();
             }}
           >
-            Download
+            Export
           </Button>
         </>
       }
@@ -48,8 +48,8 @@ export function DownloadDialog({ flow, version, onClose }: DownloadDialogProps) 
       <div className="flex flex-col gap-4">
         <PublishFailure error={download.error} flow={flow} versionId={version.id} />
         <p>
-          Put it into <code className="font-mono text-xs">src/test/resources/flows/</code> of the
-          application.{' '}
+          For tests without a guardian-server, put it into{' '}
+          <code className="font-mono text-xs">src/test/resources/flows/</code> of the application.{' '}
           <a href={DOCS} target="_blank" rel="noreferrer" className={textLink()}>
             How to test with it
           </a>

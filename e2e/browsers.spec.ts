@@ -36,18 +36,18 @@ test('the audit log can be limited to some days', { tag: '@every-browser' }, asy
   await expect(log).toContainText('finalized version 1');
 });
 
-test('a version can be downloaded for tests', { tag: '@every-browser' }, async ({ page }) => {
+test('a version can be exported as a file', { tag: '@every-browser' }, async ({ page }) => {
   const api = new TestApi(page);
   const service = await api.createService(unique('file'));
   const name = unique('Flow file');
   const version = await api.createFinalized(name, flowFor(service.id));
   await page.goto(`/flows/${version.flowId}/versions/${version.id}`);
   await page.getByRole('button', { name: 'Actions for version 1' }).click();
-  await page.getByRole('menuitem', { name: 'Download for tests' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Download version 1 for tests' });
+  await page.getByRole('menuitem', { name: 'Export as a file' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Export version 1 as a file' });
   await expect(dialog).toContainText('src/test/resources/flows/');
   const download = page.waitForEvent('download');
-  await dialog.getByRole('button', { name: 'Download' }).click();
+  await dialog.getByRole('button', { name: 'Export' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe(`${name.toLowerCase().replace(/ /g, '-')}.json`);
   const text = await readFile(await file.path(), 'utf8');

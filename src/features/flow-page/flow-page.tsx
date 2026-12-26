@@ -148,6 +148,7 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
       content: (
         <PublishHistory
           flow={flow}
+          versions={versions}
           environmentId={environment}
           onEnvironmentChange={(next) => show({ tab: 'history', environment: next })}
         />
