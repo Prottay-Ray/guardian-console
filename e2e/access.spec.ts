@@ -85,6 +85,8 @@ test('losing access while editing keeps the work on the screen', async ({ page, 
   await guest.getByRole('button', { name: 'New version' }).click();
   const builder = new Builder(guest);
   await builder.select('Create booking');
+  // The check of the flow would find out about the access before the change does.
+  await expect(guest.getByRole('button', { name: 'No problems' })).toBeVisible();
 
   await api.giveAccess(`/flows/${flowId}`, account.user, 'VIEWER');
   await builder.field('Name').fill('First change');

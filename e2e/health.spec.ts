@@ -35,7 +35,7 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
   await test.step('it reports, and no request came yet', async () => {
     await instance.report();
     await expect(runs).toContainText('No request yet at any stage', shows);
-    await expect(runs).not.toContainText('Nothing is known');
+    await expect(runs).not.toContainText('Nothing is known', shows);
   });
 
   await test.step('a stage fits nothing, and storage is missing: every page says so', async () => {
@@ -62,6 +62,19 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
     await expect(dialog).toContainText('Version 1 does not work completely in Development');
     await dialog.getByRole('button', { name: 'Back' }).click();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  await test.step('the editor says it at the stage, without calling the draft wrong', async () => {
+    await page.goto(flowPage);
+    await page.getByRole('button', { name: 'New version' }).click();
+    const canvas = page.getByRole('main');
+    await expect(canvas.getByText('Does not work', { exact: true })).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'No problems' })).toBeVisible();
+    await canvas.getByText('Verify payment', { exact: true }).click();
+    const settings = page.getByRole('complementary', { name: 'Settings' });
+    await expect(settings).toContainText(
+      'This stage does not work in Development, where version 1 runs',
+    );
   });
 
   await test.step('everything works, and has had requests', async () => {
