@@ -42,6 +42,7 @@ export function bookingFlow(): FlowGraph {
     changes as NonNullable<Stage['identifier']>;
   return {
     contextPropagationEnabled: true,
+    sharesRequests: false,
     stages: [
       stage(create, 'Create booking', '/bookings', {
         storagePolicy: 'CLIENT',

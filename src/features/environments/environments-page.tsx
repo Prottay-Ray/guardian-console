@@ -7,12 +7,14 @@ import type { Environment, EnvironmentType } from '@/api/types';
 import { CreateDialog } from '@/components/details-form';
 import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/components/ui/page';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { TextButton } from '@/components/ui/text-link';
 import { textFor } from '@/lib/known';
 import { EnvironmentDrawer } from './environment-drawer';
+import { ProtectionSwitch } from './protection-switch';
 import { environmentsQuery, refreshEnvironments } from './queries';
 
 const TYPES: Record<EnvironmentType, string> = {
@@ -22,7 +24,6 @@ const TYPES: Record<EnvironmentType, string> = {
 };
 
 export function EnvironmentsPage() {
-  const queryClient = useQueryClient();
   const environments = useQuery(environmentsQuery);
   const [isAdding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -40,24 +41,32 @@ export function EnvironmentsPage() {
       <QueryPanel query={environments}>
         {(items) => <EnvironmentTable environments={items} onOpen={setOpenId} />}
       </QueryPanel>
-      {isAdding && (
-        <CreateDialog
-          title="Add a staging environment"
-          description="Teams try out flows here before they reach Production. Services need a credential for it."
-          submitLabel="Add environment"
-          placeholder="Staging EU"
-          create={async (values) => {
-            const added = await environmentsApi.create(values);
-            await refreshEnvironments(queryClient);
-            toast.success(`${added.name} added`);
-          }}
-          onClose={() => setAdding(false)}
-        />
-      )}
+      {isAdding && <AddDialog onClose={() => setAdding(false)} />}
       {open && (
         <EnvironmentDrawer key={open.id} environment={open} onClose={() => setOpenId(null)} />
       )}
     </Page>
+  );
+}
+
+function AddDialog({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [isProtected, setProtected] = useState(false);
+  return (
+    <CreateDialog
+      title="Add a staging environment"
+      description="Teams try out flows here before they reach Production. Services need a credential for it."
+      submitLabel="Add environment"
+      placeholder="Staging EU"
+      create={async (values) => {
+        const added = await environmentsApi.create({ ...values, protected: isProtected });
+        await refreshEnvironments(queryClient);
+        toast.success(`${added.name} added`);
+      }}
+      onClose={onClose}
+    >
+      <ProtectionSwitch checked={isProtected} onChange={setProtected} />
+    </CreateDialog>
   );
 }
 
@@ -88,7 +97,12 @@ function EnvironmentTable({ environments, onOpen }: EnvironmentTableProps) {
               <p className="line-clamp-2 break-words text-muted">{environment.description}</p>
             )}
           </Td>
-          <Td label="Type">{textFor(TYPES, environment.type)}</Td>
+          <Td label="Type">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {textFor(TYPES, environment.type)}
+              {environment.protected && <Badge>Protected</Badge>}
+            </span>
+          </Td>
           <Td label="Status">
             <StatusBadge status={environment.status} />
           </Td>

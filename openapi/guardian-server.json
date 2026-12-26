@@ -658,18 +658,18 @@
       },
       "ConnectorConfigurationResponse": {
         "properties": {
-          "fromStageId": {
-            "format": "int64",
-            "type": "integer"
+          "fromStageKey": {
+            "format": "uuid",
+            "type": "string"
           },
-          "toStageId": {
-            "format": "int64",
-            "type": "integer"
+          "toStageKey": {
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [
-          "fromStageId",
-          "toStageId"
+          "fromStageKey",
+          "toStageKey"
         ],
         "type": "object"
       },
@@ -737,6 +737,10 @@
             "maxLength": 128,
             "minLength": 0,
             "type": "string"
+          },
+          "protected": {
+            "description": "Whether only managers and administrators change what runs there. False when missing",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1230,7 +1234,7 @@
             "type": "string"
           },
           "flowCount": {
-            "description": "How many flows there are in total",
+            "description": "How many there are in total",
             "format": "int64",
             "type": "integer"
           },
@@ -1311,6 +1315,10 @@
           "name": {
             "type": "string"
           },
+          "protected": {
+            "description": "Whether only managers and administrators change what runs there. Always true for Production",
+            "type": "boolean"
+          },
           "status": {
             "enum": [
               "ACTIVE",
@@ -1333,6 +1341,7 @@
           "id",
           "modifiedAt",
           "name",
+          "protected",
           "status",
           "type"
         ],
@@ -1370,6 +1379,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "mixesTextAndNumber": {
+            "description": "It compares or joins a text with a number. They are never equal, and joining them fails. The way out is string(…) around the number",
+            "type": "boolean"
+          },
           "reads": {
             "items": {
               "$ref": "#/components/schemas/ExpressionRead"
@@ -1393,6 +1406,7 @@
         },
         "required": [
           "end",
+          "mixesTextAndNumber",
           "reads",
           "result",
           "start"
@@ -1451,22 +1465,27 @@
           },
           "previousVersionId": {
             "description": "What new runs use until then, and afterwards if the published version cannot be used",
-            "format": "int64",
+            "format": "uuid",
             "type": [
-              "integer",
+              "string",
               "null"
             ]
           },
-          "publishedVersionId": {
-            "description": "Not among the version IDs when this version no longer includes the calling service",
+          "projectId": {
+            "description": "Flows only share requests with flows of the same project",
             "format": "int64",
             "type": "integer"
+          },
+          "publishedVersionId": {
+            "description": "Not among the version IDs when this version no longer includes the calling service",
+            "format": "uuid",
+            "type": "string"
           },
           "versionIds": {
             "description": "The versions that a run can still use and that include the calling service, newest first",
             "items": {
-              "format": "int64",
-              "type": "integer"
+              "format": "uuid",
+              "type": "string"
             },
             "type": "array"
           }
@@ -1478,6 +1497,7 @@
           "id",
           "name",
           "previousVersionId",
+          "projectId",
           "publishedVersionId",
           "versionIds"
         ],
@@ -1496,6 +1516,10 @@
           "contextPropagationEnabled": {
             "type": "boolean"
           },
+          "sharesRequests": {
+            "description": "Whether another enforced flow of the same project can allow a request for which this flow has no run. False when missing",
+            "type": "boolean"
+          },
           "stages": {
             "items": {
               "$ref": "#/components/schemas/StageNode"
@@ -1508,6 +1532,7 @@
         "required": [
           "connectors",
           "contextPropagationEnabled",
+          "sharesRequests",
           "stages"
         ],
         "type": "object"
@@ -1523,6 +1548,10 @@
             "type": "array"
           },
           "contextPropagationEnabled": {
+            "type": "boolean"
+          },
+          "sharesRequests": {
+            "description": "Whether another enforced flow of the same project can allow a request for which this flow has no run. False when missing",
             "type": "boolean"
           },
           "stages": {
@@ -1583,6 +1612,22 @@
           "status",
           "title",
           "warnings"
+        ],
+        "type": "object"
+      },
+      "FlowReference": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -1659,10 +1704,18 @@
               "$ref": "#/components/schemas/ServiceRolloutResponse"
             },
             "type": "array"
+          },
+          "stages": {
+            "description": "One entry for each setting and each stage of its version, in the order of the flow",
+            "items": {
+              "$ref": "#/components/schemas/StageActivityResponse"
+            },
+            "type": "array"
           }
         },
         "required": [
-          "items"
+          "items",
+          "stages"
         ],
         "type": "object"
       },
@@ -1793,13 +1846,21 @@
           "contextPropagationEnabled": {
             "type": "boolean"
           },
-          "flowId": {
-            "format": "int64",
-            "type": "integer"
-          },
           "flowVersionId": {
-            "format": "int64",
-            "type": "integer"
+            "description": "Random, and never used for another version",
+            "format": "uuid",
+            "type": "string"
+          },
+          "requires": {
+            "description": "Names of the rules that an SDK has to know to check this version. An SDK that does not know one cannot use the version",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sharesRequests": {
+            "description": "Whether another enforced flow of the same project can allow a request for which this flow has no run",
+            "type": "boolean"
           },
           "stages": {
             "items": {
@@ -1815,8 +1876,9 @@
         "required": [
           "connectors",
           "contextPropagationEnabled",
-          "flowId",
           "flowVersionId",
+          "requires",
+          "sharesRequests",
           "stages",
           "version"
         ],
@@ -2013,6 +2075,66 @@
         },
         "required": [
           "file"
+        ],
+        "type": "object"
+      },
+      "InstanceProblemResponse": {
+        "properties": {
+          "code": {
+            "description": "SERVER_STORAGE_MISSING: the stage needs server-side storage, and the instances have none. STAGE_UNHANDLED: the matcher of the stage fits no handler of the application. Without a stage, why the instances cannot use the version: NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID, VERSION_INVALID, or another code of a later SDK",
+            "example": "STAGE_UNHANDLED",
+            "type": "string"
+          },
+          "instances": {
+            "description": "How many connected instances say so",
+            "format": "int32",
+            "type": "integer"
+          },
+          "stageKey": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stageName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "instances",
+          "stageKey",
+          "stageName"
+        ],
+        "type": "object"
+      },
+      "InstanceStateRequest": {
+        "properties": {
+          "serverSideStorage": {
+            "description": "The type of the server-side storage that is set up for runs, also while it is down. Null for none. The server does not have to know the type",
+            "example": "REDIS",
+            "pattern": "[A-Z][A-Z0-9_]{0,63}",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "versions": {
+            "description": "The publishedVersionId of every flow, also before effectiveAt, and previousVersionId while new runs use it. When there are more, those with a problem first",
+            "items": {
+              "$ref": "#/components/schemas/VersionStateRequest"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "versions"
         ],
         "type": "object"
       },
@@ -2811,6 +2933,21 @@
         ],
         "type": "object"
       },
+      "PublicationCheckResponse": {
+        "properties": {
+          "warnings": {
+            "description": "What would not work after publishing. None of them stops it",
+            "items": {
+              "$ref": "#/components/schemas/PublicationWarningResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "warnings"
+        ],
+        "type": "object"
+      },
       "PublicationResponse": {
         "properties": {
           "after": {
@@ -2922,6 +3059,38 @@
           "enforcementMode",
           "version",
           "versionId"
+        ],
+        "type": "object"
+      },
+      "PublicationWarningResponse": {
+        "properties": {
+          "code": {
+            "description": "SERVER_STORAGE_MISSING is the only one so far",
+            "example": "SERVER_STORAGE_MISSING",
+            "type": "string"
+          },
+          "instances": {
+            "description": "How many connected instances of the service it is about",
+            "format": "int32",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "serviceId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "serviceName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "instances",
+          "message",
+          "serviceId",
+          "serviceName"
         ],
         "type": "object"
       },
@@ -3299,7 +3468,7 @@
             "type": "string"
           },
           "flowCount": {
-            "description": "How many flows there are in total",
+            "description": "How many there are in total",
             "format": "int64",
             "type": "integer"
           },
@@ -3459,10 +3628,61 @@
         ],
         "type": "object"
       },
+      "ServiceProjectResponse": {
+        "description": "A project that uses a service. Everybody who sees the service sees the names of all of them",
+        "properties": {
+          "assigned": {
+            "description": "False when only versions from before still use the service",
+            "type": "boolean"
+          },
+          "flows": {
+            "description": "The flows that check requests of the service now, as far as the caller can see them",
+            "items": {
+              "$ref": "#/components/schemas/FlowReference"
+            },
+            "type": "array"
+          },
+          "hasHiddenFlows": {
+            "description": "Whether there are more such flows, which the caller cannot see",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "visible": {
+            "description": "Whether the caller can open the project",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assigned",
+          "flows",
+          "hasHiddenFlows",
+          "id",
+          "name",
+          "visible"
+        ],
+        "type": "object"
+      },
       "ServiceRolloutResponse": {
         "properties": {
           "connectedInstances": {
             "description": "Connected instances that this setting is for",
+            "format": "int32",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/InstanceProblemResponse"
+            },
+            "type": "array"
+          },
+          "reportingInstances": {
+            "description": "How many connected instances told the server their state lately. About the others, nothing is known, so no problem does not mean that all is well",
             "format": "int32",
             "type": "integer"
           },
@@ -3485,10 +3705,101 @@
         },
         "required": [
           "connectedInstances",
+          "problems",
+          "reportingInstances",
           "serviceId",
           "serviceName",
           "settingId",
           "updatedInstances"
+        ],
+        "type": "object"
+      },
+      "ServiceStillDeliveredProblem": {
+        "properties": {
+          "code": {
+            "enum": [
+              "SERVICE_STILL_DELIVERED"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "description": "An explanation for people, which can change",
+            "type": "string"
+          },
+          "instance": {
+            "description": "The path of the request",
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "description": "Always about:blank, so tell errors by the code",
+            "type": "string"
+          },
+          "versionCount": {
+            "description": "How many there are in total",
+            "format": "int64",
+            "type": "integer"
+          },
+          "versions": {
+            "description": "Some of the versions that runs still use",
+            "items": {
+              "properties": {
+                "deliveredUntil": {
+                  "description": "Nothing needs the version after this time",
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "environmentId": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "environmentName": {
+                  "type": "string"
+                },
+                "flowId": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "flowName": {
+                  "type": "string"
+                },
+                "version": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "status",
+          "title",
+          "versionCount",
+          "versions"
+        ],
+        "type": "object"
+      },
+      "ServiceUsageResponse": {
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceProjectResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "projects"
         ],
         "type": "object"
       },
@@ -3564,6 +3875,44 @@
         ],
         "type": "object"
       },
+      "StageActivityResponse": {
+        "properties": {
+          "lastRequestAt": {
+            "description": "When an instance last reported a request to the stage in this environment, to about 5 minutes. Null when none did in the last 90 days",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serviceId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "settingId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "stageKey": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stageName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lastRequestAt",
+          "serviceId",
+          "settingId",
+          "stageKey",
+          "stageName"
+        ],
+        "type": "object"
+      },
       "StageChangeResponse": {
         "properties": {
           "changedFields": {
@@ -3602,24 +3951,18 @@
               "null"
             ]
           },
-          "id": {
-            "format": "int64",
-            "type": "integer"
-          },
           "identifier": {
-            "$ref": "#/components/schemas/IdentifierSpec"
+            "$ref": "#/components/schemas/IdentifierSpec",
+            "description": "Without requestMatcher and lookupParams for a stage of another service"
           },
           "name": {
             "type": "string"
-          },
-          "serviceId": {
-            "format": "int64",
-            "type": "integer"
           },
           "serviceName": {
             "type": "string"
           },
           "stageKey": {
+            "description": "Identifies the stage in its version. Another version can have the same key",
             "format": "uuid",
             "type": "string"
           },
@@ -3641,27 +3984,19 @@
               "null"
             ]
           },
-          "type": {
-            "enum": [
-              "API"
-            ],
-            "type": "string"
-          },
           "validator": {
-            "$ref": "#/components/schemas/ValidatorSpec"
+            "$ref": "#/components/schemas/ValidatorSpec",
+            "description": "Without requestValidator and responseValidator for a stage of another service"
           }
         },
         "required": [
           "contextWhitelist",
-          "id",
           "identifier",
           "name",
-          "serviceId",
           "serviceName",
           "stageKey",
           "storagePolicy",
           "ttlMs",
-          "type",
           "validator"
         ],
         "type": "object"
@@ -4308,6 +4643,10 @@
             "pattern": ".*\\S.*",
             "type": "string"
           },
+          "protected": {
+            "description": "Whether only managers and administrators change what runs there",
+            "type": "boolean"
+          },
           "status": {
             "enum": [
               "ACTIVE",
@@ -4374,6 +4713,10 @@
             "maxLength": 2000,
             "minLength": 0,
             "type": "string"
+          },
+          "evenIfDelivered": {
+            "description": "Deactivates the service although runs of earlier versions still use it",
+            "type": "boolean"
           },
           "status": {
             "enum": [
@@ -4845,9 +5188,21 @@
               "null"
             ]
           },
+          "randomId": {
+            "description": "How SDKs, their logs and runs name this version. Null for a draft, which gets one when it is finalized",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "revision": {
             "format": "int64",
             "type": "integer"
+          },
+          "sharesRequests": {
+            "description": "Whether another enforced flow of the same project can allow a request for which this flow has no run",
+            "type": "boolean"
           },
           "status": {
             "enum": [
@@ -4873,9 +5228,52 @@
           "modifiedBy",
           "modifiedByAgent",
           "modifiedByName",
+          "randomId",
           "revision",
+          "sharesRequests",
           "status",
           "version"
+        ],
+        "type": "object"
+      },
+      "VersionStateRequest": {
+        "properties": {
+          "flowVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "matchedStageKeys": {
+            "description": "Stages of the calling service whose matcher was true for a request since the last report",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          },
+          "problem": {
+            "description": "Why the instance cannot use the version. Null when it can. NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID or VERSION_INVALID, and a later SDK can have others",
+            "example": "RULE_UNKNOWN",
+            "pattern": "[A-Z][A-Z_]{0,63}",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unhandledStageKeys": {
+            "description": "Stages of the calling service that certainly fit no handler of the application",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "flowVersionId"
         ],
         "type": "object"
       },
@@ -5310,7 +5708,7 @@
         ]
       },
       "post": {
-        "description": "The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production.",
+        "description": "The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production and other protected environments.",
         "operationId": "createAgentToken",
         "requestBody": {
           "content": {
@@ -8126,7 +8524,7 @@
         ]
       },
       "patch": {
-        "description": "Only the description of Development and Production can change.",
+        "description": "Only the description of Development and Production can change. An environment with settings for audiences cannot become protected.",
         "operationId": "updateEnvironment",
         "parameters": [
           {
@@ -8818,9 +9216,125 @@
         ]
       }
     },
+    "/api/v1/flows/{flowId}/environments/{environmentId}/publication-check": {
+      "get": {
+        "description": "Leave audienceIds empty for the whole environment. Does not check the version itself.",
+        "operationId": "checkPublication",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "environmentId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "versionId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "audienceIds",
+            "required": false,
+            "schema": {
+              "default": [],
+              "items": {
+                "pattern": "[A-Za-z0-9._:-]{1,128}",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "minItems": 0,
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationCheckResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Say what connected instances could not do with a version, before it is published",
+        "tags": [
+          "Connected instances"
+        ]
+      }
+    },
     "/api/v1/flows/{flowId}/environments/{environmentId}/rollout": {
       "get": {
-        "description": "Ask again every few seconds after a change until all connected instances have it.",
+        "description": "Ask again every few seconds after a change until all connected instances have it. Also says what their problems with the flow are, and when each stage last got a request.",
         "operationId": "getFlowRollout",
         "parameters": [
           {
@@ -8904,7 +9418,7 @@
             "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
-        "summary": "Say how many instances already have the current settings of a flow",
+        "summary": "Say how many instances already have the current settings of a flow, and what does not work",
         "tags": [
           "Connected instances"
         ]
@@ -9034,25 +9548,6 @@
               }
             },
             "description": "Unprocessable Content: `NOTHING_ENABLED`, `FLOW_INVALID`"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too Many Requests: `SERVER_BUSY`",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait after `SERVER_BUSY`",
-                "schema": {
-                  "format": "int32",
-                  "type": "integer"
-                }
-              }
-            }
           },
           "503": {
             "content": {
@@ -9205,25 +9700,6 @@
               }
             },
             "description": "Unprocessable Content: `NOTHING_ENABLED`, `FLOW_INVALID`"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too Many Requests: `SERVER_BUSY`",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait after `SERVER_BUSY`",
-                "schema": {
-                  "format": "int32",
-                  "type": "integer"
-                }
-              }
-            }
           },
           "503": {
             "content": {
@@ -11661,6 +12137,7 @@
     },
     "/api/v1/projects/{projectId}/services/{serviceId}": {
       "delete": {
+        "description": "Only administrators can do this. While runs of earlier versions still need the service, it is refused unless `evenIfDelivered` is true.",
         "operationId": "removeServiceFromProject",
         "parameters": [
           {
@@ -11679,6 +12156,16 @@
             "schema": {
               "format": "int64",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Removes the service although runs of earlier versions still use it",
+            "in": "query",
+            "name": "evenIfDelivered",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],
@@ -11743,12 +12230,15 @@
                     },
                     {
                       "$ref": "#/components/schemas/ServiceInUseProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ServiceStillDeliveredProblem"
                     }
                   ]
                 }
               }
             },
-            "description": "Conflict: `CONFLICT`, `SERVICE_IN_USE`"
+            "description": "Conflict: `CONFLICT`, `SERVICE_IN_USE`, `SERVICE_STILL_DELIVERED`"
           },
           "503": {
             "content": {
@@ -11767,6 +12257,7 @@
         ]
       },
       "put": {
+        "description": "Only administrators can do this, because a flow can block requests of its services.",
         "operationId": "assignServiceToProject",
         "parameters": [
           {
@@ -11868,7 +12359,7 @@
     },
     "/api/v1/services": {
       "get": {
-        "description": "With `projectId`, only the ones that flows of this project may use.",
+        "description": "Members see those of the projects and flows they were added to. With `projectId`, only the ones that flows of this project may use.",
         "operationId": "listServices",
         "parameters": [
           {
@@ -12144,7 +12635,7 @@
         ]
       },
       "patch": {
-        "description": "A service cannot be deactivated while a flow that uses it is on.",
+        "description": "A service cannot be deactivated while a flow that uses it is on. While runs of earlier versions still need it, that is refused unless `evenIfDelivered` is true.",
         "operationId": "updateService",
         "parameters": [
           {
@@ -12235,12 +12726,15 @@
                     },
                     {
                       "$ref": "#/components/schemas/ServiceInUseProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ServiceStillDeliveredProblem"
                     }
                   ]
                 }
               }
             },
-            "description": "Conflict: `CONFLICT`, `SERVICE_IN_USE`"
+            "description": "Conflict: `CONFLICT`, `SERVICE_IN_USE`, `SERVICE_STILL_DELIVERED`"
           },
           "503": {
             "content": {
@@ -12254,6 +12748,89 @@
           }
         },
         "summary": "Change a service",
+        "tags": [
+          "Services"
+        ]
+      }
+    },
+    "/api/v1/services/{id}/usage": {
+      "get": {
+        "description": "Names all of them, but only those of their flows that the caller can see.",
+        "operationId": "getServiceUsage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUsageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `UNAUTHENTICATED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden: `NETWORK_NOT_ALLOWED`"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found: `NOT_FOUND`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "summary": "Say which projects use a service",
         "tags": [
           "Services"
         ]
@@ -13590,7 +14167,7 @@
     },
     "/sdk/v1/flow-versions": {
       "get": {
-        "description": "Returns the versions with these IDs. A version never changes, so ask for it once. An ID that is not, or no longer, among the versionIds of the caller is left out. Pull the settings again in that case.",
+        "description": "Returns the versions with these IDs. A version never changes, so ask for it once. An ID that is not, or no longer, among the versionIds of the caller is left out. Pull the settings again in that case. The stages of other services come without the expressions that only their own service evaluates.",
         "operationId": "pullFlowVersions",
         "parameters": [
           {
@@ -13599,8 +14176,8 @@
             "required": true,
             "schema": {
               "items": {
-                "format": "int64",
-                "type": "integer"
+                "format": "uuid",
+                "type": "string"
               },
               "maxItems": 100,
               "minItems": 1,
@@ -13663,7 +14240,7 @@
     },
     "/sdk/v1/flows": {
       "get": {
-        "description": "Returns the setting of each flow for the environment of the credential, and for the audience in X-Audience-ID when it has its own. New runs use the published version from effectiveAt on, and previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock.\n\nversionIds are the versions that a run can still use. A run ends at the latest 30 days after it started, so a version is listed for 31 days after new runs stopped using it. Load each of them once.\n\nSend the ETag as If-None-Match to receive 304 when nothing changed. Time passing changes it only when a version is no longer listed.",
+        "description": "Returns the setting of each flow for the environment of the credential, and for the audience in X-Audience-ID when it has its own. New runs use the published version from effectiveAt on, and previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock.\n\nversionIds are the versions that a run can still use. They are random, so also after the database was restored, no ID belongs to another version. A run ends at the latest 30 days after it started, so a version is listed for 31 days after new runs stopped using it. Load each of them once.\n\nSend the ETag as If-None-Match to receive 304 when nothing changed. Time passing changes it only when a version is no longer listed.",
         "operationId": "pullFlows",
         "responses": {
           "200": {
@@ -13703,6 +14280,86 @@
           }
         ],
         "summary": "Pull the settings of the flows that involve the calling service",
+        "tags": [
+          "SDK"
+        ]
+      }
+    },
+    "/sdk/v1/instance-state": {
+      "post": {
+        "description": "Send it after a change of the settings or of the state, and otherwise every 5 minutes. It replaces the last report of this instance, except for matchedStageKeys, which add up. After 15 minutes without a report, the server knows nothing about the instance any more.\nNothing in an application may wait for this request or fail with it. Never send a value of a request or anything about a user. Versions and stages that the caller does not have are ignored.",
+        "operationId": "reportInstanceState",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstanceStateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestProblem"
+                }
+              }
+            },
+            "description": "Bad Request: `INVALID_REQUEST`"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized: `SDK_AUTHENTICATION_FAILED`"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessDeniedProblem"
+                }
+              }
+            },
+            "description": "Forbidden: `ACCESS_DENIED`"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict: `CONFLICT`"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
+          }
+        },
+        "security": [
+          {
+            "sdkSignature": []
+          }
+        ],
+        "summary": "Say what works in the calling instance and which stages got requests",
         "tags": [
           "SDK"
         ]

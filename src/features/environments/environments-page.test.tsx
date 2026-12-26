@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
 import { background, get, openPage } from '@/test/app';
-import { user } from '@/test/records';
+import { environment, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -47,4 +47,43 @@ it('names the flows that still run in an environment', async () => {
     'href',
     '/flows/3?tab=environments',
   );
+});
+
+it('protects a new staging environment when asked to', async () => {
+  signInAsAdmin();
+  let sent: unknown;
+  server.use(
+    http.post(api('/environments'), async ({ request }) => {
+      sent = await request.json();
+      return HttpResponse.json(environment({ id: 4, name: 'Live EU', type: 'STAGING' }));
+    }),
+  );
+  openPage('/environments');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add staging environment' }));
+  const dialog = within(screen.getByRole('dialog'));
+  await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), 'Live EU');
+  await userEvent.click(dialog.getByRole('switch', { name: 'Protect it like Production' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Add environment' }));
+  await waitFor(() => expect(sent).toEqual({ name: 'Live EU', description: '', protected: true }));
+});
+
+it('names the flows whose settings for audiences stand in the way of protecting', async () => {
+  signInAsAdmin();
+  server.use(
+    http.patch(api('/environments/2'), () =>
+      problem(409, 'ENVIRONMENT_IN_USE', {
+        flows: [{ id: 3, name: 'Booking checkout' }],
+        flowCount: 1,
+      }),
+    ),
+  );
+  openPage('/environments');
+  const row = await screen.findByRole('row', { name: /^Production/ });
+  expect(within(row).getByText('Protected')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Staging' }));
+  const drawer = within(await screen.findByRole('dialog', { name: 'Staging' }));
+  await userEvent.click(drawer.getByRole('switch', { name: 'Protect it like Production' }));
+  expect(await drawer.findByText(/^A flow has settings for audiences here/)).toBeInTheDocument();
+  expect(drawer.getByRole('link', { name: 'Booking checkout' })).toBeInTheDocument();
+  expect(drawer.getByRole('switch')).not.toBeChecked();
 });

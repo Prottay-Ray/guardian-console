@@ -16,7 +16,6 @@ import type {
   ServiceConnection,
   ServiceConnections,
   ServiceInstance,
-  ServiceRollout,
   User,
 } from '@/api/types';
 
@@ -66,6 +65,8 @@ export function flowVersion(changes: Partial<FlowVersion> = {}): FlowVersion {
     revision: 0,
     status: 'FINALIZED',
     contextPropagationEnabled: true,
+    sharesRequests: false,
+    randomId: '7a000000-0000-4000-8000-000000000001',
     createdBy: 2,
     createdByName: 'Asha Admin',
     modifiedBy: 2,
@@ -118,6 +119,7 @@ export function environment(changes: Partial<Environment> = {}): Environment {
     name: 'Development',
     description: null,
     type: 'DEVELOPMENT',
+    protected: false,
     status: 'ACTIVE',
     createdAt: CREATED,
     modifiedAt: CREATED,
@@ -129,7 +131,7 @@ export function environment(changes: Partial<Environment> = {}): Environment {
 export const ENVIRONMENTS: Environment[] = [
   environment(),
   environment({ id: 2, name: 'Staging', type: 'STAGING' }),
-  environment({ id: 3, name: 'Production', type: 'PRODUCTION' }),
+  environment({ id: 3, name: 'Production', type: 'PRODUCTION', protected: true }),
 ];
 
 export function project(changes: Partial<Project> = {}): Project {
@@ -274,18 +276,6 @@ export function instance(changes: Partial<ServiceInstance> = {}): ServiceInstanc
     credentialId: 1,
     sdkName: 'guardian-java-sdk',
     sdkVersion: '1.0.0',
-    ...changes,
-  };
-}
-
-/** How far one setting has arrived at one service. */
-export function serviceRollout(changes: Partial<ServiceRollout> = {}): ServiceRollout {
-  return {
-    settingId: 11,
-    serviceId: 5,
-    serviceName: 'booking-service',
-    connectedInstances: 2,
-    updatedInstances: 2,
     ...changes,
   };
 }

@@ -3,12 +3,13 @@ import type {
   EnforcementMode,
   Flow,
   FlowListRequest,
+  FlowRollout,
   FlowSetting,
   FlowStatus,
   FlowVersion,
   Page,
   Publication,
-  ServiceRollout,
+  PublicationWarning,
   VersionDetail,
   VersionDiff,
 } from '../types';
@@ -45,12 +46,24 @@ export const flowsApi = {
       path: { flowId },
       query: { ...page },
     }),
-  /** One entry for each setting in the environment and each service in its version. */
+  /** Entries for each setting in the environment, with each service and each stage of its version. */
   getRollout: (flowId: number, environmentId: number) =>
-    request<{ items: ServiceRollout[] }>(
+    request<FlowRollout>('GET', '/api/v1/flows/{flowId}/environments/{environmentId}/rollout', {
+      path: { flowId, environmentId },
+    }),
+  /** What connected instances could not do with a version. None of it stops publishing. */
+  checkPublication: (
+    flowId: number,
+    environmentId: number,
+    version: { versionId: number; audienceIds: readonly string[] },
+  ) =>
+    request<{ warnings: PublicationWarning[] }>(
       'GET',
-      '/api/v1/flows/{flowId}/environments/{environmentId}/rollout',
-      { path: { flowId, environmentId } },
+      '/api/v1/flows/{flowId}/environments/{environmentId}/publication-check',
+      {
+        path: { flowId, environmentId },
+        query: { versionId: version.versionId, audienceIds: [...version.audienceIds] },
+      },
     ),
   listVersions: (flowId: number, page: PageRequest) =>
     request<Page<FlowVersion>>('GET', '/api/v1/flows/{flowId}/versions', {

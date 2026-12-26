@@ -20,6 +20,9 @@ export type ServiceConnections = Schemas['ServiceConnectionsResponse'];
 export type ServiceConnection = ServiceConnections['items'][number];
 /** One running copy of a service. Administrators can see from which address it connects. */
 export type ServiceInstance = Schemas['ServiceInstanceResponse'];
+/** All projects that use a service, and those of their flows that the caller may see. */
+export type ServiceUsage = Schemas['ServiceUsageResponse'];
+export type ServiceUser = ServiceUsage['projects'][number];
 export type Credential = Schemas['CredentialResponse'];
 export type CredentialStatus = Credential['status'];
 /** What the secrets of credentials are encrypted with. Only its ID ever leaves the server. */
@@ -69,8 +72,19 @@ export type Flow = Schemas['FlowResponse'];
 export type FlowStatus = Flow['status'];
 /** What a flow does in an environment. No `audienceIds` means the whole environment. */
 export type FlowSetting = Schemas['FlowSettingResponse'];
-/** How many connected instances of a service already have a setting as it is now. */
+/** Where the settings of a flow in one environment have arrived, and what does not work there. */
+export type FlowRollout = Schemas['FlowRolloutResponse'];
+/**
+ * How many connected instances of a service already have a setting as it is now. Nothing is known about
+ * those that are connected but do not report, so no problem does not mean that all is well.
+ */
 export type ServiceRollout = Schemas['ServiceRolloutResponse'];
+/** Without a stage, it is about the whole version. A newer SDK can send other codes. */
+export type InstanceProblem = Schemas['InstanceProblemResponse'];
+/** `lastRequestAt` is `null` when no request came in the last 90 days. */
+export type StageActivity = Schemas['StageActivityResponse'];
+/** Something that connected instances could not do with a version. */
+export type PublicationWarning = Schemas['PublicationWarningResponse'];
 export type EnforcementMode = FlowSetting['enforcementMode'];
 type FlowListParameters = NonNullable<paths['/api/v1/flows']['get']['parameters']['query']>;
 /** What the list of flows can be filtered and sorted by. */

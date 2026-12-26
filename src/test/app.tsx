@@ -39,7 +39,9 @@ export function background() {
     get('/services', page([service()])),
     get('/services/:id/connections', connections()),
     get('/services/:id/environments/:environmentId/instances', { items: [] }),
-    get('/flows/:id/environments/:environmentId/rollout', { items: [] }),
+    get('/flows/:id/environments/:environmentId/rollout', { items: [], stages: [] }),
+    get('/flows/:id/environments/:environmentId/publication-check', { warnings: [] }),
+    get('/services/:id/usage', { projects: [] }),
     get('/editor-sessions', { items: [] }),
   ];
 }

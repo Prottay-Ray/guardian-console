@@ -1,0 +1,43 @@
+import type { InstanceProblem, ServiceRollout, StageActivity } from '@/api/types';
+import { KEYS } from './booking-flow';
+
+/*
+ * What the running services say about a flow, the way Guardian sends it.
+ */
+
+/** How far one setting has arrived at one service. */
+export function serviceRollout(changes: Partial<ServiceRollout> = {}): ServiceRollout {
+  return {
+    settingId: 11,
+    serviceId: 5,
+    serviceName: 'booking-service',
+    connectedInstances: 2,
+    updatedInstances: 2,
+    reportingInstances: changes.connectedInstances ?? 2,
+    problems: [],
+    ...changes,
+  };
+}
+
+/** When a stage last got a request. */
+export function stageActivity(changes: Partial<StageActivity> = {}): StageActivity {
+  return {
+    settingId: 11,
+    serviceId: 5,
+    stageKey: KEYS.create,
+    stageName: 'Create booking',
+    lastRequestAt: '2026-01-01T00:00:00Z',
+    ...changes,
+  };
+}
+
+/** One instance says that the path of a stage fits nothing in the application. */
+export function instanceProblem(changes: Partial<InstanceProblem> = {}): InstanceProblem {
+  return {
+    code: 'STAGE_UNHANDLED',
+    stageKey: KEYS.initiate,
+    stageName: 'Initiate payment',
+    instances: 1,
+    ...changes,
+  };
+}

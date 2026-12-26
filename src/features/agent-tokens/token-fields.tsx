@@ -69,7 +69,7 @@ export function TokenFields({ form, projects, onlyReads = false }: TokenFieldsPr
           <Radio
             name={rights}
             label="Read, save drafts and publish"
-            hint="As far as you can do it yourself, and never to Production."
+            hint="As far as you can do it yourself, and never to a protected environment such as Production."
             checked={!values.readOnly}
             onChange={() => set('readOnly', false)}
           />

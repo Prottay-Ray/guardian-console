@@ -34,8 +34,8 @@ export function AgentTokensPage() {
             you. An agent that signs in with the browser gets one by itself.
           </p>
           <p>
-            An agent can never change Production, accounts, access or credentials, and never delete
-            anything. The history names it beside you.
+            An agent can never change Production or another protected environment, accounts, access
+            or credentials, and never delete anything. The history names it beside you.
           </p>
         </div>
       }

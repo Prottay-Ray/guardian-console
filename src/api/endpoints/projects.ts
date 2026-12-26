@@ -29,9 +29,11 @@ export const projectsApi = {
     request<unknown>('PUT', '/api/v1/projects/{projectId}/services/{serviceId}', {
       path: { projectId, serviceId },
     }),
-  removeService: (projectId: number, serviceId: number) =>
+  /** With `evenIfDelivered`, also while runs of earlier versions still need the service. */
+  removeService: (projectId: number, serviceId: number, evenIfDelivered = false) =>
     request<unknown>('DELETE', '/api/v1/projects/{projectId}/services/{serviceId}', {
       path: { projectId, serviceId },
+      query: { evenIfDelivered: evenIfDelivered || undefined },
     }),
 };
 

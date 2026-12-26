@@ -9,6 +9,7 @@ import type {
   Service,
   ServiceConnections,
   ServiceInstance,
+  ServiceUsage,
 } from '../types';
 import type { PageRequest } from './paging';
 
@@ -17,6 +18,8 @@ export interface ServiceChanges {
   description?: string;
   credentialRotationGracePeriodMs?: number;
   status?: EntityStatus;
+  /** Deactivates it although runs of earlier versions still need it. */
+  evenIfDelivered?: boolean;
 }
 
 export const servicesApi = {
@@ -28,6 +31,8 @@ export const servicesApi = {
     request<Service>('POST', '/api/v1/services', { json: service }),
   update: (id: number, changes: ServiceChanges) =>
     request<Service>('PATCH', '/api/v1/services/{id}', { path: { id }, json: changes }),
+  getUsage: (id: number) =>
+    request<ServiceUsage>('GET', '/api/v1/services/{id}/usage', { path: { id } }),
   listCredentials: (serviceId: number, page: PageRequest) =>
     request<Page<Credential>>('GET', '/api/v1/services/{serviceId}/credentials', {
       path: { serviceId },

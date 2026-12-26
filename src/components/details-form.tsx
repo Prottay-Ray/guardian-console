@@ -119,6 +119,8 @@ interface CreateDialogProps {
   submitLabel: string;
   placeholder: string;
   create: (thing: NamedThing) => Promise<unknown>;
+  /** More to choose, below the name and description. */
+  children?: ReactNode;
   onClose: () => void;
 }
 
@@ -129,6 +131,7 @@ export function CreateDialog({
   submitLabel,
   placeholder,
   create,
+  children,
   onClose,
 }: CreateDialogProps) {
   const [failure, setFailure] = useState<string | null>(null);
@@ -165,6 +168,7 @@ export function CreateDialog({
       >
         {failure && <Notice tone="danger">{failure}</Notice>}
         <DetailsFields form={form} placeholder={placeholder} />
+        {children}
       </form>
     </Dialog>
   );

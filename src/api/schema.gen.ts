@@ -76,7 +76,7 @@ export interface paths {
         put?: never;
         /**
          * Create a token for a coding agent
-         * @description The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production.
+         * @description The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production and other protected environments.
          */
         post: operations["createAgentToken"];
         delete?: never;
@@ -575,7 +575,7 @@ export interface paths {
         head?: never;
         /**
          * Change an environment
-         * @description Only the description of Development and Production can change.
+         * @description Only the description of Development and Production can change. An environment with settings for audiences cannot become protected.
          */
         patch: operations["updateEnvironment"];
         trace?: never;
@@ -655,6 +655,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flows/{flowId}/environments/{environmentId}/publication-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Say what connected instances could not do with a version, before it is published
+         * @description Leave audienceIds empty for the whole environment. Does not check the version itself.
+         */
+        get: operations["checkPublication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flows/{flowId}/environments/{environmentId}/rollout": {
         parameters: {
             query?: never;
@@ -663,8 +683,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Say how many instances already have the current settings of a flow
-         * @description Ask again every few seconds after a change until all connected instances have it.
+         * Say how many instances already have the current settings of a flow, and what does not work
+         * @description Ask again every few seconds after a change until all connected instances have it. Also says what their problems with the flow are, and when each stage last got a request.
          */
         get: operations["getFlowRollout"];
         put?: never;
@@ -1067,10 +1087,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Let the flows of a project use a service */
+        /**
+         * Let the flows of a project use a service
+         * @description Only administrators can do this, because a flow can block requests of its services.
+         */
         put: operations["assignServiceToProject"];
         post?: never;
-        /** Stop the flows of a project from using a service */
+        /**
+         * Stop the flows of a project from using a service
+         * @description Only administrators can do this. While runs of earlier versions still need the service, it is refused unless `evenIfDelivered` is true.
+         */
         delete: operations["removeServiceFromProject"];
         options?: never;
         head?: never;
@@ -1086,7 +1112,7 @@ export interface paths {
         };
         /**
          * List services
-         * @description With `projectId`, only the ones that flows of this project may use.
+         * @description Members see those of the projects and flows they were added to. With `projectId`, only the ones that flows of this project may use.
          */
         get: operations["listServices"];
         put?: never;
@@ -1114,9 +1140,29 @@ export interface paths {
         head?: never;
         /**
          * Change a service
-         * @description A service cannot be deactivated while a flow that uses it is on.
+         * @description A service cannot be deactivated while a flow that uses it is on. While runs of earlier versions still need it, that is refused unless `evenIfDelivered` is true.
          */
         patch: operations["updateService"];
+        trace?: never;
+    };
+    "/api/v1/services/{id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Say which projects use a service
+         * @description Names all of them, but only those of their flows that the caller can see.
+         */
+        get: operations["getServiceUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/services/{serviceId}/connections": {
@@ -1309,7 +1355,7 @@ export interface paths {
         };
         /**
          * Pull flow versions by their IDs
-         * @description Returns the versions with these IDs. A version never changes, so ask for it once. An ID that is not, or no longer, among the versionIds of the caller is left out. Pull the settings again in that case.
+         * @description Returns the versions with these IDs. A version never changes, so ask for it once. An ID that is not, or no longer, among the versionIds of the caller is left out. Pull the settings again in that case. The stages of other services come without the expressions that only their own service evaluates.
          */
         get: operations["pullFlowVersions"];
         put?: never;
@@ -1331,13 +1377,34 @@ export interface paths {
          * Pull the settings of the flows that involve the calling service
          * @description Returns the setting of each flow for the environment of the credential, and for the audience in X-Audience-ID when it has its own. New runs use the published version from effectiveAt on, and previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock.
          *
-         *     versionIds are the versions that a run can still use. A run ends at the latest 30 days after it started, so a version is listed for 31 days after new runs stopped using it. Load each of them once.
+         *     versionIds are the versions that a run can still use. They are random, so also after the database was restored, no ID belongs to another version. A run ends at the latest 30 days after it started, so a version is listed for 31 days after new runs stopped using it. Load each of them once.
          *
          *     Send the ETag as If-None-Match to receive 304 when nothing changed. Time passing changes it only when a version is no longer listed.
          */
         get: operations["pullFlows"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sdk/v1/instance-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say what works in the calling instance and which stages got requests
+         * @description Send it after a change of the settings or of the state, and otherwise every 5 minutes. It replaces the last report of this instance, except for matchedStageKeys, which add up. After 15 minutes without a report, the server knows nothing about the instance any more.
+         *     Nothing in an application may wait for this request or fail with it. Never send a value of a request or anything about a user. Versions and stages that the caller does not have are ignored.
+         */
+        post: operations["reportInstanceState"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1544,10 +1611,10 @@ export interface components {
             toStageKey: string;
         };
         ConnectorConfigurationResponse: {
-            /** Format: int64 */
-            fromStageId: number;
-            /** Format: int64 */
-            toStageId: number;
+            /** Format: uuid */
+            fromStageKey: string;
+            /** Format: uuid */
+            toStageKey: string;
         };
         ConnectorInput: {
             /** Format: uuid */
@@ -1571,6 +1638,8 @@ export interface components {
         CreateEnvironmentRequest: {
             description?: string;
             name: string;
+            /** @description Whether only managers and administrators change what runs there. False when missing */
+            protected?: boolean;
         };
         CreateProjectRequest: {
             description?: string;
@@ -1695,7 +1764,7 @@ export interface components {
             detail: string;
             /**
              * Format: int64
-             * @description How many flows there are in total
+             * @description How many there are in total
              */
             flowCount?: number;
             /** @description Some of the flows */
@@ -1724,6 +1793,8 @@ export interface components {
             /** Format: date-time */
             modifiedAt: string;
             name: string;
+            /** @description Whether only managers and administrators change what runs there. Always true for Production */
+            protected: boolean;
             /** @enum {string} */
             status: "ACTIVE" | "INACTIVE";
             /** @enum {string} */
@@ -1741,6 +1812,8 @@ export interface components {
              * @description Position after the last character
              */
             end: number;
+            /** @description It compares or joins a text with a number. They are never equal, and joining them fails. The way out is string(…) around the number */
+            mixesTextAndNumber: boolean;
             reads: components["schemas"]["ExpressionRead"][];
             /** @enum {string} */
             result: "TRUE" | "FALSE" | "ERROR" | "NOT_NEEDED";
@@ -1772,26 +1845,35 @@ export interface components {
             id: number;
             name: string;
             /**
-             * Format: int64
+             * Format: uuid
              * @description What new runs use until then, and afterwards if the published version cannot be used
              */
-            previousVersionId: number | null;
+            previousVersionId: string | null;
             /**
              * Format: int64
+             * @description Flows only share requests with flows of the same project
+             */
+            projectId: number;
+            /**
+             * Format: uuid
              * @description Not among the version IDs when this version no longer includes the calling service
              */
-            publishedVersionId: number;
+            publishedVersionId: string;
             /** @description The versions that a run can still use and that include the calling service, newest first */
-            versionIds: number[];
+            versionIds: string[];
         };
         FlowGraph: {
             connectors: components["schemas"]["Connector"][];
             contextPropagationEnabled: boolean;
+            /** @description Whether another enforced flow of the same project can allow a request for which this flow has no run. False when missing */
+            sharesRequests: boolean;
             stages: components["schemas"]["StageNode"][];
         };
         FlowGraphInput: {
             connectors?: components["schemas"]["ConnectorInput"][];
             contextPropagationEnabled?: boolean;
+            /** @description Whether another enforced flow of the same project can allow a request for which this flow has no run. False when missing */
+            sharesRequests?: boolean;
             stages?: components["schemas"]["StageNodeInput"][];
         };
         FlowInvalidProblem: {
@@ -1808,6 +1890,11 @@ export interface components {
             /** @description Always about:blank, so tell errors by the code */
             type?: string;
             warnings: components["schemas"]["ValidationIssue"][];
+        };
+        FlowReference: {
+            /** Format: int64 */
+            id: number;
+            name: string;
         };
         FlowResponse: {
             /** @enum {string} */
@@ -1829,6 +1916,8 @@ export interface components {
         FlowRolloutResponse: {
             /** @description One entry for each setting and each service in its version */
             items: components["schemas"]["ServiceRolloutResponse"][];
+            /** @description One entry for each setting and each stage of its version, in the order of the flow */
+            stages: components["schemas"]["StageActivityResponse"][];
         };
         FlowSettingResponse: {
             audienceIds: string[];
@@ -1868,10 +1957,15 @@ export interface components {
         FlowVersionConfigurationResponse: {
             connectors: components["schemas"]["ConnectorConfigurationResponse"][];
             contextPropagationEnabled: boolean;
-            /** Format: int64 */
-            flowId: number;
-            /** Format: int64 */
-            flowVersionId: number;
+            /**
+             * Format: uuid
+             * @description Random, and never used for another version
+             */
+            flowVersionId: string;
+            /** @description Names of the rules that an SDK has to know to check this version. An SDK that does not know one cannot use the version */
+            requires: string[];
+            /** @description Whether another enforced flow of the same project can allow a request for which this flow has no run */
+            sharesRequests: boolean;
             stages: components["schemas"]["StageConfigurationResponse"][];
             /** Format: int32 */
             version: number;
@@ -1922,6 +2016,30 @@ export interface components {
             services?: {
                 [key: string]: number;
             };
+        };
+        InstanceProblemResponse: {
+            /**
+             * @description SERVER_STORAGE_MISSING: the stage needs server-side storage, and the instances have none. STAGE_UNHANDLED: the matcher of the stage fits no handler of the application. Without a stage, why the instances cannot use the version: NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID, VERSION_INVALID, or another code of a later SDK
+             * @example STAGE_UNHANDLED
+             */
+            code: string;
+            /**
+             * Format: int32
+             * @description How many connected instances say so
+             */
+            instances: number;
+            /** Format: uuid */
+            stageKey: string | null;
+            stageName: string | null;
+        };
+        InstanceStateRequest: {
+            /**
+             * @description The type of the server-side storage that is set up for runs, also while it is down. Null for none. The server does not have to know the type
+             * @example REDIS
+             */
+            serverSideStorage?: string | null;
+            /** @description The publishedVersionId of every flow, also before effectiveAt, and previousVersionId while new runs use it. When there are more, those with a problem first */
+            versions: components["schemas"]["VersionStateRequest"][];
         };
         InvalidRequestProblem: {
             /** @enum {string} */
@@ -2155,6 +2273,10 @@ export interface components {
             id: number;
             name: string;
         };
+        PublicationCheckResponse: {
+            /** @description What would not work after publishing. None of them stops it */
+            warnings: components["schemas"]["PublicationWarningResponse"][];
+        };
         PublicationResponse: {
             after: components["schemas"]["PublicationStateResponse"] | null;
             before: components["schemas"]["PublicationStateResponse"] | null;
@@ -2182,6 +2304,22 @@ export interface components {
             version: number;
             /** Format: int64 */
             versionId: number;
+        };
+        PublicationWarningResponse: {
+            /**
+             * @description SERVER_STORAGE_MISSING is the only one so far
+             * @example SERVER_STORAGE_MISSING
+             */
+            code: string;
+            /**
+             * Format: int32
+             * @description How many connected instances of the service it is about
+             */
+            instances: number;
+            message: string;
+            /** Format: int64 */
+            serviceId: number;
+            serviceName: string;
         };
         PublishRequest: {
             /** @description Leave empty to publish to the whole environment */
@@ -2312,7 +2450,7 @@ export interface components {
             detail: string;
             /**
              * Format: int64
-             * @description How many flows there are in total
+             * @description How many there are in total
              */
             flowCount: number;
             /** @description Some of the flows */
@@ -2367,12 +2505,32 @@ export interface components {
             /** @description Always about:blank, so tell errors by the code */
             type?: string;
         };
+        /** @description A project that uses a service. Everybody who sees the service sees the names of all of them */
+        ServiceProjectResponse: {
+            /** @description False when only versions from before still use the service */
+            assigned: boolean;
+            /** @description The flows that check requests of the service now, as far as the caller can see them */
+            flows: components["schemas"]["FlowReference"][];
+            /** @description Whether there are more such flows, which the caller cannot see */
+            hasHiddenFlows: boolean;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Whether the caller can open the project */
+            visible: boolean;
+        };
         ServiceRolloutResponse: {
             /**
              * Format: int32
              * @description Connected instances that this setting is for
              */
             connectedInstances: number;
+            problems: components["schemas"]["InstanceProblemResponse"][];
+            /**
+             * Format: int32
+             * @description How many connected instances told the server their state lately. About the others, nothing is known, so no problem does not mean that all is well
+             */
+            reportingInstances: number;
             /** Format: int64 */
             serviceId: number;
             serviceName: string;
@@ -2383,6 +2541,43 @@ export interface components {
              * @description How many of them have the version, the mode and the switch of the setting. An instance confirms a change with its next request, up to 30 seconds after it received it
              */
             updatedInstances: number;
+        };
+        ServiceStillDeliveredProblem: {
+            /** @enum {string} */
+            code: "SERVICE_STILL_DELIVERED";
+            /** @description An explanation for people, which can change */
+            detail: string;
+            /** @description The path of the request */
+            instance?: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @description Always about:blank, so tell errors by the code */
+            type?: string;
+            /**
+             * Format: int64
+             * @description How many there are in total
+             */
+            versionCount: number;
+            /** @description Some of the versions that runs still use */
+            versions: {
+                /**
+                 * Format: date-time
+                 * @description Nothing needs the version after this time
+                 */
+                deliveredUntil?: string;
+                /** Format: int64 */
+                environmentId?: number;
+                environmentName?: string;
+                /** Format: int64 */
+                flowId?: number;
+                flowName?: string;
+                /** Format: int32 */
+                version?: number;
+            }[];
+        };
+        ServiceUsageResponse: {
+            projects: components["schemas"]["ServiceProjectResponse"][];
         };
         SetPasswordRequest: {
             /** @description Only needed for a link that was emailed */
@@ -2407,6 +2602,20 @@ export interface components {
             /** @description Always about:blank, so tell errors by the code */
             type?: string;
         };
+        StageActivityResponse: {
+            /**
+             * Format: date-time
+             * @description When an instance last reported a request to the stage in this environment, to about 5 minutes. Null when none did in the last 90 days
+             */
+            lastRequestAt: string | null;
+            /** Format: int64 */
+            serviceId: number;
+            /** Format: int64 */
+            settingId: number;
+            /** Format: uuid */
+            stageKey: string;
+            stageName: string | null;
+        };
         StageChangeResponse: {
             changedFields: string[];
             from: components["schemas"]["StageNode"];
@@ -2416,21 +2625,20 @@ export interface components {
         };
         StageConfigurationResponse: {
             contextWhitelist: string[] | null;
-            /** Format: int64 */
-            id: number;
+            /** @description Without requestMatcher and lookupParams for a stage of another service */
             identifier: components["schemas"]["IdentifierSpec"];
             name: string;
-            /** Format: int64 */
-            serviceId: number;
             serviceName: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Identifies the stage in its version. Another version can have the same key
+             */
             stageKey: string;
             /** @enum {string|null} */
             storagePolicy: "CLIENT" | "SERVER" | null;
             /** Format: int64 */
             ttlMs: number | null;
-            /** @enum {string} */
-            type: "API";
+            /** @description Without requestValidator and responseValidator for a stage of another service */
             validator: components["schemas"]["ValidatorSpec"];
         };
         StageNode: {
@@ -2622,6 +2830,8 @@ export interface components {
         UpdateEnvironmentRequest: {
             description?: string;
             name?: string;
+            /** @description Whether only managers and administrators change what runs there */
+            protected?: boolean;
             /** @enum {string} */
             status?: "ACTIVE" | "INACTIVE";
         };
@@ -2644,6 +2854,8 @@ export interface components {
             /** Format: int64 */
             credentialRotationGracePeriodMs?: number;
             description?: string;
+            /** @description Deactivates the service although runs of earlier versions still use it */
+            evenIfDelivered?: boolean;
             /** @enum {string} */
             status?: "ACTIVE" | "INACTIVE";
         };
@@ -2768,12 +2980,32 @@ export interface components {
             /** @description The agent that made the last change for modifiedBy. Null when the person did it */
             modifiedByAgent: components["schemas"]["AgentResponse"] | null;
             modifiedByName: string | null;
+            /**
+             * Format: uuid
+             * @description How SDKs, their logs and runs name this version. Null for a draft, which gets one when it is finalized
+             */
+            randomId: string | null;
             /** Format: int64 */
             revision: number;
+            /** @description Whether another enforced flow of the same project can allow a request for which this flow has no run */
+            sharesRequests: boolean;
             /** @enum {string} */
             status: "DRAFT" | "FINALIZED";
             /** Format: int32 */
             version: number;
+        };
+        VersionStateRequest: {
+            /** Format: uuid */
+            flowVersionId: string;
+            /** @description Stages of the calling service whose matcher was true for a request since the last report */
+            matchedStageKeys?: string[];
+            /**
+             * @description Why the instance cannot use the version. Null when it can. NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID or VERSION_INVALID, and a later SDK can have others
+             * @example RULE_UNKNOWN
+             */
+            problem?: string | null;
+            /** @description Stages of the calling service that certainly fit no handler of the application */
+            unhandledStageKeys?: string[];
         };
         VersionSummaryResponse: {
             /** Format: int64 */
@@ -5563,6 +5795,77 @@ export interface operations {
             };
         };
     };
+    checkPublication: {
+        parameters: {
+            query: {
+                versionId: number;
+                audienceIds?: string[];
+            };
+            header?: never;
+            path: {
+                flowId: number;
+                environmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicationCheckResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getFlowRollout: {
         parameters: {
             query?: never;
@@ -5710,17 +6013,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["FlowInvalidProblem"];
                 };
             };
-            /** @description Too Many Requests: `SERVER_BUSY` */
-            429: {
-                headers: {
-                    /** @description Seconds to wait after `SERVER_BUSY` */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
             503: {
                 headers: {
@@ -5810,17 +6102,6 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["FlowInvalidProblem"];
-                };
-            };
-            /** @description Too Many Requests: `SERVER_BUSY` */
-            429: {
-                headers: {
-                    /** @description Seconds to wait after `SERVER_BUSY` */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
@@ -7688,7 +7969,10 @@ export interface operations {
     };
     removeServiceFromProject: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Removes the service although runs of earlier versions still use it */
+                evenIfDelivered?: boolean;
+            };
             header?: never;
             path: {
                 projectId: number;
@@ -7741,13 +8025,13 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Conflict: `CONFLICT`, `SERVICE_IN_USE` */
+            /** @description Conflict: `CONFLICT`, `SERVICE_IN_USE`, `SERVICE_STILL_DELIVERED` */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["ServiceInUseProblem"];
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["ServiceInUseProblem"] | components["schemas"]["ServiceStillDeliveredProblem"];
                 };
             };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
@@ -8026,13 +8310,80 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Conflict: `CONFLICT`, `SERVICE_IN_USE` */
+            /** @description Conflict: `CONFLICT`, `SERVICE_IN_USE`, `SERVICE_STILL_DELIVERED` */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["ServiceInUseProblem"];
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["ServiceInUseProblem"] | components["schemas"]["ServiceStillDeliveredProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getServiceUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServiceUsageResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
@@ -8992,7 +9343,7 @@ export interface operations {
     pullFlowVersions: {
         parameters: {
             query: {
-                ids: number[];
+                ids: string[];
             };
             header?: never;
             path?: never;
@@ -9058,6 +9409,73 @@ export interface operations {
             };
             /** @description Unauthorized: `SDK_AUTHENTICATION_FAILED` */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportInstanceState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstanceStateRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `SDK_AUTHENTICATION_FAILED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT` */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

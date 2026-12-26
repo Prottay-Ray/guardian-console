@@ -55,7 +55,7 @@ export function ConnectDialog({ issued: { token, secret }, url, onClose }: Conne
         <p className="text-xs text-muted">
           {token.readOnly
             ? 'It can find, explain and check flows. It cannot save anything.'
-            : 'It can find, explain and check flows, save drafts, and publish outside Production. It never has more access than you.'}
+            : 'It can find, explain and check flows, save drafts, and publish, but not to a protected environment such as Production. It never has more access than you.'}
         </p>
       </section>
     </OneTimeDialog>

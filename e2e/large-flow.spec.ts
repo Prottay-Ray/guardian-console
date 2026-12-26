@@ -28,6 +28,7 @@ function largeFlow(serviceId: number): FlowGraph {
   }));
   return {
     contextPropagationEnabled: true,
+    sharesRequests: false,
     stages,
     connectors: stages.slice(1).map((stage, index) => ({
       fromStageKey: keyOf(index),

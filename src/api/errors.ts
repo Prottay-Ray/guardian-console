@@ -14,6 +14,7 @@ type Problem =
   | Schemas['AccessDeniedProblem']
   | Schemas['SettingExistsProblem']
   | Schemas['ServiceInUseProblem']
+  | Schemas['ServiceStillDeliveredProblem']
   | Schemas['EnvironmentInUseProblem']
   | Schemas['ServiceNotInProjectProblem']
   | Schemas['TooMuchWorkProblem'];
@@ -42,6 +43,21 @@ export interface FlowsInUse {
   flowCount: number;
 }
 
+/** Earlier versions with a service, whose runs have not ended yet. */
+export interface StillDelivered {
+  /** At most 20 of them. */
+  versions: {
+    flowId: number;
+    flowName: string;
+    version: number;
+    environmentId: number;
+    environmentName: string;
+    deliveredUntil: string;
+  }[];
+  /** How many there are in total. */
+  versionCount: number;
+}
+
 interface ApiErrorDetails {
   code: ErrorCode;
   status: number;
@@ -50,6 +66,7 @@ interface ApiErrorDetails {
   fieldErrors?: FieldError[];
   flowIssues?: FlowIssues | null;
   flowsInUse?: FlowsInUse | null;
+  stillDelivered?: StillDelivered | null;
   requiredLevel?: AccessLevel | null;
   audienceIds?: string[];
   services?: string[];
@@ -66,6 +83,7 @@ export class ApiError extends Error {
   readonly fieldErrors: FieldError[];
   readonly flowIssues: FlowIssues | null;
   readonly flowsInUse: FlowsInUse | null;
+  readonly stillDelivered: StillDelivered | null;
   /** The access level that is missing. */
   readonly requiredLevel: AccessLevel | null;
   /** Audiences that have a setting already. Empty when the whole environment has one. */
@@ -84,6 +102,7 @@ export class ApiError extends Error {
     this.fieldErrors = details.fieldErrors ?? [];
     this.flowIssues = details.flowIssues ?? null;
     this.flowsInUse = details.flowsInUse ?? null;
+    this.stillDelivered = details.stillDelivered ?? null;
     this.requiredLevel = details.requiredLevel ?? null;
     this.audienceIds = details.audienceIds ?? [];
     this.services = details.services ?? [];
@@ -134,6 +153,8 @@ interface ProblemDocument {
   warnings?: unknown[];
   flows?: FlowsInUse['flows'];
   flowCount?: number;
+  versions?: StillDelivered['versions'];
+  versionCount?: number;
   requiredLevel?: AccessLevel;
   audienceIds?: string[];
   services?: string[];
@@ -166,6 +187,12 @@ export async function toApiError(response: Response): Promise<ApiError> {
       : null,
     flowsInUse: problem.flows
       ? { flows: problem.flows, flowCount: problem.flowCount ?? problem.flows.length }
+      : null,
+    stillDelivered: problem.versions
+      ? {
+          versions: problem.versions,
+          versionCount: problem.versionCount ?? problem.versions.length,
+        }
       : null,
     requiredLevel: problem.requiredLevel ?? null,
     audienceIds: problem.audienceIds ?? [],

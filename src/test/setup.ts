@@ -23,6 +23,22 @@ window.ResizeObserver = class {
   disconnect = () => undefined;
 };
 
+// Without a layout, everything counts as on the screen.
+window.IntersectionObserver = class {
+  readonly root = null;
+  readonly rootMargin = '';
+  readonly scrollMargin = '';
+  readonly thresholds = [];
+  constructor(private readonly notify: IntersectionObserverCallback) {}
+  observe = (target: Element) =>
+    queueMicrotask(() =>
+      this.notify([{ isIntersecting: true, target } as IntersectionObserverEntry], this),
+    );
+  unobserve = () => undefined;
+  disconnect = () => undefined;
+  takeRecords = () => [];
+};
+
 // Nor does it know the size of a window, so tests see what a phone shows.
 window.matchMedia = (media) =>
   Object.assign(new EventTarget(), {

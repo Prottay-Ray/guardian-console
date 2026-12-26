@@ -70,7 +70,8 @@ export function ConnectionRequest(props: ConnectionRequestProps) {
       <WhoAsks connection={connection} />
       <TokenFields form={form} projects={projects} onlyReads={connection.readOnly} />
       <p className="text-muted">
-        It can never change Production, accounts, access or credentials, and never delete anything.
+        It can never change Production or another protected environment, accounts, access or
+        credentials, and never delete anything.
       </p>
       {failure && <Notice tone="danger">{failure}</Notice>}
       <div className="flex flex-wrap items-center justify-end gap-2">
