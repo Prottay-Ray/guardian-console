@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { bookingFlow } from '../src/test/booking-flow';
-import { TestApi, unique } from './support/api';
+import { flowFor, TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
 
 async function openFlow(api: TestApi, name: string) {
@@ -338,4 +338,26 @@ test('the settings keep their width and height, and can be hidden', async ({ pag
   const missing = drawer.getByRole('listitem').filter({ hasText: 'New stage' }).first();
   await missing.getByRole('button').first().click();
   await expect(builder.field('Name')).toHaveValue('New stage');
+});
+
+test('keeps the flow in the middle when the window changes its width', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('service'));
+  const version = await api.createFinalized(unique('Resize'), flowFor(service.id));
+  const canvas = page.locator('.react-flow');
+  const offCentre = async () => {
+    const area = await canvas.boundingBox();
+    const stage = await page.locator('.react-flow__node').first().boundingBox();
+    return area && stage
+      ? Math.abs(area.x + area.width / 2 - stage.x - stage.width / 2)
+      : Number.NaN;
+  };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/flows/${version.flowId}/versions/${version.id}`);
+  // The zoom buttons take a little space on the right.
+  await expect.poll(offCentre).toBeLessThan(40);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(offCentre).toBeLessThan(40);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(offCentre).toBeLessThan(40);
 });

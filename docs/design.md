@@ -240,6 +240,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 - **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, one line with what is special about the stage ("By lookup", "Checks amount = price" or "2 checks", and nothing for a plain step), problem marker, and a seal when the stage counts exactly once (the shield belongs to Enforce). Start and End are derived from the connectors, never set by hand.
 - **Connector label:** the time window, for example "after 10 s, within 30 min". It combines the next stage's delay with the previous stage's TTL, which is the limit that really applies.
+- **The view stays where it is.** Settings that open beside the canvas do not move it. When the window itself becomes wider or narrower, such as when a phone turns, the middle stays in the middle, so that the flow never ends up outside.
 - **Connector style:** dashed teal when the run is kept client-side, solid violet when it is kept server-side. Line style and legend mean colour is never the only signal. The legend is below the canvas and not on it, where it would hide stages in a small window.
 - **Loop on a stage:** repetition, labelled "1 to 3 times".
 

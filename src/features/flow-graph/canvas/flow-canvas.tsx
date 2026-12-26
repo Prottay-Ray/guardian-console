@@ -22,6 +22,7 @@ import { StageNode, type StageNodeType } from './stage-node';
 import { StorageLegend } from './storage-legend';
 import type { CanvasEditing, Selection } from './types';
 import { useBoardActions } from './use-board-actions';
+import { useCenteredOnResize } from './use-centered-on-resize';
 
 const NODE_TYPES = { stage: StageNode };
 const EDGE_TYPES = { connector: ConnectorEdge };
@@ -122,6 +123,8 @@ function Canvas({
     // Only a new request moves the view. Editing the graph must not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus]);
+
+  useCenteredOnResize(container);
 
   useEffect(() => {
     const area = container.current;
