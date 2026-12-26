@@ -26,8 +26,6 @@ function textWith(
 it('uses the words of the settings, and otherwise those of the server', () => {
   const graph = bookingFlow();
   expect(problemText(issue({ field: 'ttlMs' }), graph)).toMatch(/^Set how long to keep the run/);
-  const atStart = issue({ code: 'SERVER_STORAGE_AT_START', field: 'storagePolicy' });
-  expect(problemText(atStart, graph)).toMatch(/can fill that store/);
   expect(problemText(issue({ code: 'START_COUNT' }), graph)).toBe('What the server says');
 });
 
@@ -72,7 +70,7 @@ it('says why a stage cannot have its time limits', () => {
   expect(textWith(KEYS.verify, between(0, 31 * 24 * hour), latest)).toMatch(/at most 30 days$/);
 });
 
-/** What guardian-server says about the storage and the lookup of a stage, with the values of the API. */
+/** Problems whose own message names fields of the API. A raw value stands for them here. */
 const MESSAGES: [ValidationIssue['code'], field: string, message: string][] = [
   ['REQUIRED', 'storagePolicy', 'Use CLIENT to keep the run in a cookie, or SERVER for Redis'],
   ['REQUIRED', 'identifier.resolutionPolicy', 'Use INITIALIZE for the start stage'],
@@ -81,10 +79,6 @@ const MESSAGES: [ValidationIssue['code'], field: string, message: string][] = [
   ['INVALID_STORAGE', 'storagePolicy', 'Remove the storage policy unless it is SERVER'],
   ['INVALID_STORAGE', 'ttlMs', 'With CLIENT storage, the TTL is at most 24 hours'],
   ['INVALID_STORAGE', 'identifier.indexParams', 'Index parameters require SERVER storage'],
-  ['INEXACT_REPETITION', 'validator.repeatMax', 'With CLIENT storage, by an older cookie'],
-  ['INEXACT_BRANCH', 'storagePolicy', 'With CLIENT storage, by an older cookie'],
-  ['COOKIE_AFTER_LOOKUP', 'storagePolicy', 'Use SERVER, or COOKIE_ONLY to find the run'],
-  ['SERVER_STORAGE_AT_START', 'storagePolicy', 'With SERVER storage, many requests can fill Redis'],
   ['UNRESOLVABLE_LOOKUP', 'identifier.lookupParams', 'That needs SERVER storage'],
   ['CONTEXT_NOT_PROPAGATED', 'identifier.resolutionPolicy', 'Use COOKIE_ONLY'],
 ];

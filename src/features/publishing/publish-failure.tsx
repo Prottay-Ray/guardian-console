@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ApiError, failureText, isServerBusy } from '@/api/errors';
-import { serverText } from '@/api/server-text';
 import type { Flow } from '@/api/types';
 import { BusyNotice } from '@/components/busy-notice';
 import { Notice } from '@/components/ui/notice';
@@ -41,7 +40,7 @@ export function PublishFailure({ error, flow, versionId }: PublishFailureProps) 
             return (
               <li key={index}>
                 {name && `${name}: `}
-                {version.data ? problemText(issue, version.data.graph) : serverText(issue.message)}
+                {version.data ? problemText(issue, version.data.graph) : issue.message}
               </li>
             );
           })}

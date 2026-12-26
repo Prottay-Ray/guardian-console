@@ -1,4 +1,3 @@
-import { serverText } from '@/api/server-text';
 import type { FlowGraph, Stage, ValidationIssue } from '@/api/types';
 import { formatDuration } from '@/lib/format';
 import { unfinishedText } from './expressions/unfinished';
@@ -8,13 +7,10 @@ import { stagesBefore } from './model/timing';
 import { topologyOf } from './model/topology';
 
 /**
- * What the server says in the names of its fields, in the words of the settings. Of everything else,
- * only the values of the API are replaced, because it knows details such as the names of other stages.
+ * What the server says in the names of its fields, in the words of the settings. Everything else is
+ * shown as the server says it, because it knows details such as the names of other stages.
  */
 const TEXTS: Record<string, string> = {
-  'REQUIRED name': 'Give this stage a name',
-  'DUPLICATE_NAME name':
-    'Another stage has the same name. The tests of an application find a stage by its name',
   'REQUIRED serviceId': 'Choose the service that receives this request',
   'REQUIRED identifier': 'Say which request this stage is, with its method and path',
   'REQUIRED identifier.requestMatcher': 'Say which request this stage is, with its method and path',
@@ -22,17 +18,10 @@ const TEXTS: Record<string, string> = {
   'REQUIRED identifier.lookupParams': 'Add the values that find the run',
   'REQUIRED storagePolicy': 'Choose where to keep the run: client-side or server-side',
   'REQUIRED ttlMs': 'Set how long to keep the run for the next stage',
-  'INVALID_STORAGE storagePolicy': 'The run ends at this stage, so it cannot have storage settings',
+  'INVALID_STORAGE storagePolicy':
+    'The run ends at this stage, so nothing is kept for a next one. Clear these settings, or connect it to a next stage',
   'INVALID_STORAGE ttlMs':
     'Client-side, a run is kept for at most 24 hours, so that an old or stolen state ends for certain. Shorten the time, or keep the run server-side',
-  'INEXACT_REPETITION validator.repeatMax':
-    'This stage can be repeated more often than its limit, by sending an older state again. Keep the run server-side to count exactly',
-  'INEXACT_BRANCH storagePolicy':
-    'A client that sends an older state again can take more than one of the next stages. Keep the run server-side, so that only one of them counts',
-  'COOKIE_AFTER_LOOKUP storagePolicy':
-    'This stage finds its run by lookup. Kept client-side, the run would go to whoever sends the request. Keep the run server-side',
-  'SERVER_STORAGE_AT_START storagePolicy':
-    'Every request to this stage adds a run to the store of your services, so anyone who can send it can fill that store. Keep the run client-side until you know who sends the request, and server-side from the first critical stage on. If only signed-in users or your own services can send it, you can leave it',
   'UNKNOWN_SERVICE serviceId': 'This service does not exist. Choose another one',
   'INVALID_RESOLUTION identifier.lookupParams':
     'This stage has values to look up its run, but does not look it up. Remove the values, or choose a way to find the run that uses them',
@@ -60,7 +49,7 @@ export function problemText(issue: ValidationIssue, graph: FlowGraph): string {
   if (text === undefined && issue.code === 'CONTEXT_NOT_PROPAGATED') {
     return 'This reads the context, which is always empty because this flow does not pass any between stages';
   }
-  return text ?? serverText(issue.message);
+  return text ?? issue.message;
 }
 
 /** What somebody began in a form and did not finish, if that is what the server refuses. */

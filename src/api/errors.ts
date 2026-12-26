@@ -1,5 +1,4 @@
 import { ACCESS_LABELS } from './access';
-import { serverText } from './server-text';
 import type { components } from './schema.gen';
 import type { AccessLevel, ValidationIssue } from './types';
 import { textFor } from '@/lib/known';
@@ -168,17 +167,10 @@ export async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError({
     code,
     status: response.status,
-    message: problem.detail
-      ? serverText(problem.detail)
-      : 'The server could not complete the request. Try again.',
+    message: problem.detail ?? 'The server could not complete the request. Try again.',
     requestId: response.headers.get('X-Request-ID'),
     retryAfterSeconds: Number(response.headers.get('Retry-After')) || undefined,
-    fieldErrors: isFlowInvalid
-      ? []
-      : ((problem.errors ?? []) as FieldError[]).map((it) => ({
-          ...it,
-          message: serverText(it.message),
-        })),
+    fieldErrors: isFlowInvalid ? [] : ((problem.errors ?? []) as FieldError[]),
     flowIssues: isFlowInvalid
       ? {
           errors: (problem.errors ?? []) as ValidationIssue[],
