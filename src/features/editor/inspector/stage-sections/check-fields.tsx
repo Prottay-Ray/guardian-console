@@ -97,7 +97,11 @@ export function ResponseCheckField({ stageKey, value, onChange }: CheckFieldProp
       <ComparisonsForm
         kind="responseValidator"
         comparisons={check.comparisons}
-        onChange={(comparisons) => update({ comparisons })}
+        onChange={(comparisons) => {
+          // A condition takes away that only a status below 400 counts, which nobody would notice.
+          const isFirst = check.comparisons.length === 0 && comparisons.length > 0;
+          update({ comparisons, ...(isFirst && { requiresSuccess: true }) });
+        }}
       />
     </ExpressionField>
   );

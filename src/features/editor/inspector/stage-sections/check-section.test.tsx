@@ -54,6 +54,26 @@ it('says what counts without a response check, and with one', async () => {
   expect(screen.queryByText(/below 400|error status/)).not.toBeInTheDocument();
 });
 
+it('keeps an error from counting when the first condition is added, until somebody wants it', async () => {
+  const editor = show();
+  const status = () => screen.getByRole('checkbox', { name: /The status is from 200 to 299/ });
+  const add = async () => {
+    // The request check has the same button, further up.
+    const buttons = screen.getAllByRole('button', { name: 'Add a condition' });
+    await userEvent.click(buttons.at(-1) ?? document.body);
+  };
+  expect(status()).not.toBeChecked();
+  await add();
+  expect(status()).toBeChecked();
+  await userEvent.click(status());
+  expect(screen.getByText(/an error status can count too/)).toBeVisible();
+  // Only the first one does it.
+  await add();
+  expect(status()).not.toBeChecked();
+  const check = editor.store.getState().graph.stages.find((it) => it.stageKey === KEYS.verify);
+  expect(check?.validator?.responseValidator).not.toContain('statusCode');
+});
+
 it('offers to check the changing part of the path, and writes it as a text', async () => {
   const requestMatcher = writeMatcher({ method: 'POST', path: '/trips/{}/pay', conditions: [] });
   const editor = show(
