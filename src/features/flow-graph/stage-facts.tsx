@@ -1,6 +1,7 @@
 import { ArrowDown, Repeat } from 'lucide-react';
 import type { FlowGraph, Stage } from '@/api/types';
 import { serviceNameOf } from './canvas/elements';
+import { summarizeStage } from './expressions/stage-summary';
 import { countingOf } from './model/counting';
 import { nameOf } from './model/stage';
 import { repetitionLabel, timeWindowLabel } from './model/timing';
@@ -42,6 +43,7 @@ export function StageFacts({ stage, facts }: StageFactsProps) {
     .filter((key) => key !== stageKey)
     .flatMap((key) => byKey.get(key) ?? []);
   const counts = counting.get(stageKey);
+  const summary = summarizeStage(stage).join(' · ');
   return (
     <>
       <RequestLine matcher={stage.identifier?.requestMatcher ?? null} className="mt-0.5" />
@@ -50,6 +52,7 @@ export function StageFacts({ stage, facts }: StageFactsProps) {
           .filter(Boolean)
           .join(' · ')}
       </div>
+      {summary && <div className="mt-0.5 text-xs break-words text-muted">{summary}</div>}
       {counts && counts !== 'start' && (
         <div className="mt-0.5 text-xs text-muted">{countingText(counts, repeats)}</div>
       )}

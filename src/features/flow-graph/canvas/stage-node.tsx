@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { summarizeMatcher } from '../expressions/matcher';
+import { summarizeStage } from '../expressions/stage-summary';
 import { NODE_SIZE } from '../model/edits';
 import { nameOf } from '../model/stage';
 import type { StageRole } from '../model/topology';
@@ -40,6 +41,7 @@ export function describeStage(data: StageNodeData): string {
     nameOf(data.stage),
     ROLE_LABELS[data.role],
     summarizeMatcher(data.stage.identifier?.requestMatcher ?? null) ?? 'request not set',
+    ...summarizeStage(data.stage),
     data.serviceName,
     data.countsOnce && 'counts exactly once',
     data.mark && STAGE_MARKS[data.mark].label,
@@ -64,11 +66,14 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
   const { stage, role, serviceName, countsOnce, errors, mark } = data;
   const roleLabel = ROLE_LABELS[role];
   const issues = issueText(data);
+  const summary = summarizeStage(stage).join(' · ');
   return (
     <div
       style={NODE_SIZE}
       className={cn(
-        'group flex flex-col justify-center gap-1.5 rounded-lg border border-line-medium bg-surface px-3 text-left shadow-raised transition-shadow hover:shadow-floating',
+        'group flex flex-col justify-center rounded-lg border border-line-medium bg-surface px-3 text-left shadow-raised transition-shadow hover:shadow-floating',
+        // The size is fixed, so one more line moves the others closer together.
+        summary ? 'gap-0.5' : 'gap-1.5',
         mark && STAGE_MARKS[mark].className,
         errors > 0 && 'border-danger',
         selected && 'border-accent shadow-floating ring-1 ring-accent',
@@ -101,6 +106,7 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
         )}
       </div>
       <RequestLine matcher={stage.identifier?.requestMatcher ?? null} />
+      <StageSummary text={summary} />
       <div className="flex h-6 items-center gap-1.5 text-xs text-muted">
         <Server className="size-3 shrink-0" aria-hidden />
         <StageService stage={stage} name={serviceName} />
@@ -132,6 +138,14 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
     </div>
   );
 });
+
+function StageSummary({ text }: { text: string }) {
+  return text ? (
+    <div className="truncate text-xs text-muted" title={text}>
+      {text}
+    </div>
+  ) : null;
+}
 
 interface IssueMarkProps {
   stage: Stage;
