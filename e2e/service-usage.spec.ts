@@ -46,6 +46,17 @@ test('the team of a service sees which flows of others can block it, and whom to
     await guest.reload();
     await expect(rows.nth(1)).toContainText(name);
   });
+
+  await test.step('does not count it any more once the service only monitors it', async () => {
+    const instance = new SdkInstance(await api.connect(service, 'Production'));
+    await instance.pull();
+    await instance.pull();
+    await instance.report({ monitoredByService: true });
+    await guest.reload();
+    const row = guest.getByRole('row', { name: foreignName });
+    await expect(row).toContainText('This service only monitors it');
+    await expect(guest.getByText('No flow blocks requests to this service.')).toBeVisible();
+  });
   await guest.context().close();
 });
 
@@ -89,14 +100,26 @@ test('an enforced flow never looks protected where a service only monitors it, o
     await dialog.getByRole('button', { name: 'Cancel' }).click();
   });
 
+  const row = page.getByRole('row', { name });
   await test.step('an older version goes on, or users are blocked now', async () => {
     await page.goto(`/flows/${version.flowId}`);
     const unusable = { problem: 'RULE_UNKNOWN', usesOlderVersion: true };
     await instance.report({ unusable });
     await expect(runs).toContainText('Version 1 is not used by every service yet', shows);
     await expect(runs.getByRole('alert')).toHaveCount(0);
+    await instance.report({ unusable: { ...unusable, problem: 'SETTING_UNREADABLE' } });
+    await expect(runs).toContainText('Changes of the setting do not reach every service', shows);
     await instance.report({ unusable: { ...unusable, usesOlderVersion: false } });
     await expect(runs.getByRole('alert')).toContainText('Users are blocked now', shows);
     await expect(runs).toContainText('Set the flow to Monitor now');
+  });
+
+  await test.step('the list tells the same apart', async () => {
+    await page.goto(`/flows?q=${name}`);
+    await expect(row).toContainText(`Users are blocked now: ${service.name}`);
+    const unusable = { problem: 'RULE_UNKNOWN', usesOlderVersion: true };
+    await instance.report({ unusable });
+    await page.reload();
+    await expect(row).toContainText(`${service.name} is not up to date`);
   });
 });
