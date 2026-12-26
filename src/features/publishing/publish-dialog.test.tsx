@@ -273,12 +273,22 @@ describe('publishing a version', () => {
             stageKey: KEYS.create,
             field: 'serviceId',
           },
+          {
+            code: 'SERVICE_NOT_IN_PROJECT',
+            message: 'uses a service that is not in the project',
+            stageKey: KEYS.initiate,
+            field: 'serviceId',
+          },
         ],
         warnings: [],
       });
     await publishTo('Development');
     await click('Publish to Development');
-    expect(await dialog().findByText(/Create booking: uses a service/)).toBeInTheDocument();
+    expect(
+      await dialog().findByText(
+        /^Create booking, Initiate payment: The project does not have the service.*publish another/,
+      ),
+    ).toBeInTheDocument();
     expect(dialog().getByRole('link', { name: 'Services of Main' })).toBeInTheDocument();
   });
 });

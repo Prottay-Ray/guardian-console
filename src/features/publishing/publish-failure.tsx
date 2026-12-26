@@ -1,13 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ApiError, failureText, isServerBusy } from '@/api/errors';
-import type { Flow } from '@/api/types';
+import type { Flow, FlowGraph, ValidationIssue } from '@/api/types';
 import { BusyNotice } from '@/components/busy-notice';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
 import { problemText } from '@/features/flow-graph';
 import { versionQuery } from '@/features/flows';
 import { useVisibleProject } from '@/features/projects';
+import { known } from '@/lib/known';
+
+/** A finalized version cannot be changed, so the way out is another one than in the editor. */
+const PROBLEMS: Record<string, string> = {
+  INACTIVE_SERVICE: 'The service is switched off. Activate it, or publish another version.',
+  SERVICE_NOT_IN_PROJECT:
+    'The project does not have the service. Ask an administrator to assign it, or publish another version.',
+  COOKIE_AFTER_LOOKUP:
+    'Client-side storage would give the run to whoever sends the request. Publish a version that keeps it server-side.',
+};
 
 interface PublishFailureProps {
   error: Error | null;
@@ -27,23 +37,19 @@ export function PublishFailure({ error, flow, versionId }: PublishFailureProps) 
   if (isServerBusy(error)) {
     return <BusyNotice error={error} />;
   }
-  const stageName = (key: string | null) =>
-    version.data?.graph.stages.find((it) => it.stageKey === key)?.name;
   const missesService = issues?.some((issue) => issue.code === 'SERVICE_NOT_IN_PROJECT');
   return (
     <Notice tone="danger">
-      {text}
+      {issues ? 'This version cannot run now.' : text}
       {issues && (
         <ul className="mt-1 list-disc pl-5">
-          {issues.map((issue, index) => {
-            const name = stageName(issue.stageKey);
-            return (
-              <li key={index}>
-                {name && `${name}: `}
-                {version.data ? problemText(issue, version.data.graph) : issue.message}
-              </li>
-            );
-          })}
+          {/* One cause can stop many stages, and is told once for all of them. */}
+          {[...reasonsOf(issues, version.data?.graph)].map(([reason, names]) => (
+            <li key={reason}>
+              {names.length > 0 && `${names.join(', ')}: `}
+              {reason}
+            </li>
+          ))}
         </ul>
       )}
       {missesService && project && (
@@ -58,4 +64,16 @@ export function PublishFailure({ error, flow, versionId }: PublishFailureProps) 
       )}
     </Notice>
   );
+}
+
+/** Each reason, with the names of the stages that it stops. */
+function reasonsOf(issues: readonly ValidationIssue[], graph: FlowGraph | undefined) {
+  const reasons = new Map<string, string[]>();
+  for (const issue of issues) {
+    const reason =
+      known(PROBLEMS, issue.code) ?? (graph ? problemText(issue, graph) : issue.message);
+    const name = graph?.stages.find((it) => it.stageKey === issue.stageKey)?.name;
+    reasons.set(reason, [...(reasons.get(reason) ?? []), ...(name ? [name] : [])]);
+  }
+  return reasons;
 }
