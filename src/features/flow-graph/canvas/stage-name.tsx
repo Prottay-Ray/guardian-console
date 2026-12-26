@@ -68,7 +68,6 @@ export function StageName({ stage, onRename }: StageNameProps) {
           input.select();
         }
       }}
-      canCopy={false}
       aria-label="Stage name"
       value={draft}
       maxLength={LIMITS.nameLength}

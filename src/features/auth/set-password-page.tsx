@@ -178,7 +178,6 @@ function PasswordForm({ link, codeRequired }: PasswordFormProps) {
               {...control}
               inputMode="numeric"
               autoComplete="one-time-code"
-              canCopy={false}
               className="font-mono"
               {...code}
             />

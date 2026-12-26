@@ -81,12 +81,15 @@ export function SaveStatus() {
       <button
         type="button"
         className={cn(
-          'flex cursor-default items-center gap-1.5 rounded px-1 text-xs',
+          'flex cursor-default items-center gap-1.5 rounded px-1 text-left text-xs max-sm:max-w-32',
           status.isProblem ? 'font-medium text-danger' : 'text-muted',
         )}
       >
         {Icon && (
-          <Icon className={cn('size-3.5', Icon === LoaderCircle && 'animate-spin')} aria-hidden />
+          <Icon
+            className={cn('size-3.5 shrink-0', Icon === LoaderCircle && 'animate-spin')}
+            aria-hidden
+          />
         )}
         <span role="status">{status.text}</span>
       </button>

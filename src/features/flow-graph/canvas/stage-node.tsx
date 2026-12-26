@@ -1,5 +1,5 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { CircleAlert, Plus, Server, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
+import { BadgeCheck, CircleAlert, Plus, Server, Trash2, TriangleAlert } from 'lucide-react';
 import { memo, useState } from 'react';
 import type { Stage } from '@/api/types';
 import { Badge } from '@/components/ui/badge';
@@ -112,7 +112,7 @@ export const StageNode = memo(function StageNode({ data, selected }: NodeProps<S
         <StageService stage={stage} name={serviceName} />
         {countsOnce && (
           <span title="Counts exactly once">
-            <ShieldCheck className="size-3.5" aria-hidden />
+            <BadgeCheck className="size-3.5" aria-hidden />
           </span>
         )}
         {roleLabel && !mark && <Badge>{roleLabel}</Badge>}

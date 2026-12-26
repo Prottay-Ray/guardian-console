@@ -58,12 +58,12 @@ export function TopBar({
         ? 'New flow'
         : 'New version';
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-2">
+    <header className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line bg-surface px-3 py-2 sm:gap-x-3">
       <Link
         to="/"
         activeOptions={{ exact: true }}
         title="Home"
-        className="rounded-md p-1 transition-colors hover:bg-hover"
+        className="rounded-md p-1 transition-colors hover:bg-hover max-sm:hidden"
       >
         <Logo isCompact />
       </Link>
@@ -73,7 +73,7 @@ export function TopBar({
           <ArrowLeft aria-hidden />
         </FlowLink>
       </Button>
-      <div className="-my-1 flex min-w-0 flex-col gap-0.5">
+      <div className="-my-1 flex min-w-0 flex-col gap-0.5 max-sm:flex-1 max-sm:basis-32">
         <h1 className="max-w-72 truncate" title={flowName}>
           <FlowLink className={textLink({ variant: 'title' })}>{flowName}</FlowLink>
         </h1>
@@ -81,7 +81,7 @@ export function TopBar({
       </div>
       <Divider />
       <SaveStatus />
-      <div className="flex-1" />
+      <div className="flex-1 max-sm:hidden" />
       <ProblemsButton isOpen={showsProblems} onToggle={onToggleProblems} />
       <Button
         variant="ghost"
@@ -91,7 +91,7 @@ export function TopBar({
         onClick={onToggleTryOut}
       >
         <FlaskConical aria-hidden />
-        <span className="lg:max-xl:sr-only">Try it out</span>
+        <span className="max-sm:sr-only lg:max-xl:sr-only">Try it out</span>
       </Button>
       <Segmented
         label="View"

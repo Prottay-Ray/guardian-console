@@ -141,3 +141,15 @@ test('a flow can be built in the outline of a narrow window', async ({ page }) =
   await page.getByRole('button', { name: 'No problems' }).click();
   await expect(page.getByRole('region', { name: 'Problems' })).toBeInViewport({ ratio: 0.9 });
 });
+
+test('the bar of the editor leaves the phone to the flow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = new TestApi(page);
+  const service = await api.createService(unique('bar'));
+  const { session } = await api.createDraft(unique('Bar'), flowFor(service.id));
+  await page.goto(`/editor/${session.id}`);
+  await expect(page.getByRole('button', { name: 'No problems' })).toBeVisible();
+  const bar = await page.getByRole('banner').boundingBox();
+  // Three rows.
+  expect(bar?.height).toBeLessThan(140);
+});

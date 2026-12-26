@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
 import type { FlowGraph } from '@/api/types';
 import { STORAGE_LINES } from './connector-edge';
 
@@ -43,7 +43,7 @@ export function StorageLegend({ graph, showsOnce }: StorageLegendProps) {
       ))}
       {showsOnce && (
         <li className="flex items-center gap-1.5">
-          <ShieldCheck className="size-3.5" aria-hidden />
+          <BadgeCheck className="size-3.5" aria-hidden />
           Counts exactly once
         </li>
       )}

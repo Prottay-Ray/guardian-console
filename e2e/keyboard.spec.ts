@@ -280,6 +280,7 @@ test('shows the whole focus mark of the zoom buttons', async ({ page }) => {
   const service = await api.createService(unique('zoom'));
   const { session } = await api.createDraft(unique('Zoom'), flowFor(service.id));
   await page.goto(`/editor/${session.id}`);
+  await expect(page.getByRole('button', { name: 'No problems' })).toBeVisible();
   await tabTo(page, 'Zoom Out');
   const mark = await page.getByRole('button', { name: 'Zoom Out' }).evaluate((button) => {
     const box = button.closest('.react-flow__controls')?.getBoundingClientRect();

@@ -145,7 +145,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
       await builder.settings.getByRole('radio', { name: 'Expression' }).first().click();
       await expect(builder.settings.getByRole('textbox', { name: /expression/ })).toBeVisible();
-      await problems.click();
+      // The condition that was added above is not finished.
+      await page.getByRole('button', { name: '2 problems', exact: true }).click();
       await expectAccessible(page, 'expression and problems');
       await builder.settings.getByRole('radio', { name: 'Only these' }).click();
       const fields = builder.settings.getByRole('textbox', { name: 'Context to keep' });

@@ -73,11 +73,7 @@ export function RunSection({ stage }: { stage: Stage }) {
               key={policy}
               name={`policy-${stageKey}`}
               label={POLICY_LABELS[policy]}
-              hint={
-                <>
-                  {POLICY_HINTS[policy]} <code className="font-mono">{policy}</code>
-                </>
-              }
+              hint={POLICY_HINTS[policy]}
               checked={policy === current}
               onChange={() => changePolicy(policy)}
             />

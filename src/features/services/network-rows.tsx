@@ -31,7 +31,6 @@ export function NetworkRows({ rows, onChange }: { rows: Row[]; onChange: (rows: 
                 aria-describedby={row.error ? `${row.id}-error` : undefined}
                 className="font-mono text-xs"
                 placeholder="10.0.0.0/8"
-                canCopy={false}
                 maxLength={NAME_LENGTH}
                 value={row.network}
                 onChange={(event) => edit(row.id, { network: event.target.value })}
@@ -39,7 +38,6 @@ export function NetworkRows({ rows, onChange }: { rows: Row[]; onChange: (rows: 
               <Input
                 aria-label={`Description of network ${index + 1}`}
                 placeholder="What it is, for example the office"
-                canCopy={false}
                 maxLength={NAME_LENGTH}
                 value={row.description}
                 onChange={(event) => edit(row.id, { description: event.target.value })}

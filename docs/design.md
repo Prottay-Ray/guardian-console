@@ -215,7 +215,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 ### Layout
 
-- **Top bar:** the Guardian sign, which leads home, the flow name, which leads to the page of the flow, version and state, save state, problem count, Try it out, Save draft, Finalize.
+- **Top bar:** the Guardian sign, which leads home, the flow name, which leads to the page of the flow, version and state, save state, problem count, Try it out, Save draft, Finalize. On a phone it takes three rows, so that most of the screen is left for the stages.
 - **Left panel (collapsible):** the active services of the project, with a filter once there are many. Dragging one onto the canvas creates a stage that already has its service, which the server requires before a draft can be saved. The account menu is below, as on every other screen.
 - **Canvas:** top to bottom, so branches spread sideways and time labels fit on the connectors.
 - **Right panel (collapsible):** settings of the selected stage, or of the flow when nothing is selected. While it is hidden, adding a stage leaves it hidden, and a problem that points at a setting brings it back.
@@ -223,7 +223,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 
 ### Reading the canvas
 
-- **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, one line with what is special about the stage ("By lookup", "Checks amount = price" or "2 checks", and nothing for a plain step), problem marker, and a shield when the stage counts exactly once. Start and End are derived from the connectors, never set by hand.
+- **Stage card:** name, `POST /payments` with the number of further conditions, service, which can be changed right there, Start or End label, one line with what is special about the stage ("By lookup", "Checks amount = price" or "2 checks", and nothing for a plain step), problem marker, and a seal when the stage counts exactly once (the shield belongs to Enforce). Start and End are derived from the connectors, never set by hand.
 - **Connector label:** the time window, for example "after 10 s, within 30 min". It combines the next stage's delay with the previous stage's TTL, which is the limit that really applies.
 - **Connector style:** dashed teal when the run is in the cookie, solid violet when it is in Redis. Line style and legend mean colour is never the only signal. The legend is below the canvas and not on it, where it would hide stages in a small window.
 - **Loop on a stage:** repetition, labelled "1 to 3 times".

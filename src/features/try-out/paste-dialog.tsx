@@ -53,7 +53,6 @@ export function PasteDialog({ onPaste, onClose }: PasteDialogProps) {
             {...control}
             rows={8}
             className="font-mono text-xs"
-            canCopy={false}
             spellCheck={false}
             value={text}
             onChange={(event) => {
