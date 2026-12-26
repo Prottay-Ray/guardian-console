@@ -16,6 +16,7 @@ import { Inspector } from './inspector/inspector';
 import { OutlineView } from './outline/outline-view';
 import { useIssues } from './problems/issues';
 import { ProblemsDrawer } from './problems/problems-drawer';
+import { useFailingMarks } from './running/use-failing-stages';
 import { ServicePalette } from './service-palette';
 import { Editor } from './store/editor';
 import type { EditorSource } from './store/editor-source';
@@ -80,6 +81,7 @@ function Workspace() {
   const leaving = useLeaveGuard(saving);
   const issues = useIssueCounts();
   const tryOut = useEditorTryOut();
+  const health = useFailingMarks();
   const selectedKey = useEditorState((state) => state.selection.stageKeys[0]);
   // Both are below the stages, so only one of them is open.
   const { setOpen: setTryingOut } = tryOut;
@@ -139,11 +141,17 @@ function Workspace() {
               <EditorCanvas
                 issues={issues}
                 tries={tryOut.marks}
+                health={health}
                 sharesSpace={tryOut.isOpen}
                 onShowIssues={showIssues}
               />
             ) : (
-              <OutlineView issues={issues} tries={tryOut.marks} onShowIssues={showIssues} />
+              <OutlineView
+                issues={issues}
+                tries={tryOut.marks}
+                health={health}
+                onShowIssues={showIssues}
+              />
             )}
           </div>
           {problems && (

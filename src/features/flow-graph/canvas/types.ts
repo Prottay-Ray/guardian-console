@@ -21,7 +21,7 @@ export type ChangeMark = 'added' | 'removed' | 'changed';
 export type TryMark = 'done' | 'blocked' | 'notCounted';
 
 /** Whether a stage works where the flow runs. One that works has no mark. */
-export type HealthMark = 'broken' | 'absent' | 'idle';
+export type HealthMark = 'broken' | 'failing' | 'absent' | 'idle';
 
 export type StageMark = ChangeMark | TryMark | HealthMark;
 

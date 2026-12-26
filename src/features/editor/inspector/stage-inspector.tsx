@@ -1,4 +1,5 @@
 import type { Stage } from '@/api/types';
+import { FailingNote } from '../running/failing-note';
 import { Basics } from './stage-sections/basics';
 import { CheckSection } from './stage-sections/check-section';
 import { KeepSection } from './stage-sections/keep-section';
@@ -10,6 +11,7 @@ export function StageInspector({ stage }: { stage: Stage }) {
   return (
     <>
       <Basics stage={stage} />
+      <FailingNote stage={stage} />
       <MatchSection stage={stage} />
       <RunSection stage={stage} />
       <CheckSection stage={stage} />

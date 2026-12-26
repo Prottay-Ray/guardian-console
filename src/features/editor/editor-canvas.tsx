@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   FlowCanvas,
   type CanvasEditing,
+  type HealthMark,
   type IssueCounts,
   type Point,
   type Selection,
@@ -20,12 +21,19 @@ import { useRemoveSelection } from './use-remove-selection';
 interface EditorCanvasProps {
   issues: ReadonlyMap<string, IssueCounts>;
   tries: ReadonlyMap<string, TryMark>;
+  health: ReadonlyMap<string, HealthMark>;
   /** While the panel that tries the flow out is below it. */
   sharesSpace: boolean;
   onShowIssues: (stageKey: string) => void;
 }
 
-export function EditorCanvas({ issues, tries, sharesSpace, onShowIssues }: EditorCanvasProps) {
+export function EditorCanvas({
+  issues,
+  tries,
+  health,
+  sharesSpace,
+  onShowIssues,
+}: EditorCanvasProps) {
   const editor = useEditor();
   const graph = useEditorState((state) => state.graph);
   const selection = useEditorState((state) => state.selection);
@@ -95,6 +103,7 @@ export function EditorCanvas({ issues, tries, sharesSpace, onShowIssues }: Edito
         serviceNames={serviceNames}
         issues={issues}
         tries={tries}
+        health={health}
         selection={selection}
         onSelectionChange={(update: (previous: Selection) => Selection) =>
           editor.store.setState((state) => ({

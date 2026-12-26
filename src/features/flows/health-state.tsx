@@ -121,6 +121,8 @@ interface HealthProblemsProps {
   title: string;
   /** Shown beside the name of the stage, which is not repeated then. */
   isOneStage?: boolean;
+  /** `warning` where it is told as a hint. */
+  tone?: 'danger' | 'warning';
   className?: string;
 }
 
@@ -130,13 +132,14 @@ export function HealthProblems({
   mode,
   title,
   isOneStage = false,
+  tone = 'danger',
   className,
 }: HealthProblemsProps) {
   if (problems.length === 0) {
     return null;
   }
   return (
-    <Notice tone="danger" className={className}>
+    <Notice tone={tone} className={className}>
       <p className="font-medium">{title}</p>
       <ul className="mt-1 flex flex-col gap-2">
         {problemTexts(problems, mode).map(({ subjects, what, toDo, instances }) => (
