@@ -9,7 +9,7 @@ import { projectsQuery } from '@/features/projects';
 import { servicesQuery } from '@/features/services';
 
 /** What to do next when there is nothing to see. That depends on what the user may do. */
-export function NoFlows({ newButton }: { newButton: ReactNode }) {
+export function NoFlows({ newButtons }: { newButtons: ReactNode }) {
   const me = useMe();
   const isAdmin = useIsAdmin();
   const projects = useQuery(projectsQuery);
@@ -41,8 +41,8 @@ export function NoFlows({ newButton }: { newButton: ReactNode }) {
     );
   }
   return (
-    <EmptyState title="No flows yet" icon={Workflow} action={newButton}>
-      {newButton
+    <EmptyState title="No flows yet" icon={Workflow} action={newButtons}>
+      {newButtons
         ? 'Describe a sequence such as booking, payment and confirmation, and Guardian checks that requests follow it.'
         : 'Someone with the access level Editor in one of your projects can add one.'}
     </EmptyState>

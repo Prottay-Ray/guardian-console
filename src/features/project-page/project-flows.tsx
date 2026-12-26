@@ -8,31 +8,29 @@ import { EmptyState } from '@/components/ui/states';
 import {
   FlowResults,
   flowsQuery,
-  NewFlowDialog,
+  NewFlowButtons,
+  NewFlowDialogs,
   orderOf,
   sortBy,
   type FlowOrder,
+  type NewFlowWay,
 } from '@/features/flows';
 import { AssignServiceDialog, assignedServicesQuery } from '@/features/services';
 
 export function ProjectFlows({ project }: { project: Project }) {
   const canEdit = hasAccess(project, 'EDITOR');
-  const [isCreating, setCreating] = useState(false);
+  const [way, setWay] = useState<NewFlowWay | null>(null);
   const [order, setOrder] = useState<FlowOrder>(orderOf({}));
   const list = useInfiniteQuery(flowsQuery({ projectId: project.id, ...order }));
   const services = useQuery(assignedServicesQuery(project.id));
   const [isAssigning, setAssigning] = useState(false);
   // Without a service there is nothing to build a flow from.
   const needsService = hasAccess(project, 'MANAGER') && services.data?.length === 0;
-  const newButton = canEdit && (
-    <Button variant="primary" onClick={() => setCreating(true)}>
-      <Plus aria-hidden /> New flow
-    </Button>
-  );
+  const newButtons = canEdit && <NewFlowButtons onChoose={setWay} />;
   const hasFlows = Boolean(list.data?.pages[0]?.items.length);
   return (
     <div className="flex flex-col gap-4">
-      {hasFlows && newButton && <div className="self-end">{newButton}</div>}
+      {hasFlows && newButtons && <div className="self-end">{newButtons}</div>}
       <FlowResults
         list={list}
         order={order}
@@ -52,7 +50,7 @@ export function ProjectFlows({ project }: { project: Project }) {
               Every stage of a flow belongs to a service, and this project has none yet.
             </EmptyState>
           ) : (
-            <EmptyState title="No flows in this project yet" icon={Workflow} action={newButton}>
+            <EmptyState title="No flows in this project yet" icon={Workflow} action={newButtons}>
               {canEdit
                 ? 'Describe the requests that belong together and the order they must come in.'
                 : 'Someone with the access level Editor can add one.'}
@@ -61,7 +59,7 @@ export function ProjectFlows({ project }: { project: Project }) {
         }
       />
       {isAssigning && <AssignServiceDialog project={project} onClose={() => setAssigning(false)} />}
-      {isCreating && <NewFlowDialog projectId={project.id} onClose={() => setCreating(false)} />}
+      <NewFlowDialogs way={way} projectId={project.id} onClose={() => setWay(null)} />
     </div>
   );
 }

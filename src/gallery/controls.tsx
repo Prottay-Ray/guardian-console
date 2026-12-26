@@ -6,6 +6,7 @@ import { CodeBlock } from '@/components/ui/code-block';
 import { CopyField } from '@/components/ui/copy-field';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field, Input, Textarea } from '@/components/ui/field';
+import { FileInput } from '@/components/ui/file-input';
 import { NumberInput } from '@/components/ui/number-input';
 import { SearchInput } from '@/components/ui/search-input';
 import { Segmented } from '@/components/ui/segmented';
@@ -48,6 +49,17 @@ function Fields() {
         {(control) => <Input {...control} defaultValue="payment-service" disabled />}
       </Field>
     </>
+  );
+}
+
+function Files() {
+  const [file, setFile] = useState<File | null>(null);
+  return (
+    <Field label="File" hint="Nothing is saved yet.">
+      {(control) => (
+        <FileInput {...control} file={file} placeholder="a flow file" onChange={setFile} />
+      )}
+    </Field>
   );
 }
 
@@ -207,6 +219,12 @@ export const CONTROLS: readonly PartGroup[] = [
         Demo: Fields,
       },
       { name: 'Select', file: 'select', use: 'One of a list.', Demo: Selects },
+      {
+        name: 'FileInput',
+        file: 'file-input',
+        use: 'One file, chosen or dropped.',
+        Demo: Files,
+      },
       {
         name: 'SearchInput',
         file: 'search-input',

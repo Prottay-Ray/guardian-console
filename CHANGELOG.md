@@ -22,6 +22,8 @@ The first release will be 1.0.0.
   everything that was entered
 - Trying out a webhook: which values Guardian looked up, which ones the runs have, and why none was found
 - A finalized version as a file for the tests of an application
+- The import of such a file, as a new flow or as the next version of one. It opens in the editor before anything
+  is saved, and asks which service is meant when a name does not exist in the project
 - New and copied stages get a name of their own, because two stages can no longer have the same one
 - Versions that can be compared, published to environments and audiences, and gone back to
 - A flow opens with what it does, where it runs in which mode, and what comes next

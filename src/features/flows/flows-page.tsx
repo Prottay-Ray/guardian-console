@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Plus, SearchX } from 'lucide-react';
+import { SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { hasAccess } from '@/api/access';
 import { Button } from '@/components/ui/button';
@@ -19,26 +19,22 @@ import {
   toRequest,
   type FlowsSearch,
 } from './flows-search';
-import { NewFlowDialog } from './new-flow-dialog';
+import { NewFlowButtons, NewFlowDialogs, type NewFlowWay } from './new-flow-ways';
 import { NoFlows } from './no-flows';
 import { flowsQuery } from './queries';
 import { UnsavedFlows } from './unsaved-flows';
 
 export function FlowsPage() {
   const canCreate = useQuery(projectsQuery).data?.some((it) => hasAccess(it, 'EDITOR')) ?? false;
-  const [isCreating, setCreating] = useState(false);
+  const [way, setWay] = useState<NewFlowWay | null>(null);
   const { search, change, list } = useFlowList();
   const hasNoFlows = hasNothing(list) && !hasFilters(search);
-  const newButton = canCreate && (
-    <Button variant="primary" onClick={() => setCreating(true)}>
-      <Plus aria-hidden /> New flow
-    </Button>
-  );
+  const newButtons = canCreate && <NewFlowButtons onChoose={setWay} />;
   return (
     <Page
       title="Flows"
       description="The request sequences that Guardian checks."
-      actions={!hasNoFlows && newButton}
+      actions={!hasNoFlows && newButtons}
     >
       <UnsavedFlows />
       {!hasNoFlows && <FlowFilters search={search} onChange={change} />}
@@ -48,7 +44,7 @@ export function FlowsPage() {
         onSort={(column) => change(sortBy(column, orderOf(search)))}
         empty={
           hasNoFlows ? (
-            <NoFlows newButton={newButton} />
+            <NoFlows newButtons={newButtons} />
           ) : (
             <EmptyState
               title="No flow matches"
@@ -58,12 +54,11 @@ export function FlowsPage() {
           )
         }
       />
-      {isCreating && (
-        <NewFlowDialog
-          projectId={search.project === SHARED ? undefined : search.project}
-          onClose={() => setCreating(false)}
-        />
-      )}
+      <NewFlowDialogs
+        way={way}
+        projectId={search.project === SHARED ? undefined : search.project}
+        onClose={() => setWay(null)}
+      />
     </Page>
   );
 }

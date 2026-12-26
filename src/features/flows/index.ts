@@ -4,7 +4,9 @@ export { FlowsPage } from './flows-page';
 export { orderOf, parseFlowsSearch, sortBy, type FlowOrder } from './flows-search';
 export { ModeLabel } from './mode-label';
 export { MODE_EFFECTS, MODE_LABELS } from './modes';
+export { ImportFlowDialog } from './import-flow-dialog';
 export { NewFlowDialog } from './new-flow-dialog';
+export { NewFlowButtons, NewFlowDialogs, type NewFlowWay } from './new-flow-ways';
 export {
   discardSession,
   forgetOpenSessions,

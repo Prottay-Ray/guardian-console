@@ -20,6 +20,7 @@ import {
 } from '@/features/flows';
 import { PeoplePanel } from '@/features/people';
 import { EditButton } from './edit-button';
+import { FlowMenu } from './flow-menu';
 import { EnvironmentList } from './environment-list';
 import type { FlowSearch, FlowTab } from './flow-search';
 import { FlowSettings } from './flow-settings';
@@ -88,12 +89,15 @@ function LoadedFlow({ flow, versions }: LoadedFlowProps) {
       actions={
         canEdit &&
         !isArchived && (
-          <EditButton
-            flow={flow}
-            newest={versions[0]}
-            current={current}
-            isLoading={openSessions.isLoading}
-          />
+          <>
+            <FlowMenu flow={flow} hasUnsavedChanges={current !== null} />
+            <EditButton
+              flow={flow}
+              newest={versions[0]}
+              current={current}
+              isLoading={openSessions.isLoading}
+            />
+          </>
         )
       }
     >
