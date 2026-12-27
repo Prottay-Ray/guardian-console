@@ -144,11 +144,32 @@ When the API of the server changes, start a server with `GUARDIAN_API_DOCS_ENABL
 its document from `/v3/api-docs` as `openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
 that no longer fits.
 
+## What runs on GitHub
+
+| When                                  | What                                                       | Publishes |
+| ------------------------------------- | ---------------------------------------------------------- | --------- |
+| Pull request, and push to `main`      | All checks above, the image, the scripts and the workflows | Nothing   |
+| Every Monday                          | Known vulnerabilities, and code scanning                   | Nothing   |
+| Tag such as `v1.2.3` or `v1.2.3-rc.1` | All checks, then the release                               | Yes       |
+
+Code scanning skips itself while the repository is private. A new job in [ci.yml](.github/workflows/ci.yml) also goes into
+the `needs` of `all checks`, because the rules for `main` ask only for that one.
+
 ## Release
 
-The owner releases the image
-with [release.yml](.github/workflows/release.yml), as
+**Pushing a tag `v*` publishes**, so only the owner does it, as
 [docs/releasing.md](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) of guardian says.
+[release.yml](.github/workflows/release.yml) then runs all checks without any cache, pushes the image and creates the
+release on GitHub. A candidate such as `v1.2.3-rc.1` gets only its full version, and `v1.2.3` also `1.2`.
+
+When you change [release-image.sh](.github/scripts/release-image.sh), run its test. It needs Docker, and uses a registry on
+your computer:
+
+```bash
+.github/scripts/test-release-image.sh
+```
+
+guardian-server has the same two files. `.github/release_notes.py` comes from guardian, so change it there.
 
 ## Before you commit
 

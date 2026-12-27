@@ -169,7 +169,7 @@ accept_proxy ::ffff:10.0.0.0/104 10.0.0.0/8
 accept_proxy ::ffff:10.0.0.1 10.0.0.1/32
 accept_proxy 2001:DB8:1::/64 2001:db8:1:0:0:0:0:0/64
 accept_proxy ::/0 0:0:0:0:0:0:0:0/0
-for wrong in example.com 10.0.0 10.0.0.256 010.0.0.1 10.0.0.1:80 10.0.0.0/33 10.0.0.0/ 10.0.0.1, \
+for wrong in example.com 10.0.0 10.0.0.256 010.0.0.1 10.0.0.1:80 10.0.0.0/33 10.0.0.0/ "10.0.0.1," \
   2001::db8::1 2001:db8::/129 ::ffff:10.0.0.0/95 fe80::1%eth0 "10.0.0.1; include /etc/passwd"; do
   if message=$(check_proxies "$wrong"); then
     fail "This is no trusted proxy, but it is accepted: $wrong"

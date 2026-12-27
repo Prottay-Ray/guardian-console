@@ -6,17 +6,26 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # From release.yml, which takes nothing from a cache that another workflow filled.
+  # From release.yml.
   workflow_call:
+    inputs:
+      fresh:
+        description: Take nothing from a cache, because another run could have put something into it
+        type: boolean
+        default: false
     secrets:
       GUARDIAN_SERVER_TOKEN:
         required: false
+    outputs:
+      passed:
+        description: Is "true" only when all tests ran and passed, and empty when they were skipped
+        value: ${{ jobs.all-end-to-end-tests.outputs.passed }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: e2e-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -46,7 +55,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: guardian-server.tar.zst
-          key: guardian-server-${{ steps.commit.outputs.sha }}${{ github.workflow == 'Release' && format('-{0}', github.run_id) || '' }}
+          key: guardian-server-${{ steps.commit.outputs.sha }}${{ inputs.fresh && format('-{0}', github.run_id) || '' }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.access.outputs.available == 'true' && steps.image.outputs.cache-hit != 'true'
         with:
@@ -86,14 +95,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: ${{ github.workflow != 'Release' && 'pnpm' || '' }}
+          cache: ${{ !inputs.fresh && 'pnpm' || '' }}
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium ${{ matrix.browsers && 'firefox webkit' || '' }}
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: guardian-server.tar.zst
-          key: guardian-server-${{ needs.server.outputs.commit }}${{ github.workflow == 'Release' && format('-{0}', github.run_id) || '' }}
+          key: guardian-server-${{ needs.server.outputs.commit }}${{ inputs.fresh && format('-{0}', github.run_id) || '' }}
           fail-on-cache-miss: true
       - name: Start the server
         run: |
@@ -118,3 +127,23 @@ jobs:
             playwright-report
             test-results/runs
           retention-days: 7
+
+  # The rules for main ask for this one. When the server cannot be read it is skipped too and not green, because
+  # nothing was tested. GitHub lets a pull request through with a skipped check.
+  all-end-to-end-tests:
+    name: all end-to-end tests
+    if: always() && needs.server.outputs.available != 'false'
+    needs: [server, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      passed: ${{ steps.result.outputs.passed }}
+    steps:
+      - name: Check that every job was successful
+        id: result
+        run: |
+          echo "$RESULTS"
+          jq --exit-status 'all(.[]; .result == "success")' <<<"$RESULTS" >/dev/null
+          echo "passed=true" >>"$GITHUB_OUTPUT"
+        env:
+          RESULTS: ${{ toJSON(needs) }}
