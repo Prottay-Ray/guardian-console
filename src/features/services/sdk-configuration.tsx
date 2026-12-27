@@ -158,8 +158,8 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
         <p className="text-muted">
           Flows that keep runs server-side need a Redis that all their services in{' '}
           {environment.name} share. Add <Code>{REDIS_CLIENT}</Code> to the service, and set the
-          environment variable <Code>{REDIS_VARIABLE}</Code> to the address. The guide “Runs in
-          Redis” of guardian-java-sdk says how to run it in production. Flows that only keep runs
+          environment variable <Code>{REDIS_VARIABLE}</Code> to the address. The guide “Server-side
+          storage” of guardian-java-sdk says how to run it in production. Flows that only keep runs
           client-side need none.
         </p>
       </Step>

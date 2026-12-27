@@ -217,6 +217,10 @@ describe('the file of a version for tests', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Export as a file' }));
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText('src/test/resources/flows/')).toBeVisible();
+    expect(dialog.getByRole('link', { name: 'How to test with it' })).toHaveAttribute(
+      'href',
+      'https://github.com/Prottay-Ray/guardian-java-sdk/blob/main/docs/testing.md#test-your-application',
+    );
     await userEvent.click(dialog.getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(saved).toHaveBeenCalledOnce());
     const [file, name] = saved.mock.lastCall ?? [];

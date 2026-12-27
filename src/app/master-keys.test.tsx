@@ -33,6 +33,10 @@ it('says that there is nothing to do with one key', async () => {
   await userEvent.click(await screen.findByRole('link', { name: 'Master keys' }));
   expect((await rowOf('k1')).getByText('Active')).toBeInTheDocument();
   expect(screen.getByText(/There is nothing to do/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'How to replace a master key' })).toHaveAttribute(
+    'href',
+    'https://github.com/Prottay-Ray/guardian-server/blob/main/docs/configuration.md#master-key',
+  );
   expect(screen.queryByRole('button', MOVE)).not.toBeInTheDocument();
 });
 

@@ -7,7 +7,8 @@ import { textLink } from '@/components/ui/text-link';
 import { saveFile } from '@/lib/save-file';
 import { PublishFailure } from './publish-failure';
 
-const DOCS = 'https://github.com/Prottay-Ray/guardian-java-sdk#test-your-application';
+const DOCS =
+  'https://github.com/Prottay-Ray/guardian-java-sdk/blob/main/docs/testing.md#test-your-application';
 
 interface DownloadDialogProps {
   flow: Flow;

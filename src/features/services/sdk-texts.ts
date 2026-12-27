@@ -1,6 +1,6 @@
 import { version } from '../../../package.json';
 
-/* What a Spring Boot application needs to use Guardian. The README of guardian-java-sdk has the names. */
+/* What a Spring Boot application needs to use Guardian. docs/properties.md of guardian-java-sdk has the names. */
 
 /** Server, console and SDK share one version number. */
 export const SDK_VERSION = version;
