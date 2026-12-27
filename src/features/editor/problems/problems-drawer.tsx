@@ -131,7 +131,7 @@ function IssueRow({ issue, kind }: { issue: ValidationIssue; kind: IssueKind }) 
         <Icon className={cn('mt-0.5 size-4 shrink-0', color)} aria-label={label} />
         <span className="min-w-0 break-words whitespace-pre-line">
           <span className="font-medium">{stage ? nameOf(stage) : 'Flow'}</span>{' '}
-          {problemText(issue, graph)}
+          {problemText(issue, graph, kind === 'warning' ? 'warning' : 'error')}
         </span>
       </button>
       {fix && (

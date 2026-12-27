@@ -57,7 +57,7 @@ function IssueLine({ issue, kind }: { issue: ValidationIssue; kind: IssueKind })
     <div data-issue className={cn('flex items-start gap-1.5 text-xs', color)}>
       <Icon className="mt-0.5 size-3.5 shrink-0" aria-label={label} />
       <div className="min-w-0 flex-1 break-words whitespace-pre-line">
-        {problemText(issue, graph)}
+        {problemText(issue, graph, kind === 'warning' ? 'warning' : 'error')}
         {fix && (
           <div className="mt-1">
             <Button size="sm" onClick={() => editor.edit(fix.apply)}>

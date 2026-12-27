@@ -3,7 +3,7 @@ import type { Stage, ValidationIssue } from '@/api/types';
 import { updateStage, withValidator } from '@/features/flow-graph';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { rawValuesIn } from '@/test/raw-values';
-import { problemText } from './problem-text';
+import { problemText, type Severity } from './problem-text';
 
 const issue = (changes: Partial<ValidationIssue>): ValidationIssue => ({
   code: 'REQUIRED',
@@ -17,16 +17,23 @@ const issue = (changes: Partial<ValidationIssue>): ValidationIssue => ({
 function textWith(
   stageKey: string,
   changes: (stage: Stage) => Stage,
-  problem: Pick<ValidationIssue, 'code' | 'field'>,
+  problem: Pick<ValidationIssue, 'code' | 'field'> & { message?: string },
   flow = bookingFlow(),
+  severity: Severity = 'error',
 ): string {
-  return problemText(issue({ ...problem, stageKey }), updateStage(flow, stageKey, changes));
+  return problemText(
+    issue({ ...problem, stageKey }),
+    updateStage(flow, stageKey, changes),
+    severity,
+  );
 }
 
 it('uses the words of the settings, and otherwise those of the server', () => {
   const graph = bookingFlow();
-  expect(problemText(issue({ field: 'ttlMs' }), graph)).toMatch(/^Set how long to keep the run/);
-  expect(problemText(issue({ code: 'START_COUNT' }), graph)).toBe('What the server says');
+  expect(problemText(issue({ field: 'ttlMs' }), graph, 'error')).toMatch(
+    /^Set how long to keep the run/,
+  );
+  expect(problemText(issue({ code: 'START_COUNT' }), graph, 'error')).toBe('What the server says');
 });
 
 it('tells apart what is too long client-side and what is too long for any run', () => {
@@ -70,6 +77,43 @@ it('says why a stage cannot have its time limits', () => {
   expect(textWith(KEYS.verify, between(0, 31 * 24 * hour), latest)).toMatch(/at most 30 days$/);
 });
 
+it('says why an earliest time of a few seconds has no effect after a client-side stage', () => {
+  const problem = { code: 'INVALID_TIMING', field: 'validator.delayMinMs' } as const;
+  const earliest = (stage: Stage) => withValidator(stage, { delayMinMs: 3000 });
+  const warning = (flow = bookingFlow(), message = 'What the server says') =>
+    textWith(KEYS.initiate, earliest, { ...problem, message }, flow, 'warning');
+  expect(warning()).toBe(
+    'This earliest time has no effect, because Create booking keeps the run client-side, where Guardian forgives 5 seconds of difference between clocks. Keep the run server-side there, or set a time of more than 5 seconds',
+  );
+
+  // Only the client-side ones of several stages before are named.
+  const flow = bookingFlow();
+  for (const fromStageKey of [KEYS.process, KEYS.verify]) {
+    flow.connectors.push({ fromStageKey, toStageKey: KEYS.initiate });
+  }
+  expect(warning(flow)).toMatch(/because Create booking keeps the run/);
+  const both = updateStage(flow, KEYS.verify, (it) => ({ ...it, storagePolicy: 'CLIENT' }));
+  expect(warning(both)).toMatch(/because Create booking and Verify payment keep the run/);
+  expect(warning(both, 'About "Verify payment"')).toMatch(/because Verify payment keeps the run/);
+
+  // Until the next check, the warning stays after the storage was changed.
+  const changed = updateStage(bookingFlow(), KEYS.create, (it) => ({
+    ...it,
+    storagePolicy: 'SERVER',
+  }));
+  expect(warning(changed)).toMatch(/because the stage before keeps the run/);
+});
+
+it('tells the warning about an earliest time apart from the problem by its severity', () => {
+  const problem = { code: 'INVALID_TIMING', field: 'validator.delayMinMs' } as const;
+  const flow = updateStage(bookingFlow(), KEYS.create, (it) => ({ ...it, ttlMs: 2000 }));
+  const earliest = (stage: Stage) => withValidator(stage, { delayMinMs: 3000 });
+  expect(textWith(KEYS.initiate, earliest, problem, flow, 'error')).toMatch(
+    /^Create booking keeps the run for 2 s, so it is over before this stage is allowed/,
+  );
+  expect(textWith(KEYS.initiate, earliest, problem, flow, 'warning')).toMatch(/has no effect/);
+});
+
 /** Problems whose own message names fields of the API. A raw value stands for them here. */
 const MESSAGES: [ValidationIssue['code'], field: string, message: string][] = [
   ['REQUIRED', 'storagePolicy', 'Use CLIENT to keep the run in a cookie, or SERVER for Redis'],
@@ -84,7 +128,11 @@ const MESSAGES: [ValidationIssue['code'], field: string, message: string][] = [
 ];
 
 it.each(MESSAGES)('has its own words for %s of %s', (code, field, message) => {
-  const text = problemText({ code, field, message, stageKey: KEYS.process }, bookingFlow());
+  const text = problemText(
+    { code, field, message, stageKey: KEYS.process },
+    bookingFlow(),
+    'error',
+  );
   expect(rawValuesIn(text)).toEqual([]);
   expect(text).not.toMatch(/cookie|redis/i);
 });

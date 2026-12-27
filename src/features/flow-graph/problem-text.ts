@@ -39,12 +39,18 @@ const TEXTS: Record<string, string> = {
     'A run can only be findable when it is kept server-side',
 };
 
-export function problemText(issue: ValidationIssue, graph: FlowGraph): string {
+/** The server puts problems and warnings into two lists. An issue itself does not say which it is. */
+export type Severity = 'error' | 'warning';
+
+const names = new Intl.ListFormat('en', { type: 'conjunction' });
+
+export function problemText(issue: ValidationIssue, graph: FlowGraph, severity: Severity): string {
   const problem = `${issue.code} ${issue.field ?? ''}`;
   const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
   const text =
     unfinishedPart(issue, graph) ??
-    (stage && (timingText(issue, stage, graph) ?? textInContext(problem, stage, graph))) ??
+    (stage &&
+      (timingText(issue, stage, graph, severity) ?? textInContext(problem, stage, graph))) ??
     TEXTS[problem];
   if (text === undefined && issue.code === 'CONTEXT_NOT_PROPAGATED') {
     return 'This reads the context, which is always empty because this flow does not pass any between stages';
@@ -98,6 +104,7 @@ function timingText(
   { code, field, message }: ValidationIssue,
   stage: Stage,
   graph: FlowGraph,
+  severity: Severity,
 ): string | undefined {
   if (code !== 'INVALID_TIMING') {
     return undefined;
@@ -114,6 +121,9 @@ function timingText(
       return 'Every run ends 30 days after it started, so the latest time is at most 30 days';
     }
   }
+  if (field === 'validator.delayMinMs' && severity === 'warning') {
+    return noEffectText(message, stage, graph);
+  }
   // There is one problem for each stage before that forgets the run too early.
   const before = stagesBefore(graph, stage.stageKey);
   const source = before.find((it) => message.includes(`"${it.name}"`)) ?? before[0];
@@ -124,6 +134,23 @@ function timingText(
   return field === 'validator.delayMinMs'
     ? `${kept}, so it is over before this stage is allowed. Lower the earliest time, or keep the run longer there`
     : `${kept}, so nobody can come later than that. Lower the latest time, or keep the run longer there`;
+}
+
+/** The clocks of two services can differ, and a run that is kept client-side was dated by one of them. */
+function noEffectText(message: string, stage: Stage, graph: FlowGraph): string {
+  // A stage that repeats is also a stage before itself.
+  const before = topologyOf(graph).predecessorsOf(stage.stageKey);
+  const clientSide = graph.stages.filter(
+    (it) => before.includes(it.stageKey) && it.storagePolicy === 'CLIENT',
+  );
+  const named = clientSide.filter((it) => message.includes(`"${it.name}"`));
+  const sources = (named.length > 0 ? named : clientSide).map(nameOf);
+  // Somebody may have changed the storage since the last check.
+  const where =
+    sources.length === 0
+      ? 'the stage before keeps'
+      : `${names.format(sources)} ${sources.length === 1 ? 'keeps' : 'keep'}`;
+  return `This earliest time has no effect, because ${where} the run client-side, where Guardian forgives 5 seconds of difference between clocks. Keep the run server-side there, or set a time of more than 5 seconds`;
 }
 
 function repetitionText(stage: Stage, repeats: boolean): string {

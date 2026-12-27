@@ -67,11 +67,11 @@ export function PublishFailure({ error, flow, versionId }: PublishFailureProps) 
 }
 
 /** Each reason, with the names of the stages that it stops. */
-function reasonsOf(issues: readonly ValidationIssue[], graph: FlowGraph | undefined) {
+function reasonsOf(errors: readonly ValidationIssue[], graph: FlowGraph | undefined) {
   const reasons = new Map<string, string[]>();
-  for (const issue of issues) {
+  for (const issue of errors) {
     const reason =
-      known(PROBLEMS, issue.code) ?? (graph ? problemText(issue, graph) : issue.message);
+      known(PROBLEMS, issue.code) ?? (graph ? problemText(issue, graph, 'error') : issue.message);
     const name = graph?.stages.find((it) => it.stageKey === issue.stageKey)?.name;
     reasons.set(reason, [...(reasons.get(reason) ?? []), ...(name ? [name] : [])]);
   }
