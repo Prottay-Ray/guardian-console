@@ -40,6 +40,19 @@ the audit log are wrong.
   themselves, not a network that they share with others.
 - Without such a proxy, leave it empty. The header is then ignored.
 
+**When the server gets another address**, for example because Docker Compose creates its container again,
+the console finds it within about ten seconds. For that, DNS has to know the name in `GUARDIAN_SERVER_URL` as it
+stands. The console asks once when it starts. Otherwise, it keeps the address of its start, and you have to
+restart it after a change:
+
+- A short name in Kubernetes, such as `guardian-server`, only works because of a search domain. That is fine
+  for a normal Service, because its address stays the same. For a headless Service, use the full name, such as
+  `http://guardian-server.guardian.svc.cluster.local:8080`.
+- Names from `/etc/hosts`, for example from `extra_hosts` in Compose, are only read at the start.
+
+The console does not start while nobody knows the name. The log then says `host not found in upstream`. So start
+the server first, or let the console restart until the server is there.
+
 Set these on `guardian-server`:
 
 - `GUARDIAN_CONSOLE_URL` to the public address of the console. Setup and reset links start with it.
@@ -50,5 +63,14 @@ Set these on `guardian-server`:
   guardian-server describes both, [the proxies](https://github.com/Prottay-Ray/guardian-server/blob/main/docs/configuration.md#behind-a-proxy)
   and [the networks](https://github.com/Prottay-Ray/guardian-server/blob/main/docs/configuration.md#allowed-networks).
 
-The image speaks plain HTTP, so put something in front of it that handles HTTPS and sends
-`Strict-Transport-Security`.
+The image speaks plain HTTP, so put something in front of it that handles HTTPS, such as your load balancer or
+Ingress. **That part also has to send `Strict-Transport-Security`**, because the console does not. It tells browsers
+to use only HTTPS for this address. Begin with one day:
+
+```text
+Strict-Transport-Security: max-age=86400
+```
+
+Browsers remember it for that time, even if you remove the header, so a problem with your certificate locks people
+out for at most a day. When everything has worked for a while, raise it to a year with `max-age=31536000`. Only add
+`includeSubDomains` when every address below this one has HTTPS too.

@@ -17,11 +17,12 @@ LABEL org.opencontainers.image.title="guardian-console" \
       org.opencontainers.image.licenses="Apache-2.0"
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
+COPY docker/server-address.envsh /docker-entrypoint.d/16-server-address.envsh
 COPY docker/trusted-proxies.sh /docker-entrypoint.d/40-trusted-proxies.sh
 COPY docker/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 ENV GUARDIAN_SERVER_URL=http://guardian-server:8080 GUARDIAN_PUBLIC_SCHEME=https \
-    NGINX_ENVSUBST_OUTPUT_DIR=/tmp
+    NGINX_ENVSUBST_OUTPUT_DIR=/tmp NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 # A number, so that Kubernetes can check that it is not root.
 USER 101:101
 EXPOSE 8080

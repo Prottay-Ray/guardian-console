@@ -9,7 +9,7 @@ name=${SMOKE_TEST_NAME:-guardian-console-smoke-test}
 server=$name-server
 
 clean_up() {
-  docker rm --force --volumes "$name" "$server" >/dev/null 2>&1 || true
+  docker rm --force --volumes "$name" "$server" "$server-old-address" >/dev/null 2>&1 || true
   docker network rm "$name" >/dev/null 2>&1 || true
 }
 
@@ -97,7 +97,8 @@ expect /api/v1/auth/sso/callback?code=1 "$sign_in"
 expect /api/v1/auth/sso/callback?code=1 '<div id="root">'
 
 # Stands in for guardian-server and answers with what it was sent. It takes minutes to send all of /mcp.
-docker run --detach --name "$server" --network "$name" --user root --entrypoint sh "$image" -c '
+start_server() {
+  docker run --detach --name "$server" --network "$name" --network-alias short.guardian.test --user root --entrypoint sh "$image" -c '
   padding=$(head -c 3000 /dev/zero | tr "\0" "x")
   cat > /tmp/echo.conf <<END
 pid /tmp/echo.pid;
@@ -116,6 +117,8 @@ http {
 }
 END
   exec nginx -c /tmp/echo.conf -g "daemon off;"' >/dev/null
+}
+start_server
 server_url=http://$server:8080
 address_of() {
   docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1"
@@ -131,6 +134,23 @@ echo "$start_of_answer" | contains "token=Bearer abc; method=tools/call;" ||
 
 # As the server wrote it, although it begins with the address that the console uses for the server.
 expect /mcp/oauth/authorize "Location: $server_url/connect-agent?request=1"
+
+# Compose creates the container of the server again, for example for an update, and it can get another address.
+# Another container takes the old one.
+old_address=$(address_of "$server")
+docker rm --force --volumes "$server" >/dev/null
+docker run --detach --name "$server-old-address" --network "$name" --entrypoint sleep "$image" 600 >/dev/null
+start_server
+[ "$(address_of "$server")" != "$old_address" ] || fail "The server should have another address"
+for _ in $(seq 1 30); do
+  get /api/v1/auth/me | contains "client=127.0.0.1;" && break
+  sleep 1
+done
+expect /api/v1/auth/me "client=127.0.0.1;"
+
+# Kubernetes completes a short name with a search domain, which nginx itself does not do.
+start --env GUARDIAN_SERVER_URL=http://short:8080 --dns-search guardian.test --dns-option ndots:5
+expect /api/v1/auth/me "client=127.0.0.1;"
 
 start --env GUARDIAN_SERVER_URL="$server_url" --env GUARDIAN_TRUSTED_PROXIES="127.0.0.1, 10.9.0.0/16, 2001:db8:1::/64"
 expect_client "$name" http://127.0.0.1:8080 203.0.113.9

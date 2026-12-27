@@ -28,6 +28,7 @@ The first release will be 1.0.0.
   building and on every version
 - The settings lead away from combinations that are not safe, such as client-side storage after a lookup, and say which
   values are good for finding a run
+- The image finds the server again when it gets another address, without a restart
 - A busy server never looks like a mistake in the flow. The console asks once more by itself, and keeps
   everything that was entered
 - Trying out a webhook: which values Guardian looked up, which ones the runs have, and why none was found

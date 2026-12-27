@@ -1,0 +1,18 @@
+#!/bin/sh
+# Lets nginx look the server up again while it runs, because a container that is created again can get another
+# address. Otherwise nginx asks only when it starts.
+#
+# nginx then asks DNS itself, and knows neither /etc/hosts nor the search domains that make short names work in
+# Kubernetes. So this only happens when DNS knows the name as it stands. A Service in Kubernetes keeps its address.
+
+guardian_server_host=$(printf '%s' "$GUARDIAN_SERVER_URL" | sed -E 's|^[a-z]+://||; s|[:/].*$||')
+
+# Some DNS servers answer for an unknown name too, only without an address, so the exit code does not say enough.
+if [ -n "$NGINX_LOCAL_RESOLVERS" ] && timeout 5 nslookup "$guardian_server_host." 2>/dev/null | grep -q '^Name:'; then
+  GUARDIAN_SERVER_LOOKUP="resolver $NGINX_LOCAL_RESOLVERS valid=10s; resolver_timeout 5s; set \$guardian_server $GUARDIAN_SERVER_URL;"
+  GUARDIAN_SERVER_ADDRESS="\$guardian_server"
+else
+  GUARDIAN_SERVER_LOOKUP=
+  GUARDIAN_SERVER_ADDRESS=$GUARDIAN_SERVER_URL
+fi
+export GUARDIAN_SERVER_LOOKUP GUARDIAN_SERVER_ADDRESS
