@@ -6,6 +6,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # From release.yml, which takes nothing from a cache that another workflow filled.
+  workflow_call:
+    secrets:
+      GUARDIAN_SERVER_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -41,7 +46,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: guardian-server.tar.zst
-          key: guardian-server-${{ steps.commit.outputs.sha }}
+          key: guardian-server-${{ steps.commit.outputs.sha }}${{ github.workflow == 'Release' && format('-{0}', github.run_id) || '' }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.access.outputs.available == 'true' && steps.image.outputs.cache-hit != 'true'
         with:
@@ -81,13 +86,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
+          cache: ${{ github.workflow != 'Release' && 'pnpm' || '' }}
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium ${{ matrix.browsers && 'firefox webkit' || '' }}
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: guardian-server.tar.zst
-          key: guardian-server-${{ needs.server.outputs.commit }}
+          key: guardian-server-${{ needs.server.outputs.commit }}${{ github.workflow == 'Release' && format('-{0}', github.run_id) || '' }}
           fail-on-cache-miss: true
       - name: Start the server
         run: |

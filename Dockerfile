@@ -1,11 +1,15 @@
-FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
+# The result is the same for every architecture, so this runs on the one of the computer that builds.
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm build
+# Only a release has it. The console names it in the configuration of the SDK.
+ARG VERSION
+RUN if [ -n "$VERSION" ]; then npm pkg set version="$VERSION"; fi && pnpm build
 
+# No RUN below, because that would need emulation for the other architecture.
 FROM nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 LABEL org.opencontainers.image.title="guardian-console" \
       org.opencontainers.image.description="Web console of Guardian" \
