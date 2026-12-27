@@ -60,8 +60,12 @@ few frames in a second, even in a flow with five stages. With the painting taken
 stages, and so does the WebKit of macOS with everything visible. So [large-flow.spec.ts](e2e/large-flow.spec.ts)
 leaves the painting out in WebKit, and measures only the work of the console.
 
-WebKit can hang on a Mac while it opens any page, even an empty one. We do not know why. The image `mcr.microsoft.com/playwright` has the same engine for Linux, as CI uses it. Give it the version of
-Playwright in `package.json`.
+WebKit can hang on a Mac while it opens any page, even an empty one. We do not know why. The image
+`mcr.microsoft.com/playwright` has the same engine for Linux, as CI uses it. Give it the version of
+Playwright in `package.json`. Install the packages inside it and run the tests and `pnpm dev` there together, with
+`--workers=2`. With only the browser in the container, pages load so slowly that tests run out of time, and
+downloads cannot be read. With four workers, pages with a canvas do not get enough frames. The container needs the
+network of the test server, and has to pass on the port of the server on its own `localhost`, for IPv4 and IPv6.
 
 Start the server without email for them, because they pass on the password links themselves. The
 journey with emails needs a server that sends them to [Mailpit](https://mailpit.axllent.org), and runs
