@@ -4,7 +4,7 @@
 
 This document says how the console works and why. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
 
-This design is based on the implementation spec and on `guardian-server` branch `main` at commit `154cc28`. Where they differ, the server wins, because that is what the console will call.
+This design is based on the implementation spec and on `guardian-server` branch `main` at commit `f2c37ff`. Where they differ, the server wins, because that is what the console will call.
 
 The hard part is the builder. A Guardian flow is not a list of actions like a payment workflow. It is a state machine, where each stage must recognise a request, find the right run, check it, and pass context on. The design makes those four things visible instead of exposing a form of 14 database fields.
 
@@ -121,6 +121,7 @@ Until a running service has a flow, the home page of an administrator shows four
 - **Publish dialog:** version, environment, whole environment or some audiences, mode and comment, and what this changes compared with the current setting.
   - It says when the version does the same as the one that runs there, and the question before finalizing says when nothing has changed since the version before. Both let people go on. Somebody once missed that a change had not been made, and nothing told them.
   - When it was opened to change a setting and the version stays the same, it says "Apply" and "changed" and not "Publish". Whoever switches a flow to Monitor at night should not wonder what else goes live.
+  - When another flow already checks one of the requests there, the dialog says which request, which flow of which project, in which mode, what happens to the users of both, and whom to ask. Each flow checks alone, so users would need a run of both. Somebody once enforced a flow with a request of another team, and every order was blocked a minute later. It is red when both would enforce, and never an obstacle, because it can be meant. It stands right below the mode, like everything that is known about the version there, because at the end of the form nobody on a phone would see it before publishing. The server names no flow to somebody who may not see the service, so the text then sends them to an administrator.
   - It suggests the first environment that does not run the version yet. After publishing it offers the next one.
   - A new version takes effect up to 60 seconds later, because all services change at the same moment. A change of the mode, or a version that was used there within the last 30 days, applies as soon as the instances have it. The server says which it is with `effectiveAt`. The dialog says what is true for this change, and every place that shows the running version counts the seconds down. Otherwise people would think that publishing had failed.
   - A finalized version has "Export as a file" in its menu, for viewers too, because it changes nothing. A small dialog says what it is good for and where the tests of an application expect it, and has room for the reason when an old version has two stages with the same name. The bytes are saved as the server sends them, so that a pull request only shows real changes.

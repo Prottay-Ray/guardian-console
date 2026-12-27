@@ -99,6 +99,8 @@ export interface PublicationPlan {
   enforcementMode: EnforcementMode;
 }
 export type PublicationWarning = Schemas['PublicationWarningResponse'];
+/** Another flow that checks the same request. What is not `visible` can only be named, not opened. */
+export type OtherFlow = NonNullable<PublicationWarning['otherFlow']>;
 export type EnforcementMode = FlowSetting['enforcementMode'];
 type FlowListParameters = NonNullable<paths['/api/v1/flows']['get']['parameters']['query']>;
 /** What the list of flows can be filtered and sorted by. */

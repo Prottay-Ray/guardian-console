@@ -2,6 +2,8 @@ import type {
   CountedNames,
   FlowHealth,
   InstanceProblem,
+  OtherFlow,
+  PublicationWarning,
   ServiceRollout,
   StageActivity,
 } from '@/api/types';
@@ -77,6 +79,33 @@ export function flowHealth(changes: Partial<FlowHealth> = {}): FlowHealth {
     silentInstances: 0,
     stages: 4,
     stagesWithoutRequest: counted(),
+    ...changes,
+  };
+}
+
+/** A stage of the flow has a request that a flow of another team checks already. */
+export function sharedRequest(
+  other: Partial<OtherFlow> | null = {},
+  changes: Partial<PublicationWarning> = {},
+): PublicationWarning {
+  return {
+    code: 'REQUEST_IN_OTHER_FLOW',
+    message: 'Another flow checks this request',
+    serviceId: 6,
+    serviceName: 'payment-service',
+    instances: 0,
+    stageKey: KEYS.initiate,
+    stageName: 'Initiate payment',
+    otherFlow: other && {
+      id: 7,
+      name: 'Gift cards',
+      projectId: 2,
+      projectName: 'Payments',
+      enforcementMode: 'ENFORCE',
+      visible: false,
+      managers: ['Asha Rao', 'Ben Ode'],
+      ...other,
+    },
     ...changes,
   };
 }

@@ -33,6 +33,7 @@ export {
   FIRST_REQUEST_LATER,
   healthOf,
   isFault,
+  listed,
   MONITORED_FLOWS_PROPERTY,
   MONITORED_FLOWS_VARIABLE,
   stageNames,

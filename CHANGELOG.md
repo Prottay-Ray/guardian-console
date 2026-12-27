@@ -43,6 +43,8 @@ The first release will be 1.0.0.
   by itself, and the list has it at once for every flow
 - While a new version waits for its time, the console says from when users will be blocked, and not that they are
 - A stage whose service or request has changed is without a request again, until one has come to it as it is now
+- Before publishing, the console names every flow that already checks one of the requests there, what that means for
+  users, and whom to ask
 - Before finalizing and publishing, the console says when nothing has changed
 - The editor says which stages do not work where the flow runs now, until their request or service changes
 - The first condition for a response also asks for a status from 200 to 299, so that an error does not count by

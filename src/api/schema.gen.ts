@@ -2261,6 +2261,24 @@ export interface components {
             /** Format: int64 */
             projectId?: number;
         };
+        /** @description Another flow that already checks a request. Everybody who sees the service sees it */
+        OtherFlowResponse: {
+            /**
+             * @description MONITOR or ENFORCE. The stricter one when several settings are for these audiences
+             * @enum {string}
+             */
+            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            /** Format: int64 */
+            id: number;
+            /** @description Names of up to three Managers of the project, to ask about the flow. Empty when the caller can open the flow, or when the project has none. Then an administrator can help */
+            managers: string[];
+            name: string;
+            /** Format: int64 */
+            projectId: number;
+            projectName: string;
+            /** @description Whether the caller can open the flow */
+            visible: boolean;
+        };
         PasswordLinkResponse: {
             /** @enum {string} */
             delivery: "EMAILED" | "EMAIL_DISABLED" | "EMAIL_FAILED";
@@ -2377,19 +2395,27 @@ export interface components {
         };
         PublicationWarningResponse: {
             /**
-             * @description SERVER_STORAGE_MISSING or MONITORED_BY_SERVICE. Later ones are possible
+             * @description SERVER_STORAGE_MISSING, MONITORED_BY_SERVICE or REQUEST_IN_OTHER_FLOW. Later ones are possible
              * @example SERVER_STORAGE_MISSING
              */
             code: string;
             /**
              * Format: int32
-             * @description How many connected instances of the service it is about
+             * @description How many connected instances of the service it is about. 0 when it is about none
              */
             instances: number;
             message: string;
+            /** @description Only for REQUEST_IN_OTHER_FLOW: the flow that already checks the request. Null when the caller may not see the service, and then the warning stands for all of them */
+            otherFlow: components["schemas"]["OtherFlowResponse"] | null;
             /** Format: int64 */
             serviceId: number;
             serviceName: string;
+            /**
+             * Format: uuid
+             * @description Only for REQUEST_IN_OTHER_FLOW: the stage of the checked version
+             */
+            stageKey: string | null;
+            stageName: string | null;
         };
         PublishRequest: {
             /** @description Leave empty to publish to the whole environment */
@@ -2695,7 +2721,7 @@ export interface components {
         StageActivityResponse: {
             /**
              * Format: date-time
-             * @description When an instance last reported a request to the stage in this environment, to about 5 minutes. Null when none did in the last 90 days
+             * @description When an instance last reported a request to the stage in this environment, to about 5 minutes. Only requests since the stage has this service and requestMatcher count. Null when there was none in the last 90 days
              */
             lastRequestAt: string | null;
             /** Format: int64 */
@@ -5895,7 +5921,7 @@ export interface operations {
                 versionId: number;
                 /** @description Empty for the whole environment */
                 audienceIds?: string[] | null;
-                /** @description The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE. Without a mode, it is there */
+                /** @description The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for DISABLED. Without a mode, both are there */
                 enforcementMode?: "DISABLED" | "MONITOR" | "ENFORCE" | null;
             };
             header?: never;

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { hasAccess } from '@/api/access';
 import { COMMENT_LENGTH } from '@/api/limits';
 import type { EnforcementMode, Flow, FlowVersion } from '@/api/types';
@@ -16,8 +17,15 @@ import type { Publishing } from './use-publish';
 
 const MODES: readonly EnforcementMode[] = ['MONITOR', 'ENFORCE', 'DISABLED'];
 
+interface PublishFormProps {
+  flow: Flow;
+  publishing: Publishing;
+  /** What is known about these choices. It stands right below them, where nobody misses it. */
+  children: ReactNode;
+}
+
 /** What to publish, where, for whom and in which mode. */
-export function PublishForm({ flow, publishing }: { flow: Flow; publishing: Publishing }) {
+export function PublishForm({ flow, publishing, children }: PublishFormProps) {
   const { input, change, finalized, version, environments, environment, isProtected } = publishing;
   return (
     <>
@@ -53,6 +61,7 @@ export function PublishForm({ flow, publishing }: { flow: Flow; publishing: Publ
       </div>
       {!isProtected && <AudienceFields publishing={publishing} />}
       <ModeFields version={version} mode={publishing.mode} onChange={(mode) => change({ mode })} />
+      {children}
       <Field label="Comment (optional)" hint="Shown in the history.">
         {(control) => (
           <Textarea

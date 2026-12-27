@@ -13,6 +13,8 @@ import {
   type Health,
 } from '@/features/flows';
 import { plural } from '@/lib/format';
+import { SharedRequestNotices } from './shared-request-notices';
+import { isSharedRequest, sharedRequests } from './shared-requests';
 import type { Publishing } from './use-publish';
 
 /** What the running services say about a version at one place where it is on already. */
@@ -48,9 +50,12 @@ export function useKnownProblems({ flow, version, environment, after, mode }: Pu
       ? [{ setting, environment: place, health: healthOf(setting, rollout) }]
       : [];
   });
-  const warnings = check.data?.warnings ?? [];
+  const all = check.data?.warnings ?? [];
+  const warnings = all.filter((it) => !isSharedRequest(it));
   return {
     places,
+    /** Requests that another flow checks as well. Both work, so this is no fault. */
+    shared: sharedRequests(all),
     warnings,
     /** Nobody knows, which is not the same as no warning. */
     couldNotCheck: check.isError || rollouts.some((it) => it.isError),
@@ -73,8 +78,8 @@ interface KnownProblemsProps {
 
 /** Shown before publishing, because afterwards real requests are the first to find out. */
 export function KnownProblems({ publishing, known }: KnownProblemsProps) {
-  const { environment, version, mode } = publishing;
-  const { places, warnings, couldNotCheck } = known;
+  const { flow, environment, version, mode } = publishing;
+  const { places, shared, warnings, couldNotCheck } = known;
   if (!environment || !version) {
     return null;
   }
@@ -83,6 +88,13 @@ export function KnownProblems({ publishing, known }: KnownProblemsProps) {
     warnings.some((it) => it.code === code && it.serviceId === serviceId);
   return (
     <>
+      <SharedRequestNotices
+        flow={flow}
+        version={version}
+        mode={mode}
+        place={environment.name}
+        shared={shared}
+      />
       {faults.length > 0 && (
         <Notice tone={mode === 'ENFORCE' ? 'danger' : 'warning'}>
           <p className="font-medium">

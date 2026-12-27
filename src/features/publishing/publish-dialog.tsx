@@ -75,6 +75,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
   const isBlocked = useMustWait(publishing.error) || isPending;
   // A conflict needs the form again, because the plan has changed.
   const isReview = isReviewing && isProtected && !conflict;
+  const problems = <KnownProblems publishing={publishing} known={known} />;
   const { place, send } = wordsFor(publishing);
   const canPublish = isComplete(publishing);
   const close = () => {
@@ -157,6 +158,7 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
                 places={known.places}
               />
             )}
+            {problems}
           </>
         ) : (
           <>
@@ -165,10 +167,11 @@ function PublishRound({ flow, versions, start, onClose, onPublished }: PublishRo
                 Real users depend on {place}. You see what changes before anything happens.
               </Notice>
             )}
-            <PublishForm flow={flow} publishing={publishing} />
+            <PublishForm flow={flow} publishing={publishing}>
+              {problems}
+            </PublishForm>
           </>
         )}
-        <KnownProblems publishing={publishing} known={known} />
         {canPublish && <Effects publishing={publishing} known={known} />}
       </div>
     </Dialog>

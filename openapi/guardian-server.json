@@ -2815,6 +2815,55 @@
         },
         "type": "object"
       },
+      "OtherFlowResponse": {
+        "description": "Another flow that already checks a request. Everybody who sees the service sees it",
+        "properties": {
+          "enforcementMode": {
+            "description": "MONITOR or ENFORCE. The stricter one when several settings are for these audiences",
+            "enum": [
+              "DISABLED",
+              "MONITOR",
+              "ENFORCE"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "managers": {
+            "description": "Names of up to three Managers of the project, to ask about the flow. Empty when the caller can open the flow, or when the project has none. Then an administrator can help",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projectId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "visible": {
+            "description": "Whether the caller can open the flow",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enforcementMode",
+          "id",
+          "managers",
+          "name",
+          "projectId",
+          "projectName",
+          "visible"
+        ],
+        "type": "object"
+      },
       "PasswordLinkResponse": {
         "properties": {
           "delivery": {
@@ -3243,17 +3292,28 @@
       "PublicationWarningResponse": {
         "properties": {
           "code": {
-            "description": "SERVER_STORAGE_MISSING or MONITORED_BY_SERVICE. Later ones are possible",
+            "description": "SERVER_STORAGE_MISSING, MONITORED_BY_SERVICE or REQUEST_IN_OTHER_FLOW. Later ones are possible",
             "example": "SERVER_STORAGE_MISSING",
             "type": "string"
           },
           "instances": {
-            "description": "How many connected instances of the service it is about",
+            "description": "How many connected instances of the service it is about. 0 when it is about none",
             "format": "int32",
             "type": "integer"
           },
           "message": {
             "type": "string"
+          },
+          "otherFlow": {
+            "description": "Only for REQUEST_IN_OTHER_FLOW: the flow that already checks the request. Null when the caller may not see the service, and then the warning stands for all of them",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OtherFlowResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "serviceId": {
             "format": "int64",
@@ -3261,14 +3321,31 @@
           },
           "serviceName": {
             "type": "string"
+          },
+          "stageKey": {
+            "description": "Only for REQUEST_IN_OTHER_FLOW: the stage of the checked version",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stageName": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "code",
           "instances",
           "message",
+          "otherFlow",
           "serviceId",
-          "serviceName"
+          "serviceName",
+          "stageKey",
+          "stageName"
         ],
         "type": "object"
       },
@@ -4123,7 +4200,7 @@
       "StageActivityResponse": {
         "properties": {
           "lastRequestAt": {
-            "description": "When an instance last reported a request to the stage in this environment, to about 5 minutes. Null when none did in the last 90 days",
+            "description": "When an instance last reported a request to the stage in this environment, to about 5 minutes. Only requests since the stage has this service and requestMatcher count. Null when there was none in the last 90 days",
             "format": "date-time",
             "type": [
               "string",
@@ -9529,12 +9606,12 @@
             }
           },
           {
-            "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE. Without a mode, it is there",
+            "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for DISABLED. Without a mode, both are there",
             "in": "query",
             "name": "enforcementMode",
             "required": false,
             "schema": {
-              "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE. Without a mode, it is there",
+              "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for DISABLED. Without a mode, both are there",
               "enum": [
                 "DISABLED",
                 "MONITOR",
