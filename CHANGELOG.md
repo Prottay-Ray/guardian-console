@@ -65,6 +65,8 @@ The first release will be 1.0.0.
 - The check of a request offers every changing part of its path by its place, and says when nothing checks
   that such a part belongs to the run
 - Two flows with the same request can share it. The switch explains what that costs, and the better way first
+- Lists and menus follow the keyboard however fast somebody types: Enter takes what the last key went to, and the
+  next Tab goes on from there
 - An earliest time that has no effect, because the run is kept client-side before it, says so and what to do
 - Trying out says when a text is compared with a number, which is never equal
 - A version shows the ID that the logs of a service have for it

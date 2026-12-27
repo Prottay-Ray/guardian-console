@@ -129,6 +129,14 @@
   }
 }
 
+/*
+ * Nothing has an animation for closing. If something closes before the browser reports that its opening
+ * animation began, Radix takes that one for it and waits. Until then, the closed list keeps the focus.
+ */
+[data-state='closed'] {
+  animation: none;
+}
+
 /* From one theme to the other. See fadePage(). */
 ::view-transition-old(root),
 ::view-transition-new(root) {

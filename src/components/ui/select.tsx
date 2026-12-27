@@ -5,6 +5,7 @@ import { useState, type ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 import { controlStyles } from './field';
 import { popupItemStyles, popupStyles } from './popup';
+import { useKeysInOrder } from './use-keys-in-order';
 
 /** Longer lists get a search box. */
 const FITS_AT_A_GLANCE = 8;
@@ -55,6 +56,7 @@ function ListSelect<T>({
   setIsOpen,
   ...trigger
 }: SelectProps<T> & OpenState) {
+  const keepKeysInOrder = useKeysInOrder();
   const current = options.findIndex((option) => option.value === value);
   const choose = (position: string) => {
     const option = options[Number.parseInt(position)];
@@ -76,6 +78,7 @@ function ListSelect<T>({
       <Primitive.Portal>
         <Primitive.Content
           position="popper"
+          onKeyDownCapture={keepKeysInOrder}
           sideOffset={4}
           collisionPadding={8}
           className={cn(

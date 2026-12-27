@@ -3,6 +3,7 @@ import { DropdownMenu } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { popupItemStyles, popupStyles } from './popup';
+import { useKeysInOrder } from './use-keys-in-order';
 
 interface MenuProps {
   trigger: ReactNode;
@@ -24,6 +25,7 @@ export function Menu({
   onCloseAutoFocus,
   ...state
 }: MenuProps) {
+  const keepKeysInOrder = useKeysInOrder();
   return (
     <DropdownMenu.Root {...state}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
@@ -33,6 +35,7 @@ export function Menu({
           side={side}
           sideOffset={4}
           collisionPadding={8}
+          onKeyDownCapture={keepKeysInOrder}
           {...(onCloseAutoFocus && { onCloseAutoFocus })}
           className={cn(
             popupStyles,

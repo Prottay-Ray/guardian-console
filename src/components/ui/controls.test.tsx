@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -49,6 +49,52 @@ describe('select', () => {
   it('asks for a choice while there is none', () => {
     const { control } = renderSelect(services(3), null);
     expect(control).toHaveTextContent('Choose a service');
+  });
+
+  it('goes on with the arrow keys after the pointer left the list', async () => {
+    const { control, onChange, user } = renderSelect(services(3), 2);
+    control.focus();
+    await user.keyboard('{Enter}');
+    const option = screen.getByRole('option', { name: /service-2/ });
+    await waitFor(() => expect(option).toHaveFocus());
+    fireEvent.pointerLeave(option);
+    expect(screen.getByRole('listbox')).toHaveFocus();
+    await user.keyboard('{Enter}{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  // A browser that is busy handles all keys before the timer in which Radix moves the focus.
+  it.each(['3', 'ArrowDown'])(
+    'chooses what %s went to, however fast Enter follows',
+    async (key) => {
+      const options = services(3).map((it) => ({ ...it, label: `${it.value} service` }));
+      const { control, onChange, user } = renderSelect(options.slice(key === '3' ? 0 : 1), 2);
+      control.focus();
+      await user.keyboard('{Enter}');
+      const option = screen.getByRole('option', { name: /^2/ });
+      await waitFor(() => expect(option).toHaveFocus());
+      fireEvent.keyDown(option, { key });
+      fireEvent.keyDown(option, { key: 'Enter' });
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(3);
+    },
+  );
+
+  it.each([
+    ['a space in a name', ['u', 's', ' ', 'e', 'Enter'], 'US East'],
+    ['a space after an arrow', ['ArrowDown', ' '], 'US West'],
+  ])('knows %s, when all keys come at once', async (_, keys, wanted) => {
+    const options = ['EU', 'US West', 'US East'].map((label, value) => ({ value, label }));
+    const { control, onChange, user } = renderSelect(options, 0);
+    control.focus();
+    await user.keyboard('{Enter}');
+    const option = screen.getByRole('option', { name: 'EU' });
+    await waitFor(() => expect(option).toHaveFocus());
+    keys.forEach((key) => fireEvent.keyDown(option, { key }));
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      options.find(({ label }) => label === wanted)?.value,
+    );
   });
 
   it('works with the keyboard', async () => {

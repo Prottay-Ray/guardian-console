@@ -198,6 +198,29 @@ test('creates an agent token and revokes it without a mouse', async ({ page }) =
   await expect(page.getByRole('row', { name })).toHaveCount(0);
 });
 
+test('a list gives the focus back at once, also when the browser is slow to open it', async ({
+  page,
+}) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('list'));
+  const version = await api.createFinalized(unique('List'), flowFor(service.id));
+  // Stands for a slow computer, where the list is closed again before its opening animation began.
+  await page.addInitScript(() => {
+    const hold = (event: Event) => event.stopImmediatePropagation();
+    document.addEventListener('animationstart', hold, true);
+    document.addEventListener('animationend', hold, true);
+  });
+  await page.goto(`/flows/${version.flowId}/versions/${version.id}`);
+  await page.getByRole('button', { name: 'Publish version 1' }).click();
+  const environment = page.getByRole('combobox', { name: 'Environment' });
+  await environment.press('Enter');
+  await expect(page.getByRole('option', { name: /Development/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(environment).toBeFocused();
+  await tabTo(page, 'Publish to Development');
+});
+
 test('adds a person and creates a credential without a mouse', async ({ page }) => {
   await page.goto('/users');
   await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
