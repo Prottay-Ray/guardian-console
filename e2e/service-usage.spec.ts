@@ -4,6 +4,8 @@ import { SdkInstance } from './support/sdk';
 import { signInAs } from './support/sign-in';
 
 const shows = { timeout: 15_000 };
+/** A version takes effect within a minute after publishing. */
+const tookEffect = { timeout: 75_000 };
 
 test('the team of a service sees which flows of others can block it, and whom to ask', async ({
   page,
@@ -64,7 +66,7 @@ test('an enforced flow never looks protected where a service only monitors it, o
   page,
 }) => {
   // The page is never loaded again on the way, because it asks the server by itself.
-  test.slow();
+  test.setTimeout(150_000);
   const api = new TestApi(page);
   const service = await api.createService(unique('monitoring'));
   const name = unique('Monitored');
@@ -110,7 +112,9 @@ test('an enforced flow never looks protected where a service only monitors it, o
     await instance.report({ unusable: { ...unusable, problem: 'SETTING_UNREADABLE' } });
     await expect(runs).toContainText('Changes of the setting do not reach every service', shows);
     await instance.report({ unusable: { ...unusable, usesOlderVersion: false } });
-    await expect(runs.getByRole('alert')).toContainText('Users are blocked now', shows);
+    // The version still waits for services that ask late, so nobody is blocked by it before that.
+    await expect(runs.getByRole('alert')).toContainText(/Users (will be blocked from|are)/, shows);
+    await expect(runs.getByRole('alert')).toContainText('Users are blocked now', tookEffect);
     await expect(runs).toContainText('Set the flow to Monitor now');
   });
 

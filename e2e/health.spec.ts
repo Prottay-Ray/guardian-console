@@ -5,7 +5,7 @@ import { SdkInstance } from './support/sdk';
 
 test('a flow never looks healthy while it protects nothing', async ({ page }) => {
   // The page is never loaded again on the way, because it asks the server by itself.
-  test.slow();
+  test.setTimeout(150_000);
   const shows = { timeout: 15_000 };
   const api = new TestApi(page);
   const service = await api.createService(unique('health'));
@@ -35,6 +35,7 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
   await test.step('it reports, and no request came yet', async () => {
     await instance.report();
     await expect(runs).toContainText('No request yet at any stage', shows);
+    await expect(runs).toContainText('The first one can come when this version takes effect');
     await expect(runs).not.toContainText('Nothing is known', shows);
   });
 
@@ -81,7 +82,8 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
     await instance.report({ matched: Object.values(KEYS) });
     await page.goto(flowPage);
     await expect(runs).toContainText('Every stage has had requests');
-    await expect(promise).toBeVisible();
+    // Nothing is promised while the version waits, which it does for up to a minute.
+    await expect(promise).toBeVisible({ timeout: 75_000 });
     await expect(runs).not.toContainText('does not work');
   });
 });
