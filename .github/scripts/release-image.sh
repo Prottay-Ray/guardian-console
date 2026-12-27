@@ -25,7 +25,7 @@ revision="$(git rev-parse HEAD)"
 # "Not found" has to be said clearly. A registry that is down or refuses to answer must not look like it.
 if answer="$(docker buildx imagetools inspect "$image:$version" 2>&1)"; then
   fail "$image:$version exists already, and a released version never changes. Choose a new version"
-elif [[ "$answer" == *": 403 Forbidden" ]]; then
+elif [[ "$answer" == *"403 Forbidden"* ]]; then
   # ghcr.io says this about an image that was never published, but also when it only refuses to answer.
   [[ "${FIRST_RELEASE:-false}" == true ]] ||
     fail "The registry does not let anybody look for $image:$version. If the image has never been published, start again with first_release"
