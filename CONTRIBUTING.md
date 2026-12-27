@@ -59,7 +59,8 @@ before.
   - `SuggestInput` for free text with suggestions, `SearchInput` to filter a list, `Menu` for actions.
   - `ChipsInput` for a list of short texts, such as the names of fields.
   - `NumberInput` for a number, `DurationInput` for a length of time.
-  - `Switch` for a setting, `Checkbox` for a condition within a form.
+  - `SwitchField` for a setting, `Checkbox` for a condition within a form. ✔ A click on their words works too.
+    `Switch` alone is only for a table.
   - `textLink` and `TextButton` for text that opens something.
 - ✔ **Colours** come from the tokens in `src/styles.css`, so that both themes work. Tailwind's own
   colours, such as `text-red-600`, are not allowed.

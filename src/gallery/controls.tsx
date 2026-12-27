@@ -12,7 +12,7 @@ import { SearchInput } from '@/components/ui/search-input';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { SuggestInput } from '@/components/ui/suggest-input';
-import { Switch } from '@/components/ui/switch';
+import { SwitchField } from '@/components/ui/switch';
 import type { PartGroup } from './part';
 
 const METHODS = ['GET', 'POST', 'PUT'].map((method) => ({ value: method, label: method }));
@@ -201,10 +201,12 @@ function SegmentedDemo() {
 function SwitchDemo() {
   const [isOn, setIsOn] = useState(true);
   return (
-    <div className="flex items-center gap-3">
-      <Switch aria-labelledby="gallery-switch" checked={isOn} onCheckedChange={setIsOn} />
-      <span id="gallery-switch">Pass context between stages</span>
-    </div>
+    <SwitchField
+      label="Pass context between stages"
+      hint="A click on the words switches it, too."
+      checked={isOn}
+      onCheckedChange={setIsOn}
+    />
   );
 }
 

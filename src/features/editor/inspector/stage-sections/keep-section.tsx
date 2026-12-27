@@ -1,11 +1,10 @@
 import { Archive } from 'lucide-react';
-import { useId } from 'react';
 import type { StoragePolicy, Stage } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Radio, RadioGroup } from '@/components/ui/choice';
 import { DurationInput } from '@/components/ui/duration-input';
 import { Field } from '@/components/ui/field';
-import { Switch } from '@/components/ui/switch';
+import { SwitchField } from '@/components/ui/switch';
 import { Notice } from '@/components/ui/notice';
 import {
   asLastStage,
@@ -38,24 +37,13 @@ interface ExactLastStageProps {
 
 /** Nothing is kept after a last stage, but the services can remember that it happened. */
 function ExactLastStage({ stage, onChange }: ExactLastStageProps) {
-  const label = useId();
   return (
-    <div className="flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <span id={label} className="font-medium">
-          Count exactly once
-        </span>
-        <p className="text-xs text-muted">
-          A store of your services remembers that this stage happened in a run. For a critical last
-          step, such as a payment.
-        </p>
-      </div>
-      <Switch
-        aria-labelledby={label}
-        checked={stage.storagePolicy === 'SERVER'}
-        onCheckedChange={(on) => onChange(on ? 'SERVER' : null)}
-      />
-    </div>
+    <SwitchField
+      label="Count exactly once"
+      hint="A store of your services remembers that this stage happened in a run. For a critical last step, such as a payment."
+      checked={stage.storagePolicy === 'SERVER'}
+      onCheckedChange={(on) => onChange(on ? 'SERVER' : null)}
+    />
   );
 }
 

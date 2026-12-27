@@ -2,12 +2,15 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { expectNoRawValues, watchForRawValues } from './raw-values';
+import { expectNoSilentWords, watchForSilentWords } from './silent-words';
 
 // Every screen that a test opens is a chance to notice one, also in dialogs and while something loads.
 watchForRawValues();
+watchForSilentWords();
 afterEach(() => {
   cleanup();
   expectNoRawValues();
+  expectNoSilentWords();
 });
 
 // jsdom has no scrolling, which the router restores after a navigation and the inspector uses.

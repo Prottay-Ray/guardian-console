@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Stage } from '@/api/types';
 import { Field } from '@/components/ui/field';
 import { NumberInput } from '@/components/ui/number-input';
-import { Switch } from '@/components/ui/switch';
+import { SwitchField } from '@/components/ui/switch';
 import { repetitionOf, setRepetition, topologyOf } from '@/features/flow-graph';
 import { FieldBlock } from '../field-issues';
 import { useStageEditing } from './use-stage-editing';
@@ -16,27 +16,19 @@ export function Repetition({ stage, canRepeat }: { stage: Stage; canRepeat: bool
     editor.edit((current) => setRepetition(current, stageKey, next), {
       key: key && `${stageKey} ${key}`,
     });
-  const label = `repeat-${stageKey}`;
   return (
     <FieldBlock stageKey={stageKey} fields={['validator.repeatMin', 'validator.repeatMax']}>
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <span id={label} className="font-medium">
-            Can repeat
-          </span>
-          <p className="text-xs text-muted">
-            {canRepeat || repeats
-              ? 'The same request may come several times in a row.'
-              : 'Only a stage between two others can repeat.'}
-          </p>
-        </div>
-        <Switch
-          aria-labelledby={label}
-          checked={repeats}
-          disabled={!canRepeat && !repeats}
-          onCheckedChange={(on) => change(on ? { min: 1, max: 3 } : null)}
-        />
-      </div>
+      <SwitchField
+        label="Can repeat"
+        hint={
+          canRepeat || repeats
+            ? 'The same request may come several times in a row.'
+            : 'Only a stage between two others can repeat.'
+        }
+        checked={repeats}
+        disabled={!canRepeat && !repeats}
+        onCheckedChange={(on) => change(on ? { min: 1, max: 3 } : null)}
+      />
       {repeats && (
         <div className="grid animate-appear grid-cols-2 gap-2">
           <Field label="At least" className="min-w-0">
