@@ -1,10 +1,28 @@
-# guardian-console
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+    <img src="docs/images/banner-light.svg" alt="Guardian console. The web console where your team draws the flows of Guardian, tries them out and publishes them.">
+  </picture>
+</h1>
 
-The web console of [Guardian](https://github.com/Prottay-Ray/guardian), which makes sure that requests reach your backend services in the right order. For example, nobody confirms a booking before paying for it. In the console, your team draws these rules, tries them out, and decides where they apply.
+<p align="center">
+  <a href="https://github.com/Prottay-Ray/guardian-console/actions/workflows/ci.yml"><img src="https://github.com/Prottay-Ray/guardian-console/actions/workflows/ci.yml/badge.svg?branch=main" alt="State of CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-2457d6" alt="License: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/Node-22.12%2B-0b7a66" alt="Needs Node 22.12 or newer">
+</p>
 
-[![CI](https://github.com/Prottay-Ray/guardian-console/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Prottay-Ray/guardian-console/actions/workflows/ci.yml)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-![Node 22.12 or newer](https://img.shields.io/badge/Node-22.12%2B-blue)
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#with-your-ai-agent">Prepare a flow with your AI agent</a> ·
+  <a href="docs/deployment.md">Deployment</a> ·
+  <a href="docs/design.md">Design</a> ·
+  <a href="docs/accessibility.md">Accessibility</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+**The web console of [Guardian](https://github.com/Prottay-Ray/guardian), where your team draws the order in which requests may reach your backend services, tries it out, and decides where it applies.**
+
+For example, nobody confirms a booking before paying for it:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-editor-dark.png">
@@ -15,13 +33,18 @@ The rules for one process, such as this checkout, are a **flow**, and each of it
 
 ## What it does
 
-- **Draw a flow instead of writing code.** Connect the requests of several services, with branches, loops, time limits and conditions
-- **Try it out before anybody depends on it.** Enter requests or paste `curl` commands, and see which ones are blocked and why
-- **Introduce it carefully.** A version first only reports what it would block, and enforces later, separately in each environment. One button goes back to the version before
-- **See whether it really protects something.** The page of a flow says which running services have it, and what does not work there
-- **Connect your services.** Each one gets a credential of its own, and the console shows the configuration to paste
-- **Decide who may do what.** People get access to single projects or flows, and an audit log says who changed what
-- **Work the way you like.** Everything also works with the keyboard alone, on a phone, and in a light or dark theme
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>Draw it instead of coding it</b><br>Connect the requests of several services, with branches, loops, time limits and conditions.</td>
+    <td width="33%" valign="top"><b>Try it out first</b><br>Enter requests or paste <code>curl</code> commands, and see which ones are blocked and why, before anybody depends on the flow.</td>
+    <td width="33%" valign="top"><b>Introduce it carefully</b><br>A version first only reports what it would block, and enforces later, separately in each environment. One button goes back to the version before.</td>
+  </tr>
+  <tr>
+    <td valign="top"><b>See whether it really protects</b><br>Each service gets a credential of its own and the configuration to paste. The page of a flow says which running services have it, and what does not work there.</td>
+    <td valign="top"><b>Decide who may do what</b><br>People get access to single projects or flows, and an audit log says who changed what.</td>
+    <td valign="top"><b>Work the way you like</b><br>Everything also works with the keyboard alone, on a phone, and in a light or dark theme.</td>
+  </tr>
+</table>
 
 A flow, and what runs in each environment. Development and Staging block requests that break it. Production lets them through and reports them:
 
@@ -39,7 +62,37 @@ Trying it out. This payment is blocked, because its amount is not the price of t
 
 ## Quick start
 
-**Most people should start with [guardian](https://github.com/Prottay-Ray/guardian).** It starts the server, the console and their databases with one command. You need Git and Docker:
+The console needs a server and its databases. [guardian](https://github.com/Prottay-Ray/guardian) starts all of them with one command, so start [by hand](#by-hand) when you do not have Guardian yet.
+
+### With your AI agent
+
+Once Guardian runs, your agent can prepare a flow for you. Go into the folder of a service of your own, and give this to Claude Code, Codex, Cursor or another agent that can run commands there:
+
+```text
+Prepare a flow in Guardian for the service in this folder, so that its requests have to come in
+the right order. My console is at http://localhost:3000, and this explains how agents use it:
+https://github.com/Prottay-Ray/guardian/blob/main/docs/coding-agents.md
+
+1. Check that you have the tools of Guardian, such as flow_guide. If not, tell me how to connect
+   you, that you need "Read, save drafts and publish", and to give you this again in a new
+   session. Then stop. Only I can agree in the browser. Never ask me for a token or a password.
+2. Read flow_guide and all endpoints of this service, and find requests that have to come in an
+   order. Do not change any code.
+3. Show me your proposal: the stages, how long each one waits for the next, what somebody can
+   do today in the wrong order, what changes for honest users, and which endpoints stay out and
+   why. You can use check_flow for it, which saves nothing. Then wait for my yes.
+4. After my yes, save the valid flow as a new draft. If the service is missing in Guardian, tell
+   me what to add in the console, and wait. Do not publish anything or change other flows.
+5. Give me the link to the draft. Say which warnings are left, what the code and the setup of
+   the service still need, and that I can try the flow out in the console. I publish it myself,
+   first with MONITOR, which only reports.
+```
+
+[Coding agents](https://github.com/Prottay-Ray/guardian/blob/main/docs/coding-agents.md) says what an agent can do in Guardian, and what it can never do. guardian has [a prompt that starts Guardian](https://github.com/Prottay-Ray/guardian#with-your-ai-agent) and shows it with an example.
+
+### By hand
+
+This starts the server, the console and their databases. You need Git and Docker:
 
 ```bash
 git clone https://github.com/Prottay-Ray/guardian.git
