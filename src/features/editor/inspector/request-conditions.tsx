@@ -122,7 +122,7 @@ function ConditionRow({ condition, id, label, onChange, onRemove }: ConditionRow
               aria-label={`${label}, value`}
               aria-invalid={problem === 'value' || problem === 'pattern' || undefined}
               value={value}
-              placeholder={test === 'matches' ? '[0-9]+' : 'card'}
+              placeholder={test === 'matches' ? 'card|wallet' : 'card'}
               autoComplete="off"
               spellCheck={false}
               className="font-mono text-xs"
