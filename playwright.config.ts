@@ -13,6 +13,8 @@ const chromium = {
   ...devices['Desktop Chrome'],
   // Set to "chrome" to use the installed browser instead of the one from Playwright.
   channel: process.env.E2E_CHANNEL,
+  // Chrome lets a page copy after a click. The Chromium of Playwright refuses that unless it is told.
+  permissions: ['clipboard-write'],
 };
 const ours = { viewport: { width: 1440, height: 900 }, storageState: ADMIN_STATE };
 // CI minutes are limited, so there the other browsers only do what could differ between them.
