@@ -53,6 +53,12 @@ docker build --tag guardian-server:e2e ../guardian-server
 When the usual ports are in use, choose others with `E2E_PROJECT`, `E2E_SERVER_PORT`, `E2E_MAILPIT_PORT` and
 `E2E_BASE_URL`, and start `pnpm dev --port` with `GUARDIAN_SERVER_URL` before the tests. Vite starts only one
 server for a folder, also with `vite preview`, so run the tests with email and with single sign-on after the others.
+
+A version only starts once every connected instance has it. `SdkInstance` in
+[sdk.ts](../e2e/support/sdk.ts) stands in for one, and its `update` does what a real one does within seconds. After its
+start, the server listens for 90 seconds before any version starts. A test that waits for a start calls
+`untilVersionsStart` first, so only the first tests of a run take that long.
+
 Do not start containers during a run, because tests then run out of time. All three browsers take about 9 minutes with
 `pnpm exec playwright test --workers=5 --grep-invert "200 stages"`. Run `large-flow` alone afterwards, because it measures
 time.

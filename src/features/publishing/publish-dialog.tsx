@@ -6,7 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { useMustWait } from '@/components/use-must-wait';
 import { sameBehavior } from '@/features/flow-graph';
-import { versionQuery } from '@/features/flows';
+import { isWaiting, runningNow, versionQuery } from '@/features/flows';
 import { bringIntoView } from '@/lib/bring-into-view';
 import { KnownProblems, useKnownProblems, type KnownProblemsOfVersion } from './known-problems';
 import { PublishConflict } from './publish-conflict';
@@ -200,15 +200,23 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
   if (!after || !version) {
     return null;
   }
-  const effect = effectOnRequests(replaced ?? null, after, known.isBroken);
+  const running = replaced && runningNow(replaced);
+  // Where audiences differ, the one that is blocked already would notice least.
+  const before = running?.find((it) => it.enforcementMode !== 'ENFORCE') ?? running?.[0] ?? null;
+  const effect = effectOnRequests(before, after, known.isBroken);
   return (
     <>
       <SameAsNow publishing={publishing} />
       {effect && <Notice tone="warning">{effect}</Notice>}
+      {replaced && isWaiting(replaced) && replaced.versionId !== version.id && (
+        <Notice>
+          Version {replaced.version} still waits there and has not started, so it never will.
+        </Notice>
+      )}
       {replaced?.versionId !== version.id && (
         <p className="text-muted">
-          New runs use version {version.version}. Runs that have already started stay on the version
-          they started with.
+          Version {version.version} waits until all connected instances have it, usually for
+          seconds, and then starts by itself. Runs that have already started stay on their version.
         </p>
       )}
     </>
@@ -218,11 +226,11 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
 /** Somebody who publishes the same again has probably missed the change that they wanted to make. */
 function SameAsNow({ publishing }: { publishing: Publishing }) {
   const { flow, replaced, version, changes } = publishing;
+  const now = replaced && runningNow(replaced)[0];
   // A query without a clear "no" asks, so this is never undefined.
-  const isOther =
-    version !== undefined && replaced?.enabled === true && replaced.versionId !== version.id;
+  const isOther = version !== undefined && now !== undefined && now.versionId !== version.id;
   const [planned, running] = useQueries({
-    queries: [version?.id ?? 0, replaced?.versionId ?? 0].map((id) => ({
+    queries: [version?.id ?? 0, now?.versionId ?? 0].map((id) => ({
       ...versionQuery(flow.id, id),
       enabled: isOther,
     })),
@@ -233,7 +241,7 @@ function SameAsNow({ publishing }: { publishing: Publishing }) {
   return (
     sameBehavior(planned.data.graph, running.data.graph) && (
       <Notice tone="warning">
-        Version {version.version} does the same as version {replaced.version}, which runs there now.{' '}
+        Version {version.version} does the same as version {now.version}, which runs there now.{' '}
         {changes.length === 1
           ? 'Publishing it changes nothing for requests.'
           : 'Only the other changes above make a difference.'}

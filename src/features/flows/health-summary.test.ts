@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { FlowHealth } from '@/api/types';
+import type { FlowHealth, FlowSetting } from '@/api/types';
 import { counted, flowHealth, serviceRollout, stageActivity } from '@/test/health-records';
 import { flowListItem, setting } from '@/test/records';
-import { formatTime } from '@/lib/format';
+import { waits } from '@/test/start-records';
 import { healthOf } from './health';
 import { doubtsOf, doubtSummary, healthSummary } from './health-summary';
 
-const NOW = Date.parse('2026-06-01T12:00:00Z');
 const summary = (changes: Partial<FlowHealth>) =>
-  healthSummary(flowListItem({ settings: [setting()], health: [flowHealth(changes)] }), 1, NOW);
+  healthSummary(flowListItem({ settings: [setting()], health: [flowHealth(changes)] }), 1);
 
 describe('what a list says about a flow', () => {
   const failing = { failingStages: counted('Pay') };
@@ -77,40 +76,35 @@ describe('what a list says about a flow', () => {
     });
   });
 
-  it('says when users will be blocked, while the version still waits for its time', () => {
+  it('says calmly what keeps a version from starting, and nothing about users', () => {
     const health = [flowHealth({ failingServices: counted('a'), usesOlderVersion: false })];
-    const at = (...times: string[]) => {
-      const settings = times.map((effectiveAt, index) =>
-        setting({
-          id: index,
-          effectiveAt,
-          enforcementMode: 'ENFORCE',
-          audienceIds: index === 0 ? [] : [`team-${index}`],
-        }),
-      );
-      return healthSummary(flowListItem({ settings, health }), 1, NOW)?.text;
-    };
-    const later = '2026-06-01T12:00:30Z';
-    expect(at(later)).toBe(
-      `Users will be blocked from ${formatTime(later)} on: a cannot use this version`,
-    );
+    const waiting = setting({ enforcementMode: 'ENFORCE', start: waits() });
+    const running = setting({ id: 12, enforcementMode: 'ENFORCE', audienceIds: ['team-a'] });
+    const of = (settings: FlowSetting[], known: FlowHealth[] = health) =>
+      healthSummary(flowListItem({ settings, health: known }), 1);
+    expect(of([waiting])).toEqual({ text: 'a cannot use this version', tone: 'warning' });
     // Nobody can tell which of the two it is.
-    expect(at(later, '2026-05-01T00:00:00Z')).toBe('a cannot use this version');
-    expect(at('2026-06-01T12:00:00Z')).toBe('Users are blocked now: a cannot use this version');
+    expect(of([waiting, running])?.text).toBe('a cannot use this version');
+    expect(of([running])?.text).toBe('Users are blocked now: a cannot use this version');
+    // That no request came and that instances are silent is how waiting looks.
+    expect(of([waiting], [flowHealth({ ...silent, ...idle })])).toBeNull();
+    expect(of([waiting], [flowHealth(failing)])?.text).toBe('Pay would not work');
+    expect(of([waiting], [flowHealth(away)])?.text).toBe('payment-service not connected');
+    expect(of([waiting], [])).toBeNull();
   });
 
   it('never takes silence of the server for good news', () => {
     const unknown = { text: 'Not known whether it works', tone: 'muted' };
     const settings = [setting()];
-    expect(healthSummary(flowListItem({ settings, health: null }), 1, NOW)).toEqual(unknown);
+    expect(healthSummary(flowListItem({ settings, health: null }), 1)).toEqual(unknown);
     // The setting is newer than what is known.
-    expect(healthSummary(flowListItem({ settings, health: [] }), 1, NOW)).toEqual(unknown);
+    expect(healthSummary(flowListItem({ settings, health: [] }), 1)).toEqual(unknown);
   });
 
   it('is nothing where the flow is off', () => {
     const settings = [setting({ enabled: false })];
-    expect(healthSummary(flowListItem({ settings, health: null }), 1, NOW)).toBeNull();
-    expect(healthSummary(flowListItem({ settings, health: null }), 2, NOW)).toBeNull();
+    expect(healthSummary(flowListItem({ settings, health: null }), 1)).toBeNull();
+    expect(healthSummary(flowListItem({ settings, health: null }), 2)).toBeNull();
   });
 });
 

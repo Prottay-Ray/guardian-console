@@ -162,8 +162,7 @@ describe('what a token can reach', () => {
       agentToken({
         id: 7,
         name: 'Codex',
-        // The server will do the same for projects.
-        projects: [{ id: 2, name: null as never }],
+        projects: [{ id: 2, name: null }],
         flows: [{ id: 14, name: null, project: null }],
       }),
     ];

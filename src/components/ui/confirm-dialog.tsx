@@ -12,6 +12,8 @@ interface ConfirmDialogProps {
   /** A field to fill in, such as a comment. */
   field?: ReactNode;
   confirmLabel: string;
+  /** Where "Cancel" could also mean what the dialog is about. */
+  cancelLabel?: string;
   onConfirm: () => void;
   pending?: boolean;
   /** `danger` for what loses something, `warning` for what reaches real users. */
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   children,
   field,
   confirmLabel,
+  cancelLabel = 'Cancel',
   onConfirm,
   pending = false,
   tone = 'primary',
@@ -60,7 +63,7 @@ export function ConfirmDialog({
           </div>
           <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
             <Primitive.Cancel asChild>
-              <Button disabled={pending}>Cancel</Button>
+              <Button disabled={pending}>{cancelLabel}</Button>
             </Primitive.Cancel>
             {/* Not Primitive.Action: that closes the dialog before the request has finished. */}
             <Button variant={tone} pending={pending} onClick={onConfirm}>

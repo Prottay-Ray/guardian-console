@@ -4,10 +4,13 @@ import type {
   InstanceProblem,
   OtherFlow,
   PublicationWarning,
+  ServiceReadiness,
   ServiceRollout,
+  SettingRollout,
   StageActivity,
 } from '@/api/types';
 import { KEYS } from './booking-flow';
+import { waits } from './start-records';
 
 /*
  * What the running services say about a flow, the way Guardian sends it.
@@ -23,6 +26,31 @@ export function serviceRollout(changes: Partial<ServiceRollout> = {}): ServiceRo
     updatedInstances: 2,
     reportingInstances: changes.connectedInstances ?? 2,
     problems: [],
+    ...changes,
+  };
+}
+
+/** Who is ready for a version that waits. One of two instances is not. */
+export function readiness(changes: Partial<ServiceReadiness> = {}): ServiceReadiness {
+  return {
+    serviceId: 5,
+    serviceName: 'booking-service',
+    connectedInstances: 2,
+    readyInstances: 1,
+    missing: [{ reason: 'NOT_CONFIRMED', instances: 1, instanceIds: [] }],
+    lostInstances: 0,
+    lostInstanceIds: [],
+    ...changes,
+  };
+}
+
+export function settingRollout(changes: Partial<SettingRollout> = {}): SettingRollout {
+  return {
+    settingId: 11,
+    start: waits(),
+    instancesKnown: true,
+    services: [readiness()],
+    cancelRestores: null,
     ...changes,
   };
 }

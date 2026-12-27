@@ -1,9 +1,12 @@
-import { CircleAlert, Info, TriangleAlert } from 'lucide-react';
+import { CircleAlert, CircleCheck, Hourglass, Info, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 const STYLES = {
   info: { box: 'bg-accent-soft text-ink', icon: 'text-accent', Icon: Info },
+  /** Something goes on by itself, and nobody has to do anything. */
+  waiting: { box: 'bg-accent-soft text-ink', icon: 'text-accent', Icon: Hourglass },
+  success: { box: 'bg-success-soft text-ink', icon: 'text-success', Icon: CircleCheck },
   warning: { box: 'bg-warning-soft text-ink', icon: 'text-warning', Icon: TriangleAlert },
   danger: { box: 'bg-danger-soft text-ink', icon: 'text-danger', Icon: CircleAlert },
 } as const;

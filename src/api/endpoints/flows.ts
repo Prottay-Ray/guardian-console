@@ -116,4 +116,22 @@ export const settingsApi = {
       '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/remove',
       { path: { flowId, environmentId, settingId: id }, json: { revision, comment } },
     ),
+  /** Starts a version that waits, although instances are missing. Nothing happens when it has started. */
+  startAnyway: (flowId: number, { id, environmentId, revision }: SettingReference) =>
+    request<Flow>(
+      'POST',
+      '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/start',
+      { path: { flowId, environmentId, settingId: id }, json: { revision } },
+    ),
+  /** Goes back to what was there before the version that waits. */
+  cancel: (
+    flowId: number,
+    { id, environmentId, revision }: SettingReference,
+    comment: string | undefined,
+  ) =>
+    request<Flow>(
+      'POST',
+      '/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/cancel',
+      { path: { flowId, environmentId, settingId: id }, json: { revision, comment } },
+    ),
 };

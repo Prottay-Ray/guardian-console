@@ -8,7 +8,7 @@ import type { Environment, Flow, FlowSetting } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field, Textarea } from '@/components/ui/field';
 import { audienceText, flowQuery, refreshFlows } from '@/features/flows';
-import { explainStale } from './switch-setting';
+import { explainStale } from '@/features/publishing';
 
 interface RemoveSettingDialogProps {
   flow: Flow;

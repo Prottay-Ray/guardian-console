@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import type { EditorSession, FlowVersion } from '../src/api/types';
 import { flowFor, TestApi, unique } from './support/api';
 
 test('says why an earlier version cannot run now, and lets it run once that is solved', async ({
@@ -10,15 +9,7 @@ test('says why an earlier version cannot run now, and lets it run once that is s
   const current = await api.createService(unique('current'));
   const first = await api.createFinalized(unique('Back'), flowFor(retired.id));
   await api.publish(first, 'Development');
-  const session = await api.send<EditorSession>('POST', '/editor-sessions', {
-    flowId: first.flowId,
-  });
-  const path = `/editor-sessions/${session.id}`;
-  const { editRevision } = await api.send<EditorSession>('PUT', `${path}/graph`, {
-    editRevision: session.editRevision,
-    graph: flowFor(current.id),
-  });
-  const second = await api.send<FlowVersion>('POST', `${path}/finalize`, { editRevision });
+  const second = await api.finalizeNext(first, flowFor(current.id));
   const { settings } = await api.send<{ settings: { id: number; revision: number }[] }>(
     'GET',
     `/flows/${first.flowId}`,

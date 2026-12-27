@@ -6,13 +6,13 @@ import {
   FIRST_REQUEST_LATER,
   HealthProblems,
   HealthSummaryLine,
+  isWaiting,
   monitoredText,
   usesOlderVersion,
   type Health,
   type HealthProblem,
 } from '@/features/flows';
 import { formatDateTime } from '@/lib/format';
-import { useIsAhead } from '@/lib/use-moments';
 
 /** A problem without a stage is about the whole version, so it concerns every stage of the service. */
 function problemsAt(problems: readonly HealthProblem[], stageKey: string, serviceId: number) {
@@ -21,8 +21,11 @@ function problemsAt(problems: readonly HealthProblem[], stageKey: string, servic
   );
 }
 
-/** What the picture of the flow says about each stage. One that works has no mark. */
-export function healthMarks(health: Health): ReadonlyMap<string, HealthMark> {
+/**
+ * What the picture of the flow says about each stage. One that works has no mark, and no request can have
+ * come to a version that waits.
+ */
+export function healthMarks(health: Health, waits: boolean): ReadonlyMap<string, HealthMark> {
   return new Map(
     health.stages.flatMap(({ stageKey, serviceId, lastRequestAt }): [string, HealthMark][] => {
       const problems = problemsAt(health.problems, stageKey, serviceId);
@@ -35,7 +38,7 @@ export function healthMarks(health: Health): ReadonlyMap<string, HealthMark> {
       if (problemsAt(health.monitoring, stageKey, serviceId).length > 0) {
         return [[stageKey, 'monitored']];
       }
-      return lastRequestAt === null ? [[stageKey, 'idle']] : [];
+      return lastRequestAt === null && !waits ? [[stageKey, 'idle']] : [];
     }),
   );
 }
@@ -50,7 +53,7 @@ interface StageHealthProps {
 
 /** Whether one stage works where the flow runs, and when it last got a request. */
 export function StageHealth({ health, setting, stageKey, place }: StageHealthProps) {
-  const isAhead = useIsAhead(setting.effectiveAt);
+  const waits = isWaiting(setting);
   const activity = health.stages.find((it) => it.stageKey === stageKey);
   if (!activity) {
     return null;
@@ -73,7 +76,7 @@ export function StageHealth({ health, setting, stageKey, place }: StageHealthPro
         <HealthProblems
           problems={problems}
           mode={setting.enforcementMode}
-          effectiveAt={setting.effectiveAt}
+          phase={waits ? 'waits' : 'now'}
           isOneStage
           subject="This stage"
           where={` in ${place}`}
@@ -96,7 +99,7 @@ export function StageHealth({ health, setting, stageKey, place }: StageHealthPro
       {monitored}
       <p className="mt-1 text-xs text-muted">
         {activity.lastRequestAt === null
-          ? `No request yet in ${place}. ${isAhead ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`
+          ? `No request yet in ${place}. ${waits ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`
           : `Last request in ${place}: ${formatDateTime(activity.lastRequestAt)}`}
       </p>
     </>

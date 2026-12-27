@@ -141,7 +141,7 @@ describe('whether flows work', () => {
     server.use(
       http.get(api('/flows/3/environments/3/rollout'), () => {
         rollouts += 1;
-        return HttpResponse.json({ items: [], stages: [] });
+        return HttpResponse.json({ items: [], stages: [], settings: [] });
       }),
     );
     openPage('/flows');

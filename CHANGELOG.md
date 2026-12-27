@@ -42,7 +42,7 @@ The first release will be 1.0.0.
   before publishing say what does not work, at which stage, in how many instances, and what to do. They also
   say where no request came yet, how soon the first one shows, and when nothing is known. The page follows this
   by itself, and the list has it at once for every flow
-- While a new version waits for its time, the console says from when users will be blocked, and not that they are
+- While a version waits, the console says that users notice nothing, and not that they are blocked
 - A stage whose service or request has changed is without a request again, until one has come to it as it is now
 - Before publishing, the console names every flow that already checks one of the requests there, what that means for
   users, and whom to ask
@@ -74,8 +74,10 @@ The first release will be 1.0.0.
 - Before Production, the summary says which services are connected there, where else the version runs, and
   whether it was in Monitor there
 - A flow opens with what it does, where it runs in which mode, and what comes next
-- After publishing, the time until the new version takes effect in all services, and how many of the
-  running instances already have it
+- A version waits until every connected instance has it, and then starts by itself. The console says for how many
+  instances it waits, what new runs use until then, and when it has started
+- When a version still waits after 5 minutes, or an instance cannot use it, the console says which service it is, why,
+  and what to do. Managers can then start it anyway or cancel it, and read first what that means for users
 - Each service says where it is connected, also in the list, and with which instances. The dialog that connects a service
   notices by itself when it worked
 - A change of the allowed networks names the running instances that it would lock out

@@ -34,7 +34,14 @@ export const ACTIVITIES = {
   },
   publishing: {
     label: 'What runs where',
-    actions: ['SETTING_CREATED', 'SETTING_UPDATED', 'SETTING_REMOVED'],
+    actions: [
+      'SETTING_CREATED',
+      'SETTING_UPDATED',
+      'SETTING_REMOVED',
+      'VERSION_STARTED',
+      'VERSION_STARTED_ANYWAY',
+      'PUBLICATION_CANCELLED',
+    ],
   },
   flows: {
     label: 'Flows and versions',

@@ -1,20 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
-import type { Flow, FlowSetting } from '@/api/types';
+import type { Environment, Flow, FlowSetting, ServiceRollout } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Notice } from '@/components/ui/notice';
 import { useIsAdmin } from '@/features/auth';
 import { environmentsQuery } from '@/features/environments';
-import {
-  effectiveFrom,
-  HealthState,
-  SettingProblems,
-  TakesEffect,
-  useHealth,
-} from '@/features/flows';
+import { flowQuery, HealthState, isWaiting, SettingProblems, useHealth } from '@/features/flows';
 import { nextEnvironment } from './publish-plan';
 import type { PublishStart } from './use-publish';
+import { VersionStart } from './version-start';
 
 export interface Published {
   flow: Flow;
@@ -28,23 +23,25 @@ interface PublishedDialogProps extends Published {
   onClose: () => void;
 }
 
-/** Only a version that services may not have yet waits for a common moment. The server decides that. */
-function whenItApplies({ enabled, effectiveAt }: FlowSetting): string {
-  if (!enabled) {
+/** A version says itself whether it waits. Everything else applies at once. */
+function whenItApplies(setting: FlowSetting, isNewVersion: boolean): string | undefined {
+  if (!setting.enabled) {
     return 'The flow is off there as soon as the instances have the setting, usually within seconds.';
   }
-  return Date.parse(effectiveAt) > Date.now()
-    ? 'New runs use it in about a minute, because all services change at the same moment.'
+  return isNewVersion || isWaiting(setting)
+    ? undefined
     : 'It applies as soon as the instances have it, usually within seconds.';
 }
 
 /** Stays open after publishing, because the next question is whether everybody has it. */
 export function PublishedDialog(props: PublishedDialogProps) {
-  const { flow, setting, isNewVersion, onContinue, onClose } = props;
+  const { flow, setting: published, isNewVersion, onContinue, onClose } = props;
   const environments = useQuery(environmentsQuery).data ?? [];
-  // Stays the same while someone reads it, also when the moment comes.
-  const [description] = useState(() => whenItApplies(setting));
-  const { version, versionId, environmentId } = setting;
+  const { version, versionId, environmentId } = published;
+  // The version starts while someone reads this, and somebody else can change it.
+  const current = useQuery(flowQuery(flow.id)).data?.settings.find((it) => it.id === published.id);
+  const isReplaced = current?.versionId !== versionId || !current.enabled;
+  const setting = isReplaced ? published : current;
   const environment = environments.find((it) => it.id === environmentId);
   const place = environment?.name ?? '';
   const next = environment && nextEnvironment(flow, environments, versionId, environment);
@@ -54,46 +51,99 @@ export function PublishedDialog(props: PublishedDialogProps) {
       open
       onOpenChange={onClose}
       title={isNewVersion ? `Version ${version} is published to ${place}` : `${place} is changed`}
-      description={description}
+      description={whenItApplies(setting, isNewVersion)}
       footer={
-        <>
-          <Button variant={next || unconnected ? 'secondary' : 'primary'} onClick={onClose}>
-            Done
-          </Button>
-          {next && (
-            <Button
-              variant={unconnected ? 'secondary' : 'primary'}
-              onClick={() => onContinue({ versionId, environmentId: next.id })}
-            >
-              Continue with {next.name}
-            </Button>
-          )}
-          {unconnected && (
-            <Button variant="primary" asChild>
-              <Link to="/services/$serviceId" params={{ serviceId: unconnected.serviceId }}>
-                Connect {unconnected.serviceName}
-              </Link>
-            </Button>
-          )}
-        </>
+        <WhatNext
+          next={next}
+          unconnected={unconnected}
+          onContinue={onContinue}
+          onClose={onClose}
+          versionId={versionId}
+        />
       }
     >
-      {/* Outside of the status, which would read out every second. */}
-      <TakesEffect at={effectiveFrom([setting])} />
+      {isReplaced ? (
+        <Notice>
+          Someone else has changed this in the meantime. The page of the flow shows what runs now.
+        </Notice>
+      ) : (
+        <CurrentState
+          flow={flow}
+          setting={setting}
+          environment={environment}
+          isNewVersion={isNewVersion}
+          onClose={onClose}
+        />
+      )}
+      <p className="mt-3 text-muted">
+        {isWaiting(setting)
+          ? 'You can close this, and it still starts by itself. The page of the flow shows the same.'
+          : 'You can close this. The page of the flow shows the same.'}
+        {next && ` You can publish the version to ${next.name} later, too.`}
+      </p>
+    </Dialog>
+  );
+}
+
+interface CurrentStateProps extends Published {
+  environment: Environment | undefined;
+  onClose: () => void;
+}
+
+function CurrentState({ flow, setting, environment, isNewVersion, onClose }: CurrentStateProps) {
+  return (
+    <>
+      {environment && (isNewVersion || isWaiting(setting)) && (
+        <VersionStart
+          flow={flow}
+          setting={setting}
+          environment={environment}
+          isJustPublished
+          onCancelled={onClose}
+          className="mb-2"
+        />
+      )}
       <div role="status">
         <SettingProblems
           flowId={flow.id}
           setting={setting}
-          where={` in ${place}`}
+          where={` in ${environment?.name ?? ''}`}
           className="mb-2"
         />
         <HealthState flowId={flow.id} setting={setting} />
       </div>
-      <p className="mt-3 text-muted">
-        You can close this. The overview of the flow shows the same.
-        {next && ` You can publish the version to ${next.name} later, too.`}
-      </p>
-    </Dialog>
+    </>
+  );
+}
+
+interface WhatNextProps extends Pick<PublishedDialogProps, 'onContinue' | 'onClose'> {
+  next: Environment | undefined;
+  unconnected: ServiceRollout | undefined;
+  versionId: number;
+}
+
+function WhatNext({ next, unconnected, versionId, onContinue, onClose }: WhatNextProps) {
+  return (
+    <>
+      <Button variant={next || unconnected ? 'secondary' : 'primary'} onClick={onClose}>
+        Done
+      </Button>
+      {next && (
+        <Button
+          variant={unconnected ? 'secondary' : 'primary'}
+          onClick={() => onContinue({ versionId, environmentId: next.id })}
+        >
+          Continue with {next.name}
+        </Button>
+      )}
+      {unconnected && (
+        <Button variant="primary" asChild>
+          <Link to="/services/$serviceId" params={{ serviceId: unconnected.serviceId }}>
+            Connect {unconnected.serviceName}
+          </Link>
+        </Button>
+      )}
+    </>
   );
 }
 

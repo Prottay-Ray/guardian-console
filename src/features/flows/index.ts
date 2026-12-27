@@ -47,7 +47,15 @@ export { HealthProblems, MonitoredNotice, SettingProblems } from './health-probl
 export { HealthState, HealthSummaryLine, silenceText } from './health-state';
 export { useHealth } from './use-health';
 export { SessionNotice } from './session-notice';
-export { audienceText, effectiveFrom, environmentsRunning, settingsIn } from './settings';
-export { TakesEffect } from './takes-effect';
+export { RunsLine, WaitsMark } from './runs-line';
+export {
+  audienceText,
+  environmentsRunning,
+  environmentsUsing,
+  isWaiting,
+  runningNow,
+  settingsIn,
+  waitingFor,
+} from './settings';
 export { UnsavedFlows } from './unsaved-flows';
 export { useOpenEditor } from './use-open-editor';

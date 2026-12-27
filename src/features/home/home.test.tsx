@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FlowListItem, Service, ServiceConnections } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { instanceProblem, serviceRollout } from '@/test/health-records';
+import { instanceProblem, serviceRollout, settingRollout } from '@/test/health-records';
 import {
   connections,
   flowListItem,
@@ -107,15 +107,32 @@ describe('the first steps', () => {
   const arrived = (updatedInstances: number, connectedInstances = updatedInstances) =>
     server.use(
       get('/flows/3/environments/1/rollout', {
+        settings: [],
         stages: [],
         items: [serviceRollout({ connectedInstances, updatedInstances })],
       }),
     );
 
+  it('stay while the version of the first flow waits to start', async () => {
+    show([service()], seen, [published]);
+    server.use(
+      get('/flows/3/environments/1/rollout', {
+        settings: [settingRollout()],
+        stages: [],
+        items: [serviceRollout()],
+      }),
+    );
+    const list = await steps();
+    expect(
+      list.getByText(/starts by itself as soon as all running instances have it/),
+    ).toBeVisible();
+  });
+
   it('stay while the running service cannot do everything in the flow', async () => {
     show([service()], seen, [published]);
     server.use(
       get('/flows/3/environments/1/rollout', {
+        settings: [],
         stages: [],
         items: [serviceRollout({ problems: [instanceProblem()] })],
       }),

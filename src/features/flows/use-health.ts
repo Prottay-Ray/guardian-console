@@ -1,15 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import type { FlowRollout, FlowSetting } from '@/api/types';
+import type { FlowRollout, FlowSetting, SettingRollout } from '@/api/types';
 import { usePolling } from '@/lib/use-polling';
 import { hasArrived, healthOf, isFault, type Health } from './health';
 import { rolloutQuery } from './queries';
 
 const WHILE_ARRIVING_MS = 5000;
+/** A version that is late has waited for minutes, and somebody has to do something first. */
+const WHILE_LATE_MS = 15_000;
 /** Somebody may be starting a service, correcting it or sending the first requests. */
 const WHILE_WAITING_MS = 10_000;
 const AFTERWARDS_MS = 30_000;
 
 function intervalFor(rollout: FlowRollout | undefined): number {
+  const waiting = rollout?.settings.filter((it) => it.start.state === 'WAITING') ?? [];
+  if (waiting.length > 0) {
+    return waiting.every((it) => it.start.late) ? WHILE_LATE_MS : WHILE_ARRIVING_MS;
+  }
   if (!rollout?.items.every(hasArrived)) {
     return WHILE_ARRIVING_MS;
   }
@@ -30,7 +36,11 @@ export interface HealthRequest {
 export function useHealth({ flowId, setting, serviceId }: HealthRequest): {
   /** `undefined` while nobody knows. */
   health: Health | undefined;
+  /** Who is ready for the version, and who is missing. */
+  readiness: SettingRollout | undefined;
   hasFailed: boolean;
+  /** The last answer is missing, so what is known can be outdated. */
+  isOutdated: boolean;
 } {
   const isInUse = usePolling(WHILE_ARRIVING_MS) !== false;
   const rollout = useQuery({
@@ -40,6 +50,9 @@ export function useHealth({ flowId, setting, serviceId }: HealthRequest): {
   });
   return {
     health: rollout.data && healthOf(setting, rollout.data, serviceId),
+    readiness: rollout.data?.settings.find((it) => it.settingId === setting.id),
     hasFailed: rollout.isLoadingError,
+    // One failure can be chance. All attempts together take longer than anybody should read old numbers.
+    isOutdated: rollout.isError || rollout.failureCount > 1,
   };
 }

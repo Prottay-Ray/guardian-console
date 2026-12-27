@@ -30,6 +30,7 @@ it('shows the buttons only together with a problem, which would push them down',
       return HttpResponse.json({
         items: [serviceRollout({ settingId: 13, problems: [onlyMonitors()] })],
         stages: [],
+        settings: [],
       });
     }),
   );

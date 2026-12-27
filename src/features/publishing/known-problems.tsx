@@ -7,6 +7,7 @@ import {
   healthOf,
   HealthProblems,
   isFault,
+  isWaiting,
   MONITORED_FLOWS_PROPERTY,
   publicationCheckQuery,
   rolloutQuery,
@@ -132,7 +133,7 @@ export function KnownProblems({ publishing, known }: KnownProblemsProps) {
               (it) => !isHere || !isTold(it.code, it.service.serviceId),
             )}
             mode={isHere ? mode : setting.enforcementMode}
-            effectiveAt={isHere ? null : setting.effectiveAt}
+            phase={isHere ? 'plan' : isWaiting(setting) ? 'waits' : 'now'}
             subject={`Version ${version.version}`}
             where={` in ${place.name}${target}`}
           />

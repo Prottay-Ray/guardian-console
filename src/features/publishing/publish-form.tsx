@@ -10,7 +10,7 @@ import { Field, Textarea } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { textLink } from '@/components/ui/text-link';
 import { audiencesQuery } from '@/features/environments';
-import { MODE_EFFECTS, MODE_LABELS } from '@/features/flows';
+import { isWaiting, MODE_EFFECTS, MODE_LABELS } from '@/features/flows';
 import { canSkipChecks } from './publish-plan';
 import { SettingChangeList } from './setting-change-list';
 import type { Publishing } from './use-publish';
@@ -166,7 +166,11 @@ export function PlannedChanges({ flow, publishing }: { flow: Flow; publishing: P
     >
       <h3>{replaced ? 'What changes' : `New in ${environment.name}`}</h3>
       {changes.length === 0 ? (
-        <p className="text-muted">Nothing. This is already how it runs there.</p>
+        <p className="text-muted">
+          {replaced && isWaiting(replaced)
+            ? 'Nothing. This is already published there, and waits to start.'
+            : 'Nothing. This is already how it runs there.'}
+        </p>
       ) : (
         <SettingChangeList changes={changes} />
       )}

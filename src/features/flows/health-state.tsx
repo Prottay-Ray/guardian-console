@@ -8,64 +8,98 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
-import type { ServiceRollout } from '@/api/types';
+import type { FlowSetting, ServiceRollout, SettingRollout } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
-import { useIsAhead } from '@/lib/use-moments';
 import {
   FIRST_REQUEST_DELAY,
-  FIRST_REQUEST_LATER,
   names,
   stageNames,
   stagesWithoutRequest,
   type Health,
 } from './health';
 import type { HealthSummary } from './health-summary';
+import { isWaiting } from './settings';
 import { useHealth, type HealthRequest } from './use-health';
 
 /**
- * Whether a setting does what it promises: how far it has arrived, which service is not there, and
- * where no request came yet. Problems are in `HealthProblems`, because they need more room.
+ * Whether a setting does what it promises: since when, how far it has arrived, which service is not there,
+ * and where no request came yet. Problems are in `HealthProblems`, because they need more room. So is who a
+ * version waits for, which `VersionStart` of the feature `publishing` says.
  */
 export function HealthState(props: HealthRequest) {
   const { setting } = props;
-  const { health, hasFailed } = useHealth(props);
+  const { health, readiness, hasFailed } = useHealth(props);
   if (!health) {
     return hasFailed ? (
       <Line icon={<CircleHelp aria-hidden />}>Whether it works could not be loaded.</Line>
     ) : null;
   }
+  if (isWaiting(setting)) {
+    return <Missing services={health.missing} />;
+  }
   return (
     <>
-      <Arrival health={health} />
+      <Arrival health={health} readiness={readiness} setting={setting} />
       {/* Where the flow is off, nothing has to work. */}
-      {setting.enabled && <Doubts health={health} effectiveAt={setting.effectiveAt} />}
+      {setting.enabled && <Doubts health={health} />}
     </>
   );
 }
 
-function Arrival({ health: { connected, late } }: { health: Health }) {
+interface ArrivalProps {
+  health: Health;
+  readiness: SettingRollout | undefined;
+  setting: FlowSetting;
+}
+
+function Arrival({ health: { connected, late }, readiness, setting }: ArrivalProps) {
+  const { startedAt } = setting.start;
   const total = sum(connected.map((it) => it.connectedInstances));
   const updated = sum(connected.map((it) => it.updatedInstances));
+  const started =
+    setting.enabled && startedAt !== null ? `Started ${formatDateTime(startedAt)}. ` : '';
+  if (total === 0) {
+    return null;
+  }
   if (late.length > 0) {
+    // They had the version before it started, and only learn of the start with their next request.
+    const isChanging =
+      startedAt !== null &&
+      Date.parse(startedAt) >= Date.parse(setting.modifiedAt) &&
+      readiness?.services.every((it) => it.readyInstances >= it.connectedInstances);
     return (
-      <Line icon={<Hourglass className="text-warning" aria-hidden />}>
-        Received by {updated} of {total} connected instances. Waiting for {names(late)}.
+      <Line icon={<Hourglass aria-hidden />}>
+        {started}
+        {isChanging
+          ? `All connected instances have it and change to it one by one, ${updated} of ${total} so far.`
+          : `Received by ${updated} of ${total} connected instances, not yet everywhere by ${names(late)}.`}
       </Line>
     );
   }
-  return total === 0 ? null : (
+  return (
     <Line icon={<CircleCheck aria-hidden />}>
+      {started}
       {total === 1
-        ? 'Received by the connected instance'
-        : `Received by all ${total} connected instances`}
+        ? 'Received by the connected instance.'
+        : `Received by all ${total} connected instances.`}
     </Line>
   );
 }
 
-function Doubts({ health, effectiveAt }: { health: Health; effectiveAt: string }) {
-  const isAhead = useIsAhead(effectiveAt);
+function Missing({ services }: { services: readonly ServiceRollout[] }) {
+  return (
+    services.length > 0 && (
+      <Line icon={<TriangleAlert className="text-warning" aria-hidden />}>
+        No instance of <ServiceLinks services={services} /> is connected, so nothing is checked
+        there
+      </Line>
+    )
+  );
+}
+
+function Doubts({ health }: { health: Health }) {
   const { missing, silent, connected, stages } = health;
   const idle = stagesWithoutRequest(health);
   const last = stages
@@ -73,12 +107,7 @@ function Doubts({ health, effectiveAt }: { health: Health; effectiveAt: string }
     .toSorted((a, b) => Date.parse(b) - Date.parse(a))[0];
   return (
     <>
-      {missing.length > 0 && (
-        <Line icon={<TriangleAlert className="text-warning" aria-hidden />}>
-          No instance of <ServiceLinks services={missing} /> is connected, so nothing is checked
-          there
-        </Line>
-      )}
+      <Missing services={missing} />
       {silent.length > 0 && (
         <Line icon={<MessageCircleQuestion className="text-warning" aria-hidden />}>
           {silenceText(silent)}
@@ -90,7 +119,7 @@ function Doubts({ health, effectiveAt }: { health: Health; effectiveAt: string }
           {idle.length === stages.length
             ? 'No request yet at any stage. '
             : `No request yet at ${stageNames(idle)}. `}
-          {isAhead ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}
+          {FIRST_REQUEST_DELAY}
         </Line>
       )}
       {idle.length === 0 && last && (

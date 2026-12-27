@@ -132,7 +132,7 @@ const running = (items: ReturnType<typeof serviceRollout>[]) =>
       '/flows/3',
       flow({ settings: [setting({ environmentId: 3, enforcementMode: 'ENFORCE' })] }),
     ),
-    get('/flows/3/environments/3/rollout', { items, stages: [] }),
+    get('/flows/3/environments/3/rollout', { items, stages: [], settings: [] }),
   );
 
 it('tells what does not work in this service, and not in another one', async () => {

@@ -19,6 +19,7 @@ import type {
   ServiceInstance,
   User,
 } from '@/api/types';
+import { versionStart } from './start-records';
 
 /*
  * Records the way Guardian sends them. Tests change only the fields they are about.
@@ -113,7 +114,7 @@ export function setting(changes: Partial<FlowSetting> = {}): FlowSetting {
     modifiedByName: 'Asha Admin',
     publishedByAgent: null,
     modifiedByAgent: null,
-    effectiveAt: CREATED,
+    start: versionStart(),
     ...changes,
   };
 }

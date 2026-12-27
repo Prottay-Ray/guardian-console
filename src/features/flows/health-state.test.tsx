@@ -7,19 +7,22 @@ import {
 } from '@tanstack/react-router';
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ServiceRollout, StageActivity } from '@/api/types';
+import type { ServiceRollout, SettingRollout, StageActivity } from '@/api/types';
 import { get } from '@/test/app';
 import { KEYS } from '@/test/booking-flow';
 import {
   instanceProblem,
   onlyMonitors,
+  readiness,
   serviceRollout,
+  settingRollout,
   stageActivity,
 } from '@/test/health-records';
-import { formatTime } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
 import { setting } from '@/test/records';
+import { versionStart, waits } from '@/test/start-records';
 import { startMockServer } from '@/test/server';
-import { FIRST_REQUEST_DELAY, FIRST_REQUEST_LATER, healthOf, type HealthProblem } from './health';
+import { FIRST_REQUEST_DELAY, healthOf, type HealthProblem } from './health';
 import { problemTextOf } from './health-problem-text';
 import { SettingProblems } from './health-problems';
 import { HealthState } from './health-state';
@@ -28,8 +31,11 @@ const server = startMockServer();
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => vi.useRealTimers());
 
-const answer = (items: ServiceRollout[], stages: StageActivity[] = []) =>
-  server.use(get('/flows/3/environments/1/rollout', { items, stages }));
+const answer = (
+  items: ServiceRollout[],
+  stages: StageActivity[] = [],
+  settings: SettingRollout[] = [],
+) => server.use(get('/flows/3/environments/1/rollout', { items, stages, settings }));
 
 function show(changes = setting()) {
   // It links to services, which needs a router.
@@ -59,14 +65,14 @@ describe('whether a setting does what it promises', () => {
     show();
     expect(
       await screen.findByText(
-        'Received by 3 of 4 connected instances. Waiting for payment-service.',
+        /Received by 3 of 4 connected instances, not yet everywhere by payment-service\.$/,
       ),
     ).toBeInTheDocument();
     answer([serviceRollout(), serviceRollout(payment)]);
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-    expect(await screen.findByText('Received by all 4 connected instances')).toBeInTheDocument();
+    expect(await screen.findByText(/Received by all 4 connected instances\.$/)).toBeInTheDocument();
   });
 
   it('says when a service of a running version is not there at all', async () => {
@@ -77,7 +83,7 @@ describe('whether a setting does what it promises', () => {
       serviceRollout({ settingId: 12, updatedInstances: 0 }),
     ]);
     show();
-    expect(await screen.findByText('Received by the connected instance')).toBeInTheDocument();
+    expect(await screen.findByText(/Received by the connected instance\.$/)).toBeInTheDocument();
     expect(screen.getByText(/^No instance of/)).toHaveTextContent(
       'No instance of payment-service is connected, so nothing is checked there',
     );
@@ -85,7 +91,7 @@ describe('whether a setting does what it promises', () => {
       'href',
       '/services/6',
     );
-    expect(screen.queryByText(/Waiting for/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not yet everywhere/)).not.toBeInTheDocument();
   });
 
   it('only follows how far it has arrived when it was switched off', async () => {
@@ -160,22 +166,43 @@ describe('whether a setting does what it promises', () => {
     expect(screen.getByText('Version 1 is not used by every service yet')).toBeInTheDocument();
   });
 
-  it('says when users will be blocked, and that they are once the time has come', async () => {
-    const problem = instanceProblem({ code: 'SERVER_STORAGE_MISSING' });
-    const effectiveAt = new Date(Date.now() + 20_000).toISOString();
-    answer([serviceRollout({ problems: [problem] })], [stageActivity({ lastRequestAt: null })]);
-    show(setting({ enforcementMode: 'ENFORCE', effectiveAt }));
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(`Users will be blocked from ${formatTime(effectiveAt)} on.`);
-    expect(alert).toHaveTextContent('Requests will be answered with 503');
-    expect(alert).not.toHaveTextContent('now');
-    expect(screen.getByText(`No request yet at any stage. ${FIRST_REQUEST_LATER}`)).toBeVisible();
-    act(() => {
-      vi.advanceTimersByTime(20_000);
-    });
-    expect(screen.getByRole('alert')).toHaveTextContent('Users are blocked now.');
-    expect(screen.getByRole('alert')).toHaveTextContent('Requests are answered with 503');
-    expect(screen.getByText(`No request yet at any stage. ${FIRST_REQUEST_DELAY}`)).toBeVisible();
+  it('says nothing alarming about a version that waits, because nobody uses it', async () => {
+    const storage = instanceProblem({ code: 'SERVER_STORAGE_MISSING' });
+    const older = { code: 'RULE_UNKNOWN', stageKey: null, stageName: null, usesOlderVersion: true };
+    answer(
+      [serviceRollout({ problems: [storage, instanceProblem(older)] })],
+      [stageActivity({ lastRequestAt: null })],
+    );
+    show(setting({ enforcementMode: 'ENFORCE', start: waits() }));
+    expect(await screen.findByText('Version 1 would not work completely')).toBeInTheDocument();
+    expect(screen.getAllByText(/waits until that has changed, so users notice/)).toHaveLength(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/503|blocked|No request|older one/)).not.toBeInTheDocument();
+  });
+
+  it('leaves out what is told with the version that waits', async () => {
+    const problems = [instanceProblem({ code: 'SERVER_STORAGE_MISSING' }), instanceProblem()];
+    const missing = [{ reason: 'SERVER_STORAGE_MISSING', instances: 1, instanceIds: [] }];
+    answer(
+      [serviceRollout({ problems })],
+      [],
+      [settingRollout({ services: [readiness({ missing })] })],
+    );
+    show(setting({ start: waits() }));
+    expect(await screen.findByText(/fit nothing that booking-service handles/)).toBeVisible();
+    expect(screen.queryByText(/Server-side storage/)).not.toBeInTheDocument();
+  });
+
+  it('says when a version started, and that the instances change to it one by one', async () => {
+    const startedAt = '2026-03-01T10:00:00Z';
+    const services = [readiness({ readyInstances: 2, missing: [] })];
+    answer([serviceRollout({ updatedInstances: 1 })], [], [settingRollout({ services })]);
+    show(setting({ start: versionStart({ startedAt }) }));
+    expect(
+      await screen.findByText(
+        `Started ${formatDateTime(startedAt)}. All connected instances have it and change to it one by one, 1 of 2 so far.`,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('says without an alarm that a service only monitors an enforced flow', async () => {

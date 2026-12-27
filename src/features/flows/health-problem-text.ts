@@ -12,25 +12,29 @@ export interface ProblemText {
   instances: string;
 }
 
-/** `isAhead` while the version still waits for its time, so nothing has happened to a request yet. */
+/** `waits` while the version has not started, so no request has met it yet. */
 type Describe = (
   service: string,
   mode: EnforcementMode,
-  isAhead: boolean,
+  waits: boolean,
 ) => { what: string; toDo: string };
 
-const answered = (isAhead: boolean) => `${isAhead ? 'will be' : 'are'} answered with 503`;
+/** The server starts no version that an instance cannot use. */
+const NOBODY_NOTICES = 'The version waits until that has changed, so users notice nothing.';
 
 const STAGE_PROBLEMS: Record<string, Describe> = {
   STAGE_UNHANDLED: (service) => ({
     what: `The method and the path fit nothing that ${service} handles, so Guardian never sees the requests.`,
     toDo: 'Look for a mistake in the method and the path, and publish a version without it.',
   }),
-  SERVER_STORAGE_MISSING: (service, mode, isAhead) => ({
-    what:
-      mode === 'ENFORCE'
-        ? `Server-side storage is needed here, and ${service} has none. Requests ${answered(isAhead)}.`
-        : `Server-side storage is needed here, and ${service} has none. With Enforce, requests would be answered with 503.`,
+  SERVER_STORAGE_MISSING: (service, mode, waits) => ({
+    what: `Server-side storage is needed here, and ${service} has none. ${
+      waits
+        ? NOBODY_NOTICES
+        : mode === 'ENFORCE'
+          ? 'Requests are answered with 503.'
+          : 'With Enforce, requests would be answered with 503.'
+    }`,
     toDo: `Set guardian.redis.url in the configuration of ${service}.`,
   }),
 };
@@ -66,7 +70,7 @@ function modeAt({ service }: HealthProblem, mode: EnforcementMode): EnforcementM
 export function problemTextOf(
   problem: HealthProblem,
   mode: EnforcementMode,
-  isAhead = false,
+  waits = false,
 ): ProblemText {
   const { code, stageKey, stageName, instances, service } = problem;
   const name = service.serviceName;
@@ -75,8 +79,8 @@ export function problemTextOf(
     stageKey === null
       ? isUnreadable(problem)
         ? unreadableText(problem)
-        : unusableText(problem, actual, isAhead)
-      : (known(STAGE_PROBLEMS, code)?.(name, actual, isAhead) ?? {
+        : unusableText(problem, actual, waits)
+      : (known(STAGE_PROBLEMS, code)?.(name, actual, waits) ?? {
           what: `Something does not work here: ${inWords(code)}.`,
           toDo: `The log of ${name} says why.`,
         });
@@ -89,7 +93,7 @@ export function problemTextOf(
 }
 
 /** Why a service cannot use a version matters less than what happens to its requests meanwhile. */
-function unusableText(problem: HealthProblem, mode: EnforcementMode, isAhead: boolean) {
+function unusableText(problem: HealthProblem, mode: EnforcementMode, waits: boolean) {
   const { code, instances, service, usesOlderVersion: goesOn } = problem;
   const name = service.serviceName;
   const isTooOld = code === 'RULE_UNKNOWN';
@@ -97,6 +101,9 @@ function unusableText(problem: HealthProblem, mode: EnforcementMode, isAhead: bo
   const update = isTooOld
     ? `Update the Guardian SDK in ${name}.`
     : `The log of ${name} says why. Usually its Guardian SDK has to be updated.`;
+  if (waits) {
+    return { what: `${what} ${NOBODY_NOTICES}`, toDo: update };
+  }
   if (goesOn === true) {
     return {
       what: `${what} New runs go on with an older one, so the change has no effect there yet.`,
@@ -108,16 +115,16 @@ function unusableText(problem: HealthProblem, mode: EnforcementMode, isAhead: bo
     const missing = instances > 1 ? 'Not every instance has an older one' : 'It has no older one';
     return {
       what: isEnforced
-        ? `${what} ${missing}, so requests to its stages ${answered(isAhead)}.`
+        ? `${what} ${missing}, so requests to its stages are answered with 503.`
         : `${what} ${missing}, so nothing is checked there. With Enforce, requests would be answered with 503.`,
       toDo: isEnforced
-        ? `Set the flow to Monitor ${isAhead ? 'before that' : 'now'}, which lets requests through. ${update}`
+        ? `Set the flow to Monitor now, which lets requests through. ${update}`
         : update,
     };
   }
   return {
     what: `${what} It is not known whether it goes on with an older one. Without one, ${
-      isEnforced ? `requests to its stages ${answered(isAhead)}` : 'nothing is checked there'
+      isEnforced ? 'requests to its stages are answered with 503' : 'nothing is checked there'
     }.`,
     toDo: isEnforced ? `${update} Set the flow to Monitor until then.` : update,
   };
@@ -147,10 +154,10 @@ type GroupedText = Omit<ProblemText, 'subject'> & { subjects: string[] };
 export function problemTexts(
   problems: readonly HealthProblem[],
   mode: EnforcementMode,
-  isAhead = false,
+  waits = false,
 ): GroupedText[] {
   const groups = new Map<string, GroupedText>();
-  for (const { subject, ...text } of problems.map((it) => problemTextOf(it, mode, isAhead))) {
+  for (const { subject, ...text } of problems.map((it) => problemTextOf(it, mode, waits))) {
     const key = `${text.what} ${text.toDo} ${text.instances}`;
     const subjects = groups.get(key)?.subjects ?? [];
     groups.set(key, { ...text, subjects: [...new Set([...subjects, subject])] });

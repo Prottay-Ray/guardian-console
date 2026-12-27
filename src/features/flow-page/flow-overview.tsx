@@ -18,7 +18,7 @@ import {
   StageFacts,
   stagesInOrder,
 } from '@/features/flow-graph';
-import { healthOf, rolloutQuery } from '@/features/flows';
+import { healthOf, isWaiting, rolloutQuery } from '@/features/flows';
 import { useServiceNames } from '@/features/services';
 import { drawnVersionQuery } from '@/features/versions';
 import { useMediaQuery } from '@/lib/use-media-query';
@@ -39,18 +39,17 @@ export function FlowOverview({ flow, versions }: FlowOverviewProps) {
   if (!environments.data) {
     return <QueryPanel query={environments}>{() => null}</QueryPanel>;
   }
-  const { version, environment, setting } = shownVersion(flow, environments.data, versions);
+  const { version, environment, setting, waits } = shownVersion(flow, environments.data, versions);
   return (
     version && (
       <Overview
-        // A selected stage belongs to the version.
-        key={version.id}
         flow={flow}
         versions={versions}
         environments={environments.data}
         shown={version}
         runsIn={environment}
         setting={setting}
+        waits={waits}
       />
     )
   );
@@ -62,18 +61,28 @@ interface OverviewProps extends FlowOverviewProps {
   /** The environment that the version was chosen for. */
   runsIn: Environment | undefined;
   setting: FlowSetting | undefined;
+  /** The version has not started there yet. */
+  waits: boolean;
 }
 
-function Overview({ flow, versions, environments, shown, runsIn, setting }: OverviewProps) {
+function Overview(props: OverviewProps) {
+  const { flow, versions, environments, shown, runsIn, setting, waits } = props;
   // Without room for both, a canvas would also catch the finger that scrolls the page.
   const isWide = useMediaQuery('(min-width: 64rem)');
   const detail = useQuery(drawnVersionQuery(flow.id, shown.id));
   const serviceNames = useServiceNames();
+  // A selected stage belongs to its version. The rest stays when a version starts and is drawn instead,
+  // because whoever watched it wait wants to read that it has started.
   const [selection, setSelection] = useState(NO_SELECTION);
+  const [drawnId, setDrawnId] = useState(shown.id);
+  if (drawnId !== shown.id) {
+    setDrawnId(shown.id);
+    setSelection(NO_SELECTION);
+  }
   const health = useShownHealth(flow.id, setting);
   const facts = useRef<HTMLDivElement>(null);
   const graph = detail.data?.graph;
-  const selected = isWide && graph?.stages.find((it) => it.stageKey === selection.stageKeys[0]);
+  const stage = isWide && graph?.stages.find((it) => it.stageKey === selection.stageKeys[0]);
 
   const healthOfStage = (stageKey: string) =>
     health && setting && runsIn ? (
@@ -95,7 +104,11 @@ function Overview({ flow, versions, environments, shown, runsIn, setting }: Over
         >
           Version {shown.version}
         </Link>
-        {runsIn ? `, as it runs in ${runsIn.name}` : ', which does not run anywhere'}
+        {!runsIn
+          ? ', which does not run anywhere'
+          : waits
+            ? `, which waits to start in ${runsIn.name}`
+            : `, as it runs in ${runsIn.name}`}
       </p>
       <div className="min-h-0 flex-1">
         {detail.isLoadingError ? (
@@ -106,6 +119,7 @@ function Overview({ flow, versions, environments, shown, runsIn, setting }: Over
           <EmptyState title="This version has no stages" />
         ) : isWide ? (
           <FlowCanvas
+            key={shown.id}
             label={`Stages of version ${shown.version}`}
             graph={graph}
             serviceNames={serviceNames}
@@ -128,7 +142,7 @@ function Overview({ flow, versions, environments, shown, runsIn, setting }: Over
         tabIndex={-1}
         className="flex flex-col gap-6 border-line p-5 outline-none max-lg:border-b lg:overflow-y-auto lg:border-l"
       >
-        {graph && selected ? (
+        {graph && stage ? (
           <div>
             <TextButton
               variant="muted"
@@ -143,9 +157,9 @@ function Overview({ flow, versions, environments, shown, runsIn, setting }: Over
             </TextButton>
             <StageDetails
               graph={graph}
-              stage={selected}
-              serviceName={serviceNameOf({ serviceNames }, selected.serviceId)}
-              health={healthOfStage(selected.stageKey)}
+              stage={stage}
+              serviceName={serviceNameOf({ serviceNames }, stage.serviceId)}
+              health={healthOfStage(stage.stageKey)}
             />
           </div>
         ) : (
@@ -177,7 +191,7 @@ function useShownHealth(flowId: number, setting: FlowSetting | undefined) {
       return undefined;
     }
     const health = healthOf(setting, rollout);
-    return { health, marks: healthMarks(health) };
+    return { health, marks: healthMarks(health, isWaiting(setting)) };
   }, [rollout, setting]);
 }
 

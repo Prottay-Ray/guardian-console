@@ -10,6 +10,7 @@ import {
   audienceText,
   FIRST_REQUEST_DELAY,
   FIRST_REQUEST_LATER,
+  isWaiting,
   MODE_LABELS,
   stageNames,
   stagesWithoutRequest,
@@ -56,7 +57,6 @@ export function connectedFact(services: readonly ServiceInstances[]): Fact {
 export function requestsFact(
   target: Environment,
   places: readonly { setting: FlowSetting; environment: Environment; health: Health }[],
-  now = Date.now(),
 ): Fact {
   const place = places.find((it) => it.environment.id === target.id) ?? places.at(-1);
   if (!place) {
@@ -67,9 +67,8 @@ export function requestsFact(
   const { name } = place.environment;
   if (idle.length > 0) {
     const where = idle.length === stages.length ? '' : ` at ${stageNames(idle)}`;
-    const isAhead = Date.parse(place.setting.effectiveAt) > now;
     return {
-      text: `No request yet${where} in ${name}. ${isAhead ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`,
+      text: `No request yet${where} in ${name}. ${isWaiting(place.setting) ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`,
       isWarning: true,
     };
   }
@@ -98,7 +97,7 @@ export function elsewhereFact(
       .filter((it) => it.environmentId === environment.id && isOn(it, versionId))
       .map((it) => {
         const target = it.audienceIds.length > 0 ? ` for ${audienceText(it)}` : '';
-        return `${environment.name}${target} (${textFor(MODE_LABELS, it.enforcementMode)})`;
+        return `${environment.name}${target} (${textFor(MODE_LABELS, it.enforcementMode)}${isWaiting(it) ? ', waits' : ''})`;
       }),
   );
   if (running.length > 0) {

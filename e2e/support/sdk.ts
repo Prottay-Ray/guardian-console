@@ -8,7 +8,12 @@ export interface Connection {
 }
 
 interface DeliveredFlow {
+  /** The version that waits. */
+  nextVersionId: string | null;
+  /** What new runs use. `null` while the first version waits. */
   publishedVersionId: string | null;
+  previousVersionId: string | null;
+  versionIds: string[];
 }
 
 interface InstanceState {
@@ -37,8 +42,19 @@ export class SdkInstance {
     this.snapshot = response.headers.get('ETag') ?? this.snapshot;
     if (response.status === 200) {
       const { flows } = (await response.json()) as { flows: DeliveredFlow[] };
-      this.versionIds = flows.flatMap((it) => it.publishedVersionId ?? []);
+      // Those that wait come first, because the server waits for them.
+      const named = (['nextVersionId', 'publishedVersionId', 'previousVersionId'] as const).flatMap(
+        (field) => flows.flatMap((it) => it[field] ?? []),
+      );
+      this.versionIds = [...new Set([...named, ...flows.flatMap((it) => it.versionIds)])];
     }
+  }
+
+  /** Gets what is new, says that it is there, and then whether it can be used. */
+  async update(state: InstanceState = {}): Promise<void> {
+    await this.pull();
+    await this.pull();
+    await this.report(state);
   }
 
   /** Tells the server whether this instance can use what it has. The same is true for every version. */

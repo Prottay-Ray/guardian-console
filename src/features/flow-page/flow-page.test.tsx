@@ -16,6 +16,7 @@ import {
   publicationState,
   setting,
 } from '@/test/records';
+import { waits } from '@/test/start-records';
 import { api, problem, serverBusy, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -327,31 +328,22 @@ describe('switching a setting', () => {
   });
 });
 
-describe('a version that was just published', () => {
-  const inSeconds = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
-
-  it('says when it takes effect, until it has', async () => {
-    show({ settings: [setting({ effectiveAt: inSeconds(2) })] });
-    const table = await settingsIn('Development');
-    expect(table.getByText(/Takes effect in [12] s/)).toBeInTheDocument();
-    await waitFor(() => expect(table.queryByText(/Takes effect/)).not.toBeInTheDocument(), {
-      timeout: 4000,
-    });
-  });
-
-  it('says so beside the version too, but not while it is off', async () => {
-    show(
-      {
-        settings: [
-          setting({ effectiveAt: inSeconds(50) }),
-          setting({ id: 13, environmentId: 3, enabled: false, effectiveAt: inSeconds(50) }),
-        ],
-      },
-      '?tab=versions',
-    );
-    const versions = within(await screen.findByRole('table', { name: 'Versions' }));
-    expect(await versions.findAllByText(/Takes effect in/)).toHaveLength(1);
-  });
+it('says beside a version where it runs and where it waits, but not where it is off', async () => {
+  const running = { versionId: 7, version: 1, enforcementMode: 'MONITOR' } as const;
+  server.use(get('/flows/3/versions', page([flowVersion({ id: 8, version: 2 }), flowVersion()])));
+  show(
+    {
+      settings: [
+        setting({ versionId: 8, version: 2, start: waits(running) }),
+        setting({ id: 13, environmentId: 3, enabled: false, versionId: 8, start: waits() }),
+      ],
+    },
+    '?tab=versions',
+  );
+  const versions = within(await screen.findByRole('table', { name: 'Versions' }));
+  expect(await versions.findByRole('row', { name: /Version 2 ?Development ?waits/ })).toBeVisible();
+  expect(versions.getByRole('row', { name: /Version 1 ?Runs in ?Development/ })).toBeVisible();
+  expect(versions.queryByText('Production')).not.toBeInTheDocument();
 });
 
 it('removes a setting with a comment for the history', async () => {

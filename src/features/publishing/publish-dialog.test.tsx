@@ -2,11 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Flow, FlowSetting } from '@/api/types';
+import type { Flow, FlowSetting, SettingStart } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
 import { flow, flowVersion, setting, user } from '@/test/records';
+import { versionStart, waits } from '@/test/start-records';
 import { api, problem, serverBusy, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -14,14 +15,14 @@ let current: Flow;
 let sent: { method: string; path: string; body: unknown }[];
 /** Answers the next request instead of publishing. */
 let refuse: (() => Response) | null;
-/** When the server lets a published version begin. */
-let effectiveInMs: number;
+/** Whether a published version waits. */
+let start: SettingStart;
 
 beforeEach(() => {
   current = flow({ accessLevel: 'MANAGER' });
   sent = [];
   refuse = null;
-  effectiveInMs = 50_000;
+  start = waits();
   const publish = async ({ request }: { request: Request }) => {
     const body = (await request.json()) as Omit<FlowSetting, 'id'>;
     const path = new URL(request.url).pathname.replace('/api/v1/flows/3/environments', '');
@@ -42,7 +43,7 @@ beforeEach(() => {
       audienceIds,
       enforcementMode,
       enabled: body.enabled,
-      effectiveAt: new Date(Date.now() + effectiveInMs).toISOString(),
+      start,
     });
     const others = current.settings.filter((it) => it.id !== published.id);
     current = { ...current, settings: [...others, published] };
@@ -137,7 +138,7 @@ describe('publishing a version', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Version 1 is published to Development' }),
     ).toBeInTheDocument();
-    expect(dialog().getByText(/New runs use it in about a minute/)).toBeInTheDocument();
+    expect(dialog().getByText(/^waits until/)).toHaveTextContent('Version 1 waits');
     await click('Continue with Staging');
     expect(dialog().getByRole('combobox', { name: 'Version' })).toHaveTextContent('Version 1');
     await click('Publish to Staging');
@@ -168,7 +169,11 @@ describe('publishing a version', () => {
     const away = { settingId: 101, connectedInstances: 0, updatedInstances: 0 };
     server.use(
       get('/auth/me', user({ role: 'ADMIN' })),
-      get('/flows/3/environments/1/rollout', { stages: [], items: [serviceRollout(away)] }),
+      get('/flows/3/environments/1/rollout', {
+        settings: [],
+        stages: [],
+        items: [serviceRollout(away)],
+      }),
     );
     await publishTo('Development');
     await click('Publish to Development');
@@ -177,12 +182,14 @@ describe('publishing a version', () => {
     expect(dialog().getByRole('button', { name: 'Continue with Staging' })).toBeInTheDocument();
   });
 
-  it('says that a change applies at once when the services have the version already', async () => {
-    effectiveInMs = -3_600_000;
+  it('says that a version started at once when nobody had to wait', async () => {
+    start = versionStart();
     await publishTo('Development');
     await click('Publish to Development');
-    expect(await screen.findByText(/It applies as soon as the instances have it/)).toBeVisible();
-    expect(dialog().queryByText(/about a minute|Takes effect in/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/It did not have to wait/)).toHaveTextContent(
+      'New runs use it in Monitor. Runs that started before stay on their version.',
+    );
+    expect(dialog().queryByText(/ waits/)).not.toBeInTheDocument();
   });
 
   it('shows what changes in Production before anything happens', async () => {
@@ -224,8 +231,10 @@ describe('publishing a version', () => {
   });
 
   it('says after the last environment, too, who has the version already', async () => {
+    start = versionStart();
     server.use(
       get('/flows/3/environments/3/rollout', {
+        settings: [],
         stages: [],
         items: [serviceRollout({ settingId: 101, updatedInstances: 1 })],
       }),
@@ -234,7 +243,7 @@ describe('publishing a version', () => {
     await click('Review changes');
     await click('Publish to Production');
     await screen.findByRole('dialog', { name: 'Version 2 is published to Production' });
-    expect(await dialog().findByText(/^Received by 1 of 2/)).toBeInTheDocument();
+    expect(await dialog().findByText(/Received by 1 of 2/)).toBeInTheDocument();
     expect(dialog().queryByRole('button', { name: /^Continue/ })).not.toBeInTheDocument();
     await click('Done');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -369,6 +378,7 @@ describe('publishing what is known to not work', () => {
     runsInStaging();
     server.use(
       get('/flows/3/environments/2/rollout', {
+        settings: [],
         items: [serviceRollout({ settingId: 12, problems: [instanceProblem()] })],
         stages: [stageActivity({ settingId: 12 })],
       }),

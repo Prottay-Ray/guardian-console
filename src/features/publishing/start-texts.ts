@@ -1,0 +1,182 @@
+import type {
+  EnforcementMode,
+  FlowSetting,
+  MissingInstances,
+  PublicationState,
+  ServiceReadiness,
+  SettingRollout,
+} from '@/api/types';
+import { audienceText, listed, MODE_LABELS, runningNow } from '@/features/flows';
+import { plural } from '@/lib/format';
+import { inWords, known, textFor } from '@/lib/known';
+
+/** Both pass by themselves within seconds, unless something is wrong with the instance. */
+const PASSES_BY_ITSELF = ['NOT_CONFIRMED', 'NOT_REPORTED'];
+
+/** What keeps a version from starting. */
+export type Obstacle =
+  /** Nothing. The instances only need a moment. */
+  | 'none'
+  /** An instance said that it cannot use the version, so waiting alone does not help. */
+  | 'unusable'
+  /** It takes much longer than it should. */
+  | 'late'
+  /** Guardian was away, and does not know yet which instances there are. */
+  | 'listening'
+  /** The console gets no answer, so nobody knows how far it is. */
+  | 'unreachable';
+
+export function obstacleOf(
+  { start }: FlowSetting,
+  readiness: SettingRollout | undefined,
+  isOutdated: boolean,
+): Obstacle {
+  if (isOutdated) {
+    return 'unreachable';
+  }
+  if (readiness?.instancesKnown === false) {
+    return 'listening';
+  }
+  if (start.late) {
+    return 'late';
+  }
+  return readiness?.services.some((it) => it.missing.some(isUnusable)) ? 'unusable' : 'none';
+}
+
+export const isUnusable = ({ reason }: MissingInstances) => !PASSES_BY_ITSELF.includes(reason);
+
+export function countsOf(services: readonly ServiceReadiness[]): { ready: number; total: number } {
+  return {
+    ready: services.reduce((sum, it) => sum + it.readyInstances, 0),
+    total: services.reduce((sum, it) => sum + it.connectedInstances, 0),
+  };
+}
+
+/** Follows on the name of the version. Without numbers while nobody knows them. */
+export function waitingHeadline(
+  { start }: FlowSetting,
+  readiness: SettingRollout | undefined,
+  obstacle: Obstacle,
+): string {
+  const waits = start.late ? 'still waits' : 'waits';
+  const { ready, total } = countsOf(readiness?.services ?? []);
+  if (obstacle === 'listening' || obstacle === 'unreachable' || total === 0) {
+    return `${waits} until all instances are ready`;
+  }
+  return total === 1
+    ? `${waits} for the connected instance`
+    : `${waits}: ${ready} of ${total} instances are ready`;
+}
+
+const inMode = ({
+  version,
+  enforcementMode,
+}: Pick<PublicationState, 'version' | 'enforcementMode'>) =>
+  `version ${version} in ${textFor(MODE_LABELS, enforcementMode)}`;
+
+/** What applies until the version starts. Audiences can differ. */
+export function meanwhileText(setting: FlowSetting): string {
+  const now = runningNow(setting);
+  if (now.length === 0) {
+    return 'Until then, the flow does not run, so nothing is checked.';
+  }
+  const { newRuns } = setting.start;
+  const parts = newRuns.map((it) => {
+    const state =
+      it.version === null || it.enforcementMode === null
+        ? 'no version'
+        : inMode({ version: it.version, enforcementMode: it.enforcementMode });
+    return newRuns.length > 1 ? `${state} (${audienceText(it)})` : state;
+  });
+  return `Until then, new runs use ${listed(parts, 10)}.`;
+}
+
+/** Why instances are missing, and what to do about it. */
+export function missingText({ reason, instances }: MissingInstances, service: string) {
+  const isOne = instances === 1;
+  const it = isOne ? 'It' : 'They';
+  const has = isOne ? 'has' : 'have';
+  const update = `Update the Guardian SDK in ${service}.`;
+  const look = `Restart ${isOne ? 'it' : 'them'}. If that does not help, look for errors of Guardian in the log of ${service}.`;
+  const texts: Record<string, { what: string; toDo: string }> = {
+    NOT_CONFIRMED: {
+      what: `${it} ${isOne ? 'does' : 'do'} not have the version yet, which usually takes seconds.`,
+      toDo: look,
+    },
+    NOT_REPORTED: {
+      what: `${it} ${has} the version, but did not say whether it works there.`,
+      toDo: look,
+    },
+    SERVER_STORAGE_MISSING: {
+      what: `The version needs server-side storage, and ${isOne ? 'it has' : 'they have'} none.`,
+      toDo: `Set guardian.redis.url in the configuration of ${service}.`,
+    },
+    RULE_UNKNOWN: {
+      what: `${it} cannot use this version, because the Guardian SDK there is too old for it.`,
+      toDo: update,
+    },
+    SETTING_UNREADABLE: {
+      what: `${it} cannot read the setting of this flow, because the Guardian SDK there is too old.`,
+      toDo: update,
+    },
+  };
+  return (
+    known(texts, reason) ?? {
+      what: `${it} cannot use this version: ${inWords(reason)}.`,
+      toDo: `The log of ${service} says why. Usually the Guardian SDK there has to be updated.`,
+    }
+  );
+}
+
+const WITHOUT_IT: Record<EnforcementMode, string> = {
+  ENFORCE:
+    'Users who reach an instance that does not have it can get an error, until that instance has it.',
+  MONITOR: 'Nobody gets an error, but an instance that does not have it checks nothing until then.',
+  CONTEXT_ONLY:
+    'Nobody gets an error, but an instance that does not have it passes no context until then.',
+};
+
+/** What starting it now means for users. */
+export function startAnywayText({ version, enforcementMode }: FlowSetting): string {
+  const effect = known(WITHOUT_IT, enforcementMode) ?? WITHOUT_IT.ENFORCE;
+  return `New runs use version ${version} at once. ${effect}`;
+}
+
+/** What cancelling means for users. `restores` is `null` when nothing was there before. */
+export function cancelText(setting: FlowSetting, restores: PublicationState | null): string {
+  const never = `Version ${setting.version} does not start.`;
+  if (!restores?.enabled) {
+    return `${never} The flow does not run here then, as it does not now, so users notice nothing.`;
+  }
+  const now = runningNow(setting);
+  const isSame =
+    now.length > 0 &&
+    now.every(
+      (it) =>
+        it.versionId === restores.versionId && it.enforcementMode === restores.enforcementMode,
+    );
+  if (isSame) {
+    return `${never} New runs go on with ${inMode(restores)}, so users notice nothing.`;
+  }
+  const blocks =
+    restores.enforcementMode === 'ENFORCE' ? ', which blocks requests that break the flow' : '';
+  return `${never} New runs use ${inMode(restores)}${blocks}.`;
+}
+
+/** Instances that went away while the version waited. Nobody can tell whether they still run. */
+export function lostText({ services, start }: SettingRollout, version: number): string | null {
+  const lost = services.filter((it) => it.lostInstances > 0);
+  const count = lost.reduce((sum, it) => sum + it.lostInstances, 0);
+  if (count === 0) {
+    return null;
+  }
+  const isOne = count === 1;
+  const who = `${plural(count, 'instance')} of ${listed(lost.map((it) => it.serviceName))}`;
+  const what =
+    start.state === 'WAITING'
+      ? `${isOne ? 'is' : 'are'} no longer connected, so version ${version} does not wait for ${isOne ? 'it' : 'them'}`
+      : `went away while version ${version} waited`;
+  return `${who} ${what}. If ${
+    isOne ? 'it was' : 'they were'
+  } stopped, all is well. If ${isOne ? 'it still runs, its' : 'they still run, their'} users stay on what ran before.`;
+}

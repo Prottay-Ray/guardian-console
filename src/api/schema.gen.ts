@@ -735,6 +735,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a publication while its version waits
+         * @description Goes back to the setting from before, or removes it when there was none. A mode or a switch that somebody made less strict in the meantime stays. When the version has started already, the answer is `ALREADY_STARTED`.
+         */
+        post: operations["cancelPublication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/remove": {
         parameters: {
             query?: never;
@@ -749,6 +769,26 @@ export interface paths {
          * @description The flow no longer runs there, or runs with the setting for the whole environment. The history keeps an entry with the comment.
          */
         post: operations["removeSetting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the version of a setting without waiting any longer
+         * @description New runs use it at once, also in instances that do not have it yet or cannot use it. Those go on with the previous version when they have one, and otherwise answer 503 in ENFORCE. Changes nothing when the version has started already.
+         */
+        post: operations["startVersion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1378,11 +1418,13 @@ export interface paths {
         };
         /**
          * Pull the settings of the flows that involve the calling service
-         * @description Returns the setting of each flow for the environment of the credential, and for the audience in X-Audience-ID when it has its own. New runs use the published version from effectiveAt on, and previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock.
+         * @description Returns the setting of each flow for the environment of the credential, and for the audience in X-Audience-ID when it has its own. New runs use publishedVersionId, and the mode is the one that applies now. Null means that the first version still waits: the flow does not run, and no request is checked.
          *
-         *     versionIds are the versions that a run can still use. They are random, so also after the database was restored, no ID belongs to another version. A run ends at the latest 30 days after it started, so a version is listed for 31 days after new runs stopped using it. Load each of them once.
+         *     nextVersionId waits until every connected instance has it. Load it, report whether it can be used, and confirm it with the ETag of this answer, but never start a run with it. An answer in which it is the published version starts it. An instance that cannot use the published version uses previousVersionId.
          *
-         *     Send the ETag as If-None-Match to receive 304 when nothing changed. Time passing changes it only when a version is no longer listed.
+         *     versionIds are the versions that a run can still use. They are random, so also after the database was restored, no ID belongs to another version. After new runs stopped using a version, it stays listed for as long as its runs can last, and a day more. Load each of them once.
+         *
+         *     Send the ETag as If-None-Match to receive 304 when nothing changed. Only send it when all versions are loaded, because Guardian takes it as the confirmation. Ask again right after loading them. Time passing changes the ETag only when a version is no longer listed.
          */
         get: operations["pullFlows"];
         put?: never;
@@ -1404,7 +1446,7 @@ export interface paths {
         put?: never;
         /**
          * Say what works in the calling instance and which stages got requests
-         * @description Send it after a change of the settings or of the state, and otherwise every 5 minutes. It replaces the last report of this instance, except for matchedStageKeys, which add up. After 15 minutes without a report, the server knows nothing about the instance any more.
+         * @description Send it after a change of the settings or of the state, and otherwise every 5 minutes. A version only starts when every connected instance reported it without a problem. A report replaces the last report of this instance, except for matchedStageKeys, which add up. After 15 minutes without a report, the server knows nothing about the instance any more.
          *     Nothing in an application may wait for this request or fail with it. Never send a value of a request or anything about a user. Versions and stages that the caller does not have are ignored.
          */
         post: operations["reportInstanceState"];
@@ -1482,6 +1524,13 @@ export interface components {
             /** @description Where the flow is now. Null when the caller cannot see the flow any more */
             project: components["schemas"]["ProjectSummaryResponse"] | null;
         };
+        /** @description A project that a token was created for. The agent reaches it as long as the person does */
+        AgentTokenProjectResponse: {
+            /** Format: int64 */
+            id: number;
+            /** @description Null when the caller cannot see the project any more */
+            name: string | null;
+        };
         AgentTokenResponse: {
             /** @description Whether the agent reaches everything that the person can see, also later. Otherwise only what is in projects and flows, and nothing when both are empty */
             allFlows: boolean;
@@ -1504,7 +1553,7 @@ export interface components {
              */
             lastUsedAt: string | null;
             name: string;
-            projects: components["schemas"]["ProjectSummaryResponse"][];
+            projects: components["schemas"]["AgentTokenProjectResponse"][];
             readOnly: boolean;
             /** Format: date-time */
             revokedAt: string | null;
@@ -1549,7 +1598,7 @@ export interface components {
         /** @description Names are those of today. Something that was deleted keeps its last name */
         AuditEventResponse: {
             /** @enum {string} */
-            action: "SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SECRETS_RE_ENCRYPTED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
+            action: "SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "VERSION_STARTED" | "VERSION_STARTED_ANYWAY" | "PUBLICATION_CANCELLED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SECRETS_RE_ENCRYPTED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED";
             /** Format: int64 */
             actorId: number | null;
             actorName: string | null;
@@ -1599,7 +1648,7 @@ export interface components {
              * @description Which part of Guardian acted, for SYSTEM. SERVER_START is the first or an emergency administrator from the variables, IDENTITY_PROVIDER what single sign-on decided. Null in entries of earlier releases
              * @enum {string|null}
              */
-            systemPart: "SERVER_START" | "IDENTITY_PROVIDER" | "AGENT_SIGN_IN" | "SCHEDULE" | null;
+            systemPart: "SERVER_START" | "IDENTITY_PROVIDER" | "AGENT_SIGN_IN" | "VERSION_START" | "SCHEDULE" | null;
             /**
              * Format: int32
              * @description The number of the version of the flow, for entries about versions and settings. A setting has it after the change, and one that was removed had it before
@@ -1613,6 +1662,11 @@ export interface components {
             rolesManaged: boolean;
             /** @description What to call single sign-on, such as the name of the provider. Null when it is off */
             ssoName: string | null;
+        };
+        CancelPublicationRequest: {
+            comment?: string;
+            /** Format: int64 */
+            revision: number;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -1855,20 +1909,23 @@ export interface components {
             value: unknown;
         };
         FlowConfigurationResponse: {
-            /**
-             * Format: date-time
-             * @description From when new runs use the published version
-             */
-            effectiveAt: string;
             enabled: boolean;
-            /** @enum {string} */
+            /**
+             * @description The mode that applies now. While a version waits, it is the less strict one of the mode before and the new one
+             * @enum {string}
+             */
             enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             id: number;
             name: string;
             /**
              * Format: uuid
-             * @description What new runs use until then, and afterwards if the published version cannot be used
+             * @description The version that waits until all connected instances have it. Load it, and never start a run with it. Null when none waits. Not among the version IDs when it does not include the calling service
+             */
+            nextVersionId: string | null;
+            /**
+             * Format: uuid
+             * @description What new runs use in an instance that cannot use the published version
              */
             previousVersionId: string | null;
             /**
@@ -1878,9 +1935,9 @@ export interface components {
             projectId: number;
             /**
              * Format: uuid
-             * @description Not among the version IDs when this version no longer includes the calling service
+             * @description What new runs use now. Null while the first version waits: then the flow does not run at all. Not among the version IDs when this version does not include the calling service
              */
-            publishedVersionId: string;
+            publishedVersionId: string | null;
             /** @description The versions that a run can still use and that include the calling service, newest first */
             versionIds: string[];
         };
@@ -1980,16 +2037,13 @@ export interface components {
         FlowRolloutResponse: {
             /** @description One entry for each setting and each service in its version */
             items: components["schemas"]["ServiceRolloutResponse"][];
+            /** @description One entry for each setting: whether its version has started, and otherwise who is missing */
+            settings: components["schemas"]["SettingRolloutResponse"][];
             /** @description One entry for each setting and each stage of its version, in the order of the flow */
             stages: components["schemas"]["StageActivityResponse"][];
         };
         FlowSettingResponse: {
             audienceIds: string[];
-            /**
-             * Format: date-time
-             * @description From when everyone the setting is for starts new runs with its version
-             */
-            effectiveAt: string;
             enabled: boolean;
             /** @enum {string} */
             enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
@@ -2013,6 +2067,8 @@ export interface components {
             publishedByName: string | null;
             /** Format: int64 */
             revision: number;
+            /** @description Whether the version, mode and audiences above apply already, or wait */
+            start: components["schemas"]["SettingStartResponse"];
             /** Format: int32 */
             version: number;
             /** Format: int64 */
@@ -2121,7 +2177,7 @@ export interface components {
              * @example REDIS
              */
             serverSideStorage?: string | null;
-            /** @description The publishedVersionId of every flow, also before effectiveAt, and previousVersionId while new runs use it. When there are more, those with a problem first */
+            /** @description The versions that the instance has, or tried to load. The nextVersionId of every flow first, because it waits for this, then publishedVersionId, previousVersionId, and the others from versionIds, so that going back to one of them does not have to wait */
             versions: components["schemas"]["VersionStateRequest"][];
         };
         InvalidRequestProblem: {
@@ -2264,6 +2320,32 @@ export interface components {
             /** Format: int64 */
             userId: number;
         };
+        MissingInstancesResponse: {
+            /** @description Only for administrators, and empty for everybody else */
+            instanceIds: string[];
+            /** Format: int32 */
+            instances: number;
+            /**
+             * @description NOT_CONFIRMED until the instance says that it has the version, NOT_REPORTED until it says that it can use it, SERVER_STORAGE_MISSING when its stages need a server-side storage that the instance does not have. Otherwise the problem that the instance reported, such as RULE_UNKNOWN
+             * @example NOT_CONFIRMED
+             */
+            reason: string;
+        };
+        NewRunsResponse: {
+            audienceIds: string[];
+            /**
+             * @description The mode that applies now: the less strict one of the version from before and the one that waits. Null without a version
+             * @enum {string|null}
+             */
+            enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE" | null;
+            /** Format: int32 */
+            version: number | null;
+            /**
+             * Format: int64
+             * @description Null when the flow does not run until the version starts
+             */
+            versionId: number | null;
+        };
         OpenSessionRequest: {
             /** Format: int64 */
             baseVersionId?: number;
@@ -2313,7 +2395,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "AGENTS_DISABLED" | "LAST_ADMIN" | "LAST_EMERGENCY_ACCOUNT" | "ROLES_MANAGED" | "SSO_ENABLED" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "SERVER_BUSY" | "DEPENDENCY_UNAVAILABLE";
+            code: "INVALID_CURSOR" | "INVALID_PASSWORD_TOKEN" | "INVALID_PASSWORD_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SDK_AUTHENTICATION_FAILED" | "NETWORK_NOT_ALLOWED" | "REAUTHENTICATION_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_DISABLED" | "AGENTS_DISABLED" | "LAST_ADMIN" | "LAST_EMERGENCY_ACCOUNT" | "ROLES_MANAGED" | "SSO_ENABLED" | "ENVIRONMENT_FIXED" | "PROJECT_IN_USE" | "LAST_PROJECT" | "FLOW_ARCHIVED" | "FLOW_PUBLISHED" | "ALREADY_STARTED" | "STALE_EDIT" | "VERSION_NOT_DRAFT" | "VERSION_NOT_FINALIZED" | "NOTHING_ENABLED" | "RATE_LIMITED" | "SERVER_BUSY" | "DEPENDENCY_UNAVAILABLE";
             /** @description An explanation for people, which can change */
             detail: string;
             /** @description The path of the request */
@@ -2648,6 +2730,29 @@ export interface components {
             /** @description Whether the caller can open the project */
             visible: boolean;
         };
+        ServiceReadinessResponse: {
+            /**
+             * Format: int32
+             * @description Connected instances that the setting is for
+             */
+            connectedInstances: number;
+            /** @description Only for administrators, and empty for everybody else */
+            lostInstanceIds: string[];
+            /**
+             * Format: int32
+             * @description Instances that went away while the version waited. It does not wait for them, but they may still serve users with the version from before. An instance is known for an hour after its last request
+             */
+            lostInstances: number;
+            missing: components["schemas"]["MissingInstancesResponse"][];
+            /**
+             * Format: int32
+             * @description How many of them have the version and can use it
+             */
+            readyInstances: number;
+            /** Format: int64 */
+            serviceId: number;
+            serviceName: string;
+        };
         ServiceRolloutResponse: {
             /**
              * Format: int32
@@ -2731,6 +2836,32 @@ export interface components {
             /** @description Always about:blank, so tell errors by the code */
             type?: string;
         };
+        SettingRolloutResponse: {
+            /** @description What cancelling goes back to. Null when it removes the setting, and when the version has started */
+            cancelRestores: components["schemas"]["PublicationStateResponse"] | null;
+            /** @description False for up to 90 seconds after Redis or all servers were down. Then nobody knows yet which instances are there, so no version starts by itself */
+            instancesKnown: boolean;
+            /** @description One entry for each service of the version */
+            services: components["schemas"]["ServiceReadinessResponse"][];
+            /** Format: int64 */
+            settingId: number;
+            start: components["schemas"]["SettingStartResponse"];
+        };
+        SettingStartResponse: {
+            /** @description Whether the version waits for longer than 5 minutes */
+            late: boolean;
+            /** @description What new runs use now. One entry for all audiences with the same, and one without audience IDs for the whole environment */
+            newRuns: components["schemas"]["NewRunsResponse"][];
+            /** Format: date-time */
+            startedAt: string | null;
+            /** @enum {string} */
+            state: "WAITING" | "STARTED";
+            /**
+             * Format: date-time
+             * @description When the version began to wait. The same as startedAt when it did not have to
+             */
+            waitingSince: string;
+        };
         StageActivityResponse: {
             /**
              * Format: date-time
@@ -2805,6 +2936,10 @@ export interface components {
             /** Format: int64 */
             ttlMs?: number | null;
             validator?: components["schemas"]["ValidatorSpecInput"] | null;
+        };
+        StartVersionRequest: {
+            /** Format: int64 */
+            revision: number;
         };
         TokenCheckRequest: {
             token: string;
@@ -3699,7 +3834,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: ("SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SECRETS_RE_ENCRYPTED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
+                action?: ("SIGNED_IN" | "EMERGENCY_SIGNED_IN" | "SIGN_IN_FAILED" | "SIGNED_OUT" | "PASSWORD_CHECK_FAILED" | "PASSWORD_CHANGED" | "PASSWORD_LINK_CREATED" | "PASSWORD_LINK_REQUESTED" | "PASSWORD_SET" | "USER_CREATED" | "USER_UPDATED" | "USER_LINKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_SET" | "PROJECT_MEMBER_REMOVED" | "PROJECT_SERVICE_ADDED" | "PROJECT_SERVICE_REMOVED" | "FLOW_CREATED" | "FLOW_UPDATED" | "FLOW_DELETED" | "FLOW_MEMBER_SET" | "FLOW_MEMBER_REMOVED" | "DRAFT_SAVED" | "DRAFT_DELETED" | "VERSION_FINALIZED" | "SETTING_CREATED" | "SETTING_UPDATED" | "SETTING_REMOVED" | "VERSION_STARTED" | "VERSION_STARTED_ANYWAY" | "PUBLICATION_CANCELLED" | "SERVICE_CREATED" | "SERVICE_UPDATED" | "CREDENTIAL_ISSUED" | "CREDENTIAL_ROTATED" | "CREDENTIAL_REVOKED" | "ALLOWED_NETWORKS_REPLACED" | "ENVIRONMENT_CREATED" | "ENVIRONMENT_UPDATED" | "ENVIRONMENT_DELETED" | "AGENT_TOKEN_CREATED" | "AGENT_TOKEN_REVOKED" | "SECRETS_RE_ENCRYPTED" | "SIGN_IN_FAILURES_OMITTED" | "AUDIT_EVENTS_REMOVED")[];
                 actorType?: "PERSON" | "AGENT" | "SYSTEM" | "UNKNOWN";
                 /** @description Who did it */
                 actorId?: number;
@@ -6245,6 +6380,88 @@ export interface operations {
             };
         };
     };
+    cancelPublication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                environmentId: number;
+                settingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelPublicationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlowResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `SETTING_EXISTS`, `ALREADY_STARTED`, `STALE_EDIT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["SettingExistsProblem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     removeSetting: {
         parameters: {
             query?: never;
@@ -6259,6 +6476,88 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RemoveSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlowResponse"];
+                };
+            };
+            /** @description Bad Request: `INVALID_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["InvalidRequestProblem"];
+                };
+            };
+            /** @description Unauthorized: `UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden: `ACCESS_DENIED`, `NETWORK_NOT_ALLOWED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["AccessDeniedProblem"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found: `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `STALE_EDIT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flowId: number;
+                environmentId: number;
+                settingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartVersionRequest"];
             };
         };
         responses: {

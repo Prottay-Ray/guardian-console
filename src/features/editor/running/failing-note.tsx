@@ -1,5 +1,5 @@
 import type { Stage } from '@/api/types';
-import { audienceText, HealthProblems } from '@/features/flows';
+import { audienceText, HealthProblems, isWaiting } from '@/features/flows';
 import { stillFails, useFailingStages } from './use-failing-stages';
 
 /** A hint, not a problem of the draft: it does not keep anybody from finalizing. */
@@ -15,9 +15,9 @@ export function FailingNote({ stage }: { stage: Stage }) {
           isOneStage
           problems={problems}
           mode={setting.enforcementMode}
-          effectiveAt={setting.effectiveAt}
+          phase={isWaiting(setting) ? 'waits' : 'now'}
           subject="This stage"
-          where={` in ${environment.name}${target}, where version ${setting.version} runs`}
+          where={` in ${environment.name}${target}, where version ${setting.version} ${isWaiting(setting) ? 'waits' : 'runs'}`}
           className="mx-4 mb-4"
         />
       );

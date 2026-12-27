@@ -5,7 +5,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { editorApi, flowsApi, loadAll } from '@/api/endpoints';
-import type { FlowListRequest, PublicationPlan } from '@/api/types';
+import type { Flow, FlowListRequest, FlowRollout, PublicationPlan } from '@/api/types';
 
 const FLOWS_KEY = ['flows'] as const;
 /** Everything about one flow is cached below this key, so a change can refresh all of it. */
@@ -59,13 +59,63 @@ export const publicationsQuery = (flowId: number, environmentId?: number) =>
       ),
   });
 
-/** How far the settings of an environment have arrived, and what does not work there. */
+/**
+ * How far the settings of an environment have arrived, and what does not work there. A version starts by
+ * itself, so this also brings the flow up to date, and nobody has to ask for it as well.
+ */
 export const rolloutQuery = (flowId: number, environmentId: number) =>
   queryOptions({
     queryKey: [...flowKey(flowId), 'rollout', environmentId],
-    queryFn: () => flowsApi.getRollout(flowId, environmentId),
+    queryFn: async ({ client }) => {
+      const rollout = await flowsApi.getRollout(flowId, environmentId);
+      const { queryKey } = flowQuery(flowId);
+      const known = client.getQueryState(queryKey);
+      if (known?.data) {
+        if (isNewerThan(known.data, rollout)) {
+          // Someone else published. What they did is only in the flow.
+          void client.invalidateQueries({ queryKey, exact: true });
+        } else {
+          client.setQueryData(queryKey, withStarts(known.data, rollout), {
+            updatedAt: known.dataUpdatedAt,
+          });
+        }
+      }
+      return rollout;
+    },
     staleTime: 0,
   });
+
+const startsOf = (flow: Flow, { settings }: FlowRollout) =>
+  flow.settings.flatMap((setting) => {
+    const start = settings.find((it) => it.settingId === setting.id)?.start;
+    return start ? [{ setting, start }] : [];
+  });
+
+/** Whether the rollout is about a later publication than the flow. */
+function isNewerThan(flow: Flow, rollout: FlowRollout): boolean {
+  return startsOf(flow, rollout).some(
+    ({ setting, start }) => Date.parse(start.waitingSince) > Date.parse(setting.start.waitingSince),
+  );
+}
+
+/** An answer that is older than the flow, or in which nothing has started, changes nothing. */
+function withStarts(flow: Flow, rollout: FlowRollout): Flow {
+  const changed = startsOf(flow, rollout).filter(
+    ({ setting, start }) =>
+      start.waitingSince === setting.start.waitingSince &&
+      setting.start.startedAt === null &&
+      (start.startedAt !== null || start.late !== setting.start.late),
+  );
+  return changed.length === 0
+    ? flow
+    : {
+        ...flow,
+        settings: flow.settings.map((setting) => {
+          const start = changed.find((it) => it.setting === setting)?.start;
+          return start ? { ...setting, start } : setting;
+        }),
+      };
+}
 
 /** What the instances that would get a version could not do with it. */
 export const publicationCheckQuery = (

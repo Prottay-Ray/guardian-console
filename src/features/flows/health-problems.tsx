@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import type { EnforcementMode } from '@/api/types';
 import { Notice } from '@/components/ui/notice';
-import { formatTime } from '@/lib/format';
-import { useIsAhead } from '@/lib/use-moments';
 import { listed, MONITORED_FLOWS_PROPERTY, type HealthProblem } from './health';
 import {
   blocksEverybody,
@@ -11,6 +9,7 @@ import {
   usesOlderSetting,
   usesOlderVersion,
 } from './health-problem-text';
+import { isWaiting } from './settings';
 import { useHealth, type HealthRequest } from './use-health';
 
 interface HealthProblemsProps {
@@ -22,8 +21,8 @@ interface HealthProblemsProps {
   where?: string;
   /** The name of the stage stands beside it and is not repeated. */
   isOneStage?: boolean;
-  /** From when new runs use the version. `null` for a plan, so that nothing is said about now. */
-  effectiveAt: string | null;
+  /** `now` when requests meet the version. Before that nothing has happened to anybody. */
+  phase: 'plan' | 'waits' | 'now';
   /** `warning` where it is told as a hint. */
   tone?: 'danger' | 'warning';
   className?: string | undefined;
@@ -39,30 +38,30 @@ export function HealthProblems({
   subject,
   where = '',
   isOneStage = false,
-  effectiveAt,
+  phase,
   tone = 'danger',
   className,
 }: HealthProblemsProps) {
-  const broken = problems.filter((it) => !usesOlderVersion(it));
-  const isAhead = useIsAhead(effectiveAt ?? '');
+  const waits = phase === 'waits';
+  // Nobody uses a version that waits, so there is nobody who goes on with an older one.
+  const isOlder = (it: HealthProblem) => (waits ? usesOlderSetting(it) : usesOlderVersion(it));
+  const broken = problems.filter((it) => !isOlder(it));
   const isUrgent =
-    tone === 'danger' && effectiveAt !== null && broken.some((it) => blocksEverybody(it, mode));
-  const urgentText = isAhead
-    ? `Users will be blocked from ${formatTime(effectiveAt ?? '')} on. `
-    : 'Users are blocked now. ';
-  const shared = { mode, isOneStage, isAhead, className };
+    tone === 'danger' && phase === 'now' && broken.some((it) => blocksEverybody(it, mode));
+  const verb = `${waits ? 'would' : 'does'} not work${isOneStage ? '' : ' completely'}`;
+  const shared = { mode, isOneStage, waits, className };
   return (
     <>
       <ProblemNotice
         {...shared}
-        tone={tone}
+        tone={waits ? 'warning' : tone}
         problems={broken}
-        title={`${isUrgent ? urgentText : ''}${subject} does not work${isOneStage ? '' : ' completely'}${where}`}
+        title={`${isUrgent ? 'Users are blocked now. ' : ''}${subject} ${verb}${where}`}
       />
       <ProblemNotice
         {...shared}
         tone="warning"
-        problems={problems.filter((it) => usesOlderVersion(it) && !usesOlderSetting(it))}
+        problems={problems.filter((it) => isOlder(it) && !usesOlderSetting(it))}
         title={`${subject} ${isOneStage ? 'still runs in an older version' : 'is not used by every service yet'}${where}`}
       />
       <ProblemNotice
@@ -84,13 +83,13 @@ interface ProblemNoticeProps {
   mode: EnforcementMode;
   title: ReactNode;
   isOneStage: boolean;
-  isAhead: boolean;
+  waits: boolean;
   tone: 'danger' | 'warning';
   className: string | undefined;
 }
 
 function ProblemNotice(props: ProblemNoticeProps) {
-  const { problems, mode, title, isOneStage, isAhead, tone, className } = props;
+  const { problems, mode, title, isOneStage, waits, tone, className } = props;
   if (problems.length === 0) {
     return null;
   }
@@ -98,7 +97,7 @@ function ProblemNotice(props: ProblemNoticeProps) {
     <Notice tone={tone} className={className}>
       <p className="font-medium">{title}</p>
       <ul className="mt-1 flex flex-col gap-2">
-        {problemTexts(problems, mode, isAhead).map(({ subjects, what, toDo, instances }) => (
+        {problemTexts(problems, mode, waits).map(({ subjects, what, toDo, instances }) => (
           <li key={`${what} ${instances}`}>
             {!isOneStage && <span className="font-medium">{listed(subjects, 10)} </span>}
             <span className="text-xs text-muted">{instances}</span>
@@ -140,14 +139,26 @@ export function SettingProblems(
   props: HealthRequest & Pick<HealthProblemsProps, 'where' | 'className'>,
 ) {
   const { setting, where, className } = props;
-  const { health } = useHealth(props);
+  const { health, readiness } = useHealth(props);
+  const waits = isWaiting(setting);
+  // Why a version waits is told together with who is missing.
+  const isTold = ({ code, service }: HealthProblem) =>
+    waits &&
+    readiness?.services.some(
+      (it) =>
+        it.serviceId === service.serviceId && it.missing.some(({ reason }) => reason === code),
+    );
   return (
     health && (
       <>
         <HealthProblems
-          problems={setting.enabled ? health.problems : health.problems.filter(usesOlderSetting)}
+          problems={
+            setting.enabled
+              ? health.problems.filter((it) => !isTold(it))
+              : health.problems.filter(usesOlderSetting)
+          }
           mode={setting.enforcementMode}
-          effectiveAt={setting.effectiveAt}
+          phase={waits ? 'waits' : 'now'}
           subject={`Version ${setting.version}`}
           where={where}
           className={className}

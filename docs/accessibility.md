@@ -83,7 +83,7 @@ reduced motion are not a part of level AA. They were checked in Chrome and work.
 | 3.3.3 Error Suggestion                    | Met            | Review   | Many problems of a flow come with a button that fixes them                                                                                                                      |
 | 3.3.4 Error Prevention                    | Met            | Review   | Deleting asks first or can be undone. Publishing to Production shows what changes before                                                                                        |
 | 3.3.8 Accessible Authentication (Minimum) | Met            | Review   | Password managers and pasting work, also for the one-time code                                                                                                                  |
-| 4.1.3 Status Messages                     | Met            | Review   | Saving, checking, results and empty searches are announced                                                                                                                      |
+| 4.1.3 Status Messages                     | Met            | Review   | Saving, checking, results, empty searches, and a version that waits or starts are announced                                                                                     |
 
 ## Safari and the keyboard
 

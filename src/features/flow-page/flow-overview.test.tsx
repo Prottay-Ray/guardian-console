@@ -65,6 +65,7 @@ describe('the first view of a flow', () => {
     show(finalized(1), { settings: [inProduction] });
     server.use(
       get('/flows/3/environments/3/rollout', {
+        settings: [],
         items: [serviceRollout({ settingId: 13, problems: [instanceProblem()] })],
         stages: everyStage,
       }),
@@ -84,6 +85,7 @@ describe('the first view of a flow', () => {
     show(finalized(1), { settings: [inProduction] });
     server.use(
       get('/flows/3/environments/3/rollout', {
+        settings: [],
         items: [serviceRollout({ settingId: 13, problems: [onlyMonitors()] })],
         stages: everyStage,
       }),
@@ -108,6 +110,7 @@ describe('the first view of a flow', () => {
     show(finalized(1), { settings: [inProduction] });
     server.use(
       get('/flows/3/environments/3/rollout', {
+        settings: [],
         items: [serviceRollout({ settingId: 13, ...changes })],
         stages: everyStage,
       }),
@@ -124,6 +127,7 @@ describe('the first view of a flow', () => {
   it('shows what Production does, and not what is newest', async () => {
     server.use(
       get('/flows/3/environments/3/rollout', {
+        settings: [],
         items: [serviceRollout({ settingId: 13 })],
         stages: everyStage,
       }),

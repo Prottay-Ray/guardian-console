@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { flowFor, TestApi, unique } from './support/api';
+import { flowFor, LONGEST_START_MS, TestApi, unique } from './support/api';
 import { SdkInstance } from './support/sdk';
 
 test('connects a service, and follows a version until its instances have it', async ({ page }) => {
   // Waits several times until the page asks the server again.
-  test.slow();
+  test.setTimeout(90_000 + LONGEST_START_MS);
   const api = new TestApi(page);
+  await api.untilVersionsStart();
   const service = await api.createService(unique('sdk'));
   const version = await api.createFinalized(unique('Rollout'), flowFor(service.id));
   await page.goto(`/services/${service.id}`);
@@ -37,14 +38,14 @@ test('connects a service, and follows a version until its instances have it', as
   await page.goto(`/flows/${version.flowId}?tab=environments`);
   await page.getByRole('button', { name: 'Publish to Development' }).click();
   await dialog.getByRole('button', { name: 'Publish to Development' }).click();
-  await expect(dialog.getByText(/^Received by 0 of 2/)).toBeVisible();
-  // The first request brings the version, and the next one says that it is there.
-  await first.pull();
-  await first.pull();
-  await expect(dialog.getByText(/^Received by 1 of 2/)).toBeVisible();
-  await second.pull();
-  await second.pull();
-  await expect(dialog.getByText('Received by all 2 connected instances')).toBeVisible();
+  await expect(dialog).toContainText('Version 1 waits: 0 of 2 instances are ready');
+  await first.update();
+  await expect(dialog).toContainText('Version 1 waits: 1 of 2 instances are ready');
+  await second.update();
+  await expect(dialog).toContainText(/Version 1 started at/);
+  // The next request of an instance brings the start to it, and the one after that says so.
+  await Promise.all([first.update(), second.update()]);
+  await expect(dialog).toContainText('Received by all 2 connected instances');
   await dialog.getByRole('button', { name: 'Done' }).click();
 
   await page.goto(`/services/${service.id}`);

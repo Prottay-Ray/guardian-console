@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
-import type { Environment, Flow, FlowSetting } from '@/api/types';
+import { Fragment, useState } from 'react';
+import type { Environment, Flow, FlowSetting, PublicationState } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
@@ -9,13 +9,14 @@ import { useMustWait } from '@/components/use-must-wait';
 import { ActorName } from '@/features/auth';
 import {
   audienceText,
-  effectiveFrom,
   HealthState,
+  isWaiting,
   ModeLabel,
+  runningNow,
   SettingProblems,
-  TakesEffect,
+  WaitsMark,
 } from '@/features/flows';
-import { PublishFailure } from '@/features/publishing';
+import { PublishFailure, VersionStart } from '@/features/publishing';
 import { formatDateTime } from '@/lib/format';
 import { RemoveSettingDialog } from './remove-setting-dialog';
 import { SwitchDialog, useSwitchSetting } from './switch-setting';
@@ -45,17 +46,24 @@ export function SettingTable(props: SettingTableProps) {
         </div>
       )}
       {settings.map((setting) => (
-        <SettingProblems
-          key={setting.id}
-          flowId={flow.id}
-          setting={setting}
-          where={
-            setting.audienceIds.length === 0
-              ? ` in ${environment.name}`
-              : ` for ${audienceText(setting)}`
-          }
-          className="mx-4 my-3 sm:mx-5"
-        />
+        <Fragment key={setting.id}>
+          <VersionStart
+            flow={flow}
+            setting={setting}
+            environment={environment}
+            className="mx-4 my-3 sm:mx-5"
+          />
+          <SettingProblems
+            flowId={flow.id}
+            setting={setting}
+            where={
+              setting.audienceIds.length === 0
+                ? ` in ${environment.name}`
+                : ` for ${audienceText(setting)}`
+            }
+            className="mx-4 my-3 sm:mx-5"
+          />
+        </Fragment>
       ))}
       <Table
         label={`Settings in ${environment.name}`}
@@ -130,6 +138,9 @@ interface SettingRowProps {
 
 function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }: SettingRowProps) {
   const target = audienceText(setting);
+  // What applies until the version of the setting starts, one line for each in both cells. The
+  // links stay far enough apart for a finger.
+  const before = isWaiting(setting) ? runningNow(setting) : [];
   return (
     <Tr>
       <Td className="max-w-64 min-w-36 break-words">
@@ -144,16 +155,22 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
         <HealthState flowId={flow.id} setting={setting} />
       </Td>
       <Td label="Version" className="@2xl:whitespace-nowrap">
-        <Link
-          to="/flows/$flowId/versions/$versionId"
-          params={{ flowId: flow.id, versionId: setting.versionId }}
-          className={textLink({ variant: 'title' })}
-        >
-          Version {setting.version}
-        </Link>
-        <TakesEffect at={effectiveFrom([setting])} className="block" />
+        {before.map((state) => (
+          <div key={`${state.versionId} ${state.audienceIds.join()}`} className="mb-1">
+            <VersionLink flow={flow} state={state} />
+          </div>
+        ))}
+        <span className="flex flex-wrap items-center gap-x-2 @2xl:flex-nowrap">
+          <VersionLink flow={flow} state={setting} />
+          {isWaiting(setting) && <WaitsMark start={setting.start} />}
+        </span>
       </Td>
       <Td label="Mode">
+        {before.map((state) => (
+          <div key={`${state.versionId} ${state.audienceIds.join()}`} className="mb-1">
+            <ModeLabel mode={state.enforcementMode} />
+          </div>
+        ))}
         <ModeLabel mode={setting.enforcementMode} />
       </Td>
       <Td label="On">
@@ -198,5 +215,17 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
         </Td>
       )}
     </Tr>
+  );
+}
+
+function VersionLink({ flow, state }: { flow: Flow; state: PublicationState }) {
+  return (
+    <Link
+      to="/flows/$flowId/versions/$versionId"
+      params={{ flowId: flow.id, versionId: state.versionId }}
+      className={textLink({ variant: 'title' })}
+    >
+      Version {state.version}
+    </Link>
   );
 }

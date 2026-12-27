@@ -19,6 +19,7 @@ beforeEach(() => {
     get('/flows/3', flow({ settings: [setting()] })),
     get('/flows/3/versions/7', { version: flowVersion(), graph }),
     get('/flows/3/environments/1/rollout', {
+      settings: [],
       items: [serviceRollout({ problems: [instanceProblem()] })],
       stages: [],
     }),

@@ -76,6 +76,9 @@ function useArrival(flows: readonly Flow[]) {
     queries: places.map((query) => ({ ...query, refetchInterval })),
   });
   const parts = rollouts.flatMap((it) => it.data?.items ?? []);
+  const waiting = rollouts
+    .flatMap((it) => it.data?.settings ?? [])
+    .filter((it) => it.start.state === 'WAITING');
   const serviceIds = [...new Set(parts.map((it) => it.serviceId))];
   const connections = useQueries({ queries: serviceIds.map(connectionsQuery) });
   if ([...rollouts, ...connections].some((it) => it.isPending)) {
@@ -91,7 +94,12 @@ function useArrival(flows: readonly Flow[]) {
   const broken = parts.find((it) => it.problems.some(isFault));
   return {
     // Whoever has the flow but cannot use all of it protects less than people believe.
-    hasArrived: parts.some((it) => works(it) || (it.connectedInstances === 0 && wasThere(it))),
+    hasArrived: parts.some(
+      (it) =>
+        // Until the version starts, the service checks nothing.
+        !waiting.some(({ settingId }) => settingId === it.settingId) &&
+        (works(it) || (it.connectedInstances === 0 && wasThere(it))),
+    ),
     broken: flows.find((flow) => flow.settings.some((it) => broken?.settingId === it.id)),
     waitingFor: parts.find((it) => it.connectedInstances === 0) ?? (broken ? undefined : parts[0]),
   };
@@ -134,9 +142,11 @@ function Steps({ serviceIds, flow, waitingFor, isBroken, onHide }: StepsProps) {
     },
     {
       title: waitingFor ? `Connect ${waitingFor.serviceName}` : 'Connect it',
-      text: waitingFor
-        ? 'The flow is published, but no running instance has it yet, so it checks nothing. Generate a credential, give it to the Guardian SDK in the service, and start the service.'
-        : 'Generate a credential for Development, give it to the Guardian SDK in the service, and start the service. The flow can be built before that.',
+      text: waitingFor?.connectedInstances
+        ? 'The flow is published, and starts by itself as soon as all running instances have it. Usually that takes seconds.'
+        : waitingFor
+          ? 'The flow is published, but no running instance has it yet, so it checks nothing. Generate a credential, give it to the Guardian SDK in the service, and start the service.'
+          : 'Generate a credential for Development, give it to the Guardian SDK in the service, and start the service. The flow can be built before that.',
       // Once a flow is published, only a service that has it counts, and then these steps are over.
       isDone: wasSeen && (!isPublished || (isBroken && !waitingFor)),
       action: (look) =>
@@ -171,7 +181,7 @@ function Steps({ serviceIds, flow, waitingFor, isBroken, onHide }: StepsProps) {
       title: isBroken ? 'Correct what does not work' : 'Publish it to Development',
       text: isBroken
         ? 'The flow is published, but it does not protect everything yet. The page of the flow says what is wrong and what to do.'
-        : 'Begin with the mode Monitor. Guardian then reports what it would block, and lets every request through.',
+        : 'Begin with the mode Monitor. The version starts by itself once the service has it. Guardian then reports what it would block, and lets every request through.',
       isDone: isPublished && !isBroken,
       action: (look) =>
         flow &&

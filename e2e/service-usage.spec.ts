@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { flowFor, TestApi, unique } from './support/api';
+import { flowFor, LONGEST_START_MS, TestApi, unique } from './support/api';
 import { SdkInstance } from './support/sdk';
 import { signInAs } from './support/sign-in';
 
 const shows = { timeout: 15_000 };
-/** A version takes effect within a minute after publishing. */
-const tookEffect = { timeout: 75_000 };
 
 test('the team of a service sees which flows of others can block it, and whom to ask', async ({
   page,
@@ -66,8 +64,9 @@ test('an enforced flow never looks protected where a service only monitors it, o
   page,
 }) => {
   // The page is never loaded again on the way, because it asks the server by itself.
-  test.setTimeout(150_000);
+  test.setTimeout(90_000 + LONGEST_START_MS);
   const api = new TestApi(page);
+  await api.untilVersionsStart();
   const service = await api.createService(unique('monitoring'));
   const name = unique('Monitored');
   const version = await api.createFinalized(name, flowFor(service.id));
@@ -81,6 +80,7 @@ test('an enforced flow never looks protected where a service only monitors it, o
 
   await test.step('it is a decision and no fault, on every page', async () => {
     await page.goto(`/flows/${version.flowId}`);
+    await expect(runs).toContainText(/Started /, shows);
     await expect(runs).toContainText(monitors);
     await expect(runs.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('main').getByText('Only monitored', { exact: true })).toHaveCount(
@@ -112,9 +112,7 @@ test('an enforced flow never looks protected where a service only monitors it, o
     await instance.report({ unusable: { ...unusable, problem: 'SETTING_UNREADABLE' } });
     await expect(runs).toContainText('Changes of the setting do not reach every service', shows);
     await instance.report({ unusable: { ...unusable, usesOlderVersion: false } });
-    // The version still waits for services that ask late, so nobody is blocked by it before that.
-    await expect(runs.getByRole('alert')).toContainText(/Users (will be blocked from|are)/, shows);
-    await expect(runs.getByRole('alert')).toContainText('Users are blocked now', tookEffect);
+    await expect(runs.getByRole('alert')).toContainText('Users are blocked now', shows);
     await expect(runs).toContainText('Set the flow to Monitor now');
   });
 

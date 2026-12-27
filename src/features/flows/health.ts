@@ -47,7 +47,7 @@ export interface Health {
 /** With a service, only what concerns that one. */
 export function healthOf(
   setting: Pick<FlowSetting, 'id'>,
-  rollout: FlowRollout,
+  rollout: Pick<FlowRollout, 'items' | 'stages'>,
   serviceId?: number,
 ): Health {
   const isMeant = (it: { settingId: number; serviceId: number }) =>
@@ -95,8 +95,8 @@ export const stagesWithoutRequest = ({ stages }: Health) =>
  */
 export const FIRST_REQUEST_DELAY =
   'A first request shows here within 5 minutes. Only requests to the stage as it is now count.';
-/** While the version still waits for its time. */
-export const FIRST_REQUEST_LATER = 'The first one can come when this version takes effect.';
+/** While the version waits. */
+export const FIRST_REQUEST_LATER = 'The first one can come once this version has started.';
 
 export const names = (services: readonly ServiceRollout[]) =>
   listed(services.map((it) => it.serviceName));

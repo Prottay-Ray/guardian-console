@@ -1,12 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { settingsApi } from '@/api/endpoints';
-import { ApiError, hasCode } from '@/api/errors';
 import type { Environment, Flow, FlowSetting } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useMustWait } from '@/components/use-must-wait';
-import { audienceText, flowQuery, MODE_LABELS, refreshFlows } from '@/features/flows';
-import { PublishFailure } from '@/features/publishing';
+import {
+  audienceText,
+  flowQuery,
+  isWaiting,
+  MODE_LABELS,
+  refreshFlows,
+  runningNow,
+} from '@/features/flows';
+import { explainStale, PublishFailure } from '@/features/publishing';
 import { textFor } from '@/lib/known';
 
 /** Turns a setting on or off, and leaves the rest of it as it is. */
@@ -33,18 +39,6 @@ export function useSwitchSetting(flow: Flow, environment: Environment) {
     // Also after a failure, because it can mean that someone else changed the setting.
     onSettled: () => refreshFlows(queryClient),
   });
-}
-
-/** The page shows the current state after this, so there is something new to decide about. */
-export function explainStale(error: unknown): unknown {
-  return error instanceof ApiError && hasCode(error, 'STALE_EDIT', 'NOT_FOUND')
-    ? new ApiError({
-        code: error.code,
-        status: error.status,
-        message:
-          'Someone else changed this setting in the meantime, so nothing was changed. The page now shows the current state.',
-      })
-    : error;
 }
 
 interface SwitchDialogProps {
@@ -75,11 +69,13 @@ export function SwitchDialog({ flow, environment, setting, onClose }: SwitchDial
       onConfirm={() => change.mutate(setting, { onSuccess: onClose })}
     >
       <p>
-        {setting.enabled
-          ? 'Guardian ignores the flow from then on. Requests are not checked, and people who are in the middle of it lose their context.'
-          : `Version ${setting.version} runs for real users again, in the mode ${textFor(MODE_LABELS, setting.enforcementMode)}.`}
+        {setting.enabled && isWaiting(setting) && runningNow(setting).length === 0
+          ? `Version ${setting.version} still waits, and does not start while the flow is off. Users notice nothing.`
+          : setting.enabled
+            ? 'Guardian ignores the flow from then on. Requests are not checked, and people who are in the middle of it lose their context.'
+            : `Version ${setting.version} runs for real users again, in the mode ${textFor(MODE_LABELS, setting.enforcementMode)}, as soon as all connected instances have it.`}
       </p>
-      {setting.enabled && setting.enforcementMode === 'ENFORCE' && (
+      {runningNow(setting).some((it) => it.enforcementMode === 'ENFORCE') && (
         <p>To only stop blocking, keep it on and change its mode to {MODE_LABELS.MONITOR}.</p>
       )}
       {setting.audienceIds.length > 0 && <p>This applies to {audienceText(setting)}.</p>}

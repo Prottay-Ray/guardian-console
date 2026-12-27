@@ -94,6 +94,20 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
       : aboutVersion('published', 'to')(event);
   },
   SETTING_REMOVED: aboutVersion('removed', 'from'),
+  VERSION_STARTED: (event) => (
+    <>
+      Version {event.version} of <Thing event={event} /> started by itself in{' '}
+      <EnvironmentName event={event} />
+    </>
+  ),
+  VERSION_STARTED_ANYWAY: (event) => (
+    <>{aboutVersion('started', 'in')(event)} without waiting any longer for all instances</>
+  ),
+  // The entry names the version that stays. The one that never started is what was there before.
+  PUBLICATION_CANCELLED: (event) => {
+    const version = Number(valuesOf(event, 'version').before ?? event.version);
+    return <>{aboutVersion('cancelled', 'in')({ ...event, version })} before it started</>;
+  },
   SERVICE_CREATED: aboutThing('added'),
   SERVICE_UPDATED: (event) => {
     const status = onlyChange(event, 'status');

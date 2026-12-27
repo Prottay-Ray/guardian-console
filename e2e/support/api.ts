@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { components } from '../../src/api/schema.gen';
 import type {
   AccessLevel,
@@ -18,6 +18,9 @@ import type { Connection } from './sdk';
 import { bookingFlow } from '../../src/test/booking-flow';
 
 export type Schemas = components['schemas'];
+
+/** What a test needs in addition when it uses `untilVersionsStart`. */
+export const LONGEST_START_MS = 110_000;
 
 /** Prepares data through the API, with the session and the CSRF token of the page. */
 export class TestApi {
@@ -118,6 +121,36 @@ export class TestApi {
       versionId: id,
       ...options,
     });
+  }
+
+  /** The next version of a flow, which can be published. */
+  async finalizeNext({ flowId }: FlowVersion, graph: FlowGraph): Promise<FlowVersion> {
+    const session = await this.send<EditorSession>('POST', '/editor-sessions', { flowId });
+    const path = `/editor-sessions/${session.id}`;
+    const { editRevision } = await this.send<EditorSession>('PUT', `${path}/graph`, {
+      editRevision: session.editRevision,
+      graph,
+    });
+    return this.send<FlowVersion>('POST', `${path}/finalize`, { editRevision });
+  }
+
+  /**
+   * Waits until versions start as they do in daily use. After the server has started, it listens for 90
+   * seconds so that it misses no instance, and starts nothing before that.
+   */
+  async untilVersionsStart(): Promise<void> {
+    const service = await this.createService(unique('nobody'));
+    const version = await this.createFinalized(unique('Starts'), flowFor(service.id));
+    await this.publish(version, 'Development');
+    await expect
+      .poll(
+        async () => {
+          const { settings } = await this.send<Flow>('GET', `/flows/${version.flowId}`);
+          return settings[0]?.start.state;
+        },
+        { timeout: LONGEST_START_MS },
+      )
+      .toBe('STARTED');
   }
 
   /** Creates an account that can sign in, but has no access to anything yet. */

@@ -33,6 +33,8 @@ function Notices() {
   return (
     <>
       <Notice>This version is a draft.</Notice>
+      <Notice tone="waiting">Version 2 waits for all instances.</Notice>
+      <Notice tone="success">Version 2 started.</Notice>
       <Notice tone="warning" action={<Button size="sm">Clear storage settings</Button>}>
         This stage still has storage settings from before.
       </Notice>

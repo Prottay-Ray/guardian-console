@@ -10,12 +10,12 @@ import {
   flowQuery,
   HealthProblems,
   HealthSummaryLine,
+  isWaiting,
   ModeLabel,
-  TakesEffect,
+  RunsLine,
   useHealth,
   type Health,
 } from '@/features/flows';
-import { cn } from '@/lib/cn';
 import { useWasSeen } from '@/lib/use-was-seen';
 import type { UsageRow } from './usage';
 
@@ -117,16 +117,11 @@ interface SettingUsageProps {
 }
 
 function SettingUsage({ flowId, use, place, setting, serviceId }: SettingUsageProps) {
-  const mode = setting?.enforcementMode ?? use.enforcementMode;
   return (
     <li>
       <span className="flex flex-wrap items-center gap-x-2">
         <span className="text-muted">{place}</span>
-        {setting && <span>v{setting.version}</span>}
-        <span className={cn(mode === 'ENFORCE' ? 'font-medium' : 'text-muted')}>
-          <ModeLabel mode={mode} />
-        </span>
-        {setting && <TakesEffect at={setting.effectiveAt} />}
+        {setting ? <RunsLine setting={setting} /> : <ModeLabel mode={use.enforcementMode} />}
         {use.audienceIds.length > 0 && (
           <span className="font-mono text-xs break-words">{audienceText(use)}</span>
         )}
@@ -178,13 +173,14 @@ function SettingHealth({ flowId, use, setting, place, serviceId }: SettingHealth
       </>
     );
   }
-  const summary = summaryOf(health);
+  const waits = isWaiting(setting);
+  const summary = summaryOf(health, waits);
   return (
     <>
       <HealthProblems
         problems={health.problems}
         mode={setting.enforcementMode}
-        effectiveAt={setting.effectiveAt}
+        phase={waits ? 'waits' : 'now'}
         subject={`Version ${setting.version}`}
         where={` in ${place}`}
         className="my-1.5"
@@ -195,7 +191,7 @@ function SettingHealth({ flowId, use, setting, place, serviceId }: SettingHealth
 }
 
 /** One line is enough for what the team of this service has decided itself. */
-function summaryOf(health: Health) {
+function summaryOf(health: Health, waits: boolean) {
   const [monitored] = health.monitoring;
   if (monitored) {
     const { instances, service } = monitored;
@@ -205,5 +201,14 @@ function summaryOf(health: Health) {
         : 'This service only monitors it, by its own configuration, so nothing is blocked';
     return { text, tone: 'warning' as const };
   }
-  return health.problems.length > 0 ? null : doubtSummary(doubtsOf(health));
+  if (health.problems.length > 0) {
+    return null;
+  }
+  const doubts = doubtsOf(health);
+  // No request can have come yet, and what an instance has not said is why the version waits.
+  return doubtSummary(
+    waits
+      ? { ...doubts, silentInstances: 0, stagesWithoutRequest: { count: 0, names: [] } }
+      : doubts,
+  );
 }

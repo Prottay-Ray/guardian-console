@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { KEYS } from '../src/test/booking-flow';
-import { flowFor, TestApi, unique } from './support/api';
+import { flowFor, LONGEST_START_MS, TestApi, unique } from './support/api';
 import { SdkInstance } from './support/sdk';
 
 test('a flow never looks healthy while it protects nothing', async ({ page }) => {
   // The page is never loaded again on the way, because it asks the server by itself.
-  test.setTimeout(150_000);
+  test.setTimeout(90_000 + LONGEST_START_MS);
   const shows = { timeout: 15_000 };
   const api = new TestApi(page);
+  await api.untilVersionsStart();
   const service = await api.createService(unique('health'));
   const name = unique('Health');
   const version = await api.createFinalized(name, flowFor(service.id));
@@ -28,6 +29,7 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
   await test.step('an instance has the version, but does not say whether it works', async () => {
     await instance.pull();
     await instance.pull();
+    // Nobody was connected, so the version had nobody to wait for.
     await expect(runs).toContainText(/Nothing is known about the connected instance/, shows);
     await expect(promise).toBeHidden();
   });
@@ -35,7 +37,6 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
   await test.step('it reports, and no request came yet', async () => {
     await instance.report();
     await expect(runs).toContainText('No request yet at any stage', shows);
-    await expect(runs).toContainText('The first one can come when this version takes effect');
     await expect(runs).not.toContainText('Nothing is known', shows);
   });
 
@@ -82,8 +83,7 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
     await instance.report({ matched: Object.values(KEYS) });
     await page.goto(flowPage);
     await expect(runs).toContainText('Every stage has had requests');
-    // Nothing is promised while the version waits, which it does for up to a minute.
-    await expect(promise).toBeVisible({ timeout: 75_000 });
+    await expect(promise).toBeVisible(shows);
     await expect(runs).not.toContainText('does not work');
   });
 });

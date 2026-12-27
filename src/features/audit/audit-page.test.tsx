@@ -129,6 +129,31 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     { action: 'SETTING_REMOVED', ...inProduction, version: 2 },
   ],
   [
+    'Version 2 of the flow Checkout started by itself in Production',
+    {
+      action: 'VERSION_STARTED',
+      ...inProduction,
+      actorType: 'SYSTEM',
+      systemPart: 'VERSION_START',
+      actorId: null,
+      actorName: null,
+      version: 2,
+    },
+  ],
+  [
+    'Asha Admin started version 2 of the flow Checkout in Production without waiting any longer for all instances',
+    { action: 'VERSION_STARTED_ANYWAY', ...inProduction, version: 2 },
+  ],
+  [
+    'Asha Admin cancelled version 2 of the flow Checkout in Production before it started',
+    {
+      action: 'PUBLICATION_CANCELLED',
+      ...inProduction,
+      version: 1,
+      changes: [{ field: 'version', before: '2', after: '1' }],
+    },
+  ],
+  [
     'Guardian added the user Asha AdminRole: Administrator',
     {
       action: 'USER_CREATED',
@@ -475,6 +500,9 @@ describe('the audit log', () => {
       'SETTING_CREATED',
       'SETTING_UPDATED',
       'SETTING_REMOVED',
+      'VERSION_STARTED',
+      'VERSION_STARTED_ANYWAY',
+      'PUBLICATION_CANCELLED',
     ]);
     expect(Object.fromEntries(query ?? [])).toMatchObject({
       environmentId: '3',

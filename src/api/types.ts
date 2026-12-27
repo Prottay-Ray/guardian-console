@@ -85,6 +85,15 @@ export type FlowStatus = Flow['status'];
 export type FlowSetting = Schemas['FlowSettingResponse'];
 /** Where the settings of a flow in one environment have arrived, and what does not work there. */
 export type FlowRollout = Schemas['FlowRolloutResponse'];
+/** Whether the version of a setting has started. While it waits, `newRuns` says what applies instead. */
+export type SettingStart = FlowSetting['start'];
+/**
+ * Who has to be ready before the version of a setting starts. `cancelRestores` is `null` when
+ * cancelling removes the setting.
+ */
+export type SettingRollout = Schemas['SettingRolloutResponse'];
+export type ServiceReadiness = Schemas['ServiceReadinessResponse'];
+export type MissingInstances = Schemas['MissingInstancesResponse'];
 /**
  * How many connected instances of a service already have a setting as it is now. Nothing is known about
  * those that are connected but do not report, so no problem does not mean that all is well.

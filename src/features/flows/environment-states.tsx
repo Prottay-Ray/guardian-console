@@ -1,11 +1,9 @@
 import type { Environment, FlowListItem } from '@/api/types';
 import { plural } from '@/lib/format';
-import { useMoments } from '@/lib/use-moments';
 import { HealthSummaryLine } from './health-state';
 import { healthSummary } from './health-summary';
-import { ModeLabel } from './mode-label';
-import { settingsIn } from './settings';
-import { TakesEffect } from './takes-effect';
+import { RunsLine, WaitsMark } from './runs-line';
+import { isWaiting, settingsIn } from './settings';
 
 interface EnvironmentStatesProps {
   flow: FlowListItem;
@@ -30,32 +28,30 @@ interface EnvironmentStateProps {
 
 function EnvironmentState({ flow, environment }: EnvironmentStateProps) {
   const settings = settingsIn(flow, environment.id);
-  const now = useMoments(settings.map((it) => it.effectiveAt));
   const whole = settings.find((it) => it.audienceIds.length === 0);
-  const running = settings.filter((it) => it !== whole && it.enabled).length;
+  const others = settings.filter((it) => it !== whole && it.enabled);
+  // The one that has waited longest says most.
+  const waiting = others.find((it) => isWaiting(it) && it.start.late) ?? others.find(isWaiting);
   if (settings.length === 0) {
     return null;
   }
-  const summary = healthSummary(flow, environment.id, now);
+  const summary = healthSummary(flow, environment.id);
   return (
     <li>
       <span className="flex flex-wrap items-center gap-x-2 whitespace-nowrap">
         <span className="text-muted">{environment.name}</span>
         {whole?.enabled ? (
-          <>
-            <span className="font-medium">v{whole.version}</span>
-            <ModeLabel mode={whole.enforcementMode} />
-            <TakesEffect at={whole.effectiveAt} />
-          </>
+          <RunsLine setting={whole} />
         ) : (
-          (whole ?? running === 0) && <span className="text-muted">Off</span>
+          (whole ?? others.length === 0) && <span className="text-muted">Off</span>
         )}
-        {running > 0 && (
+        {others.length > 0 && (
           <span className="text-xs text-muted">
             {whole && '+'}
-            {plural(running, 'setting')} for audiences
+            {plural(others.length, 'setting')} for audiences
           </span>
         )}
+        {waiting && <WaitsMark start={waiting.start} />}
       </span>
       {summary && <HealthSummaryLine summary={summary} />}
     </li>

@@ -1,7 +1,7 @@
 import type { CountedNames, FlowHealth, FlowListItem, FlowSetting } from '@/api/types';
-import { formatTime, plural } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { listed, stagesWithoutRequest, type Health } from './health';
-import { settingsIn } from './settings';
+import { isWaiting, settingsIn } from './settings';
 
 export interface HealthSummary {
   text: string;
@@ -9,42 +9,42 @@ export interface HealthSummary {
 }
 
 /** What a list says about a flow in one environment, or `null` when there is nothing to say. */
-export function healthSummary(
-  flow: FlowListItem,
-  environmentId: number,
-  now: number,
-): HealthSummary | null {
+export function healthSummary(flow: FlowListItem, environmentId: number): HealthSummary | null {
   const running = settingsIn(flow, environmentId).filter((it) => it.enabled);
   if (running.length === 0) {
     return null;
   }
   const health = flow.health?.find((it) => it.environmentId === environmentId);
-  // Nobody can do anything about it here, and it is the same for every flow of the list.
-  return health
-    ? (failureSummary(health, blockedText(running, now)) ??
-        monitoredSummary(health) ??
-        doubtSummary(health))
-    : { text: 'Not known whether it works', tone: 'muted' };
+  if (running.every(isWaiting)) {
+    return health ? waitingSummary(health) : null;
+  }
+  if (!health) {
+    // Nobody can do anything about it here, and it is the same for every flow of the list.
+    return { text: 'Not known whether it works', tone: 'muted' };
+  }
+  return (
+    failureSummary(health, blockedText(running)) ?? monitoredSummary(health) ?? doubtSummary(health)
+  );
+}
+
+/** No request has met the version yet, so only what somebody has to do is worth a line. */
+function waitingSummary(health: FlowHealth): HealthSummary | null {
+  const { failingStages: stages, failingServices: services } = health;
+  return stages.count + services.count > 0
+    ? { text: failureText(stages, services, 'would'), tone: 'warning' }
+    : doubtSummary({
+        ...health,
+        silentInstances: 0,
+        stagesWithoutRequest: { count: 0, names: [] },
+      });
 }
 
 /**
- * When requests are blocked, if a version cannot be used. The list does not say which setting it is about, so
- * nothing is claimed while only some of them wait for their time.
+ * The list does not say which setting a problem is about, so nothing is claimed about users while one of
+ * them waits.
  */
-function blockedText(running: readonly FlowSetting[], now: number): string {
-  const times = running
-    .filter((it) => it.enforcementMode === 'ENFORCE')
-    .map((it) => it.effectiveAt)
-    .toSorted((a, b) => Date.parse(a) - Date.parse(b));
-  const ahead = times.filter((it) => Date.parse(it) > now);
-  const [first] = ahead;
-  if (first === undefined) {
-    return 'Users are blocked now: ';
-  }
-  return ahead.length === times.length
-    ? `Users will be blocked from ${formatTime(first)} on: `
-    : '';
-}
+const blockedText = (running: readonly FlowSetting[]) =>
+  running.some(isWaiting) ? '' : 'Users are blocked now: ';
 
 function failureSummary(health: FlowHealth, blocked: string): HealthSummary | null {
   const { failingStages: stages, failingServices: services, usesOlderVersion } = health;
@@ -66,7 +66,7 @@ function failureSummary(health: FlowHealth, blocked: string): HealthSummary | nu
   };
 }
 
-function failureText(stages: CountedNames, services: CountedNames): string {
+function failureText(stages: CountedNames, services: CountedNames, verb?: 'would'): string {
   if (stages.count > 0 && services.count > 0) {
     return plural(stages.count + services.count, 'problem');
   }
@@ -74,8 +74,8 @@ function failureText(stages: CountedNames, services: CountedNames): string {
     return `${countedText(services, 'service')} cannot use this version`;
   }
   return stages.count === 1
-    ? `${stages.names[0] ?? 'A stage'} does not work`
-    : `${stages.count} stages do not work`;
+    ? `${stages.names[0] ?? 'A stage'} ${verb ?? 'does'} not work`
+    : `${stages.count} stages ${verb ?? 'do'} not work`;
 }
 
 /** Never quiet, because "Enforce" stands right above it. */
