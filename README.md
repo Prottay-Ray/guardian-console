@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-    <img src="docs/images/banner-light.svg" alt="Guardian console. The web console where your team draws the flows of Guardian, tries them out and publishes them.">
+    <img src="docs/images/banner-light.svg" alt="Guardian console. Draw it. Try it. Publish it. Somebody connects the stages Create booking, Pay and Confirm, and Pay checks that the amount is the price.">
   </picture>
 </h1>
 
@@ -20,22 +20,22 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-**The web console of [Guardian](https://github.com/Prottay-Ray/guardian), where your team draws the order in which requests may reach your backend services, tries it out, and decides where it applies.**
+**The web console of [Guardian](https://github.com/Prottay-Ray/guardian), where your team draws which requests may reach your backend services, in which order and with which values, tries it out, and decides where it applies.**
 
-For example, nobody confirms a booking before paying for it:
+For example, nobody confirms a booking before paying for it, and nobody pays another amount than its price:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-editor-dark.png">
-  <img alt="The flow editor with the flow Checkout. Three stages are connected from top to bottom: Create booking, Pay within 5 minutes, and Confirm within 15 minutes. Pay is selected, and a panel on the right shows its service and the request that belongs to it." src="docs/images/flow-editor-light.png">
+  <img alt="The flow Checkout in the editor: Create booking, Pay within 5 minutes, and Confirm within 15 minutes. A panel beside them shows the settings of Pay." src="docs/images/flow-editor-light.png">
 </picture>
 
-The rules for one process, such as this checkout, are a **flow**, and each of its steps is a **stage**. The services enforce the flow themselves: the requests of your users never go through the console. It is a static single-page app that talks only to [guardian-server](https://github.com/Prottay-Ray/guardian-server).
+The rules for one process, such as this checkout, are a **flow**, and each of its steps is a **stage**. The services enforce the flow themselves: the requests of your users never go through the console, which talks only to [guardian-server](https://github.com/Prottay-Ray/guardian-server).
 
 ## What it does
 
 <table>
   <tr>
-    <td width="33%" valign="top"><b>Draw it instead of coding it</b><br>Connect the requests of several services, with branches, loops, time limits and conditions.</td>
+    <td width="33%" valign="top"><b>Draw it instead of coding it</b><br>Connect the requests of several services, with branches, loops, time limits, and checks such as <code>amount = price</code>.</td>
     <td width="33%" valign="top"><b>Try it out first</b><br>Enter requests or paste <code>curl</code> commands, and see which ones are blocked and why, before anybody depends on the flow.</td>
     <td width="33%" valign="top"><b>Introduce it carefully</b><br>A version first only reports what it would block, and enforces later, separately in each environment. One button goes back to the version before.</td>
   </tr>
@@ -50,7 +50,7 @@ A flow, and what runs in each environment. Development and Staging block request
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/environments-dark.png">
-  <img alt="The page of the flow Checkout. Beside its three stages, a list says that version 1 runs in Development and Staging in the mode Enforce, and in Production in the mode Monitor." src="docs/images/environments-light.png">
+  <img alt="The page of the flow Checkout. Version 1 runs in Development and Staging in the mode Enforce, and in Production in Monitor." src="docs/images/environments-light.png">
 </picture>
 
 Trying it out. This payment is blocked, because its amount is not the price of the booking:
@@ -66,21 +66,24 @@ The console needs a server and its databases. [guardian](https://github.com/Prot
 
 ### With your AI agent
 
-Once Guardian runs, your agent can prepare a flow for you. Go into the folder of a service of your own, and give this to Claude Code, Codex, Cursor or another agent that can run commands there:
+Once Guardian runs, go into the folder of a service of your own, and give this to Claude Code, Codex, Cursor or another agent that can run commands there:
 
 ```text
 Prepare a flow in Guardian for the service in this folder, so that its requests have to come in
-the right order. My console is at http://localhost:3000, and this explains how agents use it:
+the right order and with the right values. My console is at http://localhost:3000, and this
+explains how agents use it:
 https://github.com/Prottay-Ray/guardian/blob/main/docs/coding-agents.md
 
 1. Check that you have the tools of Guardian, such as flow_guide. If not, tell me how to connect
-   you, that you need "Read, save drafts and publish", and to give you this again in a new
-   session. Then stop. Only I can agree in the browser. Never ask me for a token or a password.
-2. Read flow_guide and all endpoints of this service, and find requests that have to come in an
-   order. Do not change any code.
-3. Show me your proposal: the stages, how long each one waits for the next, what somebody can
-   do today in the wrong order, what changes for honest users, and which endpoints stay out and
-   why. You can use check_flow for it, which saves nothing. Then wait for my yes.
+   you, that you need "Read, save drafts and publish" and the project of the flow, and to give
+   you this again in a new session. Then stop. Only I can agree in the browser. Never ask me for
+   a token or a password.
+2. Read flow_guide and all endpoints of this service. Find requests that have to come in an
+   order, and values that have to fit an earlier request, such as a price. Do not change any code.
+3. Show me your proposal: the stages, how long each one waits for the next, which values it
+   checks, what somebody can do today in the wrong order or with a wrong value, what changes for
+   honest users, and which endpoints stay out and why. You can use check_flow for it, which saves
+   nothing. Then wait for my yes.
 4. After my yes, save the valid flow as a new draft. If the service is missing in Guardian, tell
    me what to add in the console, and wait. Do not publish anything or change other flows.
 5. Give me the link to the draft. Say which warnings are left, what the code and the setup of
