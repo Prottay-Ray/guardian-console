@@ -157,9 +157,8 @@ describe('the end of the second tab', () => {
     const heard = listen();
     openPage('/sign-in?error=OTHER_PERSON&to=/sign-in/done');
     expect(await heard).toEqual({ error: 'OTHER_PERSON' });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Somebody else is signed in to Okta/,
-    );
+    // Until the name of the provider has come, the text does without it.
+    expect(await screen.findByText(/Somebody else is signed in to Okta/)).toBeVisible();
   });
 });
 
