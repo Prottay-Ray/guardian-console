@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import type { PublicationState, SettingStart } from '@/api/types';
 import { FIRST_REQUEST_DELAY, FIRST_REQUEST_LATER } from '@/features/flows';
 import { stageActivity } from '@/test/health-records';
-import { ENVIRONMENTS, publicationState, setting } from '@/test/records';
+import { ENVIRONMENTS, flow, publicationState, setting } from '@/test/records';
 import { versionStart, waits } from '@/test/start-records';
 import { requestsFact } from './publish-facts';
-import { effectOnRequests } from './publish-plan';
+import { appliesNow, effectOnRequests } from './publish-plan';
 
 const state = (changes: Partial<PublicationState>) =>
   publicationState({ enabled: true, ...changes });
@@ -21,7 +21,23 @@ it('recommends Monitor first after a time without checks', () => {
   const text = effectOnRequests(state({ enforcementMode: 'CONTEXT_ONLY' }), enforced);
   expect(text).toMatch(/everyone in the middle of the flow has to start it again/);
   expect(text).toMatch(/Choose Monitor first/);
-  expect(effectOnRequests(null, enforced)).toMatch(/Consider Monitor first/);
+});
+
+it.each([
+  ['nothing ran before', null],
+  ['the flow was switched off', state({ enabled: false })],
+])('says who is blocked at once when %s', (_, before) => {
+  expect(effectOnRequests(before, enforced)).toBe(
+    'Guardian will block requests that break this flow. Nothing runs for these users yet, so whoever is in the middle of the process has no run and is blocked at the next step. Choose Monitor first: runs begin there, and Enforce finds them later.',
+  );
+});
+
+it('knows that audiences without a setting of their own share the one for everybody', () => {
+  const environment = ENVIRONMENTS[0];
+  const everybody = setting({ environmentId: environment?.id ?? 0 });
+  const running = appliesNow(flow({ settings: [everybody] }), { environment, replaced: undefined });
+  expect(running).toMatchObject([{ versionId: everybody.versionId, enforcementMode: 'MONITOR' }]);
+  expect(appliesNow(flow({ settings: [] }), { environment, replaced: undefined })).toEqual([]);
 });
 
 it('never promises to block while something is known to not work', () => {

@@ -44,6 +44,8 @@ The first release will be 1.0.0.
   by itself, and the list has it at once for every flow
 - While a version waits, the console says that users notice nothing, and not that they are blocked
 - A stage whose service or request has changed is without a request again, until one has come to it as it is now
+- When Enforce is chosen where nothing runs yet, the console says that whoever is in the middle of the process is
+  blocked at the next step, and advises Monitor first
 - Before publishing, the console names every flow that already checks one of the requests there, what that means for
   users, and whom to ask
 - Before finalizing and publishing, the console says when nothing has changed

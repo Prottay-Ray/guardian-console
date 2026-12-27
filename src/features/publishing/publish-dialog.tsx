@@ -12,7 +12,7 @@ import { KnownProblems, useKnownProblems, type KnownProblemsOfVersion } from './
 import { PublishConflict } from './publish-conflict';
 import { PublishFailure } from './publish-failure';
 import { PlannedChanges, PublishForm } from './publish-form';
-import { effectOnRequests } from './publish-plan';
+import { appliesNow, effectOnRequests } from './publish-plan';
 import { PublishedDialog, type Published } from './published-dialog';
 import { ReviewFacts } from './review-facts';
 import { usePublish, type PublishStart, type Publishing } from './use-publish';
@@ -200,9 +200,9 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
   if (!after || !version) {
     return null;
   }
-  const running = replaced && runningNow(replaced);
+  const running = appliesNow(publishing.flow, publishing);
   // Where audiences differ, the one that is blocked already would notice least.
-  const before = running?.find((it) => it.enforcementMode !== 'ENFORCE') ?? running?.[0] ?? null;
+  const before = running.find((it) => it.enforcementMode !== 'ENFORCE') ?? running[0] ?? null;
   const effect = effectOnRequests(before, after, known.isBroken);
   return (
     <>

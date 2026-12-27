@@ -7,7 +7,7 @@ import type {
   FlowVersion,
   PublicationState,
 } from '@/api/types';
-import { audienceText, MODE_LABELS, settingsIn } from '@/features/flows';
+import { audienceText, MODE_LABELS, runningNow, settingsIn } from '@/features/flows';
 import { textFor } from '@/lib/known';
 
 export function canPublishTo(flow: Flow, environment: Environment): boolean {
@@ -110,6 +110,16 @@ function settingToReplace(
   return settings.find((setting) => key(setting.audienceIds) === key(audienceIds));
 }
 
+/** What applies now to those whom publishing is about. Audiences without their own setting share the common one. */
+export function appliesNow(
+  flow: Flow,
+  { environment, replaced }: Pick<ReturnType<typeof planPublish>, 'environment' | 'replaced'>,
+): PublicationState[] {
+  const setting =
+    replaced ?? settingsIn(flow, environment?.id ?? 0).find((it) => it.audienceIds.length === 0);
+  return setting ? runningNow(setting) : [];
+}
+
 /** The settings that already cover these audiences, or the whole environment without any. */
 export function settingsTaken(
   flow: Flow,
@@ -175,7 +185,7 @@ export function effectOnRequests(
 /** A run that was not checked, or that broke the rules, is not trusted once the flow enforces. */
 function whoStartsAgain(before: PublicationState | null): string {
   if (!before?.enabled) {
-    return 'Consider Monitor first, to see what would be blocked.';
+    return 'Nothing runs for these users yet, so whoever is in the middle of the process has no run and is blocked at the next step. Choose Monitor first: runs begin there, and Enforce finds them later.';
   }
   return before.enforcementMode === 'CONTEXT_ONLY'
     ? 'Nothing was checked until now, so everyone in the middle of the flow has to start it again. Choose Monitor first, to see what would be blocked.'
