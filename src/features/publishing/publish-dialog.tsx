@@ -218,7 +218,9 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
 /** Somebody who publishes the same again has probably missed the change that they wanted to make. */
 function SameAsNow({ publishing }: { publishing: Publishing }) {
   const { flow, replaced, version, changes } = publishing;
-  const isOther = version !== undefined && replaced?.enabled && replaced.versionId !== version.id;
+  // A query without a clear "no" asks, so this is never undefined.
+  const isOther =
+    version !== undefined && replaced?.enabled === true && replaced.versionId !== version.id;
   const [planned, running] = useQueries({
     queries: [version?.id ?? 0, replaced?.versionId ?? 0].map((id) => ({
       ...versionQuery(flow.id, id),

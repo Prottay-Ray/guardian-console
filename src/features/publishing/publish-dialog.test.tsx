@@ -59,6 +59,7 @@ beforeEach(() => {
         flowVersion({ contextPropagationEnabled: false }),
       ]),
     ),
+    get('/flows/3/versions/7', { version: flowVersion(), graph: bookingFlow() }),
     get('/flows/3/versions/8', { version: flowVersion({ id: 8 }), graph: bookingFlow() }),
     get('/flows/3/publications', page([])),
     http.get(api('/environments/:id/audiences'), () =>

@@ -1,11 +1,20 @@
+import { cleanup } from '@testing-library/react';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 import { inWords } from '@/lib/known';
 
-/** Starts a mocked Guardian server for one test file. */
+/**
+ * Starts a mocked Guardian server for one test file. A test fails when a screen asks for something that
+ * the test did not prepare, because a real server might not know it either.
+ */
 export function startMockServer() {
   const server = setupServer();
+  const unknown = new Set<string>();
+  server.events.on('request:unhandled', ({ request }) => {
+    const { pathname, search } = new URL(request.url);
+    unknown.add(`${request.method} ${pathname}${search}`);
+  });
   beforeAll(() => {
     server.listen({ onUnhandledFrame: 'error' });
     // Browsers resolve relative addresses against the page. Node does not.
@@ -14,7 +23,13 @@ export function startMockServer() {
       fetch(new URL(input, window.location.href), init),
     );
   });
-  afterEach(() => server.resetHandlers());
+  // What a page still asks for while it closes says nothing about the next test.
+  beforeEach(() => unknown.clear());
+  afterEach(() => {
+    cleanup();
+    server.resetHandlers();
+    expect([...unknown], 'requests that the mocked server does not know').toEqual([]);
+  });
   afterAll(() => {
     vi.unstubAllGlobals();
     server.close();

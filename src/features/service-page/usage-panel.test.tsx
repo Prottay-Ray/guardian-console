@@ -11,7 +11,7 @@ const server = startMockServer();
 
 beforeEach(() => {
   server.use(...background());
-  server.use(get('/services/5', service()));
+  server.use(get('/services/5', service()), get('/flows/:id', flow()));
 });
 
 const inProduction = (changes: Partial<UsingSetting> = {}): UsingSetting => ({

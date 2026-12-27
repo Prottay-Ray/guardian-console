@@ -68,6 +68,7 @@ beforeEach(() => {
   server.use(
     get('/editor-sessions/:id', editorSession(graph)),
     get('/flows/:id', flow()),
+    get('/flows/:id/versions', { items: [flowVersion()], nextCursor: null }),
     get('/flows/:id/versions/:versionId', { version: flowVersion(), graph }),
     http.post(api('/editor-sessions/:id/validate'), () =>
       HttpResponse.json({ valid: true, errors: [], warnings: [] }),

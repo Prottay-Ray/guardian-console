@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AccessLevel, EditorSessionSummary } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
+import { bookingFlow } from '@/test/booking-flow';
 import { flowHealth } from '@/test/health-records';
 import { flow, flowListItem, flowVersion, openSession, publication, setting } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
@@ -24,6 +25,7 @@ beforeEach(() => {
     get('/flows', page([flowListItem()])),
     get('/flows/3', flow()),
     get('/flows/3/versions', page([flowVersion()])),
+    get('/flows/3/versions/7', { version: flowVersion(), graph: bookingFlow() }),
     get('/flows/3/publications', page([])),
     http.get(api('/editor-sessions'), () => HttpResponse.json({ items: sessions })),
     http.delete(api('/editor-sessions/:id'), ({ params }) => {

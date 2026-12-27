@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { afterEach, expect, it } from 'vitest';
 import { configureClient } from '@/api/client';
-import { background, openPage } from '@/test/app';
+import { background, get, openPage, page } from '@/test/app';
+import { flowListItem } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 import { useSession } from '@/features/auth';
 
@@ -33,6 +34,7 @@ it('says so instead of offering to sign in, and goes on once the network is allo
 
 it('keeps the page below, so that nothing unsaved is lost', async () => {
   server.use(...background());
+  server.use(get('/flows', page([flowListItem()])));
   openPage('/flows');
   await userEvent.type(await screen.findByRole('searchbox'), 'Refund');
   useSession.getState().markNetworkRefused();

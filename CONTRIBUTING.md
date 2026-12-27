@@ -69,7 +69,7 @@ before.
 ## Tests
 
 - Put a test next to the code it tests. `src/test/app.tsx` opens a page with its real routes and a
-  fake server.
+  fake server. A test fails when a screen asks that server for something that the test did not prepare.
 - Test pure functions directly, and screens through what a person sees and does.
 - A fixed bug gets a test that fails without the fix.
 - A new journey, such as publishing, gets an end-to-end test in `e2e/`.

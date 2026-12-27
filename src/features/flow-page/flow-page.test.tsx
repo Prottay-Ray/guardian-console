@@ -410,6 +410,7 @@ it('goes back to what ran before from the history, straight to the review', asyn
     ),
     get('/flows/3/versions', page([flowVersion({ id: 8, version: 2 }), flowVersion()])),
     get('/flows/3/versions/7', { version: flowVersion(), graph: bookingFlow() }),
+    get('/flows/3/versions/8', { version: flowVersion({ id: 8 }), graph: bookingFlow() }),
   );
   // Only the older one, because the newer one runs now.
   await userEvent.click(await screen.findByRole('button', { name: /^Go back to this: version 1/ }));
