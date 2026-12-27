@@ -30,6 +30,7 @@ export {
 } from './queries';
 export {
   FIRST_REQUEST_DELAY,
+  FIRST_REQUEST_LATER,
   healthOf,
   isFault,
   MONITORED_FLOWS_PROPERTY,

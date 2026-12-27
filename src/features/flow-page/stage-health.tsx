@@ -1,8 +1,9 @@
-import type { EnforcementMode } from '@/api/types';
+import type { FlowSetting } from '@/api/types';
 import { Notice } from '@/components/ui/notice';
 import type { HealthMark } from '@/features/flow-graph';
 import {
   FIRST_REQUEST_DELAY,
+  FIRST_REQUEST_LATER,
   HealthProblems,
   HealthSummaryLine,
   monitoredText,
@@ -11,6 +12,7 @@ import {
   type HealthProblem,
 } from '@/features/flows';
 import { formatDateTime } from '@/lib/format';
+import { useIsAhead } from '@/lib/use-moments';
 
 /** A problem without a stage is about the whole version, so it concerns every stage of the service. */
 function problemsAt(problems: readonly HealthProblem[], stageKey: string, serviceId: number) {
@@ -40,14 +42,15 @@ export function healthMarks(health: Health): ReadonlyMap<string, HealthMark> {
 
 interface StageHealthProps {
   health: Health;
-  mode: EnforcementMode;
+  setting: FlowSetting;
   stageKey: string;
   /** The environment. */
   place: string;
 }
 
 /** Whether one stage works where the flow runs, and when it last got a request. */
-export function StageHealth({ health, mode, stageKey, place }: StageHealthProps) {
+export function StageHealth({ health, setting, stageKey, place }: StageHealthProps) {
+  const isAhead = useIsAhead(setting.effectiveAt);
   const activity = health.stages.find((it) => it.stageKey === stageKey);
   if (!activity) {
     return null;
@@ -69,7 +72,8 @@ export function StageHealth({ health, mode, stageKey, place }: StageHealthProps)
       <>
         <HealthProblems
           problems={problems}
-          mode={mode}
+          mode={setting.enforcementMode}
+          effectiveAt={setting.effectiveAt}
           isOneStage
           subject="This stage"
           where={` in ${place}`}
@@ -92,7 +96,7 @@ export function StageHealth({ health, mode, stageKey, place }: StageHealthProps)
       {monitored}
       <p className="mt-1 text-xs text-muted">
         {activity.lastRequestAt === null
-          ? `No request yet in ${place}. ${FIRST_REQUEST_DELAY}`
+          ? `No request yet in ${place}. ${isAhead ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`
           : `Last request in ${place}: ${formatDateTime(activity.lastRequestAt)}`}
       </p>
     </>

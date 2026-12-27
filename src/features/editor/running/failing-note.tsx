@@ -15,6 +15,7 @@ export function FailingNote({ stage }: { stage: Stage }) {
           isOneStage
           problems={problems}
           mode={setting.enforcementMode}
+          effectiveAt={setting.effectiveAt}
           subject="This stage"
           where={` in ${environment.name}${target}, where version ${setting.version} runs`}
           className="mx-4 mb-4"

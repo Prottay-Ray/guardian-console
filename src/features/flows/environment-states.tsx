@@ -1,5 +1,6 @@
 import type { Environment, FlowListItem } from '@/api/types';
 import { plural } from '@/lib/format';
+import { useMoments } from '@/lib/use-moments';
 import { HealthSummaryLine } from './health-state';
 import { healthSummary } from './health-summary';
 import { ModeLabel } from './mode-label';
@@ -29,12 +30,13 @@ interface EnvironmentStateProps {
 
 function EnvironmentState({ flow, environment }: EnvironmentStateProps) {
   const settings = settingsIn(flow, environment.id);
+  const now = useMoments(settings.map((it) => it.effectiveAt));
   const whole = settings.find((it) => it.audienceIds.length === 0);
   const running = settings.filter((it) => it !== whole && it.enabled).length;
   if (settings.length === 0) {
     return null;
   }
-  const summary = healthSummary(flow, environment.id);
+  const summary = healthSummary(flow, environment.id, now);
   return (
     <li>
       <span className="flex flex-wrap items-center gap-x-2 whitespace-nowrap">

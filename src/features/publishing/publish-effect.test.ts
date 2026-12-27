@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import type { PublicationState } from '@/api/types';
+import { FIRST_REQUEST_DELAY, FIRST_REQUEST_LATER } from '@/features/flows';
 import { stageActivity } from '@/test/health-records';
-import { ENVIRONMENTS, publicationState } from '@/test/records';
+import { ENVIRONMENTS, publicationState, setting } from '@/test/records';
 import { requestsFact } from './publish-facts';
 import { effectOnRequests } from './publish-plan';
 
@@ -43,9 +44,14 @@ it('says where no request has come, and that nothing is known without a place', 
     isWorking: true,
     stages: [stageActivity(), stageActivity({ stageName: 'Confirm', lastRequestAt: null })],
   };
-  expect(requestsFact(production, [{ environment: development, health }])).toEqual({
-    text: 'No request yet at Confirm in Development. A first request shows here within a minute.',
+  const at = (effectiveAt: string) =>
+    requestsFact(production, [
+      { setting: setting({ effectiveAt }), environment: development, health },
+    ]);
+  expect(at('2026-01-01T00:00:00Z')).toEqual({
+    text: `No request yet at Confirm in Development. ${FIRST_REQUEST_DELAY}`,
     isWarning: true,
   });
+  expect(at(new Date(Date.now() + 50_000).toISOString()).text).toContain(FIRST_REQUEST_LATER);
   expect(requestsFact(production, [])).toEqual({ text: 'Not known', isWarning: true });
 });

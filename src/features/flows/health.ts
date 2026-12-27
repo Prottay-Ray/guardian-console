@@ -89,8 +89,14 @@ const hasHadRequests = ({ lastRequestAt }: StageActivity) => lastRequestAt !== n
 export const stagesWithoutRequest = ({ stages }: Health) =>
   stages.filter((it) => !hasHadRequests(it));
 
-/** Instances report it with their next refresh, so nobody should look for a mistake too early. */
-export const FIRST_REQUEST_DELAY = 'A first request shows here within a minute.';
+/**
+ * Instances report it later, so nobody should look for a mistake too early. A change of the service or the
+ * request of a stage begins anew, also while people still finish their runs in the older version.
+ */
+export const FIRST_REQUEST_DELAY =
+  'A first request shows here within 5 minutes. Only requests to the stage as it is now count.';
+/** While the version still waits for its time. */
+export const FIRST_REQUEST_LATER = 'The first one can come when this version takes effect.';
 
 export const names = (services: readonly ServiceRollout[]) =>
   listed(services.map((it) => it.serviceName));

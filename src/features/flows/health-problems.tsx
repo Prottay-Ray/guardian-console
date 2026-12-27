@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { EnforcementMode } from '@/api/types';
 import { Notice } from '@/components/ui/notice';
+import { formatTime } from '@/lib/format';
+import { useIsAhead } from '@/lib/use-moments';
 import { listed, MONITORED_FLOWS_PROPERTY, type HealthProblem } from './health';
 import {
   blocksEverybody,
@@ -20,8 +22,8 @@ interface HealthProblemsProps {
   where?: string;
   /** The name of the stage stands beside it and is not repeated. */
   isOneStage?: boolean;
-  /** The mode is only a plan, so nothing is said about now. */
-  isPlanned?: boolean;
+  /** From when new runs use the version. `null` for a plan, so that nothing is said about now. */
+  effectiveAt: string | null;
   /** `warning` where it is told as a hint. */
   tone?: 'danger' | 'warning';
   className?: string | undefined;
@@ -37,21 +39,25 @@ export function HealthProblems({
   subject,
   where = '',
   isOneStage = false,
-  isPlanned = false,
+  effectiveAt,
   tone = 'danger',
   className,
 }: HealthProblemsProps) {
   const broken = problems.filter((it) => !usesOlderVersion(it));
+  const isAhead = useIsAhead(effectiveAt ?? '');
   const isUrgent =
-    tone === 'danger' && !isPlanned && broken.some((it) => blocksEverybody(it, mode));
-  const shared = { mode, isOneStage, className };
+    tone === 'danger' && effectiveAt !== null && broken.some((it) => blocksEverybody(it, mode));
+  const urgentText = isAhead
+    ? `Users will be blocked from ${formatTime(effectiveAt ?? '')} on. `
+    : 'Users are blocked now. ';
+  const shared = { mode, isOneStage, isAhead, className };
   return (
     <>
       <ProblemNotice
         {...shared}
         tone={tone}
         problems={broken}
-        title={`${isUrgent ? 'Users are blocked now. ' : ''}${subject} does not work${isOneStage ? '' : ' completely'}${where}`}
+        title={`${isUrgent ? urgentText : ''}${subject} does not work${isOneStage ? '' : ' completely'}${where}`}
       />
       <ProblemNotice
         {...shared}
@@ -78,11 +84,13 @@ interface ProblemNoticeProps {
   mode: EnforcementMode;
   title: ReactNode;
   isOneStage: boolean;
+  isAhead: boolean;
   tone: 'danger' | 'warning';
   className: string | undefined;
 }
 
-function ProblemNotice({ problems, mode, title, isOneStage, tone, className }: ProblemNoticeProps) {
+function ProblemNotice(props: ProblemNoticeProps) {
+  const { problems, mode, title, isOneStage, isAhead, tone, className } = props;
   if (problems.length === 0) {
     return null;
   }
@@ -90,7 +98,7 @@ function ProblemNotice({ problems, mode, title, isOneStage, tone, className }: P
     <Notice tone={tone} className={className}>
       <p className="font-medium">{title}</p>
       <ul className="mt-1 flex flex-col gap-2">
-        {problemTexts(problems, mode).map(({ subjects, what, toDo, instances }) => (
+        {problemTexts(problems, mode, isAhead).map(({ subjects, what, toDo, instances }) => (
           <li key={`${what} ${instances}`}>
             {!isOneStage && <span className="font-medium">{listed(subjects, 10)} </span>}
             <span className="text-xs text-muted">{instances}</span>
@@ -139,6 +147,7 @@ export function SettingProblems(
         <HealthProblems
           problems={setting.enabled ? health.problems : health.problems.filter(usesOlderSetting)}
           mode={setting.enforcementMode}
+          effectiveAt={setting.effectiveAt}
           subject={`Version ${setting.version}`}
           where={where}
           className={className}

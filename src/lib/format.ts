@@ -11,6 +11,13 @@ export function formatTimestamp(iso: string): string {
   return timestamp.format(new Date(iso));
 }
 
+const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
+
+/** For a moment within the next minutes, to the second. */
+export function formatTime(iso: string): string {
+  return time.format(new Date(iso));
+}
+
 const UNITS = [
   { ms: 86_400_000, label: 'day', plural: 'days' },
   { ms: 3_600_000, label: 'h', plural: 'h' },

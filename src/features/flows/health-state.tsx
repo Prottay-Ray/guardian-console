@@ -12,8 +12,10 @@ import type { ServiceRollout } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
+import { useIsAhead } from '@/lib/use-moments';
 import {
   FIRST_REQUEST_DELAY,
+  FIRST_REQUEST_LATER,
   names,
   stageNames,
   stagesWithoutRequest,
@@ -38,7 +40,7 @@ export function HealthState(props: HealthRequest) {
     <>
       <Arrival health={health} />
       {/* Where the flow is off, nothing has to work. */}
-      {setting.enabled && <Doubts health={health} />}
+      {setting.enabled && <Doubts health={health} effectiveAt={setting.effectiveAt} />}
     </>
   );
 }
@@ -62,7 +64,8 @@ function Arrival({ health: { connected, late } }: { health: Health }) {
   );
 }
 
-function Doubts({ health }: { health: Health }) {
+function Doubts({ health, effectiveAt }: { health: Health; effectiveAt: string }) {
+  const isAhead = useIsAhead(effectiveAt);
   const { missing, silent, connected, stages } = health;
   const idle = stagesWithoutRequest(health);
   const last = stages
@@ -87,7 +90,7 @@ function Doubts({ health }: { health: Health }) {
           {idle.length === stages.length
             ? 'No request yet at any stage. '
             : `No request yet at ${stageNames(idle)}. `}
-          {FIRST_REQUEST_DELAY}
+          {isAhead ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}
         </Line>
       )}
       {idle.length === 0 && last && (

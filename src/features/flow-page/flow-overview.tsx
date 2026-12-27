@@ -79,7 +79,7 @@ function Overview({ flow, versions, environments, shown, runsIn, setting }: Over
     health && setting && runsIn ? (
       <StageHealth
         health={health.health}
-        mode={setting.enforcementMode}
+        setting={setting}
         stageKey={stageKey}
         place={runsIn.name}
       />

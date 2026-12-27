@@ -16,9 +16,10 @@ import {
   serviceRollout,
   stageActivity,
 } from '@/test/health-records';
+import { formatTime } from '@/lib/format';
 import { setting } from '@/test/records';
 import { startMockServer } from '@/test/server';
-import { healthOf, type HealthProblem } from './health';
+import { FIRST_REQUEST_DELAY, FIRST_REQUEST_LATER, healthOf, type HealthProblem } from './health';
 import { problemTextOf } from './health-problem-text';
 import { SettingProblems } from './health-problems';
 import { HealthState } from './health-state';
@@ -159,6 +160,24 @@ describe('whether a setting does what it promises', () => {
     expect(screen.getByText('Version 1 is not used by every service yet')).toBeInTheDocument();
   });
 
+  it('says when users will be blocked, and that they are once the time has come', async () => {
+    const problem = instanceProblem({ code: 'SERVER_STORAGE_MISSING' });
+    const effectiveAt = new Date(Date.now() + 20_000).toISOString();
+    answer([serviceRollout({ problems: [problem] })], [stageActivity({ lastRequestAt: null })]);
+    show(setting({ enforcementMode: 'ENFORCE', effectiveAt }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(`Users will be blocked from ${formatTime(effectiveAt)} on.`);
+    expect(alert).toHaveTextContent('Requests will be answered with 503');
+    expect(alert).not.toHaveTextContent('now');
+    expect(screen.getByText(`No request yet at any stage. ${FIRST_REQUEST_LATER}`)).toBeVisible();
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Users are blocked now.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Requests are answered with 503');
+    expect(screen.getByText(`No request yet at any stage. ${FIRST_REQUEST_DELAY}`)).toBeVisible();
+  });
+
   it('says without an alarm that a service only monitors an enforced flow', async () => {
     answer([serviceRollout(), serviceRollout({ ...payment, problems: [onlyMonitors()] })]);
     show(setting({ enforcementMode: 'ENFORCE' }));
@@ -189,9 +208,7 @@ describe('whether a setting does what it promises', () => {
     answer([serviceRollout()], [stageActivity(), idle]);
     show();
     expect(
-      await screen.findByText(
-        'No request yet at Initiate payment. A first request shows here within a minute.',
-      ),
+      await screen.findByText(`No request yet at Initiate payment. ${FIRST_REQUEST_DELAY}`),
     ).toBeInTheDocument();
     answer(
       [serviceRollout()],

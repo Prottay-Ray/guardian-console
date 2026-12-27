@@ -184,6 +184,7 @@ function SettingHealth({ flowId, use, setting, place, serviceId }: SettingHealth
       <HealthProblems
         problems={health.problems}
         mode={setting.enforcementMode}
+        effectiveAt={setting.effectiveAt}
         subject={`Version ${setting.version}`}
         where={` in ${place}`}
         className="my-1.5"

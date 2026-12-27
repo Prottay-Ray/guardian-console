@@ -15,6 +15,7 @@ import {
   useHealth,
 } from '@/features/flows';
 import { known } from '@/lib/known';
+import { useIsAhead } from '@/lib/use-moments';
 
 const SHOWN_SETTINGS = 4;
 
@@ -75,6 +76,7 @@ function SettingsLink({ flow, children }: { flow: Flow; children: ReactNode }) {
 function Setting({ flow, setting }: { flow: Flow; setting: FlowSetting }) {
   const isForAll = setting.audienceIds.length === 0;
   const { health } = useHealth({ flowId: flow.id, setting });
+  const isAhead = useIsAhead(setting.effectiveAt);
   return (
     <div className="mt-0.5">
       {!isForAll && (
@@ -95,8 +97,8 @@ function Setting({ flow, setting }: { flow: Flow; setting: FlowSetting }) {
         )}
         <TakesEffect at={effectiveFrom([setting])} />
       </div>
-      {/* Only what is true at every stage and in every instance. */}
-      {setting.enabled && isForAll && health?.isWorking && (
+      {/* Only what is true now, at every stage and in every instance. */}
+      {setting.enabled && isForAll && !isAhead && health?.isWorking && (
         <p className="text-xs text-muted">{known(MODE_EFFECTS, setting.enforcementMode)}</p>
       )}
       <SettingProblems flowId={flow.id} setting={setting} className="my-1.5" />

@@ -1,5 +1,5 @@
-import type { CountedNames, FlowHealth, FlowListItem } from '@/api/types';
-import { plural } from '@/lib/format';
+import type { CountedNames, FlowHealth, FlowListItem, FlowSetting } from '@/api/types';
+import { formatTime, plural } from '@/lib/format';
 import { listed, stagesWithoutRequest, type Health } from './health';
 import { settingsIn } from './settings';
 
@@ -9,18 +9,44 @@ export interface HealthSummary {
 }
 
 /** What a list says about a flow in one environment, or `null` when there is nothing to say. */
-export function healthSummary(flow: FlowListItem, environmentId: number): HealthSummary | null {
-  if (!settingsIn(flow, environmentId).some((it) => it.enabled)) {
+export function healthSummary(
+  flow: FlowListItem,
+  environmentId: number,
+  now: number,
+): HealthSummary | null {
+  const running = settingsIn(flow, environmentId).filter((it) => it.enabled);
+  if (running.length === 0) {
     return null;
   }
   const health = flow.health?.find((it) => it.environmentId === environmentId);
   // Nobody can do anything about it here, and it is the same for every flow of the list.
   return health
-    ? (failureSummary(health) ?? monitoredSummary(health) ?? doubtSummary(health))
+    ? (failureSummary(health, blockedText(running, now)) ??
+        monitoredSummary(health) ??
+        doubtSummary(health))
     : { text: 'Not known whether it works', tone: 'muted' };
 }
 
-function failureSummary(health: FlowHealth): HealthSummary | null {
+/**
+ * When requests are blocked, if a version cannot be used. The list does not say which setting it is about, so
+ * nothing is claimed while only some of them wait for their time.
+ */
+function blockedText(running: readonly FlowSetting[], now: number): string {
+  const times = running
+    .filter((it) => it.enforcementMode === 'ENFORCE')
+    .map((it) => it.effectiveAt)
+    .toSorted((a, b) => Date.parse(a) - Date.parse(b));
+  const ahead = times.filter((it) => Date.parse(it) > now);
+  const [first] = ahead;
+  if (first === undefined) {
+    return 'Users are blocked now: ';
+  }
+  return ahead.length === times.length
+    ? `Users will be blocked from ${formatTime(first)} on: `
+    : '';
+}
+
+function failureSummary(health: FlowHealth, blocked: string): HealthSummary | null {
   const { failingStages: stages, failingServices: services, usesOlderVersion } = health;
   if (stages.count + services.count === 0) {
     return null;
@@ -35,7 +61,7 @@ function failureSummary(health: FlowHealth): HealthSummary | null {
   }
   const text = failureText(stages, services);
   return {
-    text: usesOlderVersion === false ? `Users are blocked now: ${text}` : text,
+    text: usesOlderVersion === false ? blocked + text : text,
     tone: 'danger',
   };
 }

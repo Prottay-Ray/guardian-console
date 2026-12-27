@@ -120,7 +120,7 @@ export function KnownProblems({ publishing, known }: KnownProblemsProps) {
               (it) => !isHere || !isTold(it.code, it.service.serviceId),
             )}
             mode={isHere ? mode : setting.enforcementMode}
-            isPlanned={isHere}
+            effectiveAt={isHere ? null : setting.effectiveAt}
             subject={`Version ${version.version}`}
             where={` in ${place.name}${target}`}
           />

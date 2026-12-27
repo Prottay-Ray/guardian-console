@@ -1,6 +1,7 @@
 import type {
   Environment,
   Flow,
+  FlowSetting,
   PublicationState,
   Publication,
   ServiceConnection,
@@ -8,6 +9,7 @@ import type {
 import {
   audienceText,
   FIRST_REQUEST_DELAY,
+  FIRST_REQUEST_LATER,
   MODE_LABELS,
   stageNames,
   stagesWithoutRequest,
@@ -53,7 +55,8 @@ export function connectedFact(services: readonly ServiceInstances[]): Fact {
  */
 export function requestsFact(
   target: Environment,
-  places: readonly { environment: Environment; health: Health }[],
+  places: readonly { setting: FlowSetting; environment: Environment; health: Health }[],
+  now = Date.now(),
 ): Fact {
   const place = places.find((it) => it.environment.id === target.id) ?? places.at(-1);
   if (!place) {
@@ -64,7 +67,11 @@ export function requestsFact(
   const { name } = place.environment;
   if (idle.length > 0) {
     const where = idle.length === stages.length ? '' : ` at ${stageNames(idle)}`;
-    return { text: `No request yet${where} in ${name}. ${FIRST_REQUEST_DELAY}`, isWarning: true };
+    const isAhead = Date.parse(place.setting.effectiveAt) > now;
+    return {
+      text: `No request yet${where} in ${name}. ${isAhead ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`,
+      isWarning: true,
+    };
   }
   return { text: `Every stage has had requests in ${name}`, isWarning: false };
 }
