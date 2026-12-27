@@ -4,7 +4,7 @@ import { known, textFor } from '@/lib/known';
 import { MODE_LABELS } from './modes';
 
 const LOOKS: Record<EnforcementMode, { Icon: LucideIcon }> = {
-  DISABLED: { Icon: CircleOff },
+  CONTEXT_ONLY: { Icon: CircleOff },
   MONITOR: { Icon: Eye },
   ENFORCE: { Icon: ShieldCheck },
 };

@@ -16,7 +16,6 @@ function stage(stageKey: string, name: string, path: string, changes: Partial<St
     stageKey,
     serviceId: 1,
     name,
-    type: 'API',
     storagePolicy: null,
     ttlMs: null,
     contextWhitelist: null,

@@ -92,7 +92,7 @@ export function planPublish(input: PublishInput, context: PublishContext) {
 }
 
 function possibleMode(version: FlowVersion | undefined, mode: EnforcementMode): EnforcementMode {
-  return mode === 'DISABLED' && version && !canSkipChecks(version) ? 'MONITOR' : mode;
+  return mode === 'CONTEXT_ONLY' && version && !canSkipChecks(version) ? 'MONITOR' : mode;
 }
 
 type Target = Pick<PublishInput, 'isForAudiences' | 'audienceIds' | 'editingId'>;
@@ -177,7 +177,7 @@ function whoStartsAgain(before: PublicationState | null): string {
   if (!before?.enabled) {
     return 'Consider Monitor first, to see what would be blocked.';
   }
-  return before.enforcementMode === 'DISABLED'
+  return before.enforcementMode === 'CONTEXT_ONLY'
     ? 'Nothing was checked until now, so everyone in the middle of the flow has to start it again. Choose Monitor first, to see what would be blocked.'
     : 'Until now, requests that break the flow got through. Users whose run has already broken the flow have to start it again. Nobody else notices the change.';
 }

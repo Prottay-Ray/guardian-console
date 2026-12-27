@@ -1470,7 +1470,7 @@
           },
           "enforcementMode": {
             "enum": [
-              "DISABLED",
+              "CONTEXT_ONLY",
               "MONITOR",
               "ENFORCE"
             ],
@@ -1882,7 +1882,7 @@
           },
           "enforcementMode": {
             "enum": [
-              "DISABLED",
+              "CONTEXT_ONLY",
               "MONITOR",
               "ENFORCE"
             ],
@@ -2821,7 +2821,7 @@
           "enforcementMode": {
             "description": "MONITOR or ENFORCE. The stricter one when several settings are for these audiences",
             "enum": [
-              "DISABLED",
+              "CONTEXT_ONLY",
               "MONITOR",
               "ENFORCE"
             ],
@@ -3265,7 +3265,7 @@
           },
           "enforcementMode": {
             "enum": [
-              "DISABLED",
+              "CONTEXT_ONLY",
               "MONITOR",
               "ENFORCE"
             ],
@@ -3373,7 +3373,7 @@
           "enforcementMode": {
             "default": "MONITOR",
             "enum": [
-              "DISABLED",
+              "CONTEXT_ONLY",
               "MONITOR",
               "ENFORCE"
             ],
@@ -3759,7 +3759,7 @@
           },
           "enforcementMode": {
             "enum": [
-              "DISABLED",
+              "CONTEXT_ONLY",
               "MONITOR",
               "ENFORCE"
             ],
@@ -4387,12 +4387,6 @@
               "null"
             ]
           },
-          "type": {
-            "enum": [
-              "API"
-            ],
-            "type": "string"
-          },
           "validator": {
             "oneOf": [
               {
@@ -4414,7 +4408,6 @@
           "stageKey",
           "storagePolicy",
           "ttlMs",
-          "type",
           "validator"
         ],
         "type": "object"
@@ -4482,12 +4475,6 @@
               "integer",
               "null"
             ]
-          },
-          "type": {
-            "enum": [
-              "API"
-            ],
-            "type": "string"
           },
           "validator": {
             "oneOf": [
@@ -5071,7 +5058,7 @@
           },
           "enforcementMode": {
             "enum": [
-              "DISABLED",
+              "CONTEXT_ONLY",
               "MONITOR",
               "ENFORCE"
             ],
@@ -5471,17 +5458,6 @@
             "format": "int64",
             "type": "integer"
           },
-          "lastAgent": {
-            "description": "The last agent that saved this version. Stays when a person saves it afterwards",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/AgentResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "modifiedAt": {
             "format": "date-time",
             "type": "string"
@@ -5545,7 +5521,6 @@
           "createdByName",
           "flowId",
           "id",
-          "lastAgent",
           "modifiedAt",
           "modifiedBy",
           "modifiedByAgent",
@@ -9606,14 +9581,14 @@
             }
           },
           {
-            "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for DISABLED. Without a mode, both are there",
+            "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for CONTEXT_ONLY. Without a mode, both are there",
             "in": "query",
             "name": "enforcementMode",
             "required": false,
             "schema": {
-              "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for DISABLED. Without a mode, both are there",
+              "description": "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for CONTEXT_ONLY. Without a mode, both are there",
               "enum": [
-                "DISABLED",
+                "CONTEXT_ONLY",
                 "MONITOR",
                 "ENFORCE"
               ],

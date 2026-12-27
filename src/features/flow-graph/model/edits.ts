@@ -26,7 +26,6 @@ export function createStage({ serviceId, name, position }: NewStage): Stage {
     stageKey: crypto.randomUUID(),
     serviceId,
     name,
-    type: 'API',
     storagePolicy: null,
     ttlMs: null,
     contextWhitelist: null,

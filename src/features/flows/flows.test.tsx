@@ -87,7 +87,7 @@ describe('flow list', () => {
           flowListItem({
             name: 'Live',
             settings: [
-              setting({ version: 5, enforcementMode: 'DISABLED' }),
+              setting({ version: 5, enforcementMode: 'CONTEXT_ONLY' }),
               setting({ id: 12, audienceIds: ['team-a'], version: 5 }),
               setting({ id: 13, environmentId: 2, enabled: false }),
               setting({ id: 14, environmentId: 3, version: 4, enforcementMode: 'ENFORCE' }),

@@ -17,7 +17,7 @@ it('says whose run has to start again when Monitor becomes Enforce', () => {
 });
 
 it('recommends Monitor first after a time without checks', () => {
-  const text = effectOnRequests(state({ enforcementMode: 'DISABLED' }), enforced);
+  const text = effectOnRequests(state({ enforcementMode: 'CONTEXT_ONLY' }), enforced);
   expect(text).toMatch(/everyone in the middle of the flow has to start it again/);
   expect(text).toMatch(/Choose Monitor first/);
   expect(effectOnRequests(null, enforced)).toMatch(/Consider Monitor first/);

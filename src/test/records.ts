@@ -78,7 +78,6 @@ export function flowVersion(changes: Partial<FlowVersion> = {}): FlowVersion {
     modifiedBy: 2,
     modifiedByName: 'Asha Admin',
     modifiedByAgent: null,
-    lastAgent: null,
     createdAt: CREATED,
     modifiedAt: CREATED,
     ...changes,

@@ -1849,7 +1849,7 @@ export interface components {
             effectiveAt: string;
             enabled: boolean;
             /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             id: number;
             name: string;
@@ -1979,7 +1979,7 @@ export interface components {
             effectiveAt: string;
             enabled: boolean;
             /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             environmentId: number;
             /** Format: int64 */
@@ -2267,7 +2267,7 @@ export interface components {
              * @description MONITOR or ENFORCE. The stricter one when several settings are for these audiences
              * @enum {string}
              */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             id: number;
             /** @description Names of up to three Managers of the project, to ask about the flow. Empty when the caller can open the flow, or when the project has none. Then an administrator can help */
@@ -2387,7 +2387,7 @@ export interface components {
             audienceIds: string[];
             enabled: boolean;
             /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
             /** Format: int32 */
             version: number;
             /** Format: int64 */
@@ -2427,7 +2427,7 @@ export interface components {
              * @default MONITOR
              * @enum {string}
              */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             versionId: number;
         };
@@ -2555,7 +2555,7 @@ export interface components {
             /** @description Empty for the whole environment */
             audienceIds: string[];
             /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             environmentId: number;
             /** @description Whether the mode is ENFORCE, but at least one connected instance of the service only monitors the flow, by its own configuration. Also false when nothing is known */
@@ -2773,8 +2773,6 @@ export interface components {
             storagePolicy: "CLIENT" | "SERVER" | null;
             /** Format: int64 */
             ttlMs: number | null;
-            /** @enum {string} */
-            type: "API";
             validator: components["schemas"]["ValidatorSpec"] | null;
         };
         StageNodeInput: {
@@ -2793,8 +2791,6 @@ export interface components {
             storagePolicy?: "CLIENT" | "SERVER" | null;
             /** Format: int64 */
             ttlMs?: number | null;
-            /** @enum {string} */
-            type?: "API";
             validator?: components["schemas"]["ValidatorSpecInput"] | null;
         };
         TokenCheckRequest: {
@@ -2980,7 +2976,7 @@ export interface components {
             comment?: string;
             enabled: boolean;
             /** @enum {string} */
-            enforcementMode: "DISABLED" | "MONITOR" | "ENFORCE";
+            enforcementMode: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE";
             /** Format: int64 */
             revision: number;
             /** Format: int64 */
@@ -3087,8 +3083,6 @@ export interface components {
             flowId: number;
             /** Format: int64 */
             id: number;
-            /** @description The last agent that saved this version. Stays when a person saves it afterwards */
-            lastAgent: components["schemas"]["AgentResponse"] | null;
             /** Format: date-time */
             modifiedAt: string;
             /** Format: int64 */
@@ -5921,8 +5915,8 @@ export interface operations {
                 versionId: number;
                 /** @description Empty for the whole environment */
                 audienceIds?: string[] | null;
-                /** @description The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for DISABLED. Without a mode, both are there */
-                enforcementMode?: "DISABLED" | "MONITOR" | "ENFORCE" | null;
+                /** @description The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and REQUEST_IN_OTHER_FLOW for CONTEXT_ONLY. Without a mode, both are there */
+                enforcementMode?: "CONTEXT_ONLY" | "MONITOR" | "ENFORCE" | null;
             };
             header?: never;
             path: {

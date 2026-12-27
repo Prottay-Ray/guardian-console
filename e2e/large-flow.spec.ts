@@ -12,7 +12,6 @@ function largeFlow(serviceId: number): FlowGraph {
     stageKey: keyOf(index),
     serviceId,
     name: `Stage ${index}`,
-    type: 'API',
     storagePolicy: 'CLIENT',
     ttlMs: 60_000,
     contextWhitelist: null,

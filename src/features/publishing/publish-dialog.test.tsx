@@ -408,7 +408,7 @@ describe('publishing while someone else does', () => {
     await fill();
     const theirs = setting({
       revision: 1,
-      enforcementMode: 'DISABLED',
+      enforcementMode: 'CONTEXT_ONLY',
       modifiedByName: 'Omar Operator',
     });
     refuse = () => {

@@ -15,7 +15,7 @@ import { canSkipChecks } from './publish-plan';
 import { SettingChangeList } from './setting-change-list';
 import type { Publishing } from './use-publish';
 
-const MODES: readonly EnforcementMode[] = ['MONITOR', 'ENFORCE', 'DISABLED'];
+const MODES: readonly EnforcementMode[] = ['MONITOR', 'ENFORCE', 'CONTEXT_ONLY'];
 
 interface PublishFormProps {
   flow: Flow;
@@ -131,7 +131,7 @@ interface ModeFieldsProps {
 
 function ModeFields({ version, mode, onChange }: ModeFieldsProps) {
   const isImpossible = (it: EnforcementMode) =>
-    it === 'DISABLED' && version !== undefined && !canSkipChecks(version);
+    it === 'CONTEXT_ONLY' && version !== undefined && !canSkipChecks(version);
   return (
     <RadioGroup legend="Mode">
       {MODES.map((it) => (

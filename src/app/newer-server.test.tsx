@@ -42,7 +42,6 @@ const graph = bookingFlow();
 const [create] = graph.stages as [StageNode];
 const newer: StageNode = {
   ...create,
-  type: invented('EVENT_STREAM'),
   storagePolicy: invented('EDGE_STORE'),
   identifier: create.identifier && {
     ...create.identifier,
@@ -57,7 +56,7 @@ const difference: VersionDiff = {
   changedStages: [
     {
       stageKey: newer.stageKey,
-      changedFields: ['type', 'storagePolicy', 'identifier', 'retries'],
+      changedFields: ['storagePolicy', 'identifier', 'retries'],
       from: create,
       to: newer,
     },
