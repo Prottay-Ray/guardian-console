@@ -41,6 +41,10 @@ jobs:
       - run: pnpm build
       - name: Check that the API types match the OpenAPI document
         run: pnpm api:generate && git diff --exit-code src/api/schema.gen.ts
+      - name: Look for known vulnerabilities in the libraries
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: --lockfile=pnpm-lock.yaml
       - run: docker build --build-arg VERSION="${GITHUB_REF_NAME#v}" --tag guardian-console .
       - name: Check that the image starts, serves the app and stops cleanly
         run: ./docker/smoke-test.sh guardian-console
