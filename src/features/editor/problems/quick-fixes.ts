@@ -4,8 +4,7 @@ import {
   freeStageName,
   hasReversedLimits,
   isLongerThanRun,
-  parseMatcher,
-  pathProblem,
+  letAnyValueFit,
   repetitionOf,
   setRepetition,
   topologyOf,
@@ -14,7 +13,6 @@ import {
   withPolicy,
   withStorage,
   withValidator,
-  writeMatcher,
 } from '@/features/flow-graph';
 
 export interface QuickFix {
@@ -85,11 +83,10 @@ function repetitionFix(stage: Stage, repeats: boolean): QuickFix | null {
 
 /** A part such as :id that an expression takes as it stands. No real request has it. */
 function anyValueFix(stage: Stage): QuickFix | null {
-  const match = parseMatcher(stage.identifier?.requestMatcher ?? '');
-  if (!match || pathProblem(match)?.kind !== 'literal') {
+  const requestMatcher = letAnyValueFit(stage.identifier?.requestMatcher ?? '');
+  if (requestMatcher === null) {
     return null;
   }
-  const requestMatcher = writeMatcher({ ...match, storedPath: undefined });
   return {
     label: 'Let any value fit',
     apply: (graph) =>

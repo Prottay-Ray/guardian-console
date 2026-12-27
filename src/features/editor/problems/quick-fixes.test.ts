@@ -45,6 +45,24 @@ describe('quick fixes', () => {
     expect(quickFix(refused, withPath('/orders'))).toBeNull();
   });
 
+  it.each([
+    [String.raw`^/orders/:id/items/[^/]+$`, '^/orders/[^/]+/items/[^/]+$'],
+    [String.raw`^/orders/<id>$`, '^/orders/[^/]+$'],
+    [String.raw`^/orders/\\*/payment$`, '^/orders/[^/]+/payment$'],
+    [String.raw`^/orders/\\{id\\}$`, '^/orders/[^/]+$'],
+  ])('lets any value fit also in the pattern %s, and keeps the rest of it', (pattern, expected) => {
+    const matcher = (it: string) =>
+      `request.method == "POST" && request.path.matches("${it}") && request.body.amount > 5`;
+    const graph = updateStage(bookingFlow(), KEYS.create, (stage) => ({
+      ...stage,
+      identifier: stage.identifier && { ...stage.identifier, requestMatcher: matcher(pattern) },
+    }));
+    const refused = issue('INVALID_EXPRESSION', 'identifier.requestMatcher', KEYS.create);
+    expect(stageOf(apply(graph, refused), KEYS.create).identifier?.requestMatcher).toBe(
+      matcher(expected),
+    );
+  });
+
   it('clears everything about storage on an end stage', () => {
     const graph = updateStage(bookingFlow(), KEYS.complete, (stage) => ({
       ...stage,

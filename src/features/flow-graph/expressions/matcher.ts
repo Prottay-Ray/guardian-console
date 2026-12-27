@@ -1,5 +1,5 @@
 import { plural } from '@/lib/format';
-import { readPath, writePath, type RequestPath } from './path';
+import { pathProblem, readPath, writePath, type RequestPath } from './path';
 import { parseConditions, writeCondition, type RequestCondition } from './request-conditions';
 import { exactly, quote, splitClauses, TOKENS, unquote } from './syntax';
 
@@ -32,6 +32,20 @@ export function parseMatcher(source: string): RequestMatch | null {
     return null;
   }
   return exactly(source, { method: unquote(method), ...path, conditions }, writeMatcher);
+}
+
+/**
+ * Lets any value fit where the path has a part such as `:id` that the expression takes as it stands.
+ * Everything else stays as it was written, also what the form cannot show. Returns null when there is
+ * no such part.
+ */
+export function letAnyValueFit(source: string): string | null {
+  const clauses = splitClauses(source).map((clause) => {
+    const path = readPath(clause);
+    return path && pathProblem(path)?.kind === 'literal' ? writePath({ path: path.path }) : clause;
+  });
+  const changed = clauses.join(' && ');
+  return changed === source ? null : changed;
 }
 
 export interface RequestSummary {
