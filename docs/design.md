@@ -4,7 +4,7 @@
 
 This document says how the console works and why. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
 
-This design is based on the implementation spec and on `guardian-server` branch `main` at commit `f2c37ff`. Where they differ, the server wins, because that is what the console will call.
+This design is based on the implementation spec and on `guardian-server` branch `main` at commit `f6346d5`. Where they differ, the server wins, because that is what the console will call.
 
 The hard part is the builder. A Guardian flow is not a list of actions like a payment workflow. It is a state machine, where each stage must recognise a request, find the right run, check it, and pass context on. The design makes those four things visible instead of exposing a form of 14 database fields.
 
