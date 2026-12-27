@@ -1,0 +1,80 @@
+# End-to-end tests and browsers
+
+## End-to-end tests
+
+The end-to-end tests need a server made for testing, because they leave their flows, services and
+users behind. They sign in with `GUARDIAN_BOOTSTRAP_ADMIN_EMAIL` and
+`GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD` from the environment. Run `pnpm exec playwright install chromium`
+once, or set `E2E_CHANNEL=chrome` to use the installed Chrome. `E2E_BASE_URL` points them at a console
+that already runs somewhere else.
+
+`pnpm test:e2e:others` runs all of them in Firefox and in WebKit, after
+`pnpm exec playwright install firefox webkit`. Add the name of a file to either command to run only that
+one. To save time, CI runs only the tests with the tag `@every-browser` in these two: the main journeys and
+what browsers do differently, such as copying, dates, downloads and the second tab of single sign-on. Run
+all of them on your computer before a release, and when you change something of that kind.
+
+The WebKit of Playwright on Linux paints without graphics hardware. There, dragging a stage shows only a
+few frames in a second, even in a flow with five stages. With the painting taken away it reaches 60, also with 200
+stages, and so does the WebKit of macOS with everything visible. So [large-flow.spec.ts](../e2e/large-flow.spec.ts)
+leaves the painting out in WebKit, and measures only the work of the console.
+
+WebKit can hang on a Mac while it opens any page, even an empty one. We do not know why. The image
+`mcr.microsoft.com/playwright` has the same engine for Linux, as CI uses it. Give it the version of
+Playwright in `package.json`. Install the packages inside it and run the tests and `pnpm dev` there together, with
+`--workers=2`. With only the browser in the container, pages load so slowly that tests run out of time, and
+downloads cannot be read. With four workers, pages with a canvas do not get enough frames. The container needs the
+network of the test server, and has to pass on the port of the server on its own `localhost`, for IPv4 and IPv6.
+
+Start the server without email for them, because they pass on the password links themselves. The
+journey with emails needs a server that sends them to [Mailpit](https://mailpit.axllent.org), and runs
+alone:
+
+```bash
+E2E_MAILPIT_URL=http://localhost:8025 pnpm test:e2e password-email
+```
+
+CI runs all of this, and [the other checks](../CONTRIBUTING.md#check-it). The end-to-end tests have a workflow of their own, which builds the server from the
+commit in [e2e/server/commit](../e2e/server/commit). To test against a newer server, change that commit.
+To do the same on your computer, build the image from a checkout of guardian-server and start it:
+
+```bash
+docker build --tag guardian-server:e2e ../guardian-server
+```
+
+```bash
+./e2e/server/start.sh
+```
+
+```bash
+(set -a && source e2e/server/.env && pnpm test:e2e)
+```
+
+When the usual ports are in use, choose others with `E2E_PROJECT`, `E2E_SERVER_PORT`, `E2E_MAILPIT_PORT` and
+`E2E_BASE_URL`, and start `pnpm dev --port` with `GUARDIAN_SERVER_URL` before the tests. Vite starts only one
+development server for a folder. All three browsers take about 9 minutes with
+`pnpm exec playwright test --workers=5 --grep-invert "200 stages"`. Run `large-flow` alone afterwards, because it measures
+time.
+
+`docker compose --file e2e/server/compose.yaml --env-file e2e/server/.env down --volumes` removes it.
+
+`./e2e/server/start.sh sso` starts the server with single sign-on instead, and a Keycloak beside it on
+port 8180. Its tests run alone too:
+
+```bash
+(set -a && source e2e/server/.env && pnpm test:e2e single-sign-on)
+```
+
+Add `--file e2e/server/sso.yaml` after the first file to remove that one.
+
+While guardian-server is private, the workflow needs a token that can read its contents, as the secret
+`GUARDIAN_SERVER_TOKEN`. Without one it says that it skipped the tests. Do not add the secret when this
+repository is public and the server is not, because everybody could then get the built server from the
+cache of the workflow.
+
+## Browsers
+
+The console works in current versions of Chrome, Edge, Firefox and Safari. All end-to-end tests pass in
+Chrome, in Firefox and in the WebKit of Playwright. That WebKit has the engine of Safari, but it is not
+Safari itself: its window, its settings and its rules about closing tabs and pop-ups differ. Nobody has
+gone through the whole console in Safari on a Mac or an iPhone yet.

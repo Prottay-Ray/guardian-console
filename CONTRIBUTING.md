@@ -1,8 +1,58 @@
 # Working on the console
 
 These rules keep the code easy to change. Checks enforce those marked with ✔. The others are for the
-author and the reviewer. [README.md](README.md) shows the folders, and
-[docs/design.md](docs/design.md) explains why the product works the way it does.
+author and the reviewer. [docs/design.md](docs/design.md) explains why the product works the way it
+does.
+
+## Run it
+
+You need Node 22.12 or newer, pnpm, and a running `guardian-server`.
+
+```bash
+cp .env.example .env.local   # the address of your guardian-server
+pnpm install
+pnpm dev                     # http://localhost:3000
+```
+
+<http://localhost:3000/gallery.html> shows the shared parts, such as buttons and fields. It needs no
+server.
+
+The development server passes `/api`, `/mcp` and `/.well-known/oauth-…` on to `guardian-server`, because the server has no CORS setup
+and signs people in with a cookie. For a local server without HTTPS, start it with:
+
+| Variable                                                                 | Value                           |
+| ------------------------------------------------------------------------ | ------------------------------- |
+| `GUARDIAN_COOKIE_SECURE`                                                 | `false`                         |
+| `GUARDIAN_CONSOLE_URL`                                                   | `http://localhost:3000`         |
+| `GUARDIAN_BOOTSTRAP_ADMIN_EMAIL` and `GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD` | the first administrator         |
+| `GUARDIAN_MCP_ENABLED`                                                   | `true`, to try the agent tokens |
+
+## Find your way around
+
+```text
+src/
+  app/                 router, layout, error pages
+  api/                 client, endpoints, errors, types generated from the server
+  components/ui/       buttons, dialogs, fields and other parts without domain knowledge
+  gallery/             the page that shows those parts, only for development
+  features/
+    flow-graph/        the flow itself: rules-free model, expression forms, canvas
+    editor/            the flow builder
+      sync/            autosave, conflicts and recovery
+      store/           state, undo and the actions of the builder
+      inspector/ outline/ problems/ dialogs/
+    flows/             the list, and what other features need to know about a flow
+    flow-page/         the page of one flow
+    publishing/        the publish dialog and the actions of a version
+    versions/          version page and comparison
+    try-out/           what Guardian would do with requests
+    home/              the list of projects and the first steps
+    projects/ project-page/ people/ environments/
+    services/          the list, credentials, and assigning a service to a project
+    service-page/      the page of one service, with who uses it
+    master-keys/ users/ audit/ auth/ account/ agent-tokens/
+e2e/                   end-to-end tests
+```
 
 ## Where new code goes
 
@@ -42,8 +92,8 @@ before.
 
 - **Server data** stays in TanStack Query. Do not copy it into component state. After a change,
   refresh it through the feature that owns it, such as `refreshFlows`.
-- **Types of the server** come from `src/api/schema.gen.ts`. ✔ Never edit that file. README.md says how
-  to generate it.
+- **Types of the server** come from `src/api/schema.gen.ts`. ✔ Never edit that file. [This](#when-the-api-of-the-server-changes)
+  is how to generate it.
 - **Values that the server chooses**, such as an action or a status, can be newer than the console. Get
   their text with `textFor` from `src/lib/known.ts`, which makes words of a value that is missing. For
   anything but a text use `known`, and decide what happens without the value, so that it never takes a page
@@ -74,13 +124,39 @@ before.
 - A fixed bug gets a test that fails without the fix.
 - A new journey, such as publishing, gets an end-to-end test in `e2e/`.
 
+## Check it
+
+| Command                | What it checks                                                    |
+| ---------------------- | ----------------------------------------------------------------- |
+| `pnpm typecheck`       | Types, including that ours match the server's OpenAPI document    |
+| `pnpm lint`            | Code, size, React and accessibility rules                         |
+| `pnpm boundaries`      | Which part of the code may use which                              |
+| `pnpm format:check`    | Formatting                                                        |
+| `pnpm test`            | Unit and component tests                                          |
+| `pnpm test:e2e`        | Whole journeys in a browser against a real server, including WCAG |
+| `pnpm test:e2e:others` | The same journeys in Firefox and WebKit                           |
+
+[docs/testing.md](docs/testing.md) says what the end-to-end tests need.
+
+## When the API of the server changes
+
+When the API of the server changes, start a server with `GUARDIAN_API_DOCS_ENABLED=true`, sign in, save
+its document from `/v3/api-docs` as `openapi/guardian-server.json` and run `pnpm api:generate`. The type check then points at everything
+that no longer fits.
+
+## Release
+
+The owner releases the image
+with [release.yml](.github/workflows/release.yml), as
+[docs/releasing.md](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) of guardian says.
+
 ## Before you commit
 
 ```bash
 pnpm format && pnpm typecheck && pnpm lint && pnpm boundaries && pnpm test
 ```
 
-Run `pnpm test:e2e` too when you change a journey. README.md says what it needs. CI runs it as well, but
+Run `pnpm test:e2e` too when you change a journey. [docs/testing.md](docs/testing.md) says what it needs. CI runs it as well, but
 skips it while it cannot read the server.
 
 When you change a decision that `docs/design.md` describes, change the document in the same commit.
