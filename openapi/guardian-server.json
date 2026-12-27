@@ -151,10 +151,43 @@
         ],
         "type": "object"
       },
+      "AgentTokenFlowResponse": {
+        "description": "A flow that a token was created for. The agent reaches it as long as the person does",
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Null when the caller cannot see the flow any more",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project": {
+            "description": "Where the flow is now. Null when the caller cannot see the flow any more",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectSummaryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "project"
+        ],
+        "type": "object"
+      },
       "AgentTokenResponse": {
         "properties": {
-          "allProjects": {
-            "description": "Whether the agent reaches all projects of the person. Otherwise only those in projects",
+          "allFlows": {
+            "description": "Whether the agent reaches everything that the person can see, also later. Otherwise only what is in projects and flows, and nothing when both are empty",
             "type": "boolean"
           },
           "browserSignIn": {
@@ -175,6 +208,13 @@
           "expiresAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "flows": {
+            "description": "Single flows, also when their project is not in projects",
+            "items": {
+              "$ref": "#/components/schemas/AgentTokenFlowResponse"
+            },
+            "type": "array"
           },
           "id": {
             "format": "int64",
@@ -246,11 +286,12 @@
           }
         },
         "required": [
-          "allProjects",
+          "allFlows",
           "browserSignIn",
           "clientName",
           "createdAt",
           "expiresAt",
+          "flows",
           "id",
           "lastUsedAddress",
           "lastUsedAt",
@@ -719,6 +760,17 @@
             "minimum": 1,
             "type": "integer"
           },
+          "flowIds": {
+            "description": "Single flows that the agent reaches, also when they move to another project",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
           "name": {
             "description": "Shown in the history of everything the agent does, for example Claude Code on my laptop",
             "maxLength": 128,
@@ -726,7 +778,7 @@
             "type": "string"
           },
           "projectIds": {
-            "description": "All projects of the person when it is left out, also later ones",
+            "description": "Projects that the agent reaches, with all of their flows. Without projectIds and flowIds, it reaches everything that the person can see, also later",
             "items": {
               "format": "int64",
               "type": "integer"
@@ -2816,7 +2868,7 @@
         "type": "object"
       },
       "OtherFlowResponse": {
-        "description": "Another flow that already checks a request. Everybody who sees the service sees it",
+        "description": "Another flow that already checks a request. Everybody who sees the service sees it, but an agent only when its token covers the flow",
         "properties": {
           "enforcementMode": {
             "description": "MONITOR or ENFORCE. The stricter one when several settings are for these audiences",
@@ -3305,7 +3357,7 @@
             "type": "string"
           },
           "otherFlow": {
-            "description": "Only for REQUEST_IN_OTHER_FLOW: the flow that already checks the request. Null when the caller may not see the service, and then the warning stands for all of them",
+            "description": "Only for REQUEST_IN_OTHER_FLOW: the flow that already checks the request. Null when the caller may not see the service, or when the token of an agent does not cover the flow. Then one warning stands for all of these flows",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/OtherFlowResponse"

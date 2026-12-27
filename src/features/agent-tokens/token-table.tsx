@@ -6,9 +6,8 @@ import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin } from '@/features/auth';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
+import { TokenReach } from './token-reach';
 import { hasEnded, TokenStatus } from './token-status';
-
-const SHOWN_PROJECTS = 3;
 
 interface TokenTableProps {
   label: string;
@@ -28,7 +27,7 @@ export function TokenTable({ label, tokens, showsPerson, linkedId, onRevoke }: T
         <>
           <Th>Name</Th>
           {showsPerson && <Th>Person</Th>}
-          <Th>Projects</Th>
+          <Th>Can reach</Th>
           <Th>Last used</Th>
           <Th>Ends</Th>
           <Th>Status</Th>
@@ -94,8 +93,8 @@ function TokenRow({ token, showsPerson, isLinked, onRevoke }: TokenRowProps) {
           </Link>
         </Td>
       )}
-      <Td label="Projects" className="max-w-64 break-words">
-        <Projects token={token} />
+      <Td label="Can reach" className="max-w-64 wrap-anywhere">
+        <TokenReach token={token} />
       </Td>
       <Td label="Last used">
         {token.lastUsedAt === null ? (
@@ -136,20 +135,4 @@ function TokenRow({ token, showsPerson, isLinked, onRevoke }: TokenRowProps) {
 
 function show(row: HTMLElement | null) {
   row?.scrollIntoView({ block: 'nearest' });
-}
-
-function Projects({ token: { allProjects, projects } }: { token: AgentToken }) {
-  if (allProjects) {
-    return (
-      <>
-        All projects<div className="text-xs text-muted">Also later ones</div>
-      </>
-    );
-  }
-  if (projects.length === 0) {
-    return <span className="text-muted">None, because they were deleted</span>;
-  }
-  const names = projects.slice(0, SHOWN_PROJECTS).map(({ name }) => name);
-  const others = projects.length - names.length;
-  return others === 0 ? names.join(', ') : `${names.join(', ')} and ${others} more`;
 }

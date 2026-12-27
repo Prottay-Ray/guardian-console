@@ -86,6 +86,8 @@ The first release will be 1.0.0.
   services, projects, environments and days
 - Tokens for coding agents, such as Claude Code, Codex and Cursor, with the commands to connect them. The
   history and the audit log name the agent beside the person
+- A coding agent reaches only the projects and single flows that the person chooses, or all of their flows. It never gets
+  everything by accident, also not when a choice is cleared or deleted
 - Coding agents that sign in with the browser. A page says what a program asks for and where the access goes,
   and the person decides what it can do
 - Password links by email when the server can send them

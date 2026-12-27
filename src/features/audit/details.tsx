@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ComponentType, type ReactNode } from 'react';
 import type { AuditChange, AuditEvent } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import { MODE_LABELS } from '@/features/flows';
@@ -7,7 +7,7 @@ import { ROLES } from '@/features/users';
 import { formatDateTime, formatDuration } from '@/lib/format';
 import { fieldInWords, inWords, known, textFor } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
-import { ProjectNameOf } from './names';
+import { FlowNameOf, ProjectNameOf } from './names';
 import { hasSentence } from './sentence';
 
 /** `only` for something that was not there before, or is not there any more. */
@@ -21,6 +21,7 @@ interface Field {
 }
 
 const asItIs = (value: string) => value;
+const ALL_FLOWS = 'All flows of the person, also later ones';
 const yesOrNo = (value: string) => (value === 'true' ? 'Yes' : 'No');
 
 const STATUSES: Record<string, string> = {
@@ -84,9 +85,20 @@ const FIELDS: Record<string, Field> = {
     isSaidWhenNew: true,
   },
   enabled: { label: 'Switched on', show: yesOrNo },
+  allFlows: {
+    label: 'Can reach',
+    show: (all) => (all === 'true' ? ALL_FLOWS : 'Only what was chosen'),
+    isSaidWhenNew: true,
+  },
   projectIds: {
     label: 'Projects',
-    show: (ids) => (ids === 'all' ? 'All of the person' : <ProjectNames ids={ids.split(', ')} />),
+    // Entries from before tokens for single flows say "all" here.
+    show: (ids) => (ids === 'all' ? ALL_FLOWS : <Names ids={ids} of={ProjectNameOf} />),
+    isSaidWhenNew: true,
+  },
+  flowIds: {
+    label: 'Single flows',
+    show: (ids) => <Names ids={ids} of={FlowNameOf} />,
     isSaidWhenNew: true,
   },
   readOnly: { label: 'Can only read', show: yesOrNo, isSaidWhenNew: true },
@@ -166,11 +178,12 @@ function Change({
   );
 }
 
-function ProjectNames({ ids }: { ids: string[] }) {
-  return ids.map((id, index) => (
+/** The log only has IDs, so that it never names something that the reader cannot open. */
+function Names({ ids, of: Name }: { ids: string; of: ComponentType<{ id: string }> }) {
+  return ids.split(', ').map((id, index) => (
     <Fragment key={id}>
       {index > 0 && ', '}
-      <ProjectNameOf id={id} />
+      <Name id={id} />
     </Fragment>
   ));
 }

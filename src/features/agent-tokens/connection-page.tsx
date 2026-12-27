@@ -6,10 +6,10 @@ import { hasCode } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { AuthLayout } from '@/features/auth';
-import { projectsQuery } from '@/features/projects';
 import { useNow } from '@/lib/use-now';
 import { ConnectionRequest } from './connection-request';
 import { REFUSALS } from './connection-search';
+import { useReach } from './use-reach';
 
 /** Where Guardian sends the browser when a program wants to sign in as the agent of a person. */
 export function ConnectAgentPage() {
@@ -28,7 +28,7 @@ function Decision({ requestId }: { requestId: string }) {
     queryFn: () => agentConnectionsApi.get(requestId),
     gcTime: 0,
   });
-  const projects = useQuery(projectsQuery);
+  const { choice, failed: failedChoice, reload } = useReach();
   const isOver =
     hasCode(connection.error, 'NOT_FOUND') ||
     (connection.data !== undefined && Date.parse(connection.data.expiresAt) <= now);
@@ -40,17 +40,20 @@ function Decision({ requestId }: { requestId: string }) {
       </NothingToDecide>
     );
   }
-  const failed = [connection, projects].find((it) => it.isLoadingError);
+  const failed = connection.isLoadingError ? connection : failedChoice;
   return (
     <AuthLayout title="Connect a program to Guardian?" wide>
       {failed ? (
         <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />
-      ) : connection.data && projects.data ? (
+      ) : connection.data && choice ? (
         <ConnectionRequest
           requestId={requestId}
           connection={connection.data}
-          projects={projects.data}
-          onRefused={() => void connection.refetch()}
+          choice={choice}
+          onRefused={() => {
+            void connection.refetch();
+            void reload();
+          }}
         />
       ) : (
         <LoadingRows />

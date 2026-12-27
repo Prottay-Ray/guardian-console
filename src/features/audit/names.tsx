@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { AuditEvent } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
+import { allFlowsQuery } from '@/features/flows';
 import { projectsQuery } from '@/features/projects';
 import { servicesQuery } from '@/features/services';
 import { inWords, known } from '@/lib/known';
@@ -172,4 +173,9 @@ export function ProjectNameOf({ id }: { id: string }) {
   ) : (
     <ThingLink type="PROJECT" id={Number(id)} name={name} />
   );
+}
+
+export function FlowNameOf({ id }: { id: string }) {
+  const name = useQuery(allFlowsQuery).data?.find((it) => String(it.id) === id)?.name;
+  return name === undefined ? `Flow ${id}` : <ThingLink type="FLOW" id={Number(id)} name={name} />;
 }

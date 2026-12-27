@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentConnection } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { project } from '@/test/records';
+import { flowListItem, project } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 import { leaveFor } from './leave-for';
 
@@ -82,9 +82,9 @@ describe('a program that asks for access', () => {
 
   it('gets what the person chose, and the browser goes back to it', async () => {
     openRequest();
-    await userEvent.click(await button('Allow'));
-    expect(await screen.findByText('Choose at least one project')).toBeInTheDocument();
-    expect(sent).toEqual([]);
+    const allow = await button('Allow');
+    expect(allow).toHaveAttribute('aria-disabled', 'true');
+    expect(allow).toHaveAccessibleDescription('First choose what it can reach.');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Second' }));
     await userEvent.click(await button('Allow'));
     expect(await screen.findByText(/Going back to the program/)).toBeInTheDocument();
@@ -93,6 +93,41 @@ describe('a program that asks for access', () => {
     ]);
     expect(leaveFor).toHaveBeenCalledExactlyOnceWith(REDIRECT);
     expect(document.body.innerHTML).not.toContain('works-once');
+  });
+
+  it('never gets everything when the person clears their choice', async () => {
+    server.use(get('/projects', page([project()])));
+    openRequest();
+    const main = await screen.findByRole('checkbox', { name: 'Main' });
+    expect(main).toBeChecked();
+    expect(await button('Allow')).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(main);
+    expect(await button('Allow')).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(await button('Allow'));
+    await userEvent.type(screen.getByLabelText('Name'), '{Enter}');
+    expect(sent).toEqual([]);
+    expect(leaveFor).not.toHaveBeenCalled();
+  });
+
+  it('gets a single flow from somebody who has no project', async () => {
+    server.use(
+      get('/projects', page([])),
+      get(
+        '/flows',
+        page([
+          flowListItem({ id: 12, name: 'Booking', project: { id: 5, name: 'Hotels' } }),
+          flowListItem({ id: 13, name: 'Refund', project: { id: 5, name: 'Hotels' } }),
+        ]),
+      ),
+    );
+    openRequest();
+    await userEvent.click(await screen.findByRole('checkbox', { name: /^Booking\s*In Hotels$/ }));
+    await userEvent.click(await button('Allow'));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        ['approve', { name: 'Claude Code', expiresInDays: 30, flowIds: [12], readOnly: true }],
+      ]),
+    );
   });
 
   it('gets no choice of more when it only asked to read', async () => {
@@ -116,7 +151,7 @@ describe('a program that asks for access', () => {
     expect(await screen.findByText(/cannot send you back/)).toBeInTheDocument();
   });
 
-  it('keeps the page when only a project is gone, and ends it when the request is', async () => {
+  it('keeps the page when only something chosen is gone, and ends it when the request is', async () => {
     server.use(http.post(api('/agent-connections/abc/approve'), () => problem(404, 'NOT_FOUND')));
     openRequest();
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Second' }));

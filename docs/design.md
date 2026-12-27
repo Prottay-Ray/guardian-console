@@ -4,7 +4,7 @@
 
 This document says how the console works and why. The console has to be the only way people configure Guardian: build flows visually, manage versions, publish, and administer services, credentials and users. It talks to `guardian-server` only.
 
-This design is based on the implementation spec and on `guardian-server` branch `main` at commit `c1b42f3`. Where they differ, the server wins, because that is what the console will call.
+This design is based on the implementation spec and on `guardian-server` branch `main` at commit `3426812`. Where they differ, the server wins, because that is what the console will call.
 
 The hard part is the builder. A Guardian flow is not a list of actions like a payment workflow. It is a state machine, where each stage must recognise a request, find the right run, check it, and pass context on. The design makes those four things visible instead of exposing a form of 14 database fields.
 
@@ -188,7 +188,10 @@ It is written for an auditor who has never seen Guardian, and for an administrat
 Someone can let a coding agent, such as Claude Code, work in Guardian for them. It gets a token of its own, and the server decides what a token can do. The page has to answer three questions: what can the agent do, how is it connected, and how is it stopped.
 
 - **The page says what an agent can never do,** also before anybody creates a token. It does not promise more than the server keeps: an agent that may write can also publish, except to Production and other protected environments.
-- **The safest choice comes first.** A new token can only read, reaches only the projects that somebody chose, and works for 30 days. "All my projects, also later ones" says what it includes. The console never sends an empty list of projects.
+- **The safest choice comes first.** A new token can only read, reaches only what somebody chose, and works for 30 days. The choice is between whole projects, with the flows they get later, and single flows, because many people only have those. "All my flows, also later ones" comes second and says what it includes. It also covers single flows in projects that the person is not in, so its name speaks of flows.
+- **Reaching everything is always a decision.** To the server, a request that names no project and no flow means everything. So the console never sends one by accident: without a choice, "Create token" and "Allow" are not available and say why. Nothing turns into "all" by itself, neither for somebody without any access nor when what was chosen is deleted meanwhile. Only when there is a single thing to choose, it is chosen already.
+- **A project and one of its flows can both be chosen,** and the flow says that the project covers it already. It is not refused, because the flow can move to another project later, and the agent keeps it.
+- **The list of tokens names what each one reaches,** and never what its reader cannot open. There it says "A flow that you cannot open". When everything that was chosen has been deleted, it says that the token reaches nothing.
 - **The secret is shown once,** beside the steps for Claude Code, Codex, Cursor and any other agent. It is only in component state, and the mutation that brings it is not cached.
 - **No command contains the token,** because the shell keeps a history. The commands ask for it without showing it. Claude Code then keeps it in its own configuration in the home folder. Codex and Cursor read it from an environment variable, which a file fills that only its owner can read. Nothing that belongs into a repository has the token in it.
 - **The commands come from the documentation of each agent.** `connect-texts.ts` names the pages and the day. Check them again when an agent changes how it is configured.
@@ -199,7 +202,7 @@ Someone can let a coding agent, such as Claude Code, work in Guardian for them. 
 - **An agent can also sign in with the browser.** This is the first choice on the page, because nobody has to copy a secret. The token remains for agents without a browser, and for those that return to an application, such as Cursor. The program opens Guardian, and `/connect-agent` asks the person.
   - The page is there to be refused. A website or a program that somebody was talked into could have opened it, so it says where the access goes, with which account, and to go on only after having started this oneself.
   - The name of a program is only what it calls itself, and it stands in quotation marks. Everybody can call a program Claude Code, so nothing on the page sounds as if Guardian knew it. The list of tokens and the audit log say the same.
-  - The form is that of a new token and begins with the least: reading only, and no project chosen when there are several. A program that asks for reading only gets no choice of more.
+  - The form is that of a new token and begins with the least: reading only, and nothing chosen when there are several projects or flows. A program that asks for reading only gets no choice of more.
   - Nothing is allowed by itself, not even for a program that was allowed before, and the focus is never on "Allow". No other page can show this one in a frame.
   - The answer has a code for the program. The console sends the browser there and keeps it nowhere. It follows only `http` and `https`, because another address could run code or open an application.
   - Why a program cannot ask is for everybody to read, also without an account. The text belongs to the console, and an unknown reason counts as a mistake of the program, so a link cannot put words on the page.

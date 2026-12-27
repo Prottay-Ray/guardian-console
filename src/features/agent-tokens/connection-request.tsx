@@ -1,31 +1,35 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { agentConnectionsApi } from '@/api/endpoints';
 import { hasCode } from '@/api/errors';
-import type { AgentConnection, AgentConnectionAnswer, Project } from '@/api/types';
+import type { AgentConnection, AgentConnectionAnswer } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { useMe } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
 import { formatDateTime } from '@/lib/format';
 import { leaveFor } from './leave-for';
+import { reachProblem } from './reach';
 import { TokenFields, useTokenForm } from './token-fields';
 import { toRequest, type TokenValues } from './token-form';
+import { CHOICE_IS_GONE, type ReachChoiceState } from './use-reach';
 
 interface ConnectionRequestProps {
   requestId: string;
   connection: AgentConnection;
-  projects: Project[];
+  choice: ReachChoiceState;
   /** The server did not take the answer, perhaps because the request has ended. */
   onRefused: () => void;
 }
 
 /** What a program asks for, and the decision about it. */
 export function ConnectionRequest(props: ConnectionRequestProps) {
-  const { requestId, connection, projects, onRefused } = props;
-  const form = useTokenForm(projects, connection.clientName ?? '');
+  const { requestId, connection, choice, onRefused } = props;
+  const form = useTokenForm(connection.clientName ?? '');
   const [failure, setFailure] = useState<string | null>(null);
   const [hasLeft, setLeft] = useState(false);
+  const problem = reachProblem(choice.reach);
+  const problemId = useId();
   const answer = useMutation({
     // The address has a code for the program, so it goes nowhere but to the browser.
     mutationFn: async (send: () => Promise<AgentConnectionAnswer>) =>
@@ -42,9 +46,11 @@ export function ConnectionRequest(props: ConnectionRequestProps) {
       setFailure(
         hasCode(error, 'NETWORK')
           ? 'The connection broke, so Guardian may have your answer already. Look into the program. If it is not connected, start again there.'
-          : showFieldErrors(form, error),
+          : hasCode(error, 'NOT_FOUND')
+            ? CHOICE_IS_GONE
+            : showFieldErrors(form, error),
       );
-      // Not found is a project that was deleted, or the request itself. Only asking again tells.
+      // Not found is something that was chosen, or the request itself. Only asking again tells.
       if (hasCode(error, 'NOT_FOUND', 'CONFLICT')) {
         onRefused();
       }
@@ -58,30 +64,40 @@ export function ConnectionRequest(props: ConnectionRequestProps) {
       </p>
     );
   }
-  const allow = (values: TokenValues) =>
-    answer.mutate(() =>
-      agentConnectionsApi.approve(
-        requestId,
-        toRequest({ ...values, readOnly: values.readOnly || connection.readOnly }),
-      ),
-    );
+  const allow = (values: TokenValues) => {
+    const readOnly = values.readOnly || connection.readOnly;
+    const token = toRequest({ ...values, readOnly }, choice.reach);
+    if (token) {
+      answer.mutate(() => agentConnectionsApi.approve(requestId, token));
+    }
+  };
   return (
     <form noValidate className="flex flex-col gap-5" onSubmit={form.handleSubmit(allow)}>
       <WhoAsks connection={connection} />
-      <TokenFields form={form} projects={projects} onlyReads={connection.readOnly} />
+      <TokenFields form={form} choice={choice} onlyReads={connection.readOnly} />
       <p className="text-muted">
         It can never change Production or another protected environment, accounts, access or
         credentials, and never delete anything.
       </p>
       {failure && <Notice tone="danger">{failure}</Notice>}
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {problem && (
+          <p id={problemId} className="w-full text-muted sm:mr-auto sm:w-auto">
+            {problem}
+          </p>
+        )}
         <Button
           disabled={answer.isPending}
           onClick={() => answer.mutate(() => agentConnectionsApi.deny(requestId))}
         >
           Do not allow
         </Button>
-        <Button type="submit" variant="primary" pending={answer.isPending}>
+        <Button
+          type="submit"
+          variant="primary"
+          blockedBy={problem === null ? undefined : problemId}
+          pending={answer.isPending}
+        >
           Allow
         </Button>
       </div>

@@ -96,14 +96,14 @@ With the setting, Tab goes round as in other browsers.
 
 Each was done without a mouse, and runs as a test in [keyboard.spec.ts](../e2e/keyboard.spec.ts).
 
-| Task                             | Works | What is slow or confusing                                                                                                                                                 |
-| -------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build a flow of four stages      | Yes   | The editor starts at the stages. Going back to the bar leads over the list on the left, where each service is a stop. "Skip to the stages" or Ctrl or Cmd + K avoids them |
-| Finalize and publish it          | Yes   | After publishing, the way to the switch leads over the link to the flow and "Change settings"                                                                             |
-| Switch it off                    | Yes   |                                                                                                                                                                           |
-| Add a person                     | Yes   |                                                                                                                                                                           |
-| Create a credential              | Yes   | "Done" stays disabled until the box about the secret is ticked, and Tab passes over it until then                                                                         |
-| Allow a program that signs in    | Yes   | The focus starts at the top of the page, and never on "Allow"                                                                                                             |
-| Create and revoke an agent token | Yes   | "Done" stays disabled until the box about the token is ticked, as for a credential                                                                                        |
+| Task                             | Works | What is slow or confusing                                                                                                                                                                             |
+| -------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build a flow of four stages      | Yes   | The editor starts at the stages. Going back to the bar leads over the list on the left, where each service is a stop. "Skip to the stages" or Ctrl or Cmd + K avoids them                             |
+| Finalize and publish it          | Yes   | After publishing, the way to the switch leads over the link to the flow and "Change settings"                                                                                                         |
+| Switch it off                    | Yes   |                                                                                                                                                                                                       |
+| Add a person                     | Yes   |                                                                                                                                                                                                       |
+| Create a credential              | Yes   | "Done" stays disabled until the box about the secret is ticked, and Tab passes over it until then                                                                                                     |
+| Allow a program that signs in    | Yes   | The focus starts at the top of the page, and never on "Allow"                                                                                                                                         |
+| Create and revoke an agent token | Yes   | "Create token" can be reached before anything is chosen, does nothing then, and has the reason as its description. "Done" stays disabled until the box about the token is ticked, as for a credential |
 
 In the outline, Enter on a stage leads to its settings, and Escape leads back to the stage.

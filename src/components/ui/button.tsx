@@ -32,6 +32,11 @@ export interface ButtonProps extends ComponentProps<'button'>, VariantProps<type
   asChild?: boolean;
   /** Ignores clicks meanwhile. It stays enabled, because a disabled button loses the focus. */
   pending?: boolean;
+  /**
+   * The ID of a text that says why this is not possible yet. The button ignores clicks, but keeps its place
+   * for the keyboard, so that a screen reader finds the reason.
+   */
+  blockedBy?: string | undefined;
 }
 
 export function Button({
@@ -40,6 +45,7 @@ export function Button({
   size,
   asChild = false,
   pending = false,
+  blockedBy,
   disabled,
   onClick,
   children,
@@ -53,8 +59,9 @@ export function Button({
       </Slot.Root>
     );
   }
+  const isIdle = pending || blockedBy !== undefined;
   const click = (event: MouseEvent<HTMLButtonElement>) => {
-    if (pending) {
+    if (isIdle) {
       event.preventDefault();
       return;
     }
@@ -66,7 +73,8 @@ export function Button({
       type="button"
       className={classes}
       disabled={disabled && !pending}
-      aria-disabled={pending || undefined}
+      aria-disabled={isIdle || undefined}
+      aria-describedby={blockedBy}
       aria-busy={pending || undefined}
       onClick={click}
       {...props}

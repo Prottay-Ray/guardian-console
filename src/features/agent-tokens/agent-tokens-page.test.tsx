@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { AgentToken } from '@/api/types';
 import { agentToken } from '@/test/agent-token';
 import { background, get, openPage, page } from '@/test/app';
-import { project, user } from '@/test/records';
+import { flowListItem, project, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -51,7 +51,7 @@ describe('the tokens of a person', () => {
   it('says what each one can do and reach, and what became of it', async () => {
     tokens = [
       agentToken({ lastUsedAt: '2026-01-05T10:00:00Z', lastUsedAddress: '10.1.0.9' }),
-      agentToken({ id: 7, name: 'Codex', readOnly: true, allProjects: true, projects: [] }),
+      agentToken({ id: 7, name: 'Codex', readOnly: true, allFlows: true, projects: [] }),
       agentToken({ id: 8, name: 'Rested', status: 'SIGN_IN_NEEDED' }),
       agentToken({ id: 9, name: 'Newer', status: 'LOCKED' as never }),
     ];
@@ -146,13 +146,74 @@ describe('the tokens of a person', () => {
   });
 });
 
+describe('what a token can reach', () => {
+  const hotels = { id: 5, name: 'Hotels' };
+
+  it('names projects and single flows, and says how many the reader cannot open', async () => {
+    tokens = [
+      agentToken({
+        projects: [{ id: 1, name: 'Payments' }],
+        flows: [
+          { id: 12, name: 'Booking', project: hotels },
+          { id: 14, name: null, project: null },
+          { id: 15, name: null, project: null },
+        ],
+      }),
+      agentToken({
+        id: 7,
+        name: 'Codex',
+        // The server will do the same for projects.
+        projects: [{ id: 2, name: null as never }],
+        flows: [{ id: 14, name: null, project: null }],
+      }),
+    ];
+    openPage('/agent-tokens');
+    const lines = (name: RegExp) =>
+      row(name).then((it) => it.getAllByRole('listitem').map(({ textContent }) => textContent));
+    expect(await lines(/^Claude/)).toEqual([
+      'Payments with all flows',
+      'Booking in Hotels',
+      '2 flows that you cannot open',
+    ]);
+    expect(await lines(/^Codex/)).toEqual([
+      'A project that you cannot open',
+      'A flow that you cannot open',
+    ]);
+  });
+
+  it('is nothing when all of it was deleted', async () => {
+    tokens = [agentToken({ projects: [], flows: [] })];
+    openPage('/agent-tokens');
+    expect((await row(/^Claude/)).getByText(/^Nothing, because/)).toBeInTheDocument();
+  });
+
+  it('shows a long list on demand', async () => {
+    tokens = [
+      agentToken({
+        projects: [],
+        flows: [1, 2, 3, 4, 5].map((id) => ({ id, name: `Flow ${id}`, project: hotels })),
+      }),
+    ];
+    openPage('/agent-tokens');
+    const token = await row(/^Claude/);
+    expect(token.getAllByRole('listitem')).toHaveLength(3);
+    await userEvent.click(token.getByRole('button', { name: /^Show 2 more/ }));
+    expect(token.getByText('Flow 5')).toBeInTheDocument();
+    await userEvent.click(token.getByRole('button', { name: /^Show less/ }));
+    expect(token.getAllByRole('listitem')).toHaveLength(3);
+  });
+});
+
 describe('creating a token', () => {
   it('starts with the safest choices', async () => {
     server.use(get('/projects', { items: [project(), project({ id: 2, name: 'Refunds' })] }));
     openPage('/agent-tokens');
     const form = await fillIn();
+    const button = form.getByRole('button', { name: 'Create token' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription('First choose what it can reach.');
     await submit(form);
-    expect(await form.findByText('Choose at least one project')).toBeInTheDocument();
+    await userEvent.type(form.getByLabelText('Name'), '{Enter}');
     expect(created).toEqual([]);
     await userEvent.click(form.getByRole('checkbox', { name: 'Refunds' }));
     await submit(form);
@@ -163,11 +224,110 @@ describe('creating a token', () => {
     );
   });
 
-  it('says what all projects means, and leaves the list of projects out then', async () => {
+  it('never asks for everything when somebody clears their choice', async () => {
     openPage('/agent-tokens');
     const form = await fillIn();
-    const all = form.getByRole('radio', { name: /All my projects, also later ones/ });
-    expect(form.getByText(/every project or flow that you get access to while/)).toBeVisible();
+    const button = form.getByRole('button', { name: 'Create token' });
+    const main = form.getByRole('checkbox', { name: 'Main' });
+    expect(main).toBeChecked();
+    expect(button).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(main);
+    expect(form.getByRole('status')).toHaveTextContent('Nothing chosen yet');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    await submit(form);
+    await userEvent.type(form.getByLabelText('Name'), '{Enter}');
+    // Also not after somebody looked at the other choice.
+    await userEvent.click(form.getByRole('radio', { name: /^All my flows/ }));
+    await userEvent.click(form.getByRole('radio', { name: 'Only what I choose' }));
+    await submit(form);
+    expect(created).toEqual([]);
+  });
+
+  it('can be limited to single flows, also by somebody without a project', async () => {
+    const hotels = { id: 5, name: 'Hotels' };
+    server.use(
+      get('/projects', { items: [] }),
+      get(
+        '/flows',
+        page([
+          flowListItem({ id: 12, name: 'Booking', project: hotels }),
+          flowListItem({ id: 13, name: 'Refund', project: hotels }),
+        ]),
+      ),
+    );
+    openPage('/agent-tokens');
+    const form = await fillIn();
+    expect(form.queryByRole('group', { name: /^Projects, with/ })).not.toBeInTheDocument();
+    await userEvent.click(form.getByRole('checkbox', { name: /^Refund\s*In Hotels$/ }));
+    await submit(form);
+    await waitFor(() =>
+      expect(created).toEqual([
+        { name: 'Claude on my laptop', expiresInDays: 30, readOnly: true, flowIds: [13] },
+      ]),
+    );
+  });
+
+  it('says when a flow is covered by its project already', async () => {
+    server.use(
+      get('/projects', { items: [project(), project({ id: 2, name: 'Refunds' })] }),
+      get('/flows', page([flowListItem({ id: 12, name: 'Booking' })])),
+    );
+    openPage('/agent-tokens');
+    const form = await fillIn();
+    await userEvent.click(form.getByRole('checkbox', { name: /^Booking\s*In Main$/ }));
+    await userEvent.click(form.getByRole('checkbox', { name: 'Main' }));
+    expect(
+      form.getByRole('checkbox', { name: /^Booking\s*Already covered by the project Main$/ }),
+    ).toBeChecked();
+    expect(form.getByRole('status')).toHaveTextContent('Chosen: 1 project and 1 single flow');
+    await submit(form);
+    await waitFor(() => expect(created).toMatchObject([{ projectIds: [1], flowIds: [12] }]));
+  });
+
+  it('finds one of many flows, and Enter in the search creates nothing', async () => {
+    const many = Array.from({ length: 80 }, (_, index) =>
+      flowListItem({ id: 100 + index, name: `Flow ${100 + index}` }),
+    );
+    server.use(get('/flows', page(many)));
+    openPage('/agent-tokens');
+    const form = await fillIn();
+    expect(form.getByText('30 more. Search to find them.')).toBeInTheDocument();
+    const search = form.getByRole('searchbox', { name: 'Search projects and flows' });
+    await userEvent.type(search, 'flow 179{Enter}');
+    expect(created).toEqual([]);
+    await userEvent.click(form.getByRole('checkbox', { name: /^Flow 179/ }));
+    await userEvent.clear(search);
+    // What is chosen stays in sight.
+    expect(form.getByRole('checkbox', { name: /^Flow 179/ })).toBeChecked();
+    await userEvent.type(search, 'nowhere');
+    expect(form.getByText('Nothing found')).toBeInTheDocument();
+  });
+
+  it('asks again when what was chosen has been deleted, and never takes everything', async () => {
+    let projects = [project()];
+    server.use(
+      http.get(api('/projects'), () => HttpResponse.json({ items: projects })),
+      http.post(api('/agent-tokens'), async ({ request }) => {
+        created.push(await request.json());
+        return problem(404, 'NOT_FOUND');
+      }),
+    );
+    openPage('/agent-tokens');
+    const form = await fillIn();
+    projects = [];
+    await submit(form);
+    expect(await form.findByText(/^Something that you chose was deleted/)).toBeInTheDocument();
+    expect(await form.findByText(/do not have access to a project or flow/)).toBeInTheDocument();
+    expect(form.getByRole('radio', { name: /^All my flows/ })).not.toBeChecked();
+    await submit(form);
+    expect(created).toHaveLength(1);
+  });
+
+  it('says what all flows means, and leaves both lists out then', async () => {
+    openPage('/agent-tokens');
+    const form = await fillIn();
+    const all = form.getByRole('radio', { name: /All my flows, also later ones/ });
+    expect(form.getByText(/every one that you get access to while/)).toBeVisible();
     await userEvent.click(all);
     await userEvent.click(form.getByRole('radio', { name: /save drafts and publish/ }));
     await submit(form);

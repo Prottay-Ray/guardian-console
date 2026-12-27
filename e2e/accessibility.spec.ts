@@ -106,12 +106,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('/agent-tokens');
       await page.getByRole('button', { name: 'Create token' }).click();
       const dialog = page.getByRole('dialog');
-      await dialog.getByRole('button', { name: 'Create token' }).click();
+      const create = dialog.getByRole('button', { name: 'Create token' });
+      const main = dialog.getByRole('checkbox', { name: 'Main', exact: true });
+      // On an empty server it is the only project, and therefore chosen already.
+      await main.check();
+      await main.uncheck();
+      await expect(create).toHaveAttribute('aria-disabled', 'true');
+      await expectAccessible(page, 'new agent token without a choice');
+      await main.check();
+      await create.click();
       await expect(dialog.getByText('Enter a name')).toBeVisible();
       await expectAccessible(page, 'new agent token');
       const name = unique('Accessible');
       await dialog.getByLabel('Name').fill(name);
-      await dialog.getByRole('radio', { name: /^All my projects/ }).check();
+      await dialog.getByRole('radio', { name: /^All my flows/ }).check();
       await dialog.getByRole('button', { name: 'Create token' }).click();
       for (const agent of ['Claude Code', 'Codex', 'Cursor', 'Another agent']) {
         await dialog.getByRole('tab', { name: agent }).click();

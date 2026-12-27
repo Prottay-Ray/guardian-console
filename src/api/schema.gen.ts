@@ -1473,9 +1473,18 @@ export interface components {
             /** Format: int64 */
             tokenId: number;
         };
+        /** @description A flow that a token was created for. The agent reaches it as long as the person does */
+        AgentTokenFlowResponse: {
+            /** Format: int64 */
+            id: number;
+            /** @description Null when the caller cannot see the flow any more */
+            name: string | null;
+            /** @description Where the flow is now. Null when the caller cannot see the flow any more */
+            project: components["schemas"]["ProjectSummaryResponse"] | null;
+        };
         AgentTokenResponse: {
-            /** @description Whether the agent reaches all projects of the person. Otherwise only those in projects */
-            allProjects: boolean;
+            /** @description Whether the agent reaches everything that the person can see, also later. Otherwise only what is in projects and flows, and nothing when both are empty */
+            allFlows: boolean;
             /** @description Whether the person agreed in the browser. Otherwise they created the token in the console */
             browserSignIn: boolean;
             /** @description What the program calls itself, which nobody checked. Null when it said nothing */
@@ -1484,6 +1493,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             expiresAt: string;
+            /** @description Single flows, also when their project is not in projects */
+            flows: components["schemas"]["AgentTokenFlowResponse"][];
             /** Format: int64 */
             id: number;
             lastUsedAddress: string | null;
@@ -1637,9 +1648,11 @@ export interface components {
              * @description 30 when it is left out
              */
             expiresInDays?: number;
+            /** @description Single flows that the agent reaches, also when they move to another project */
+            flowIds?: number[];
             /** @description Shown in the history of everything the agent does, for example Claude Code on my laptop */
             name: string;
-            /** @description All projects of the person when it is left out, also later ones */
+            /** @description Projects that the agent reaches, with all of their flows. Without projectIds and flowIds, it reaches everything that the person can see, also later */
             projectIds?: number[];
             /** @description The agent can explain and check flows, but not save or publish anything */
             readOnly?: boolean;
@@ -2261,7 +2274,7 @@ export interface components {
             /** Format: int64 */
             projectId?: number;
         };
-        /** @description Another flow that already checks a request. Everybody who sees the service sees it */
+        /** @description Another flow that already checks a request. Everybody who sees the service sees it, but an agent only when its token covers the flow */
         OtherFlowResponse: {
             /**
              * @description MONITOR or ENFORCE. The stricter one when several settings are for these audiences
@@ -2405,7 +2418,7 @@ export interface components {
              */
             instances: number;
             message: string;
-            /** @description Only for REQUEST_IN_OTHER_FLOW: the flow that already checks the request. Null when the caller may not see the service, and then the warning stands for all of them */
+            /** @description Only for REQUEST_IN_OTHER_FLOW: the flow that already checks the request. Null when the caller may not see the service, or when the token of an agent does not cover the flow. Then one warning stands for all of these flows */
             otherFlow: components["schemas"]["OtherFlowResponse"] | null;
             /** Format: int64 */
             serviceId: number;

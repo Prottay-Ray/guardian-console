@@ -52,7 +52,8 @@ docker build --tag guardian-server:e2e ../guardian-server
 
 When the usual ports are in use, choose others with `E2E_PROJECT`, `E2E_SERVER_PORT`, `E2E_MAILPIT_PORT` and
 `E2E_BASE_URL`, and start `pnpm dev --port` with `GUARDIAN_SERVER_URL` before the tests. Vite starts only one
-development server for a folder. All three browsers take about 9 minutes with
+server for a folder, also with `vite preview`, so run the tests with email and with single sign-on after the others.
+Do not start containers during a run, because tests then run out of time. All three browsers take about 9 minutes with
 `pnpm exec playwright test --workers=5 --grep-invert "200 stages"`. Run `large-flow` alone afterwards, because it measures
 time.
 

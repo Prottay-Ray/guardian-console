@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible } from './support/accessible';
 import { adminAccount } from './support/admin';
 import { TestProgram } from './support/agent-program';
-import { unique } from './support/api';
+import { flowFor, TestApi, unique } from './support/api';
+import { signInAs } from './support/sign-in';
 
 /** The server only asks for the password when the sign-in was a while ago. */
 async function allow(page: Page): Promise<void> {
@@ -32,7 +33,7 @@ test(
     const name = unique('Laptop');
     await page.getByLabel('Name').fill(name);
     await page.getByRole('radio', { name: /save drafts and publish/ }).check();
-    await page.getByRole('radio', { name: /^All my projects/ }).check();
+    await page.getByRole('radio', { name: /^All my flows/ }).check();
     await allow(page);
 
     const agent = await program.connect();
@@ -53,6 +54,40 @@ test(
     program.stop();
   },
 );
+
+test('somebody with a single flow gives a program only this flow', async ({ page, browser }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('single'));
+  const name = unique('Single');
+  const shared = await api.createFinalized(name, flowFor(service.id));
+  const other = await api.createFinalized(unique('Hidden'), flowFor(service.id));
+  const member = await api.createMember(unique('Sam'));
+  await api.giveAccess(`/flows/${shared.flowId}`, member.user, 'VIEWER');
+  const guest = await signInAs(browser, member);
+  const program = await TestProgram.start(page, unique('Robot'));
+  await guest.goto(program.signInAddress());
+  const flow = guest.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+  // The only thing there is, so it is chosen already. Without it, nothing can be allowed.
+  await expect(flow).toBeChecked();
+  await flow.uncheck();
+  const allowed = guest.getByRole('button', { name: 'Allow', exact: true });
+  await expect(allowed).toHaveAttribute('aria-disabled', 'true');
+  await expect(allowed).toHaveAccessibleDescription('First choose what it can reach.');
+  await guest.getByLabel('Name').press('Enter');
+  await expect(allowed).toBeVisible();
+  await expectAccessible(guest, 'a program without a choice');
+  await flow.check();
+  await allowed.click();
+  await expect(guest.getByRole('heading', { name: 'Back in the program' })).toBeVisible();
+
+  const agent = await program.connect();
+  await agent.call('explain_flow', { flowId: shared.flowId });
+  await expect(agent.call('explain_flow', { flowId: other.flowId })).rejects.toThrow(/NOT_FOUND/);
+  await guest.goto('/agent-tokens');
+  await expect(guest.getByRole('listitem').filter({ hasText: name })).toContainText(/ in /);
+  await guest.context().close();
+  program.stop();
+});
 
 test('somebody signs in first, and then does not allow a program', async ({ page, browser }) => {
   const program = await TestProgram.start(page, 'Claude Code');

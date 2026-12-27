@@ -172,9 +172,9 @@ test('creates an agent token and revokes it without a mouse', async ({ page }) =
   const name = unique('Keys');
   await expect(page.getByRole('dialog').getByLabel('Name')).toBeFocused();
   await page.keyboard.type(name);
-  await tabTo(page, /^Only the projects that I choose/);
+  await tabTo(page, /^Only what I choose/);
   await page.keyboard.press('ArrowDown', { delay: 50 });
-  await expect(page.getByRole('radio', { name: /^All my projects/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^All my flows/ })).toBeChecked();
   await tabTo(page, 'Create token');
   await page.keyboard.press('Enter');
 
@@ -259,9 +259,9 @@ test('allows a program that signs in without a mouse', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Name')).toBeVisible();
   await tabTo(page, /^Only read/);
-  await tabTo(page, /^Only the projects that I choose/);
+  await tabTo(page, /^Only what I choose/);
   await page.keyboard.press('ArrowDown', { delay: 50 });
-  await expect(page.getByRole('radio', { name: /^All my projects/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^All my flows/ })).toBeChecked();
   await tabTo(page, 'Allow');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Back in the program' })).toBeVisible();

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AuditEvent } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { auditEvent, flow, user } from '@/test/records';
+import { auditEvent, flow, flowListItem, user } from '@/test/records';
 import { api, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -254,6 +254,35 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
     },
   ],
   [
+    'Asha Admin created the agent token Claude on my laptop' +
+      'Projects: Project 7Single flows: Flow 12, Flow 14',
+    {
+      action: 'AGENT_TOKEN_CREATED',
+      ...onToken,
+      affectedUserId: 2,
+      affectedUserName: 'Asha Admin',
+      changes: [
+        { field: 'flowIds', before: null, after: '12, 14' },
+        { field: 'projectIds', before: null, after: '7' },
+      ],
+    },
+  ],
+  // The second one is from before tokens for single flows.
+  ...[
+    { field: 'allFlows', before: null, after: 'true' },
+    { field: 'projectIds', before: null, after: 'all' },
+  ].map((change): [string, Partial<AuditEvent>] => [
+    'Asha Admin created the agent token Claude on my laptop' +
+      `${change.field === 'allFlows' ? 'Can reach' : 'Projects'}: All flows of the person, also later ones`,
+    {
+      action: 'AGENT_TOKEN_CREATED',
+      ...onToken,
+      affectedUserId: 2,
+      affectedUserName: 'Asha Admin',
+      changes: [change],
+    },
+  ]),
+  [
     'Asha Admin revoked the agent token Claude on my laptop of Vera Viewer',
     { action: 'AGENT_TOKEN_REVOKED', ...onToken, ...toVera },
   ],
@@ -324,6 +353,23 @@ describe('an entry', () => {
     await waitFor(() =>
       expect(within(table).getAllByRole('cell')[1]?.textContent.replace(/\s+/g, ' ')).toBe(text),
     );
+  });
+
+  it('names the flows that a token was limited to, as long as they exist', async () => {
+    server.use(get('/flows', page([flowListItem({ id: 12, name: 'Booking' })])));
+    answerWith(() => [
+      auditEvent({
+        action: 'AGENT_TOKEN_CREATED',
+        ...onToken,
+        changes: [{ field: 'flowIds', before: null, after: '12, 14' }],
+      }),
+    ]);
+    openPage('/audit');
+    expect(await screen.findByRole('link', { name: 'Booking' })).toHaveAttribute(
+      'href',
+      '/flows/12',
+    );
+    expect(screen.getByText(/^Single flows/)).toHaveTextContent('Single flows: Booking, Flow 14');
   });
 
   it('names what was deleted, without a link to nowhere', async () => {

@@ -38,15 +38,18 @@ export type PasswordLink = Schemas['PasswordLinkResponse'];
 export type PasswordLinkCheck = Schemas['TokenCheckResponse'];
 export type AuthOptions = Schemas['AuthOptionsResponse'];
 
-/** `enabled` is false when no coding agent can connect, whatever token it has. */
 /** What a program asks a person for that wants to sign in as their agent. */
 export type AgentConnection = Schemas['AgentConnectionResponse'];
 export type AgentConnectionAnswer = Schemas['AgentConnectionAnswerResponse'];
+/** `enabled` is false when no coding agent can connect, whatever token it has. */
 export type AgentOptions = Schemas['AgentOptionsResponse'];
-/** Lets a coding agent act for a person. An empty `projects` without `allProjects` reaches nothing. */
+/**
+ * Lets a coding agent act for a person. Without `allFlows`, it reaches only `projects` and `flows`, and nothing
+ * when both are empty. A `name` of `null` means that the caller cannot open it.
+ */
 export type AgentToken = Schemas['AgentTokenResponse'];
 export type AgentTokenStatus = AgentToken['status'];
-/** Without `projectIds`, it reaches all projects of the person, also later ones. */
+/** Without `projectIds` and `flowIds`, it reaches everything that the person can see, also later. */
 export type NewAgentToken = Schemas['CreateAgentTokenRequest'];
 export type IssuedAgentToken = Schemas['IssuedAgentTokenResponse'];
 /** The coding agent that did something for a person. */

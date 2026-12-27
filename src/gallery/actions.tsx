@@ -25,6 +25,10 @@ function Buttons() {
         </Button>
         <Button pending>Saving</Button>
         <Button disabled>Not allowed</Button>
+        <Button blockedBy="why-blocked">Not possible yet</Button>
+        <span id="why-blocked" className="self-center text-muted">
+          First choose something.
+        </span>
       </div>
     </>
   );

@@ -1,17 +1,22 @@
-import { expect, test, type Page } from '@playwright/test';
-import type { FlowGraph, FlowVersion } from '../src/api/types';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { FlowGraph, FlowVersion, Project } from '../src/api/types';
 import { adminAccount } from './support/admin';
 import { TestAgent } from './support/agent';
 import { flowFor, TestApi, unique } from './support/api';
 import { signInAs } from './support/sign-in';
 
 /** Creates a token in the page that is open, and returns an agent that uses it. */
-async function createToken(page: Page, name: string): Promise<TestAgent> {
+async function createToken(
+  page: Page,
+  name: string,
+  choose: (dialog: Locator) => Promise<void> = (dialog) =>
+    dialog.getByRole('radio', { name: /^All my flows/ }).check(),
+): Promise<TestAgent> {
   await page.getByRole('button', { name: 'Create token' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill(name);
   await dialog.getByRole('radio', { name: /save drafts and publish/ }).check();
-  await dialog.getByRole('radio', { name: /^All my projects/ }).check();
+  await choose(dialog);
   await dialog.getByRole('button', { name: 'Create token' }).click();
   // The server only asks for the password when the sign-in was a while ago.
   const connect = page.getByRole('dialog', { name: `Connect ${name}` });
@@ -99,6 +104,48 @@ test('somebody connects an agent, sees what it did and revokes it', async ({ pag
   expect(await agent.status()).toBe(401);
 });
 
+test('a token for one project and one flow reaches nothing else', async ({ page }) => {
+  const api = new TestApi(page);
+  const { id: projectId } = await api.send<Project>('POST', '/projects', {
+    name: unique('Payments'),
+  });
+  const service = await api.createService(unique('limited'));
+  await api.send('PUT', `/projects/${projectId}/services/${service.id}`);
+  const inProject = await api.createFinalized(unique('Pay'), flowFor(service.id), projectId);
+  const name = unique('Booking');
+  const single = await api.createFinalized(name, flowFor(service.id));
+  const other = await api.createFinalized(unique('Other'), flowFor(service.id));
+
+  await page.goto('/agent-tokens');
+  const token = unique('Limited');
+  const agent = await createToken(page, token, async (dialog) => {
+    const search = dialog.getByRole('searchbox', { name: 'Search projects and flows' });
+    const { name: projectName } = await api.send<Project>('GET', `/projects/${projectId}`);
+    await search.fill(projectName);
+    await dialog.getByRole('checkbox', { name: projectName, exact: true }).check();
+    await expect(dialog.getByText(`Already covered by the project ${projectName}`)).toBeVisible();
+    await search.fill(name);
+    await search.press('Enter');
+    await dialog.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check();
+    await expect(dialog.getByText('Chosen: 1 project and 1 single flow')).toBeVisible();
+  });
+  await agent.call('explain_flow', { flowId: inProject.flowId });
+  await agent.call('explain_flow', { flowId: single.flowId });
+  await expect(agent.call('explain_flow', { flowId: other.flowId })).rejects.toThrow(/NOT_FOUND/);
+  await page.getByRole('checkbox', { name: /^I have connected/ }).check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('row', { name: token })).toContainText(`${name} in Main`);
+
+  await page.goto('/audit');
+  const created = page.getByRole('row', { name: new RegExp(`created the agent token ${token}`) });
+  await expect(created.getByRole('link', { name })).toBeVisible();
+
+  await page.goto('/agent-tokens');
+  await page.getByRole('button', { name: `Revoke ${token}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+  await expect(page.getByRole('row', { name: token })).toHaveCount(0);
+});
+
 test('a member has a page for their own tokens only', async ({ page, browser }) => {
   const member = await new TestApi(page).createMember(unique('Mia'));
   const guest = await signInAs(browser, member);
@@ -106,8 +153,12 @@ test('a member has a page for their own tokens only', async ({ page, browser }) 
   await expect(guest.getByText('No agent tokens yet')).toBeVisible();
   await expect(guest.getByRole('tab')).toHaveCount(0);
   await guest.getByRole('button', { name: 'Create token' }).click();
-  // Without a project there is nothing to choose from.
-  await expect(guest.getByRole('radio', { name: /^Only the projects/ })).toBeDisabled();
-  await expect(guest.getByRole('radio', { name: /^All my projects/ })).toBeChecked();
+  // Without access there is nothing to choose from, but "all" is still a decision of the person.
+  await expect(guest.getByText(/do not have access to a project or flow yet/)).toBeVisible();
+  await expect(guest.getByRole('radio', { name: /^All my flows/ })).not.toBeChecked();
+  await expect(guest.getByRole('button', { name: 'Create token' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
   await guest.context().close();
 });
