@@ -27,6 +27,24 @@ const apply = (graph: FlowGraph, found: ReturnType<typeof issue>) => {
 };
 
 describe('quick fixes', () => {
+  it('lets any value fit where a path has a part of another tool, and guesses nothing else', () => {
+    const withPath = (path: string) =>
+      updateStage(bookingFlow(), KEYS.create, (stage) => ({
+        ...stage,
+        identifier: stage.identifier && {
+          ...stage.identifier,
+          requestMatcher: `request.method == "POST" && request.path == "${path}"`,
+        },
+      }));
+    const refused = issue('INVALID_EXPRESSION', 'identifier.requestMatcher', KEYS.create);
+    const fixed = apply(withPath('/orders/:id'), refused);
+    expect(stageOf(fixed, KEYS.create).identifier?.requestMatcher).toBe(
+      'request.method == "POST" && request.path.matches("^/orders/[^/]+$")',
+    );
+    expect(quickFix(refused, withPath('/orders/**'))).toBeNull();
+    expect(quickFix(refused, withPath('/orders'))).toBeNull();
+  });
+
   it('clears everything about storage on an end stage', () => {
     const graph = updateStage(bookingFlow(), KEYS.complete, (stage) => ({
       ...stage,

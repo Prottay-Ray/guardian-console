@@ -17,6 +17,13 @@ export { ExpressionText } from './expression-text';
 export * from './expressions/groups';
 export * from './expressions/matcher';
 export {
+  changingSegments,
+  describePathProblem,
+  examplePath,
+  pathProblem,
+  type PathProblem,
+} from './expressions/path';
+export {
   conditionProblem,
   REQUEST_PART_LABELS,
   REQUEST_PARTS,

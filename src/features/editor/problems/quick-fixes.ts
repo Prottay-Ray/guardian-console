@@ -4,6 +4,8 @@ import {
   freeStageName,
   hasReversedLimits,
   isLongerThanRun,
+  parseMatcher,
+  pathProblem,
   repetitionOf,
   setRepetition,
   topologyOf,
@@ -12,6 +14,7 @@ import {
   withPolicy,
   withStorage,
   withValidator,
+  writeMatcher,
 } from '@/features/flow-graph';
 
 export interface QuickFix {
@@ -80,6 +83,20 @@ function repetitionFix(stage: Stage, repeats: boolean): QuickFix | null {
       };
 }
 
+/** A part such as :id that an expression takes as it stands. No real request has it. */
+function anyValueFix(stage: Stage): QuickFix | null {
+  const match = parseMatcher(stage.identifier?.requestMatcher ?? '');
+  if (!match || pathProblem(match)?.kind !== 'literal') {
+    return null;
+  }
+  const requestMatcher = writeMatcher({ ...match, storedPath: undefined });
+  return {
+    label: 'Let any value fit',
+    apply: (graph) =>
+      updateStage(graph, stage.stageKey, (it) => withIdentifier(graph, it, { requestMatcher })),
+  };
+}
+
 function storageFix(field: string | null, stageKey: string, isLast: boolean): QuickFix | null {
   if (isLast || field === 'storagePolicy') {
     return clearForLastStage(stageKey);
@@ -130,6 +147,8 @@ export function quickFix(issue: ValidationIssue, graph: FlowGraph): QuickFix | n
             withIdentifier(current, it, { lookupParams: null }),
           ),
       };
+    case 'INVALID_EXPRESSION identifier.requestMatcher':
+      return anyValueFix(stage);
     case 'DUPLICATE_NAME name':
       return anotherName(graph, stage);
     case 'INVALID_REPETITION validator.repeatMax':

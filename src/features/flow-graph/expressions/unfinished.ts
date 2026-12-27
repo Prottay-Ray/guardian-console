@@ -1,5 +1,6 @@
 import { isGroupComplete, parseGroups } from './groups';
-import { isPathComplete, parseMatcher } from './matcher';
+import { parseMatcher } from './matcher';
+import { describePathProblem, pathProblem } from './path';
 import { conditionProblem } from './request-conditions';
 import { comparisonProblem, parseComparisons, parseResponseCheck, type Comparison } from './rules';
 import type { ExpressionKind } from './syntax';
@@ -9,8 +10,9 @@ export function unfinishedText(kind: ExpressionKind, source: string): string | n
   switch (kind) {
     case 'requestMatcher': {
       const match = parseMatcher(source);
-      if (match && !isPathComplete(match.path)) {
-        return match.path === '' ? 'Enter the path of the request' : 'The path starts with a slash';
+      const problem = match && pathProblem(match);
+      if (match && problem) {
+        return describePathProblem(problem, match.path);
       }
       return explain('Condition', 'of the request', match?.conditions, conditionProblem);
     }

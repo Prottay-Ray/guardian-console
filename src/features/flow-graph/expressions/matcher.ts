@@ -1,56 +1,25 @@
 import { plural } from '@/lib/format';
+import { readPath, writePath, type RequestPath } from './path';
 import { parseConditions, writeCondition, type RequestCondition } from './request-conditions';
-import {
-  escapePattern,
-  exactly,
-  quote,
-  readPart,
-  splitClauses,
-  TOKENS,
-  unescapePattern,
-  unquote,
-  writeUnfinished,
-} from './syntax';
+import { exactly, quote, splitClauses, TOKENS, unquote } from './syntax';
 
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 
-export interface RequestMatch {
+export interface RequestMatch extends RequestPath {
   method: string;
-  /** Braces, such as {} or {id}, stand for any text within one segment. */
-  path: string;
   /** All of them must be true. */
   conditions: readonly RequestCondition[];
 }
 
 const { STRING } = TOKENS;
 const METHOD = new RegExp(`^request\\.method == (${STRING})$`);
-const UNFINISHED_PATH = new RegExp(`^request\\.path == (${TOKENS.UNFINISHED})$`);
-const PATH = new RegExp(String.raw`^request\.path(?: == (${STRING})|\.matches\((${STRING})\))$`);
-const VARIABLE = /\{[^{}/]*\}/g;
-const ANY_SEGMENT = '[^/]+';
 
-export function writeMatcher({ method, path, conditions }: RequestMatch): string {
+export function writeMatcher({ method, conditions, ...path }: RequestMatch): string {
   return [
     `request.method == ${quote(method)}`,
     writePath(path),
     ...conditions.map(writeCondition),
   ].join(' && ');
-}
-
-export function isPathComplete(path: string): boolean {
-  return path.startsWith('/');
-}
-
-function writePath(path: string): string {
-  if (!isPathComplete(path)) {
-    return `request.path == ${writeUnfinished(path)}`;
-  }
-  const literals = path.split(VARIABLE);
-  if (literals.length === 1) {
-    return `request.path == ${quote(path)}`;
-  }
-  // CEL's matches() looks for the pattern anywhere, so it is anchored to cover the whole path.
-  return `request.path.matches(${quote(`^${literals.map(escapePattern).join(ANY_SEGMENT)}$`)})`;
 }
 
 /** Returns null for an expression that the form cannot show. */
@@ -62,22 +31,7 @@ export function parseMatcher(source: string): RequestMatch | null {
   if (method === undefined || path === null || conditions === null) {
     return null;
   }
-  return exactly(source, { method: unquote(method), path, conditions }, writeMatcher);
-}
-
-/** The names of variables are not part of an expression, so they come back as {}. */
-function readPath(clause: string): string | null {
-  const unfinished = UNFINISHED_PATH.exec(clause)?.[1];
-  if (unfinished !== undefined) {
-    return readPart(unfinished);
-  }
-  const [, exact, pattern] = PATH.exec(clause) ?? [];
-  if (exact !== undefined) {
-    return unquote(exact);
-  }
-  return pattern === undefined
-    ? null
-    : unquote(pattern).slice(1, -1).split(ANY_SEGMENT).map(unescapePattern).join('{}');
+  return exactly(source, { method: unquote(method), ...path, conditions }, writeMatcher);
 }
 
 export interface RequestSummary {

@@ -39,10 +39,53 @@ describe('request form', () => {
     expect(onChange).toHaveBeenLastCalledWith('request.method == "PUT" && request.path == <"">');
     await user.type(screen.getByLabelText('Path'), 'a');
     expect(onChange).toHaveBeenLastCalledWith('request.method == "PUT" && request.path == <"a">');
-    expect(screen.getByText('Start with a slash')).toBeInTheDocument();
+    expect(screen.getByText('The path starts with a slash')).toBeInTheDocument();
     await user.clear(screen.getByLabelText('Path'));
     await user.type(screen.getByLabelText('Path'), '/a');
     expect(onChange).toHaveBeenLastCalledWith('request.method == "PUT" && request.path == "/a"');
+  });
+});
+
+describe('path of the request form', () => {
+  const setUp = (initial: string | null) => {
+    const onChange = vi.fn();
+    render(
+      <Holder<string | null> initial={initial} onChange={onChange}>
+        {(value, change) => <MatcherForm value={value} onChange={change} />}
+      </Holder>,
+    );
+    return { user: userEvent.setup(), onChange, path: screen.getByLabelText('Path') };
+  };
+  const ANY = 'request.method == "POST" && request.path.matches("^/orders/[^/]+/payment$")';
+
+  it('says what it understood', async () => {
+    const { user, onChange, path } = setUp(null);
+    expect(path).toHaveAccessibleDescription('Use {} for a part that changes');
+    await user.type(path, '/orders');
+    expect(path).toHaveAccessibleDescription(/^Only exactly this path fits/);
+    await user.type(path, '/:id/payment');
+    expect(path).toHaveValue('/orders/:id/payment');
+    expect(path).toHaveAccessibleDescription('Any value fits at :id, such as /orders/123/payment');
+    expect(onChange).toHaveBeenLastCalledWith(ANY);
+  });
+
+  it('refuses a part that stands for several', async () => {
+    const { user, path } = setUp(null);
+    await user.type(path, '/files/**');
+    expect(path).toBeInvalid();
+    expect(path).toHaveAccessibleDescription(/“\*\*” can stand for several parts/);
+  });
+
+  it('does not change a stored path by itself, and offers to correct it', async () => {
+    const { user, onChange, path } = setUp(
+      'request.method == "POST" && request.path == "/orders/:id/payment"',
+    );
+    expect(path).toHaveValue('/orders/:id/payment');
+    expect(path).toHaveAccessibleDescription(/Only a request with exactly “:id”/);
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Let any value fit' }));
+    expect(onChange).toHaveBeenLastCalledWith(ANY);
+    expect(path).toBeValid();
   });
 });
 

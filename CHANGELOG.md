@@ -15,6 +15,8 @@ The first release will be 1.0.0.
 - Each stage says whether it counts exactly once, which depends on where its run is kept. Client-side
   and server-side say what each makes certain, and server-side at the first stage says that anyone could fill
   the store with runs
+- The path of a request takes `:id`, `*`, `<id>` and `{id}` for a part that changes, and says what it understood. A
+  path that no real request fits is a problem, with a button that corrects it
 - A condition, group or path that is not finished is a problem until somebody finishes or removes it. It is never
   left out, and never replaced by what was there before
 - A stage on the canvas says what it checks and whether it finds its run by lookup. An empty time limit or
