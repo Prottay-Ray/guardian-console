@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+LINK = re.compile(r"""\[[^\]]*\]\(([^)\s]+)\)|(?:href|src|srcset)="([^"]+)\"""")
 HEADING = re.compile(r"^#+ +(.+)$", re.MULTILINE)
 CODE_BLOCK = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 
@@ -35,7 +35,7 @@ def main() -> int:
     problems = [
         f"{document}: {link} {problem}"
         for document in map(Path, listed.stdout.split())
-        for link in LINK.findall(text_of(document))
+        for link in map("".join, LINK.findall(text_of(document)))
         if not re.match(r"[a-z]+:", link) and (problem := problem_with(link, document))
     ]
     print("\n".join(problems) or "All links lead somewhere")
