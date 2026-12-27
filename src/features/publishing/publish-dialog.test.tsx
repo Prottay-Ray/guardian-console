@@ -145,6 +145,24 @@ describe('publishing a version', () => {
     expect(dialog().getByText(/Real users depend on Production/)).toBeInTheDocument();
   });
 
+  it('says that a version does the same as the one that runs', async () => {
+    current = flow({ accessLevel: 'MANAGER', settings: [setting()] });
+    server.use(get('/flows/3/versions/7', { version: flowVersion(), graph: bookingFlow() }));
+    openPage('/flows/3?tab=environments');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Change for Whole environment' }),
+    );
+    expect(dialog().queryByText(/does the same as/)).not.toBeInTheDocument();
+    await choose('Version', 'Version 2');
+    expect(
+      await dialog().findByText(
+        'Version 2 does the same as version 1, which runs there now. Publishing it changes nothing for requests.',
+      ),
+    ).toBeInTheDocument();
+    await pick(/^Enforce/);
+    expect(dialog().getByText(/Only the other changes above/)).toBeInTheDocument();
+  });
+
   it('leads an administrator to the service that is missing, before the next environment', async () => {
     const away = { settingId: 101, connectedInstances: 0, updatedInstances: 0 };
     server.use(

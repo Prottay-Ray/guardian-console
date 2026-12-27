@@ -17,6 +17,7 @@ import {
 import { tidyPositions, withVisiblePositions } from './layout';
 import { lookupSources, matchingStages } from './lookup';
 import {
+  sameBehavior,
   sameGraph,
   withIdentifier,
   withPolicy,
@@ -272,6 +273,15 @@ describe('sameGraph', () => {
       })),
     };
     expect(sameGraph(graph, stored)).toBe(true);
+  });
+
+  it('tells a stage that only moved from one that does something else', () => {
+    const graph = bookingFlow();
+    const moved = updateStage(graph, KEYS.create, (it) => ({ ...it, positionX: 999 }));
+    const other = updateStage(graph, KEYS.create, (it) => ({ ...it, ttlMs: 999 }));
+    expect(sameGraph(graph, moved)).toBe(false);
+    expect(sameBehavior(graph, moved)).toBe(true);
+    expect(sameBehavior(graph, other)).toBe(false);
   });
 
   it('notices that requests are shared', () => {

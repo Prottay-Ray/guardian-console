@@ -1,9 +1,12 @@
+import { useQueries } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Flow, FlowSetting, FlowVersion } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { useMustWait } from '@/components/use-must-wait';
+import { sameBehavior } from '@/features/flow-graph';
+import { versionQuery } from '@/features/flows';
 import { bringIntoView } from '@/lib/bring-into-view';
 import { KnownProblems, useKnownProblems, type KnownProblemsOfVersion } from './known-problems';
 import { PublishConflict } from './publish-conflict';
@@ -197,6 +200,7 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
   const effect = effectOnRequests(replaced ?? null, after, known.isBroken);
   return (
     <>
+      <SameAsNow publishing={publishing} />
       {effect && <Notice tone="warning">{effect}</Notice>}
       {replaced?.versionId !== version.id && (
         <p className="text-muted">
@@ -205,5 +209,30 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
         </p>
       )}
     </>
+  );
+}
+
+/** Somebody who publishes the same again has probably missed the change that they wanted to make. */
+function SameAsNow({ publishing }: { publishing: Publishing }) {
+  const { flow, replaced, version, changes } = publishing;
+  const isOther = version !== undefined && replaced?.enabled && replaced.versionId !== version.id;
+  const [planned, running] = useQueries({
+    queries: [version?.id ?? 0, replaced?.versionId ?? 0].map((id) => ({
+      ...versionQuery(flow.id, id),
+      enabled: isOther,
+    })),
+  });
+  if (!isOther || !planned?.data || !running?.data) {
+    return null;
+  }
+  return (
+    sameBehavior(planned.data.graph, running.data.graph) && (
+      <Notice tone="warning">
+        Version {version.version} does the same as version {replaced.version}, which runs there now.{' '}
+        {changes.length === 1
+          ? 'Publishing it changes nothing for requests.'
+          : 'Only the other changes above make a difference.'}
+      </Notice>
+    )
   );
 }

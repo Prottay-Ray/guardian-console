@@ -205,6 +205,18 @@ export function sameGraph(a: FlowGraph, b: FlowGraph): boolean {
   return a === b || canonical(a) === canonical(b);
 }
 
+/** Whether two graphs treat every request the same, wherever their stages are on the canvas. */
+export function sameBehavior(a: FlowGraph, b: FlowGraph): boolean {
+  return sameGraph(withoutPlaces(a), withoutPlaces(b));
+}
+
+function withoutPlaces(graph: FlowGraph): FlowGraph {
+  return {
+    ...graph,
+    stages: graph.stages.map((it) => ({ ...it, positionX: 0, positionY: 0 })),
+  };
+}
+
 function canonical(graph: FlowGraph): string {
   return JSON.stringify([
     graph.contextPropagationEnabled,
