@@ -4,7 +4,7 @@ import { BusyNotice } from '@/components/busy-notice';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Notice } from '@/components/ui/notice';
 import { useMustWait } from '@/components/use-must-wait';
-import { sameBehavior, sameGraph } from '@/features/flow-graph';
+import { sameBehavior } from '@/features/flow-graph';
 import { versionQuery, versionsQuery } from '@/features/flows';
 import { plural } from '@/lib/format';
 import { useEditorState } from '../editor-context';
@@ -58,9 +58,8 @@ function NothingChanged() {
   }
   return (
     <Notice tone="warning">
-      {sameGraph(graph, detail.data.graph)
-        ? `Nothing has changed since version ${before.version}.`
-        : `Since version ${before.version}, stages have only moved on the canvas. The flow does the same as before.`}
+      Nothing has changed since version {before.version}, except perhaps where the stages are on the
+      canvas.
     </Notice>
   );
 }

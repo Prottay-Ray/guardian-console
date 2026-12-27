@@ -34,15 +34,15 @@ async function finalize(graph: FlowGraph) {
 
 it('says that nothing has changed since the version before, and lets people go on', async () => {
   const dialog = await finalize(bookingFlow());
-  expect(await dialog.findByText('Nothing has changed since version 1.')).toBeInTheDocument();
+  expect(await dialog.findByText(/Nothing has changed since version 1/)).toBeInTheDocument();
   expect(dialog.getByRole('button', { name: 'Finalize' })).toBeEnabled();
 });
 
-it('says that stages have only moved', async () => {
+it('says so too when stages have only moved', async () => {
   const dialog = await finalize(
     updateStage(bookingFlow(), KEYS.create, (it) => ({ ...it, positionX: 999 })),
   );
-  expect(await dialog.findByText(/stages have only moved on the canvas/)).toBeInTheDocument();
+  expect(await dialog.findByText(/Nothing has changed since version 1/)).toBeInTheDocument();
 });
 
 it('says nothing when something has changed', async () => {
@@ -51,5 +51,5 @@ it('says nothing when something has changed', async () => {
   );
   // Long enough for the version before to arrive.
   await new Promise((resolve) => setTimeout(resolve, 100));
-  expect(dialog.queryByText(/since version|Since version/)).not.toBeInTheDocument();
+  expect(dialog.queryByText(/since version/)).not.toBeInTheDocument();
 });
