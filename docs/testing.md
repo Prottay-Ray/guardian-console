@@ -62,6 +62,10 @@ A version only starts once every connected instance has it. `SdkInstance` in
 start, the server listens for 90 seconds before any version starts. A test that waits for a start calls
 `untilVersionsStart` first, so only the first tests of a run take that long.
 
+When a test needs a second try on GitHub, its run keeps the trace of the first one in the report, so look there before you
+raise a limit. To see it on your computer, run the test in the image of Playwright as above, with `--cpuset-cpus=0,1 --cpus=1`,
+which is a little slower than GitHub, and with `--repeat-each=10 --retries=0`.
+
 Do not start containers during a run, because tests then run out of time. All three browsers take about 9 minutes with
 `pnpm exec playwright test --workers=5 --grep-invert "200 stages"`. Run `large-flow` alone afterwards, because it measures
 time.

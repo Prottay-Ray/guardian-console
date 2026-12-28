@@ -118,8 +118,9 @@ jobs:
       - name: Show what the server logged
         if: failure()
         run: docker compose --file e2e/server/compose.yaml logs server
+      # Also when a test passed at the second try, because only the trace of the first one says why.
       - name: Keep the report
-        if: failure()
+        if: ${{ !cancelled() && hashFiles('test-results/runs/**/trace.zip') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: report-${{ strategy.job-index }}
