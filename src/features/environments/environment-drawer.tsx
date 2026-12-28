@@ -63,7 +63,7 @@ function ProtectionSection({ environment }: { environment: Environment }) {
       <Failure
         error={change.error}
         flowsText={(count) =>
-          `${count === 1 ? 'A flow has' : `${count} flows have`} settings for audiences here, and a protected environment allows none. Remove these settings first.`
+          `${count === 1 ? 'A flow has' : `${count} flows have`} settings for audiences here, and a protected environment allows none. Remove these settings first. If one was just extended to the whole environment, wait until its version has started.`
         }
       />
       <ProtectionSwitch

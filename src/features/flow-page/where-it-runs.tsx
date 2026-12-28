@@ -9,6 +9,7 @@ import {
   ModeLabel,
   HealthState,
   isWaiting,
+  PartOfSetting,
   runningNow,
   settingsIn,
   SettingProblems,
@@ -107,9 +108,7 @@ function Setting({ flow, environment, setting }: SettingProps) {
           ) : (
             <span className="text-muted">Switched off</span>
           )}
-          {running.length > 1 && (
-            <span className="font-mono text-xs break-words">{audienceText(state)}</span>
-          )}
+          <PartOfSetting setting={setting} state={state} />
         </div>
       ))}
       {/* Only what is true now, at every stage and in every instance. */}

@@ -38,6 +38,25 @@ export function runningNow(setting: FlowSetting): PublicationState[] {
   );
 }
 
+/**
+ * Whether there is a version for everybody that the setting is for. While a setting for audiences is extended
+ * to the whole environment, only those audiences have one.
+ */
+export const runsForAll = (setting: FlowSetting) =>
+  setting.enabled &&
+  (!isWaiting(setting) || setting.start.newRuns.every((it) => it.versionId !== null));
+
+/** Whom a part of what runs now is for, or `null` when it is for everybody that the setting is for. */
+export function partText(
+  { start }: Pick<FlowSetting, 'start'>,
+  { audienceIds }: { audienceIds: readonly string[] },
+): string | null {
+  if (start.state !== 'WAITING' || start.newRuns.length < 2) {
+    return null;
+  }
+  return audienceIds.length === 0 ? 'everybody else' : audienceText({ audienceIds });
+}
+
 /** The environments where new runs use a version now. */
 export function environmentsUsing(
   flow: Flow,

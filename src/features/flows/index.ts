@@ -14,6 +14,7 @@ export {
   removeOpenSession,
   useOpenSessions,
 } from './open-sessions';
+export { PartOfSetting } from './part-of-setting';
 export { ProjectName } from './project-name';
 export {
   allFlowsQuery,
@@ -53,7 +54,9 @@ export {
   environmentsRunning,
   environmentsUsing,
   isWaiting,
+  partText,
   runningNow,
+  runsForAll,
   settingsIn,
   waitingFor,
 } from './settings';

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { publicationState, setting } from '@/test/records';
-import { versionStart, waits } from '@/test/start-records';
+import { isExtended, versionStart, waits } from '@/test/start-records';
 import { readiness, settingRollout } from '@/test/health-records';
-import { cancelText, lostText, missingText, startAnywayText } from './start-texts';
+import { cancelText, lostText, meanwhileText, missingText, startAnywayText } from './start-texts';
 
 const first = { versionId: 7, version: 1, enforcementMode: 'MONITOR' } as const;
 const waiting = setting({ versionId: 8, version: 2, start: waits(first) });
@@ -21,6 +21,12 @@ describe('what cancelling means', () => {
   ] as const)('says that it brings back %s', (_, shown, restores, text) => {
     expect(cancelText(shown, restores)).toMatch(text);
   });
+});
+
+it('names everybody else after the audiences that have a version', () => {
+  expect(meanwhileText(setting({ start: isExtended(first) }))).toBe(
+    'Until then, new runs use version 1 in Monitor (team-a) and no version (everybody else).',
+  );
 });
 
 it('promises no error only where nothing is blocked', () => {

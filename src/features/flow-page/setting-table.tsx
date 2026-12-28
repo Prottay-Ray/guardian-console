@@ -12,6 +12,7 @@ import {
   HealthState,
   isWaiting,
   ModeLabel,
+  PartOfSetting,
   runningNow,
   SettingProblems,
   WaitsMark,
@@ -157,7 +158,8 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
       <Td label="Version" className="@2xl:whitespace-nowrap">
         {before.map((state) => (
           <div key={`${state.versionId} ${state.audienceIds.join()}`} className="mb-1">
-            <VersionLink flow={flow} state={state} />
+            <VersionLink flow={flow} state={state} />{' '}
+            <PartOfSetting setting={setting} state={state} />
           </div>
         ))}
         <span className="flex flex-wrap items-center gap-x-2 @2xl:flex-nowrap">

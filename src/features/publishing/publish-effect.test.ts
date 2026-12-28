@@ -3,7 +3,7 @@ import type { PublicationState, SettingStart } from '@/api/types';
 import { FIRST_REQUEST_DELAY, FIRST_REQUEST_LATER } from '@/features/flows';
 import { stageActivity } from '@/test/health-records';
 import { ENVIRONMENTS, flow, publicationState, setting } from '@/test/records';
-import { versionStart, waits } from '@/test/start-records';
+import { isExtended, versionStart, waits } from '@/test/start-records';
 import { requestsFact } from './publish-facts';
 import { appliesNow, effectOnRequests } from './publish-plan';
 
@@ -35,9 +35,21 @@ it.each([
 it('knows that audiences without a setting of their own share the one for everybody', () => {
   const environment = ENVIRONMENTS[0];
   const everybody = setting({ environmentId: environment?.id ?? 0 });
-  const running = appliesNow(flow({ settings: [everybody] }), { environment, replaced: undefined });
-  expect(running).toMatchObject([{ versionId: everybody.versionId, enforcementMode: 'MONITOR' }]);
-  expect(appliesNow(flow({ settings: [] }), { environment, replaced: undefined })).toEqual([]);
+  const plan = { environment, replaced: undefined };
+  expect(appliesNow(flow({ settings: [everybody] }), plan, enforced)).toMatchObject({
+    versionId: everybody.versionId,
+    enforcementMode: 'MONITOR',
+  });
+  expect(appliesNow(flow({ settings: [] }), plan, enforced)).toBeNull();
+});
+
+it('thinks of those who have no version yet while a setting is extended to everybody', () => {
+  const blocked = { versionId: 7, version: 1, enforcementMode: 'ENFORCE' } as const;
+  const replaced = setting({ versionId: 8, version: 2, start: isExtended(blocked) });
+  const plan = { environment: ENVIRONMENTS[0], replaced };
+  // Blocking is new for everybody else, and the end of it for the audiences.
+  expect(appliesNow(flow(), plan, enforced)).toBeNull();
+  expect(appliesNow(flow(), plan, state({ enforcementMode: 'MONITOR' }))).toMatchObject(blocked);
 });
 
 it('never promises to block while something is known to not work', () => {

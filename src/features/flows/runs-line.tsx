@@ -2,7 +2,7 @@ import { Hourglass, TriangleAlert } from 'lucide-react';
 import type { FlowSetting } from '@/api/types';
 import { cn } from '@/lib/cn';
 import { ModeLabel } from './mode-label';
-import { isWaiting, runningNow } from './settings';
+import { isWaiting, runningNow, runsForAll } from './settings';
 
 /** The one word that lists need. A version that waits for seconds is no problem, so it stays quiet. */
 export function WaitsMark({
@@ -40,6 +40,9 @@ export function RunsLine({ setting }: { setting: FlowSetting }) {
           <ModeLabel mode={state.enforcementMode} />
         </span>
       ))}
+      {now.length > 0 && !runsForAll(setting) && (
+        <span className="text-xs text-muted">for some audiences</span>
+      )}
       {now.length > 0 && (
         <span className="text-muted">
           <span aria-hidden>→</span>

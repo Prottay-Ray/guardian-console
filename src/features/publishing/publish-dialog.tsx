@@ -6,7 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { useMustWait } from '@/components/use-must-wait';
 import { sameBehavior } from '@/features/flow-graph';
-import { isWaiting, runningNow, versionQuery } from '@/features/flows';
+import { isWaiting, runningNow, runsForAll, versionQuery } from '@/features/flows';
 import { bringIntoView } from '@/lib/bring-into-view';
 import { KnownProblems, useKnownProblems, type KnownProblemsOfVersion } from './known-problems';
 import { PublishConflict } from './publish-conflict';
@@ -200,9 +200,7 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
   if (!after || !version) {
     return null;
   }
-  const running = appliesNow(publishing.flow, publishing);
-  // Where audiences differ, the one that is blocked already would notice least.
-  const before = running.find((it) => it.enforcementMode !== 'ENFORCE') ?? running[0] ?? null;
+  const before = appliesNow(publishing.flow, publishing, after);
   const effect = effectOnRequests(before, after, known.isBroken);
   return (
     <>
@@ -227,7 +225,9 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
 /** Somebody who publishes the same again has probably missed the change that they wanted to make. */
 function SameAsNow({ publishing }: { publishing: Publishing }) {
   const { flow, replaced, version, changes } = publishing;
-  const now = replaced && runningNow(replaced)[0];
+  const states = replaced && runsForAll(replaced) ? runningNow(replaced) : [];
+  // Where audiences differ, it would not be true for all of them.
+  const now = states.length === 1 ? states[0] : undefined;
   // A query without a clear "no" asks, so this is never undefined.
   const isOther = version !== undefined && now !== undefined && now.versionId !== version.id;
   const [planned, running] = useQueries({

@@ -83,7 +83,9 @@ it('names the flows whose settings for audiences stand in the way of protecting'
   await userEvent.click(screen.getByRole('button', { name: 'Staging' }));
   const drawer = within(await screen.findByRole('dialog', { name: 'Staging' }));
   await userEvent.click(drawer.getByRole('switch', { name: 'Protect it like Production' }));
-  expect(await drawer.findByText(/^A flow has settings for audiences here/)).toBeInTheDocument();
+  expect(await drawer.findByText(/^A flow has settings for audiences here/)).toHaveTextContent(
+    'Remove these settings first. If one was just extended to the whole environment, wait until its version has started.',
+  );
   expect(drawer.getByRole('link', { name: 'Booking checkout' })).toBeInTheDocument();
   expect(drawer.getByRole('switch')).not.toBeChecked();
 });

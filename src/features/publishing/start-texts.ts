@@ -6,7 +6,7 @@ import type {
   ServiceReadiness,
   SettingRollout,
 } from '@/api/types';
-import { audienceText, listed, MODE_LABELS, runningNow } from '@/features/flows';
+import { listed, MODE_LABELS, partText, runningNow } from '@/features/flows';
 import { plural } from '@/lib/format';
 import { inWords, known, textFor } from '@/lib/known';
 
@@ -80,13 +80,17 @@ export function meanwhileText(setting: FlowSetting): string {
   if (now.length === 0) {
     return 'Until then, the flow does not run, so nothing is checked.';
   }
-  const { newRuns } = setting.start;
+  // The server names everybody else first, and their name only makes sense after the others.
+  const newRuns = setting.start.newRuns.toSorted(
+    (a, b) => Number(a.audienceIds.length === 0) - Number(b.audienceIds.length === 0),
+  );
   const parts = newRuns.map((it) => {
     const state =
       it.version === null || it.enforcementMode === null
         ? 'no version'
         : inMode({ version: it.version, enforcementMode: it.enforcementMode });
-    return newRuns.length > 1 ? `${state} (${audienceText(it)})` : state;
+    const part = partText(setting, it);
+    return part ? `${state} (${part})` : state;
   });
   return `Until then, new runs use ${listed(parts, 10)}.`;
 }

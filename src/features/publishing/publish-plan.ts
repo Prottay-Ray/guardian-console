@@ -7,7 +7,7 @@ import type {
   FlowVersion,
   PublicationState,
 } from '@/api/types';
-import { audienceText, MODE_LABELS, runningNow, settingsIn } from '@/features/flows';
+import { audienceText, MODE_LABELS, runningNow, runsForAll, settingsIn } from '@/features/flows';
 import { textFor } from '@/lib/known';
 
 export function canPublishTo(flow: Flow, environment: Environment): boolean {
@@ -110,14 +110,22 @@ function settingToReplace(
   return settings.find((setting) => key(setting.audienceIds) === key(audienceIds));
 }
 
-/** What applies now to those whom publishing is about. Audiences without their own setting share the common one. */
+/**
+ * What applies now to those whom publishing is about. Audiences without their own setting share the common one.
+ * Where audiences differ, it is the state of those who notice the change most.
+ */
 export function appliesNow(
   flow: Flow,
   { environment, replaced }: Pick<ReturnType<typeof planPublish>, 'environment' | 'replaced'>,
-): PublicationState[] {
+  after: PublicationState,
+): PublicationState | null {
   const setting =
     replaced ?? settingsIn(flow, environment?.id ?? 0).find((it) => it.audienceIds.length === 0);
-  return setting ? runningNow(setting) : [];
+  if (!setting || (isBlocking(after) && !runsForAll(setting))) {
+    return null;
+  }
+  const running = runningNow(setting);
+  return running.find((it) => !isBlocking(it)) ?? running[0] ?? null;
 }
 
 /** The settings that already cover these audiences, or the whole environment without any. */

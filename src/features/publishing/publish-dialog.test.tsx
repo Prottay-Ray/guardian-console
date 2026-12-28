@@ -7,7 +7,7 @@ import { background, get, openPage, page } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
 import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
 import { flow, flowVersion, setting, user } from '@/test/records';
-import { versionStart, waits } from '@/test/start-records';
+import { isExtended, versionStart, waits } from '@/test/start-records';
 import { api, problem, serverBusy, startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -145,6 +145,20 @@ describe('publishing a version', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue with Production' }));
     expect(dialog().queryByRole('radio', { name: /audiences/ })).not.toBeInTheDocument();
     expect(dialog().getByText(/Real users depend on Production/)).toBeInTheDocument();
+  });
+
+  it('does not call it the same while the running one is only for some audiences', async () => {
+    const first = { versionId: 7, version: 1, enforcementMode: 'MONITOR' } as const;
+    const extended = setting({ versionId: 8, version: 2, start: isExtended(first) });
+    current = flow({ accessLevel: 'MANAGER', settings: [extended] });
+    server.use(get('/flows/3/versions/:id', { version: flowVersion(), graph: bookingFlow() }));
+    openPage('/flows/3?tab=environments');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Change for Whole environment' }),
+    );
+    await choose('Version', 'Version 1');
+    expect(dialog().getByText(/still waits there/)).toBeInTheDocument();
+    expect(dialog().queryByText(/does the same as/)).not.toBeInTheDocument();
   });
 
   it('says that a version does the same as the one that runs', async () => {
