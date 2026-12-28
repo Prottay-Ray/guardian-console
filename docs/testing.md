@@ -91,12 +91,11 @@ port 8180. Its tests run alone too:
 
 Add `--file e2e/server/sso.yaml` after the first file to remove that one.
 
-While guardian-server is private, the workflow needs a token that can read its contents, as the secret
-`GUARDIAN_SERVER_TOKEN`. Without one it says that it skipped the tests, and `all end-to-end tests` is skipped too
-and not green. A release goes on without them, but its summary begins with a warning that they did not run. So run
-them on your computer before you release. Do not add the secret when this
-repository is public and the server is not, because everybody could then get the built server from the
-cache of the workflow.
+guardian-server is public, so the workflow reads it with its own token and needs no secret. If GitHub ever hides the
+server from it, the workflow says that it skipped the tests, and `all end-to-end tests` is skipped too and not green. A
+release goes on without them, but its summary begins with a warning that they did not run. So run them on your computer
+before you release. The secret `GUARDIAN_SERVER_TOKEN` is only for private copies of both repositories. Never add it to a
+public one for a private server, because everybody could then get the built server from the cache of the workflow.
 
 ## Browsers
 

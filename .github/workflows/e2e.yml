@@ -43,7 +43,7 @@ jobs:
         id: access
         run: ./e2e/server/access.sh
         env:
-          # The token of the workflow is enough once the server is public.
+          # The token of the workflow is enough, because the server is public. A private copy needs the secret.
           GH_TOKEN: ${{ secrets.GUARDIAN_SERVER_TOKEN || github.token }}
           HAS_OWN_TOKEN: ${{ secrets.GUARDIAN_SERVER_TOKEN != '' }}
       - name: Read which commit of the server to use

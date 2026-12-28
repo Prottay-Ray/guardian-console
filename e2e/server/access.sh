@@ -12,7 +12,7 @@ status="$(head -n 1 <<<"$answer" | cut -d ' ' -f 2)"
 if [[ "$status" == 200 ]]; then
   echo "available=true" >>"${GITHUB_OUTPUT:-/dev/stdout}"
 elif [[ "$status" == 404 && "${HAS_OWN_TOKEN:-false}" != true ]]; then
-  reason="Skipped: $repository is private, and there is no token to read it. Add one with read access to its contents as the secret GUARDIAN_SERVER_TOKEN. Once the repository is public, no token is needed."
+  reason="Skipped: GitHub does not show $repository to this workflow. It needs no token while that repository is public. For a private one, add a token with read access to its contents as the secret GUARDIAN_SERVER_TOKEN."
   echo "available=false" >>"${GITHUB_OUTPUT:-/dev/stdout}"
   echo "::notice title=End-to-end tests were skipped::$reason"
   echo "$reason" >>"${GITHUB_STEP_SUMMARY:-/dev/null}"

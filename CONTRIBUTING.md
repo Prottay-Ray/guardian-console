@@ -152,7 +152,7 @@ that no longer fits.
 | Every Monday                          | Known vulnerabilities, and code scanning                   | Nothing   |
 | Tag such as `v1.2.3` or `v1.2.3-rc.1` | All checks, then the release                               | Yes       |
 
-Code scanning skips itself while the repository is private. A new job in [ci.yml](.github/workflows/ci.yml) also goes into
+Code scanning skips itself only in a private copy of the repository. A new job in [ci.yml](.github/workflows/ci.yml) also goes into
 the `needs` of `all checks`, because the rules for `main` ask only for that one.
 
 ## Release
@@ -177,7 +177,6 @@ guardian-server has the same two files. `.github/release_notes.py` comes from gu
 pnpm format && pnpm typecheck && pnpm lint && pnpm boundaries && pnpm test
 ```
 
-Run `pnpm test:e2e` too when you change a journey. [docs/testing.md](docs/testing.md) says what it needs. CI runs it as well, but
-skips it while it cannot read the server.
+Run `pnpm test:e2e` too when you change a journey. [docs/testing.md](docs/testing.md) says what it needs. CI runs it as well.
 
 When you change a decision that `docs/design.md` describes, change the document in the same commit.
