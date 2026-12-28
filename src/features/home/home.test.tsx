@@ -90,6 +90,8 @@ describe('the first steps', () => {
     expect(list.getByRole('link', { name: 'Open the service' })).toBeInTheDocument();
     expect(list.getByRole('button', { name: 'New flow' })).toBeInTheDocument();
     expect(doneCount()).toBe(1);
+    await userEvent.click(list.getByRole('button', { name: 'Import' }));
+    expect(screen.getByRole('dialog', { name: /Import/ })).toBeVisible();
   });
 
   it('end with publishing the flow', async () => {

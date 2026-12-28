@@ -6,7 +6,15 @@ import type { Flow, FlowSetting, ServiceRollout } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/ui/page';
 import { TextButton } from '@/components/ui/text-link';
-import { flowsQuery, isFault, NewFlowDialog, rolloutQuery, UnsavedFlows } from '@/features/flows';
+import {
+  flowsQuery,
+  isFault,
+  NewFlowButtons,
+  NewFlowDialogs,
+  rolloutQuery,
+  UnsavedFlows,
+  type NewFlowWay,
+} from '@/features/flows';
 import { AddServiceDialog, connectionsQuery, servicesQuery } from '@/features/services';
 import { cn } from '@/lib/cn';
 import { safeStorage } from '@/lib/storage';
@@ -122,7 +130,7 @@ interface StepsProps {
 }
 
 function Steps({ serviceIds, flow, waitingFor, isBroken, onHide }: StepsProps) {
-  const [dialog, setDialog] = useState<'service' | 'flow' | null>(null);
+  const [dialog, setDialog] = useState<'service' | NewFlowWay | null>(null);
   const isPublished = (flow?.settings.length ?? 0) > 0;
   const firstService = waitingFor?.serviceId ?? serviceIds[0];
   const wasSeen = useQueries({ queries: serviceIds.map(connectionsQuery) }).some((it) =>
@@ -171,9 +179,7 @@ function Steps({ serviceIds, flow, waitingFor, isBroken, onHide }: StepsProps) {
           </Button>
         ) : (
           firstService !== undefined && (
-            <Button {...look} onClick={() => setDialog('flow')}>
-              New flow
-            </Button>
+            <NewFlowButtons isMain={look.variant === 'primary'} onChoose={setDialog} />
           )
         ),
     },
@@ -219,8 +225,11 @@ function Steps({ serviceIds, flow, waitingFor, isBroken, onHide }: StepsProps) {
           <Step key={step.title} {...step} isNext={step === next} />
         ))}
       </ol>
-      {dialog === 'service' && <AddServiceDialog onClose={() => setDialog(null)} />}
-      {dialog === 'flow' && <NewFlowDialog onClose={() => setDialog(null)} />}
+      {dialog === 'service' ? (
+        <AddServiceDialog onClose={() => setDialog(null)} />
+      ) : (
+        <NewFlowDialogs way={dialog} projectId={undefined} onClose={() => setDialog(null)} />
+      )}
     </Panel>
   );
 }

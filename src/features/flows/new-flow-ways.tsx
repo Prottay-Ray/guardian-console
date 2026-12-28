@@ -6,13 +6,19 @@ import { NewFlowDialog } from './new-flow-dialog';
 /** A flow is built from nothing, or comes from a file. */
 export type NewFlowWay = 'build' | 'import';
 
-export function NewFlowButtons({ onChoose }: { onChoose: (way: NewFlowWay) => void }) {
+interface NewFlowButtonsProps {
+  onChoose: (way: NewFlowWay) => void;
+  /** False where something else has to be done first. */
+  isMain?: boolean;
+}
+
+export function NewFlowButtons({ onChoose, isMain = true }: NewFlowButtonsProps) {
   return (
     <div className="flex flex-wrap gap-2">
       <Button onClick={() => onChoose('import')}>
         <FileUp aria-hidden /> Import
       </Button>
-      <Button variant="primary" onClick={() => onChoose('build')}>
+      <Button {...(isMain && { variant: 'primary' })} onClick={() => onChoose('build')}>
         <Plus aria-hidden /> New flow
       </Button>
     </div>
