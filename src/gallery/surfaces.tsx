@@ -38,6 +38,9 @@ function Notices() {
       <Notice tone="warning" action={<Button size="sm">Clear storage settings</Button>}>
         This stage still has storage settings from before.
       </Notice>
+      <Notice isLow action={<Button size="sm">Continue editing</Button>}>
+        Booking has not been saved as a draft yet.
+      </Notice>
       <Notice tone="danger">The draft could not be saved.</Notice>
     </>
   );

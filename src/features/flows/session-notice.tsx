@@ -18,6 +18,7 @@ export function SessionNotice({ session, flowName, openLabel, children }: Sessio
   return (
     <Notice
       tone={session.stale ? 'warning' : 'info'}
+      isLow
       action={
         <>
           <Button size="sm" asChild>
