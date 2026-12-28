@@ -1,19 +1,24 @@
-import { expect, test } from '@playwright/test';
-import { TestApi, unique } from './support/api';
+import { expect, test, type Page } from '@playwright/test';
+import { flowFor, TestApi, unique } from './support/api';
 import { Builder } from './support/builder';
 
+/*
+ * The whole life of a flow, in two parts. As one it was close to its limit, because a browser without
+ * graphics hardware takes long to paint the canvas after each click.
+ */
+
 test(
-  'builds, publishes, changes and restores a booking flow',
+  'builds a booking flow and publishes it up to Production',
   { tag: '@every-browser' },
   async ({ page }) => {
-    // The whole life of a flow, which takes the other browsers longer than Chrome.
+    // Five stages with all their settings, which takes the other browsers longer than Chrome.
     test.slow();
     const api = new TestApi(page);
     const bookings = await api.createService(unique('bookings'));
     const payments = await api.createService(unique('payments'));
     const flowName = unique('Booking checkout');
     const builder = new Builder(page);
-    const dialog = page.getByRole('dialog');
+    const { dialog, press, settingsIn, openFlow, finalize } = screens(page, flowName);
 
     await test.step('build five stages from an empty canvas', async () => {
       // The filter also chooses the project of the new flow.
@@ -111,6 +116,27 @@ test(
         await expect(settingsIn(environment)).toHaveText(/Version 1.*Monitor/);
       }
     });
+  },
+);
+
+test(
+  'changes a booking flow, goes back to its first version and switches it off',
+  { tag: '@every-browser' },
+  async ({ page }) => {
+    test.slow();
+    const api = new TestApi(page);
+    const service = await api.createService(unique('bookings'));
+    const flowName = unique('Booking checkout');
+    const builder = new Builder(page);
+    const { dialog, press, settingsIn, openFlow, finalize, publishToProduction } = screens(
+      page,
+      flowName,
+    );
+    const version = await api.createFinalized(flowName, flowFor(service.id));
+    for (const environment of ['Development', 'Staging', 'Production'] as const) {
+      await api.publish(version, environment);
+    }
+    await page.goto(`/flows/${version.flowId}`);
 
     await test.step('change a time limit, and enforce that in Production', async () => {
       await page.getByRole('button', { name: 'New version' }).click();
@@ -161,44 +187,50 @@ test(
         /Version 1.*Monitor.*Version 2.*Enforce/,
       );
     });
-
-    function press(name: string): Promise<void> {
-      return dialog.getByRole('button', { name }).click();
-    }
-
-    function settingsIn(environment: string) {
-      return page
-        .getByRole('table', { name: `Settings in ${environment}` })
-        .getByRole('row')
-        .filter({ hasText: 'Whole environment' });
-    }
-
-    async function openFlow(): Promise<void> {
-      await page.getByRole('main').getByRole('link', { name: flowName }).first().click();
-      await expect(page.getByRole('heading', { level: 1, name: flowName })).toBeVisible();
-      await page.getByRole('tab', { name: 'Environments' }).click();
-    }
-
-    async function finalize(version: number): Promise<void> {
-      await page.getByRole('button', { name: 'Finalize' }).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click();
-      await expect(
-        page.getByRole('heading', { name: new RegExp(`Version ${version}`) }),
-      ).toBeVisible();
-    }
-
-    async function publishToProduction(version: string, mode: RegExp, comment: string) {
-      await page.getByRole('button', { name: 'Publish to Production' }).click();
-      await dialog.getByRole('combobox', { name: 'Version' }).click();
-      await page.getByRole('option', { name: version }).click();
-      await dialog.getByRole('radio', { name: mode }).check();
-      await dialog.getByRole('textbox', { name: /Comment/ }).fill(comment);
-      await press('Review changes');
-      await expect(dialog.getByText('Version 1', { exact: true })).toBeVisible();
-      await expect(dialog.getByText('Version 2', { exact: true })).toBeVisible();
-      await press('Publish to Production');
-      await press('Done');
-      await expect(dialog).toBeHidden();
-    }
   },
 );
+
+/** What both parts do on the pages of the flow. */
+function screens(page: Page, flowName: string) {
+  const dialog = page.getByRole('dialog');
+  function press(name: string): Promise<void> {
+    return dialog.getByRole('button', { name }).click();
+  }
+
+  function settingsIn(environment: string) {
+    return page
+      .getByRole('table', { name: `Settings in ${environment}` })
+      .getByRole('row')
+      .filter({ hasText: 'Whole environment' });
+  }
+
+  async function openFlow(): Promise<void> {
+    await page.getByRole('main').getByRole('link', { name: flowName }).first().click();
+    await expect(page.getByRole('heading', { level: 1, name: flowName })).toBeVisible();
+    await page.getByRole('tab', { name: 'Environments' }).click();
+  }
+
+  async function finalize(version: number): Promise<void> {
+    await page.getByRole('button', { name: 'Finalize' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click();
+    await expect(
+      page.getByRole('heading', { name: new RegExp(`Version ${version}`) }),
+    ).toBeVisible();
+  }
+
+  async function publishToProduction(version: string, mode: RegExp, comment: string) {
+    await page.getByRole('button', { name: 'Publish to Production' }).click();
+    await dialog.getByRole('combobox', { name: 'Version' }).click();
+    await page.getByRole('option', { name: version }).click();
+    await dialog.getByRole('radio', { name: mode }).check();
+    await dialog.getByRole('textbox', { name: /Comment/ }).fill(comment);
+    await press('Review changes');
+    await expect(dialog.getByText('Version 1', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Version 2', { exact: true })).toBeVisible();
+    await press('Publish to Production');
+    await press('Done');
+    await expect(dialog).toBeHidden();
+  }
+
+  return { dialog, press, settingsIn, openFlow, finalize, publishToProduction };
+}
