@@ -92,7 +92,7 @@ function ProjectTable({ projects }: { projects: Project[] }) {
           <Th>Your access</Th>
           <Th>Flows</Th>
           <Th>Services</Th>
-          <Th>People</Th>
+          <Th>People added</Th>
           <Th>Last activity</Th>
         </>
       }
@@ -118,7 +118,7 @@ function ProjectTable({ projects }: { projects: Project[] }) {
           <Td label="Services" className="tabular-nums">
             {project.serviceCount}
           </Td>
-          <Td label="People" className="tabular-nums">
+          <Td label="People added" className="tabular-nums">
             {project.memberCount}
           </Td>
           <Td label="Last activity" className="text-muted @2xl:whitespace-nowrap">
