@@ -63,6 +63,16 @@ Do not start containers during a run, because tests then run out of time. All th
 `pnpm exec playwright test --workers=5 --grep-invert "200 stages"`. Run `large-flow` alone afterwards, because it measures
 time.
 
+CI tests the built console with `pnpm preview:e2e`, which is what users get. React needs many times longer for each key
+during development, and on the small computers of GitHub the tests then ran out of time. To do the same on your computer,
+run `pnpm preview:e2e --port 3000` instead of `pnpm dev`.
+
+[large-flow.spec.ts](../e2e/large-flow.spec.ts) compares a flow of 200 stages in a project with 200 services with one of 5
+stages and one service, on the same computer. It proves that a frame never takes much longer than there, and in Chrome
+also how much more the page computes, which other programs do not disturb. It does not prove how fast a slow laptop is.
+Measured by hand in December 2026 with the built console and Chrome slowed down 6 times, a key was on screen after 64 ms,
+and dragging missed no frame.
+
 `docker compose --file e2e/server/compose.yaml --env-file e2e/server/.env down --volumes` removes it.
 
 `./e2e/server/start.sh sso` starts the server with single sign-on instead, and a Keycloak beside it on

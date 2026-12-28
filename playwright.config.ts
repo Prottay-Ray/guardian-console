@@ -37,8 +37,10 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'pnpm dev',
+    // CI tests what users get. React is many times slower during development, and its computers are slow.
+    command: isCi ? 'pnpm preview:e2e' : 'pnpm dev',
     url: baseURL,
+    timeout: 120_000,
     reuseExistingServer: true,
   },
   projects: [

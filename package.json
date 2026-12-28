@@ -19,6 +19,7 @@
     "boundaries": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "preview:e2e": "vite build --mode e2e && vite preview",
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:others": "playwright test --project=firefox --project=webkit",
     "api:generate": "openapi-typescript openapi/guardian-server.json -o src/api/schema.gen.ts"

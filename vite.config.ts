@@ -16,6 +16,10 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: { port: 3000, strictPort: true, proxy },
     preview: { port: 3000, strictPort: true, proxy },
+    // The end-to-end tests also look at the gallery, which nobody else gets.
+    ...(mode === 'e2e' && {
+      build: { rolldownOptions: { input: ['index.html', 'gallery.html'] } },
+    }),
     test: {
       environment: 'jsdom',
       include: ['src/**/*.test.{ts,tsx}'],
