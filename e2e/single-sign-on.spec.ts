@@ -60,6 +60,13 @@ test('somebody new signs in with the provider and lands where they wanted to go'
   await expect(theirs).toHaveURL('/account?from=email');
   await expect(theirs.getByText('You sign in with Keycloak.')).toBeVisible();
   await expect(theirs.getByRole('button', { name: 'Change password' })).toBeHidden();
+
+  // The provider now decides about the address, so an administrator cannot change it here.
+  await page.goto('/users');
+  await page.getByRole('row').filter({ hasText: person.email }).getByRole('button').click();
+  const drawer = page.getByRole('dialog', { name: person.name });
+  await expect(drawer.getByText(/linked to Keycloak, so change the address there/)).toBeVisible();
+  await expect(drawer.getByLabel('Email')).toHaveCount(0);
 });
 
 test('somebody without an account learns what to do', async ({ browser }) => {

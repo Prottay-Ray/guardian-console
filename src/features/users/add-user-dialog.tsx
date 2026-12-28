@@ -7,7 +7,6 @@ import { usersApi } from '@/api/endpoints';
 import type { InvitedUser } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
 import { useSignInOptions } from '@/features/auth';
@@ -15,22 +14,22 @@ import { showFieldErrors } from '@/lib/form-errors';
 import { PasswordLinkSection } from './password-link';
 import { ProviderSection } from './provider-section';
 import { usersQuery } from './queries';
-import { AccessFields, NameField } from './user-fields';
-import { accessOf, isRoleManaged, newUserSchema, type NewUserValues } from './user-form';
+import { AccessFields, EmailField, NameField } from './user-fields';
+import { accessOf, isRoleManaged, userSchema, type UserValues } from './user-form';
 
 export function AddUserDialog({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const [added, setAdded] = useState<InvitedUser | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const form = useForm<NewUserValues, unknown, NewUserValues>({
-    resolver: zodResolver(newUserSchema),
+  const form = useForm<UserValues, unknown, UserValues>({
+    resolver: zodResolver(userSchema),
     defaultValues: { displayName: '', email: '', role: 'MEMBER', emergency: false },
   });
   const role = useWatch({ control: form.control, name: 'role' });
   const options = useSignInOptions();
   const provider = options?.ssoName;
   const create = useMutation({
-    mutationFn: ({ displayName, email, ...access }: NewUserValues) =>
+    mutationFn: ({ displayName, email, ...access }: UserValues) =>
       usersApi.create({
         displayName,
         email,
@@ -105,19 +104,17 @@ export function AddUserDialog({ onClose }: { onClose: () => void }) {
           registration={form.register('displayName')}
           error={errors.displayName?.message}
         />
-        <Field
-          label="Email"
+        <EmailField
+          registration={form.register('email')}
+          error={errors.email?.message}
           hint={
             provider
-              ? `The same as in ${provider}. Nobody can change it later.`
-              : 'Nobody can change the address later, so check it well.'
+              ? `The same as in ${provider}.`
+              : options?.emailEnabled
+                ? 'Guardian sends the link for the password there, so check it well.'
+                : undefined
           }
-          error={errors.email?.message}
-        >
-          {(control) => (
-            <Input {...control} type="email" autoComplete="off" {...form.register('email')} />
-          )}
-        </Field>
+        />
         <AccessFields
           role={role}
           roleField={form.register('role')}

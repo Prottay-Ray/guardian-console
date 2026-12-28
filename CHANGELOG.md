@@ -95,6 +95,7 @@ The first release will be 1.0.0.
 - Coding agents that sign in with the browser. A page says what a program asks for and where the access goes,
   and the person decides what it can do
 - Password links by email when the server can send them
+- Administrators can change the email address of an account, and see before saving what that ends
 - Single sign-on. A sensitive change is confirmed in a second tab, so nothing that was entered is lost.
   An emergency account keeps its password for the day the identity provider is down
 - A page that explains an outage to people who sign in with single sign-on, and lets them try again

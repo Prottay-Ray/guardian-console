@@ -11,19 +11,25 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
-import { signInOptionsQuery, useMe, useSignInOptions } from '@/features/auth';
+import { signInOptionsQuery, useMe, useProviderName, useSignInOptions } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
 import { formatDateTime } from '@/lib/format';
 import { PasswordLinkSection } from './password-link';
 import { usersQuery } from './queries';
 import { ProviderSection } from './provider-section';
-import { AccessFields, NameField } from './user-fields';
-import { accessOf, userSchema, type UserValues } from './user-form';
+import { NewAddressDialog } from './new-address-dialog';
+import { SignOutNotice } from './sign-out-notice';
+import { AccessFields, EmailField, NameField, ProviderEmail } from './user-fields';
+import { accessOf, schemaFor, type UserValues } from './user-form';
 
 function changesOf(user: User, values: UserValues): UserChanges {
   const changes: UserChanges = {};
   if (values.displayName !== user.displayName) {
     changes.displayName = values.displayName;
+  }
+  // Somebody can sign in with the provider for the first time while the page is open.
+  if (!user.linked && values.email !== user.email) {
+    changes.email = values.email;
   }
   const { role, emergency } = accessOf(values);
   if (role !== user.role) {
@@ -36,8 +42,8 @@ function changesOf(user: User, values: UserValues): UserChanges {
 }
 
 /** The server then ends all sessions of the user. Only becoming an emergency account keeps them. */
-function endsSessions({ role, status, emergency }: UserChanges): boolean {
-  return role !== undefined || status !== undefined || emergency === false;
+function endsSessions({ email, role, status, emergency }: UserChanges): boolean {
+  return email !== undefined || role !== undefined || status !== undefined || emergency === false;
 }
 
 export function UserDrawer({ user, onClose }: { user: User; onClose: () => void }) {
@@ -45,10 +51,18 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
   const isSelf = me.id === user.id;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const provider = useProviderName();
+  const usesPassword = useUsesPassword(user);
   const [failure, setFailure] = useState<string | null>(null);
+  const [needsLink, setNeedsLink] = useState<User | null>(null);
   const form = useForm<UserValues, unknown, UserValues>({
-    resolver: zodResolver(userSchema),
-    values: { displayName: user.displayName, role: user.role, emergency: user.emergency },
+    resolver: zodResolver(schemaFor(user)),
+    values: {
+      displayName: user.displayName,
+      email: user.email,
+      role: user.role,
+      emergency: user.emergency,
+    },
   });
   const update = useMutation({
     mutationFn: (changes: UserChanges) => usersApi.update(user.id, changes),
@@ -75,13 +89,19 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
       if (isSelf) {
         queryClient.setQueryData(['me'], saved);
       }
-      toast.success(`${saved.displayName} saved`);
+      if (changes.email !== undefined && saved.status === 'INVITED' && usesPassword) {
+        setNeedsLink(saved);
+      } else {
+        toast.success(`${saved.displayName} saved`);
+      }
     },
   });
-  const { isDirty } = form.formState;
   const values = useWatch({ control: form.control }) as UserValues;
   const draft = changesOf(user, values);
   const isInactive = user.status === 'INACTIVE';
+  if (needsLink) {
+    return <NewAddressDialog key="new-address" user={needsLink} onClose={onClose} />;
+  }
   return (
     <Dialog
       open
@@ -104,10 +124,15 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
           registration={form.register('displayName')}
           error={form.formState.errors.displayName?.message}
         />
-        <div className="flex flex-col gap-1">
-          <span className="font-medium">Email</span>
-          <span className="break-all">{user.email}</span>
-        </div>
+        {user.linked ? (
+          <ProviderEmail email={user.email} />
+        ) : (
+          <EmailField
+            registration={form.register('email')}
+            error={form.formState.errors.email?.message}
+            hint={usesPassword ? undefined : `The same as in ${provider}.`}
+          />
+        )}
         <AccessFields
           user={user}
           role={values.role}
@@ -115,17 +140,18 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
           emergencyField={form.register('emergency')}
         />
         {endsSessions(draft) && (
-          <Notice tone={isSelf ? 'warning' : 'info'}>
-            {isSelf
-              ? 'This signs you out everywhere. You then sign in again.'
-              : `This signs ${user.displayName} out everywhere.`}
-          </Notice>
+          <SignOutNotice
+            user={user}
+            isSelf={isSelf}
+            hasNewAddress={draft.email !== undefined}
+            usesPassword={usesPassword}
+          />
         )}
         <Button
           type="submit"
           variant="primary"
           className="self-start"
-          disabled={!isDirty}
+          disabled={Object.keys(draft).length === 0}
           pending={update.isPending && update.variables.status === undefined}
         >
           Save changes
@@ -163,15 +189,20 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
   );
 }
 
-function SignInSection({ user }: { user: User }) {
+// With single sign-on, only emergency accounts get a link for a password.
+function useUsesPassword({ emergency }: User): boolean {
   const hasProvider = Boolean(useSignInOptions()?.ssoName);
-  return hasProvider && !user.emergency ? (
-    <Section title="Sign-in">
-      <ProviderSection user={user} />
+  return emergency || !hasProvider;
+}
+
+function SignInSection({ user }: { user: User }) {
+  return useUsesPassword(user) ? (
+    <Section title="Password">
+      <PasswordLinkSection key={`${user.status} ${user.email}`} user={user} />
     </Section>
   ) : (
-    <Section title="Password">
-      <PasswordLinkSection key={user.status} user={user} />
+    <Section title="Sign-in">
+      <ProviderSection user={user} />
     </Section>
   );
 }

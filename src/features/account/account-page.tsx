@@ -18,6 +18,7 @@ import {
   newPasswordSchema,
   REPEAT_MISMATCH,
   useMe,
+  useProviderName,
   useSignInOptions,
 } from '@/features/auth';
 import { textFor } from '@/lib/known';
@@ -49,6 +50,7 @@ export function AccountPage() {
   const theme = useTheme();
   const options = useSignInOptions();
   const provider = options?.ssoName;
+  const providerName = useProviderName();
   // The server can have them switched off, and then nobody can connect one.
   const hasAgents = useQuery(agentOptionsQuery).data?.enabled;
   return (
@@ -56,9 +58,9 @@ export function AccountPage() {
       <SettingsSection
         title="Profile"
         hint={
-          me.linked && provider
-            ? `An administrator can change your name. Your email address${options.rolesManaged ? ' and your role come' : ' comes'} from ${provider}.`
-            : 'An administrator can change your name and role. The email address stays the same.'
+          me.linked
+            ? `An administrator can change your name. Your email address${options?.rolesManaged ? ' and your role come' : ' comes'} from ${providerName}.`
+            : 'An administrator can change your name, email address and role.'
         }
       >
         <dl className="grid max-w-md grid-cols-[6rem_1fr] gap-y-2">

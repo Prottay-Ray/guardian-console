@@ -60,6 +60,7 @@ export const authApi = {
 };
 
 export interface UserChanges {
+  email?: string;
   displayName?: string;
   role?: UserRole;
   status?: UserStatus;

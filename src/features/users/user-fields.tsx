@@ -19,6 +19,33 @@ export function NameField({ registration, error }: NameFieldProps) {
   );
 }
 
+interface EmailFieldProps extends NameFieldProps {
+  hint?: string | undefined;
+}
+
+export function EmailField({ registration, error, hint }: EmailFieldProps) {
+  return (
+    <Field label="Email" hint={hint} error={error}>
+      {(control) => <Input {...control} type="email" autoComplete="off" {...registration} />}
+    </Field>
+  );
+}
+
+// Takes the place of the field for a linked account, because the server would refuse a change.
+export function ProviderEmail({ email }: { email: string }) {
+  const provider = useProviderName();
+  return (
+    <div>
+      <span className="font-medium">Email</span>
+      <p className="break-all">{email}</p>
+      <p className="text-xs text-muted">
+        This account is linked to {provider}, so change the address there. Guardian takes it over at
+        the next sign-in.
+      </p>
+    </div>
+  );
+}
+
 interface AccessFieldsProps {
   role: UserRole | undefined;
   roleField: UseFormRegisterReturn;

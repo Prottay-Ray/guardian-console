@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -43,6 +43,15 @@ describe('resetting the own password', () => {
     expect(await screen.findByRole('button', { name: 'Change password' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reset password' })).not.toBeInTheDocument();
   });
+});
+
+it('shows the address without a way to change it, and says who can', async () => {
+  openPage('/account');
+  expect(
+    await screen.findByText('An administrator can change your name, email address and role.'),
+  ).toBeInTheDocument();
+  expect(within(screen.getByRole('main')).getByText('editor@example.test')).toBeInTheDocument();
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
 });
 
 describe('with single sign-on', () => {

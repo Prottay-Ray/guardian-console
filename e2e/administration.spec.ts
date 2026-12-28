@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectAccessible } from './support/accessible';
 import { flowFor, TestApi, unique } from './support/api';
 
 test('generates, rotates and revokes a credential', async ({ page }) => {
@@ -145,6 +146,48 @@ test('an invited member sets a password, signs in and sees nothing yet', async (
   await guest.goto(link.pathname + link.hash);
   await expect(guest.getByText(/invalid, has expired or was already used/)).toBeVisible();
   await context.close();
+});
+
+test('a new address of someone invited needs a new link, and the old one ends', async ({
+  page,
+}) => {
+  const id = unique('mistyped');
+  await page.goto('/users');
+  await page.getByRole('button', { name: 'Add user' }).click();
+  const adding = page.getByRole('dialog');
+  await adding.getByLabel('Name').fill(id);
+  await adding.getByLabel('Email').fill(`${id}@exmaple.test`);
+  await adding.getByRole('button', { name: 'Add user' }).click();
+  const old = await createLink();
+  await adding.getByRole('button', { name: 'Done' }).click();
+
+  await page.getByRole('button', { name: id }).click();
+  const drawer = page.getByRole('dialog', { name: id });
+  await drawer.getByLabel('Email').fill(`${id}@example.test`);
+  await expect(drawer.getByText(/stops working/)).toBeVisible();
+  await expectAccessible(page, 'A new address');
+  await drawer.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('dialog', { name: `${id} needs a new link` })).toContainText(
+    `The address is now ${id}@example.test`,
+  );
+  await expectAccessible(page, 'A new link');
+  const fresh = await createLink();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('row').filter({ hasText: id })).toContainText(`${id}@example.test`);
+
+  await page.goto(old.pathname + old.hash);
+  await expect(page.getByText(/invalid, has expired/)).toBeVisible();
+  await page.evaluate((hash) => (window.location.hash = hash), fresh.hash);
+  await expect(page.getByLabel('New password')).toBeVisible();
+
+  async function createLink(): Promise<URL> {
+    await page.getByRole('button', { name: 'Create setup link' }).click();
+    const pass = page.getByRole('dialog', { name: 'Pass on the setup link' });
+    const link = new URL(await pass.getByLabel('Setup link', { exact: true }).inputValue());
+    await pass.getByLabel('I have copied the link').check();
+    await pass.getByRole('button', { name: 'Done' }).click();
+    return link;
+  }
 });
 
 test('a service that is in use names the flows to change first', async ({ page }) => {

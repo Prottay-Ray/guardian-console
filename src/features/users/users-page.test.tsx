@@ -60,7 +60,6 @@ describe('adding a user', () => {
     const form = screen.getByRole('dialog');
     await userEvent.type(within(form).getByLabelText('Name'), 'Nia New');
     await userEvent.type(within(form).getByLabelText('Email'), 'nia@example.test');
-    expect(within(form).getByLabelText('Email')).toHaveAccessibleDescription(/change .* later/);
     await userEvent.click(within(form).getByRole('button', { name: 'Add user' }));
   }
 
@@ -102,21 +101,119 @@ describe('the drawer of a user', () => {
     return screen.findByRole('dialog', { name: shown.displayName });
   }
 
-  it('shows the email, but does not let anyone change it', async () => {
+  // Collects what is sent. The list then has what the server stored.
+  function saveChanges(shown: User) {
     const changes: JsonBodyType[] = [];
     server.use(
-      http.patch(api('/users/9'), async ({ request }) => {
-        changes.push((await request.json()) as JsonBodyType);
-        return HttpResponse.json(nia);
+      http.patch(api(`/users/${shown.id}`), async ({ request }) => {
+        const change = (await request.json()) as Partial<User>;
+        changes.push(change);
+        const saved = { ...shown, ...change };
+        server.use(get('/users', page([admin, saved])));
+        return HttpResponse.json(saved);
       }),
     );
+    return changes;
+  }
+
+  async function changeEmail(drawer: HTMLElement, email: string) {
+    const field = within(drawer).getByLabelText('Email');
+    await userEvent.clear(field);
+    await userEvent.type(field, email);
+  }
+  const save = (drawer: HTMLElement) =>
+    userEvent.click(within(drawer).getByRole('button', { name: 'Save changes' }));
+
+  it('sends only what changed', async () => {
+    const changes = saveChanges(nia);
     const drawer = await openDrawer();
-    expect(within(drawer).getByText('nia@example.test')).toBeInTheDocument();
-    expect(within(drawer).getAllByRole('textbox')).toHaveLength(1);
-    // It looked like a part of the name that nobody could explain.
-    expect(within(drawer).queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
     await userEvent.type(within(drawer).getByLabelText('Name'), 'er');
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Save changes' }));
+    await save(drawer);
+    await waitFor(() => expect(changes).toEqual([{ displayName: 'Nia Newer' }]));
+    expect(screen.queryByText(/needs a new link/)).not.toBeInTheDocument();
+  });
+
+  it('offers a new link after the address of someone invited has changed', async () => {
+    const changes = saveChanges(nia);
+    answerWith('EMAIL_DISABLED');
+    const drawer = await openDrawer();
+    await changeEmail(drawer, 'nia.new@example.test');
+    expect(within(drawer).getByText(/The link that Nia New has stops working/)).toBeInTheDocument();
+    await save(drawer);
+    const dialog = await screen.findByRole('dialog', { name: 'Nia New needs a new link' });
+    expect(changes).toEqual([{ email: 'nia.new@example.test' }]);
+    expect(dialog).toHaveTextContent('The address is now nia.new@example.test');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create setup link' }));
+    await passOnLink();
+  });
+
+  it('says what a new address ends for someone who has a password', async () => {
+    const vera = user({ id: 4, displayName: 'Vera Viewer', email: 'vera@example.test' });
+    server.use(get('/users', page([admin, vera])));
+    const changes = saveChanges(vera);
+    const drawer = await openDrawer(vera);
+    await changeEmail(drawer, 'vera');
+    await save(drawer);
+    expect(within(drawer).getByLabelText('Email')).toHaveAccessibleDescription(
+      'Enter a valid email address',
+    );
+    expect(changes).toEqual([]);
+    await changeEmail(drawer, 'v.viewer@example.test');
+    expect(
+      within(drawer).getByText(
+        'This signs Vera Viewer out everywhere. Their agent tokens end, and open password links stop working. The password stays the same.',
+      ),
+    ).toBeInTheDocument();
+    await save(drawer);
+    await waitFor(() => expect(changes).toEqual([{ email: 'v.viewer@example.test' }]));
+    // The list has the new address, so nothing is left to save.
+    await waitFor(() =>
+      expect(within(drawer).getByRole('button', { name: 'Save changes' })).toBeDisabled(),
+    );
+    expect(screen.queryByText(/needs a new link/)).not.toBeInTheDocument();
+  });
+
+  it('forgets that a link was emailed when the address changes', async () => {
+    turnEmailOn();
+    answerWith('EMAILED');
+    const vera = user({ id: 9, displayName: 'Vera Viewer', email: 'vera@example.test' });
+    server.use(get('/users', page([admin, vera])));
+    saveChanges(vera);
+    const drawer = await openDrawer(vera);
+    await userEvent.click(await within(drawer).findByRole('button', { name: 'Email reset link' }));
+    expect(await within(drawer).findByText(/We emailed a link/)).toBeInTheDocument();
+    await changeEmail(drawer, 'v.viewer@example.test');
+    await save(drawer);
+    await waitFor(() =>
+      expect(within(drawer).queryByText(/We emailed a link/)).not.toBeInTheDocument(),
+    );
+  });
+
+  it('warns administrators about their own address, and signs them out', async () => {
+    const changes = saveChanges(admin);
+    const router = openPage('/users');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ada Admin' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Ada Admin' });
+    await changeEmail(drawer, 'a.admin@example.test');
+    expect(
+      within(drawer).getByText(
+        /This signs you out everywhere.* with the new address and the same password\./,
+      ),
+    ).toBeInTheDocument();
+    server.use(http.get(api('/auth/me'), () => problem(401, 'UNAUTHENTICATED')));
+    await save(drawer);
+    expect(await screen.findByText(/Your account was changed/)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/sign-in');
+    expect(changes).toEqual([{ email: 'a.admin@example.test' }]);
+  });
+
+  it('keeps an address that only the server accepts out of the way', async () => {
+    const local = { ...nia, email: 'nia@intranet' };
+    server.use(get('/users', page([admin, local])));
+    const changes = saveChanges(local);
+    const drawer = await openDrawer(local);
+    await userEvent.type(within(drawer).getByLabelText('Name'), 'er');
+    await save(drawer);
     await waitFor(() => expect(changes).toEqual([{ displayName: 'Nia Newer' }]));
   });
 
@@ -243,6 +340,35 @@ describe('with single sign-on', () => {
     expect(drawer.getByText(/The password is there, and Guardian has none/)).toBeInTheDocument();
     expect(drawer.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(drawer.queryByRole('button', { name: /link/ })).not.toBeInTheDocument();
+    expect(drawer.queryByLabelText('Email')).not.toBeInTheDocument();
+    expect(drawer.getByText(/linked to Okta, so change the address there/)).toBeInTheDocument();
+  });
+
+  it('takes the field away when the account was linked in the meantime', async () => {
+    useProvider();
+    record('CONFLICT');
+    const drawer = await openDrawer('Nia New');
+    await userEvent.type(drawer.getByLabelText('Email'), '.org');
+    server.use(get('/users', page([admin, { ...nia, status: 'ACTIVE', linked: true }])));
+    await userEvent.click(drawer.getByRole('button', { name: 'Save changes' }));
+    expect(await drawer.findByText(/linked to Okta/)).toBeInTheDocument();
+    expect(drawer.getByRole('alert')).toHaveTextContent('Detail of conflict');
+    expect(drawer.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  });
+
+  it('needs no link after the address of someone changed who has not signed in yet', async () => {
+    useProvider();
+    const bodies = record();
+    const drawer = await openDrawer('Nia New');
+    expect(drawer.getByLabelText('Email')).toHaveAccessibleDescription('The same as in Okta.');
+    await userEvent.type(drawer.getByLabelText('Email'), '.org');
+    expect(drawer.getByText('Nia New then signs in with the new address.')).toBeInTheDocument();
+    await userEvent.click(drawer.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(bodies).toEqual([{ email: 'nia@example.test.org' }]));
+    await waitFor(() =>
+      expect(drawer.getByRole('button', { name: 'Save changes' })).not.toHaveAttribute('aria-busy'),
+    );
+    expect(screen.queryByText(/needs a new link/)).not.toBeInTheDocument();
   });
 
   it('marks an emergency account without a warning, and takes it back with the role', async () => {

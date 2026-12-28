@@ -174,7 +174,13 @@ Until a running service has a flow, the home page of an administrator shows four
   - It says what server-side storage needs, which is a Redis that the services share. This is the one place in the console where somebody sets it up, so it has its name here.
   - The version of the SDK is the one of the console, because both are released together.
 - **One-time secret and password link:** shown once, with copy buttons and an "I have stored it" confirmation beside "Done", because nobody finds a box below a long text that a disabled button waits for. Held only in component state, never in the query cache, storage or logs.
-- **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. The email address is only chosen once, so the form says so and the drawer shows it as text. Changing your own role or status warns that it signs you out. The last-administrator error is explained in place.
+- **Users:** adding a user leads straight to their setup link, and says that a member sees nothing until someone adds them to a project or flow. Changing your own email address, role or status warns that it signs you out. The last-administrator error is explained in place.
+
+- **Email address of an account:** only administrators change it, in the drawer. The account page shows it and says who can, because the address is where password links go.
+  - Before saving, the drawer says what ends: the sessions, the agent tokens and the open password links. The password stays.
+  - Somebody who was only invited has nothing but a link, and that ends too. So a dialog offers the new one directly after the change.
+  - A linked account has no field, because its address follows the identity provider. The drawer says so in its place.
+  - When a stranger already accepted an invitation that went to a wrong address, a new address does not help, because the stranger knows the password. Deactivate that account, and invite the person again.
 
 ### Master keys
 

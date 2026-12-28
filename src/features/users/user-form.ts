@@ -4,6 +4,7 @@ import { NAME_LENGTH } from '@/api/limits';
 import { emailSchema } from '@/features/auth';
 
 export const userSchema = z.object({
+  email: emailSchema,
   displayName: z
     .string()
     .trim()
@@ -16,10 +17,14 @@ export const userSchema = z.object({
 
 export type UserValues = z.infer<typeof userSchema>;
 
-/** The email is only chosen once. Nobody can change it later. */
-export const newUserSchema = userSchema.extend({ email: emailSchema });
-
-export type NewUserValues = z.infer<typeof newUserSchema>;
+// The server can have accepted an address that this form would refuse. It must not block other changes.
+export function schemaFor({ email }: User) {
+  return userSchema.extend({
+    email: z.string().refine((value) => value === email || emailSchema.safeParse(value).success, {
+      error: ({ input }) => emailSchema.safeParse(input).error?.issues[0]?.message,
+    }),
+  });
+}
 
 export const ROLES: Record<UserRole, { label: string; can: string }> = {
   MEMBER: { label: 'Member', can: 'Sees only the projects and flows that they are added to.' },
