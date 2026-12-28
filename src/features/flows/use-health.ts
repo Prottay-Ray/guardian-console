@@ -38,6 +38,8 @@ export function useHealth({ flowId, setting, serviceId }: HealthRequest): {
   health: Health | undefined;
   /** Who is ready for the version, and who is missing. */
   readiness: SettingRollout | undefined;
+  /** When the last answer arrived. */
+  readAt: number;
   hasFailed: boolean;
   /** The last answer is missing, so what is known can be outdated. */
   isOutdated: boolean;
@@ -51,6 +53,7 @@ export function useHealth({ flowId, setting, serviceId }: HealthRequest): {
   return {
     health: rollout.data && healthOf(setting, rollout.data, serviceId),
     readiness: rollout.data?.settings.find((it) => it.settingId === setting.id),
+    readAt: rollout.dataUpdatedAt,
     hasFailed: rollout.isLoadingError,
     // One failure can be chance. All attempts together take longer than anybody should read old numbers.
     isOutdated: rollout.isError || rollout.failureCount > 1,

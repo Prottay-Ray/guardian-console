@@ -1,14 +1,12 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import type { Environment, Flow, FlowSetting, SettingRollout } from '@/api/types';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
-import { isWaiting, MODE_LABELS, useHealth } from '@/features/flows';
-import { formatDateTime, formatTime } from '@/lib/format';
+import { MODE_LABELS } from '@/features/flows';
+import { formatDateTime } from '@/lib/format';
 import { textFor } from '@/lib/known';
 import { StartActions } from './start-actions';
 import {
-  countsOf,
   isUnusable,
   lostText,
   meanwhileText,
@@ -17,41 +15,54 @@ import {
   waitingHeadline,
   type Obstacle,
 } from './start-texts';
+import { isAsExpected, switchHeadline, switchText } from './switch-texts';
+import { useSwitch } from './use-switch';
+
+/** Somebody has just published it here, or changed something about it. */
+export interface JustPublished {
+  at: number;
+  isNewVersion: boolean;
+}
 
 interface VersionStartProps {
   flow: Flow;
   setting: FlowSetting;
   environment: Environment;
-  /** Right after publishing, a version that has started is news even when it never had to wait. */
-  isJustPublished?: boolean;
+  /** Then it is news even when the version never had to wait. */
+  published?: JustPublished;
   onCancelled?: () => void;
   className?: string;
 }
 
 /**
- * Whether a version waits, for whom and what applies meanwhile. Whoever watched it wait also reads here that
- * it has started. Later the state of the setting says that.
+ * Whether a version waits, for whom and what applies meanwhile, and then whether the instances use it.
+ * Whoever watched it wait reads here when all of them do. Later the state of the setting says that.
  */
 export function VersionStart(props: VersionStartProps) {
-  const { flow, setting, environment, isJustPublished = false, onCancelled, className } = props;
-  const { readiness, isOutdated } = useHealth({ flowId: flow.id, setting });
-  const { waitingSince, startedAt } = setting.start;
-  const waits = isWaiting(setting);
-  const [watched, setWatched] = useState<string | null>(null);
-  if (waits && watched !== waitingSince) {
-    setWatched(waitingSince);
-  }
-  const sawItWait = watched === waitingSince;
-  const hasStarted = setting.enabled && startedAt !== null && (sawItWait || isJustPublished);
-  if (!waits && !hasStarted) {
+  const { flow, setting, environment, published, onCancelled, className } = props;
+  const { readiness, isOutdated, found, waits, isSeen, sawItWait, isSlow } = useSwitch(
+    flow.id,
+    setting,
+    published?.at,
+  );
+  if (!waits && !(setting.enabled && (isSeen || published))) {
     return null;
   }
   const obstacle = obstacleOf(setting, readiness, isOutdated);
-  const isCalm = obstacle !== 'unusable' && !setting.start.late;
+  const isNewVersion = published?.isNewVersion ?? true;
   const lost = readiness && lostText(readiness, setting.version);
+  const tone = waits
+    ? obstacle !== 'unusable' && !setting.start.late
+      ? 'waiting'
+      : 'warning'
+    : found.step === 'done'
+      ? 'success'
+      : isAsExpected(found, isSlow)
+        ? 'waiting'
+        : 'warning';
   return (
-    // The same notice in both states, so that a screen reader reads the change of its headline.
-    <Notice tone={!waits ? 'success' : isCalm ? 'waiting' : 'warning'} className={className}>
+    // The same notice from the beginning to the end, so that a screen reader reads each change of its headline.
+    <Notice tone={tone} className={className}>
       <p role="status" className="font-medium">
         <Link
           to="/flows/$flowId/versions/$versionId"
@@ -60,9 +71,9 @@ export function VersionStart(props: VersionStartProps) {
         >
           Version {setting.version}
         </Link>{' '}
-        {startedAt !== null && !waits
-          ? `started at ${formatTime(startedAt)}`
-          : waitingHeadline(setting, readiness, obstacle)}
+        {waits
+          ? waitingHeadline(setting, readiness, obstacle)
+          : switchHeadline(found, isNewVersion)}
       </p>
       {waits ? (
         <Waiting
@@ -74,30 +85,16 @@ export function VersionStart(props: VersionStartProps) {
           onCancelled={onCancelled}
         />
       ) : (
-        <Started setting={setting} readiness={readiness} sawItWait={sawItWait} />
+        <p>
+          {switchText(setting, found, {
+            isNewVersion,
+            startedAtOnce: published !== undefined && !sawItWait,
+            isSlow,
+          })}
+        </p>
       )}
       {lost && <p className="mt-1.5 text-xs text-muted">{lost}</p>}
     </Notice>
-  );
-}
-
-interface StartedProps {
-  setting: FlowSetting;
-  readiness: SettingRollout | undefined;
-  sawItWait: boolean;
-}
-
-function Started({ setting, readiness, sawItWait }: StartedProps) {
-  const nobodyIsThere = readiness?.instancesKnown && countsOf(readiness.services).total === 0;
-  return (
-    <p>
-      {!sawItWait &&
-        (nobodyIsThere
-          ? 'No instance is connected, so there was nobody to wait for. '
-          : 'It did not have to wait, because all connected instances had it already. ')}
-      New runs use it in {textFor(MODE_LABELS, setting.enforcementMode)}.
-      {!nobodyIsThere && ' Runs that started before stay on their version.'}
-    </p>
   );
 }
 

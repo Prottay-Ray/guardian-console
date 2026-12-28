@@ -39,7 +39,7 @@ function show(shown: FlowSetting, changes: Partial<Flow> = {}, tab = 'environmen
   render(<Toaster />);
 }
 
-const headline = () => screen.findByText(/^(still )?waits.+|^started at/);
+const headline = () => screen.findByText(/^(still )?waits.+/);
 const button = (name: string) => screen.findByRole('button', { name });
 
 describe('a version that waits', () => {
@@ -81,7 +81,7 @@ describe('a version that waits', () => {
     ).toBeInTheDocument();
   });
 
-  it('becomes one that has started without a reload', async () => {
+  it('becomes one that the instances switch to and then use, without a reload', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       answer();
@@ -89,13 +89,19 @@ describe('a version that waits', () => {
       // Only now it is known when to ask again.
       expect(await screen.findByText(/1 of 2 instances are ready/)).toBeInTheDocument();
       const start = versionStart({ startedAt: '2026-01-01T00:00:09Z' });
-      answer({ start, services: [readiness({ readyInstances: 2, missing: [] })] });
+      const services = [readiness({ readyInstances: 2, missing: [] })];
+      answer({ start, services }, [serviceRollout({ updatedInstances: 1 })]);
       // Once can be too early, while the first answers still arrive.
       await act(() => vi.advanceTimersByTimeAsync(5000));
       await act(() => vi.advanceTimersByTimeAsync(5000));
-      expect(await screen.findByText(/^started at/)).toBeInTheDocument();
-      expect(screen.getByText(/started at/).closest('[role=status]')).not.toBeNull();
-      expect(screen.getByText(/New runs use it in Enforce/)).toBeInTheDocument();
+      const switching = await screen.findByText(/^has started: 1 of 2 instances use it so far/);
+      expect(switching.closest('[role=status]')).not.toBeNull();
+      expect(screen.getByText(/the others go on as before/)).toBeInTheDocument();
+      expect(screen.queryByText(/New runs use it/)).not.toBeInTheDocument();
+      answer({ start, services });
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(await screen.findByText(/^is in use by all 2 connected instances/)).toBeVisible();
+      expect(screen.getByText(/It started at .* New runs use it in Enforce/)).toBeInTheDocument();
       expect(
         screen.getByRole('row', { name: /Whole environment .* Version 2 Enforce/ }),
       ).toBeVisible();
@@ -108,7 +114,28 @@ describe('a version that waits', () => {
     answer({ start: versionStart() });
     show(setting({ ...waiting, start: versionStart() }));
     expect(await screen.findByText(/^Started /)).toBeInTheDocument();
-    expect(screen.queryByText(/^started at/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^is in use/)).not.toBeInTheDocument();
+  });
+
+  it('is news for as long as instances switch to one that has just started', async () => {
+    const start = versionStart({ startedAt: new Date().toISOString() });
+    answer({ start }, [serviceRollout({ connectedInstances: 1, updatedInstances: 0 })]);
+    show(setting({ ...waiting, start }));
+    expect(await screen.findByText(/the connected instance now switches to it/)).toBeVisible();
+  });
+
+  it('says what to do when an instance does not switch for a long time', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const start = versionStart({ startedAt: new Date().toISOString() });
+      answer({ start }, [serviceRollout({ updatedInstances: 1 })]);
+      show(setting({ ...waiting, start }));
+      expect(await screen.findByText(/^has started: 1 of 2/)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(95_000));
+      expect(await screen.findByText(/longer than usual at booking-service/)).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says at once when an instance cannot use it, with what to do', async () => {
@@ -201,7 +228,7 @@ describe('a version that is late', () => {
     );
     expect(dialog.getByRole('button', { name: 'Keep waiting' })).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Start anyway' }));
-    expect(await screen.findByText(/^started at/)).toBeInTheDocument();
+    expect(await screen.findByText(/^is in use by all 2/)).toBeInTheDocument();
     expect(sent).toEqual([{ revision: 4 }]);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });

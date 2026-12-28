@@ -43,6 +43,8 @@ test('connects a service, and follows a version until its instances have it', as
   await page.setViewportSize(size);
   await dialog.getByLabel('I have stored the secret').check();
   await dialog.getByRole('button', { name: 'Done' }).click();
+  // The page behind it knows as much as the dialog did.
+  await expect(development.getByText('2 instances')).toBeVisible();
 
   await page.goto(`/flows/${version.flowId}?tab=environments`);
   await page.getByRole('button', { name: 'Publish to Development' }).click();
@@ -51,10 +53,10 @@ test('connects a service, and follows a version until its instances have it', as
   await first.update();
   await expect(dialog).toContainText('Version 1 waits: 1 of 2 instances are ready');
   await second.update();
-  await expect(dialog).toContainText(/Version 1 started at/);
+  await expect(dialog).toContainText('Version 1 has started: 0 of 2 instances use it so far');
   // The next request of an instance brings the start to it, and the one after that says so.
   await Promise.all([first.update(), second.update()]);
-  await expect(dialog).toContainText('Received by all 2 connected instances');
+  await expect(dialog).toContainText('Version 1 is in use by all 2 connected instances');
   await dialog.getByRole('button', { name: 'Done' }).click();
 
   await page.goto(`/services/${service.id}`);

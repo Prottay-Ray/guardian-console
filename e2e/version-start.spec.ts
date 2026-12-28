@@ -64,9 +64,14 @@ test('a version waits for every instance, and then starts by itself', async ({ p
   const runs = page.getByRole('region', { name: 'Where it runs' });
   await expect(runs).toContainText('Version 2 waits: 1 of 2 instances are ready');
   await other.update();
-  await expect(runs).toContainText(/Version 2 started at/, shows);
+  await expect(runs).toContainText('Version 2 has started: 0 of 2 instances use it so far', shows);
+  await expect(runs).not.toContainText('New runs use it');
+  await expectAccessible(page, 'a version that instances switch to');
+  // The first request of an instance brings the start to it, and the one after that says so.
+  await Promise.all(instances.map((it) => it.update()));
+  await expect(runs).toContainText('Version 2 is in use by all 2 connected instances', shows);
   await expect(runs).toContainText('New runs use it in Enforce.');
-  await expectAccessible(page, 'a version that has started');
+  await expectAccessible(page, 'a version that is in use');
 });
 
 test('a version that is late can be started anyway or cancelled by those who may', async ({
@@ -112,7 +117,10 @@ test('a version that is late can be started anyway or cancelled by those who may
     await publishSecond(page, second.flowId);
     await page.getByRole('dialog').getByRole('button', { name: 'Start anyway' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Start anyway' }).click();
-    await expect(page.getByRole('dialog')).toContainText(/Version 2 started at/, shows);
+    await expect(page.getByRole('dialog')).toContainText(
+      'Version 2 has started, but not every instance can use it',
+      shows,
+    );
   });
 
   await test.step('the audit log knows who did it', async () => {

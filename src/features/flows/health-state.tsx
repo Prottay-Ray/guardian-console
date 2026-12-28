@@ -28,7 +28,13 @@ import { useHealth, type HealthRequest } from './use-health';
  * and where no request came yet. Problems are in `HealthProblems`, because they need more room. So is who a
  * version waits for, which `VersionStart` of the feature `publishing` says.
  */
-export function HealthState(props: HealthRequest) {
+export function HealthState({
+  hidesArrival = false,
+  ...props
+}: HealthRequest & {
+  /** Where `VersionStart` says it already. */
+  hidesArrival?: boolean;
+}) {
   const { setting } = props;
   const { health, readiness, hasFailed } = useHealth(props);
   if (!health) {
@@ -41,7 +47,7 @@ export function HealthState(props: HealthRequest) {
   }
   return (
     <>
-      <Arrival health={health} readiness={readiness} setting={setting} />
+      {!hidesArrival && <Arrival health={health} readiness={readiness} setting={setting} />}
       {/* Where the flow is off, nothing has to work. */}
       {setting.enabled && <Doubts health={health} />}
     </>
@@ -74,7 +80,7 @@ function Arrival({ health: { connected, late }, readiness, setting }: ArrivalPro
         {started}
         {isChanging
           ? `All connected instances have it and change to it one by one, ${updated} of ${total} so far.`
-          : `Received by ${updated} of ${total} connected instances, not yet everywhere by ${names(late)}.`}
+          : `Received by ${updated} of ${total} connected instances, not yet everywhere by ${names(late)}. Usually all have it in less than a minute.`}
       </Line>
     );
   }

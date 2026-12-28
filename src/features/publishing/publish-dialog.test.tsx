@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Flow, FlowSetting, SettingStart } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
 import { bookingFlow, KEYS } from '@/test/booking-flow';
-import { instanceProblem, serviceRollout, stageActivity } from '@/test/health-records';
+import {
+  instanceProblem,
+  serviceRollout,
+  settingRollout,
+  stageActivity,
+} from '@/test/health-records';
 import { flow, flowVersion, setting, user } from '@/test/records';
 import { isExtended, versionStart, waits } from '@/test/start-records';
 import { api, problem, serverBusy, startMockServer } from '@/test/server';
@@ -198,6 +203,9 @@ describe('publishing a version', () => {
 
   it('says that a version started at once when nobody had to wait', async () => {
     start = versionStart();
+    const settings = [settingRollout({ settingId: 101, start })];
+    const items = [serviceRollout({ settingId: 101 })];
+    server.use(get('/flows/3/environments/1/rollout', { settings, stages: [], items }));
     await publishTo('Development');
     await click('Publish to Development');
     expect(await screen.findByText(/It did not have to wait/)).toHaveTextContent(
@@ -231,7 +239,18 @@ describe('publishing a version', () => {
   });
 
   it('speaks of a change when only the mode is another one', async () => {
-    current = { ...current, settings: [setting({ id: 13, environmentId: 3 })] };
+    const live = setting({ id: 13, environmentId: 3 });
+    current = { ...current, settings: [live] };
+    server.use(
+      http.get(api('/flows/3/environments/3/rollout'), () =>
+        HttpResponse.json({
+          settings: [settingRollout({ settingId: 13, start: live.start })],
+          stages: [],
+          items: [serviceRollout({ settingId: 13, updatedInstances: sent.length > 0 ? 0 : 2 })],
+        }),
+      ),
+    );
+    start = live.start;
     openPage('/flows/3?tab=environments');
     const change = { name: 'Change for Whole environment' };
     await userEvent.click(await screen.findByRole('button', change));
@@ -242,13 +261,16 @@ describe('publishing a version', () => {
     await click('Apply to Production');
     expect(await screen.findByRole('dialog', { name: 'Production is changed' })).toBeVisible();
     expect(sent[0]?.body).toMatchObject({ versionId: 7, enforcementMode: 'ENFORCE' });
+    // The instances still have the old mode.
+    expect(await dialog().findByText(/^is changed: 0 of 2 instances use it/)).toBeVisible();
+    expect(dialog().queryByText(/is in use/)).not.toBeInTheDocument();
   });
 
   it('says after the last environment, too, who has the version already', async () => {
     start = versionStart();
     server.use(
       get('/flows/3/environments/3/rollout', {
-        settings: [],
+        settings: [settingRollout({ settingId: 101, start })],
         stages: [],
         items: [serviceRollout({ settingId: 101, updatedInstances: 1 })],
       }),
@@ -257,7 +279,7 @@ describe('publishing a version', () => {
     await click('Review changes');
     await click('Publish to Production');
     await screen.findByRole('dialog', { name: 'Version 2 is published to Production' });
-    expect(await dialog().findByText(/Received by 1 of 2/)).toBeInTheDocument();
+    expect(await dialog().findByText(/1 of 2 instances use it so far/)).toBeInTheDocument();
     expect(dialog().queryByRole('button', { name: /^Continue/ })).not.toBeInTheDocument();
     await click('Done');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

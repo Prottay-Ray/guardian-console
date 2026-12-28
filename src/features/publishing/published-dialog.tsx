@@ -16,6 +16,8 @@ export interface Published {
   setting: FlowSetting;
   /** False when only something else about the setting changed, such as the mode. */
   isNewVersion: boolean;
+  /** By the clock of this browser. What was known before is about what ran before. */
+  at: number;
 }
 
 interface PublishedDialogProps extends Published {
@@ -23,19 +25,9 @@ interface PublishedDialogProps extends Published {
   onClose: () => void;
 }
 
-/** A version says itself whether it waits. Everything else applies at once. */
-function whenItApplies(setting: FlowSetting, isNewVersion: boolean): string | undefined {
-  if (!setting.enabled) {
-    return 'The flow is off there as soon as the instances have the setting, usually within 30 seconds.';
-  }
-  return isNewVersion || isWaiting(setting)
-    ? undefined
-    : 'It applies as soon as the instances have it, usually within 30 seconds.';
-}
-
-/** Stays open after publishing, because the next question is whether everybody has it. */
+/** Stays open after publishing, because the next question is when all instances use it. */
 export function PublishedDialog(props: PublishedDialogProps) {
-  const { flow, setting: published, isNewVersion, onContinue, onClose } = props;
+  const { flow, setting: published, isNewVersion, at, onContinue, onClose } = props;
   const environments = useQuery(environmentsQuery).data ?? [];
   const { version, versionId, environmentId } = published;
   // The version starts while someone reads this, and somebody else can change it.
@@ -51,7 +43,6 @@ export function PublishedDialog(props: PublishedDialogProps) {
       open
       onOpenChange={onClose}
       title={isNewVersion ? `Version ${version} is published to ${place}` : `${place} is changed`}
-      description={whenItApplies(setting, isNewVersion)}
       footer={
         <WhatNext
           next={next}
@@ -72,6 +63,7 @@ export function PublishedDialog(props: PublishedDialogProps) {
           setting={setting}
           environment={environment}
           isNewVersion={isNewVersion}
+          at={at}
           onClose={onClose}
         />
       )}
@@ -90,15 +82,22 @@ interface CurrentStateProps extends Published {
   onClose: () => void;
 }
 
-function CurrentState({ flow, setting, environment, isNewVersion, onClose }: CurrentStateProps) {
+function CurrentState({
+  flow,
+  setting,
+  environment,
+  isNewVersion,
+  at,
+  onClose,
+}: CurrentStateProps) {
   return (
     <>
-      {environment && (isNewVersion || isWaiting(setting)) && (
+      {environment && (
         <VersionStart
           flow={flow}
           setting={setting}
           environment={environment}
-          isJustPublished
+          published={{ at, isNewVersion }}
           onCancelled={onClose}
           className="mb-2"
         />
@@ -110,7 +109,7 @@ function CurrentState({ flow, setting, environment, isNewVersion, onClose }: Cur
           where={` in ${environment?.name ?? ''}`}
           className="mb-2"
         />
-        <HealthState flowId={flow.id} setting={setting} />
+        <HealthState flowId={flow.id} setting={setting} hidesArrival />
       </div>
     </>
   );

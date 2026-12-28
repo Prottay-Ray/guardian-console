@@ -53,7 +53,7 @@ export function PublishDialog({ flow, versions, start = {}, onClose }: PublishDi
       onPublished={(updated, setting, isNewVersion) => {
         // Someone else may have removed it at the same moment.
         if (setting) {
-          setPublished({ flow: updated, setting, isNewVersion });
+          setPublished({ flow: updated, setting, isNewVersion, at: Date.now() });
         } else {
           onClose();
         }
@@ -213,9 +213,9 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
       )}
       {replaced?.versionId !== version.id && (
         <p className="text-muted">
-          Version {version.version} waits until all connected instances have it, usually less than
-          30 seconds, and then starts by itself. Runs that have already started stay on their
-          version.
+          Version {version.version} waits until all connected instances have it, and then starts by
+          itself. Usually all of them use it in less than a minute. Runs that have already started
+          stay on their version.
         </p>
       )}
     </>

@@ -65,7 +65,7 @@ describe('whether a setting does what it promises', () => {
     show();
     expect(
       await screen.findByText(
-        /Received by 3 of 4 connected instances, not yet everywhere by payment-service\.$/,
+        /Received by 3 of 4 connected instances, not yet everywhere by payment-service\. Usually all have it in less than a minute\.$/,
       ),
     ).toBeInTheDocument();
     answer([serviceRollout(), serviceRollout(payment)]);
