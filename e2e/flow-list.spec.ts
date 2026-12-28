@@ -43,9 +43,48 @@ test('finds, filters and sorts more flows than fit on one page', async ({ page }
   await expect(links.first()).toHaveText(`${name} 00`);
 
   await page.goto(`/flows?service=${other.id}`);
-  await expect(page.getByText('No flow matches')).toBeVisible();
+  // It says "saved" when another test has just left an unsaved one, which is shown above.
+  await expect(page.getByText(/^No (saved )?flow matches$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'New flow' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.getByRole('table', { name: 'Flows' })).toBeVisible();
   await expect(page).toHaveURL(/\/flows$/);
+});
+
+test('shows the newest unsaved flows, and finds the others', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('unsaved'));
+  const projectId = await api.mainProject();
+  const name = unique('Unsaved');
+  for (let number = 1; number <= 4; number += 1) {
+    const session = await api.send<{ id: string; editRevision: number }>(
+      'POST',
+      '/editor-sessions',
+      { name: `${name} ${number}`, projectId },
+    );
+    await api.send('PUT', `/editor-sessions/${session.id}/graph`, {
+      editRevision: session.editRevision,
+      graph: flowFor(service.id),
+    });
+  }
+
+  await page.goto('/flows');
+  const unsaved = page.getByRole('region', { name: 'Your unsaved flows' });
+  await expect(unsaved.getByRole('listitem')).toHaveCount(3);
+  await page.getByRole('searchbox', { name: 'Filter by name' }).fill(name.toUpperCase());
+  const showAll = unsaved.getByRole('button', { name: 'Show all 4', exact: true });
+  await expect(showAll).toBeVisible();
+  await expect(page.getByText('No saved flow matches')).toBeVisible();
+  await expect(unsaved.getByRole('listitem').first()).toContainText(`${name} 4`);
+  await showAll.press('Enter');
+  await expect(unsaved.getByRole('listitem')).toHaveCount(4);
+  await page.keyboard.press('Tab');
+  await expect(unsaved.getByRole('link', { name: 'Continue editing' }).first()).toBeFocused();
+
+  // Nobody else has to scroll past them.
+  for (let left = 3; left >= 0; left -= 1) {
+    await unsaved.getByRole('button', { name: 'Discard changes' }).first().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await expect(unsaved.getByRole('listitem')).toHaveCount(left);
+  }
 });

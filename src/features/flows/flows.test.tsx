@@ -133,6 +133,59 @@ describe('flow list', () => {
   });
 });
 
+describe('many flows that were never saved', () => {
+  const NAMES = ['Refunds', 'Gift cards', 'Invoices', 'Partial refunds', 'Vouchers'];
+  const names = () =>
+    within(screen.getByRole('region', { name: 'Your unsaved flows' }))
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('strong')?.textContent);
+
+  beforeEach(() => {
+    sessions = NAMES.map((flowName) => openSession({ id: flowName, flowId: null, flowName }));
+  });
+
+  it('show the newest three, and all of them on request', async () => {
+    openPage('/flows');
+    const button = await screen.findByRole('button', { name: 'Show all 5' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(names()).toEqual(NAMES.slice(0, 3));
+    const actor = userEvent.setup();
+    await actor.click(button);
+    expect(names()).toEqual(NAMES);
+    // The keyboard goes on with the list that has just grown.
+    await actor.tab();
+    expect(screen.getAllByRole('link', { name: 'Continue editing' })[0]).toHaveFocus();
+    await actor.click(screen.getByRole('button', { name: 'Show only the newest 3' }));
+    expect(names()).toEqual(NAMES.slice(0, 3));
+  });
+
+  it('have no button when all of them are there', async () => {
+    sessions = sessions.slice(0, 3);
+    openPage('/flows');
+    expect(await screen.findByText('Invoices')).toBeInTheDocument();
+    expect(names()).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /^Show/ })).not.toBeInTheDocument();
+  });
+
+  it('are found by the filter of the list, also those that were folded', async () => {
+    server.use(
+      http.get(api('/flows'), ({ request }) =>
+        HttpResponse.json(
+          page(new URL(request.url).searchParams.has('name') ? [] : [flowListItem()]),
+        ),
+      ),
+    );
+    openPage('/flows');
+    const filter = await screen.findByRole('searchbox', { name: 'Filter by name' });
+    await userEvent.type(filter, 'REFUND');
+    expect(await screen.findByText('No saved flow matches')).toBeInTheDocument();
+    expect(names()).toEqual(['Refunds', 'Partial refunds']);
+    await userEvent.type(filter, ' of nobody');
+    expect(await screen.findByText('No flow matches')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your unsaved flows' })).not.toBeInTheDocument();
+  });
+});
+
 describe('changes to a flow that has no page', () => {
   const deleted = () => screen.findByText(/was deleted, so your changes to it/);
   const flowIsGone = (flowId: number) =>
@@ -170,7 +223,7 @@ describe('changes to a flow that has no page', () => {
       openSession({ id: 'new', flowId: null, flowName: 'Refunds' }),
     ];
     openPage('/flows?status=ARCHIVED');
-    expect(await screen.findByText('No flow matches')).toBeInTheDocument();
+    expect(await screen.findByText('No saved flow matches')).toBeInTheDocument();
     expect(await screen.findByText('Refunds')).toBeInTheDocument();
     await waitFor(() => expect(requests).toContain('/flows/3'));
     expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument();

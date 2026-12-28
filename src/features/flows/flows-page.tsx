@@ -22,13 +22,14 @@ import {
 import { NewFlowButtons, NewFlowDialogs, type NewFlowWay } from './new-flow-ways';
 import { NoFlows } from './no-flows';
 import { flowsQuery } from './queries';
-import { UnsavedFlows } from './unsaved-flows';
+import { UnsavedFlows, useUnsavedFlows } from './unsaved-flows';
 
 export function FlowsPage() {
   const canCreate = useQuery(projectsQuery).data?.some((it) => hasAccess(it, 'EDITOR')) ?? false;
   const [way, setWay] = useState<NewFlowWay | null>(null);
-  const { search, change, list } = useFlowList();
+  const { search, name, change, list } = useFlowList();
   const hasNoFlows = hasNothing(list) && !hasFilters(search);
+  const hasUnsaved = useUnsavedFlows(name).unsaved.length > 0;
   const newButtons = canCreate && <NewFlowButtons onChoose={setWay} />;
   return (
     <Page
@@ -36,8 +37,8 @@ export function FlowsPage() {
       description="The request sequences that Guardian checks."
       actions={!hasNoFlows && newButtons}
     >
-      <UnsavedFlows />
       {!hasNoFlows && <FlowFilters search={search} onChange={change} />}
+      <UnsavedFlows name={name} />
       <FlowResults
         list={list}
         order={orderOf(search)}
@@ -47,7 +48,7 @@ export function FlowsPage() {
             <NoFlows newButtons={newButtons} />
           ) : (
             <EmptyState
-              title="No flow matches"
+              title={hasUnsaved ? 'No saved flow matches' : 'No flow matches'}
               icon={SearchX}
               action={<Button onClick={() => change(NO_FILTERS)}>Clear filters</Button>}
             />
@@ -75,5 +76,5 @@ function useFlowList() {
       search: (current) => ({ ...current, ...changes }),
       replace: true,
     });
-  return { search, change, list };
+  return { search, name, change, list };
 }

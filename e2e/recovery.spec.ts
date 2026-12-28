@@ -255,6 +255,10 @@ test.describe('when saving goes wrong', () => {
     // And it can be found again later.
     const notice = page.getByText(`${name} was deleted`);
     await expect(notice).toBeVisible();
+    // Only the newest are shown at first, and other tests leave some behind meanwhile.
+    const filter = page.getByRole('searchbox', { name: 'Filter by name' });
+    await filter.fill(name);
+    await expect(page).toHaveURL(new RegExp(`q=${name}`));
     await page.reload();
     const row = notice.locator('..');
     await row.getByRole('link', { name: 'Open changes' }).click();
@@ -262,6 +266,7 @@ test.describe('when saving goes wrong', () => {
     await dialog.getByRole('button', { name: 'Download my copy' }).click();
     expect((await download).suggestedFilename()).toMatch(/^deleted-.*\.json$/);
     await dialog.getByRole('button', { name: 'Go to flows' }).click();
+    await filter.fill(name);
     await row.getByRole('button', { name: 'Discard changes' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(notice).toBeHidden();
