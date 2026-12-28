@@ -76,7 +76,7 @@ it('says where no request has come, and that nothing is known without a place', 
   const at = (start: SettingStart) =>
     requestsFact(production, [{ setting: setting({ start }), environment: development, health }]);
   expect(at(versionStart())).toEqual({
-    text: `No request yet at Confirm in Development. ${FIRST_REQUEST_DELAY}`,
+    text: `No request yet at the stage Confirm in Development. ${FIRST_REQUEST_DELAY}`,
     isWarning: true,
   });
   expect(at(waits()).text).toContain(FIRST_REQUEST_LATER);

@@ -235,7 +235,9 @@ describe('whether a setting does what it promises', () => {
     answer([serviceRollout()], [stageActivity(), idle]);
     show();
     expect(
-      await screen.findByText(`No request yet at Initiate payment. ${FIRST_REQUEST_DELAY}`),
+      await screen.findByText(
+        `No request yet at the stage Initiate payment. ${FIRST_REQUEST_DELAY}`,
+      ),
     ).toBeInTheDocument();
     answer(
       [serviceRollout()],

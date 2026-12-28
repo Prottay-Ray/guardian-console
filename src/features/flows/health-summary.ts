@@ -106,8 +106,7 @@ export function doubtSummary(doubts: Doubts): HealthSummary | null {
     return null;
   }
   return {
-    text:
-      idle.count === stages ? 'No request yet' : `No request yet at ${countedText(idle, 'stage')}`,
+    text: idle.count === stages ? 'No request yet' : `No request yet at ${idleText(idle)}`,
     tone: 'muted',
   };
 }
@@ -127,6 +126,12 @@ const counted = (names: readonly (string | null)[]): CountedNames => ({
   count: names.length,
   names: names.filter((it) => it !== null).slice(0, 3),
 });
+
+/** Beside the name of a flow, a name alone could be that of the flow. */
+function idleText(idle: CountedNames): string {
+  const text = countedText(idle, 'stage');
+  return idle.names.length === 0 ? text : `the ${idle.count === 1 ? 'stage' : 'stages'} ${text}`;
+}
 
 /** The server names only the first ones, and none that has no name. */
 function countedText({ count, names }: CountedNames, what: string): string {

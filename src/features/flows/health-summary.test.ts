@@ -34,7 +34,10 @@ describe('what a list says about a flow', () => {
       text: 'Not known whether it works',
       tone: 'warning',
     });
-    expect(summary(idle)).toEqual({ text: 'No request yet at Pay and Verify', tone: 'muted' });
+    expect(summary(idle)).toEqual({
+      text: 'No request yet at the stages Pay and Verify',
+      tone: 'muted',
+    });
     expect(summary({})).toBeNull();
   });
 
@@ -46,11 +49,14 @@ describe('what a list says about a flow', () => {
     ['A stage does not work', { failingStages: { count: 1, names: [] } }],
     ['No request yet', { stages: 2, ...idle }],
     [
-      'No request yet at A, B, C and 2 more',
+      'No request yet at the stages A, B, C and 2 more',
       { stagesWithoutRequest: counted('A', 'B', 'C', 'D', 'E') },
     ],
     ['No request yet at 2 stages', { stagesWithoutRequest: { count: 2, names: [] } }],
-    ['No request yet at A and 1 more', { stagesWithoutRequest: { count: 2, names: ['A'] } }],
+    [
+      'No request yet at the stages A and 1 more',
+      { stagesWithoutRequest: { count: 2, names: ['A'] } },
+    ],
   ])('counts what it cannot name: %s', (text, changes) => {
     expect(summary(changes)?.text).toBe(text);
   });

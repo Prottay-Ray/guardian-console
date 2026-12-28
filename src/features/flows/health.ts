@@ -101,8 +101,15 @@ export const FIRST_REQUEST_LATER = 'The first one can come once this version has
 export const names = (services: readonly ServiceRollout[]) =>
   listed(services.map((it) => it.serviceName));
 
-export const stageNames = (stages: readonly StageActivity[]) =>
-  listed(stages.map((it) => it.stageName ?? 'a stage without a name'));
+/** Says that these are stages, because the first one often has the name of its flow. */
+export function theStages(stages: readonly StageActivity[]): string {
+  const [first] = stages;
+  if (stages.length === 1 && first?.stageName === null) {
+    return 'a stage without a name';
+  }
+  const names = listed(stages.map((it) => it.stageName ?? 'one without a name'));
+  return `the ${stages.length === 1 ? 'stage' : 'stages'} ${names}`;
+}
 
 /** Names the first ones, because a flow can have many. */
 export function listed(texts: readonly string[], shown = 3): string {

@@ -37,7 +37,7 @@ export {
   MONITORED_FLOWS_PROPERTY,
   MONITORED_FLOWS_VARIABLE,
   names,
-  stageNames,
+  theStages,
   stagesWithoutRequest,
   type Health,
   type HealthProblem,

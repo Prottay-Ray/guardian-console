@@ -12,13 +12,7 @@ import type { FlowSetting, ServiceRollout, SettingRollout } from '@/api/types';
 import { textLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
-import {
-  FIRST_REQUEST_DELAY,
-  names,
-  stageNames,
-  stagesWithoutRequest,
-  type Health,
-} from './health';
+import { FIRST_REQUEST_DELAY, names, theStages, stagesWithoutRequest, type Health } from './health';
 import type { HealthSummary } from './health-summary';
 import { isWaiting } from './settings';
 import { useHealth, type HealthRequest } from './use-health';
@@ -140,7 +134,7 @@ function Doubts({ health }: { health: Health }) {
         <Line icon={<CircleDashed aria-hidden />}>
           {idle.length === stages.length
             ? 'No request yet at any stage. '
-            : `No request yet at ${stageNames(idle)}. `}
+            : `No request yet at ${theStages(idle)}. `}
           {FIRST_REQUEST_DELAY}
         </Line>
       )}

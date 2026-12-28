@@ -12,7 +12,7 @@ import {
   FIRST_REQUEST_LATER,
   isWaiting,
   MODE_LABELS,
-  stageNames,
+  theStages,
   stagesWithoutRequest,
   type Health,
 } from '@/features/flows';
@@ -66,7 +66,7 @@ export function requestsFact(
   const idle = stagesWithoutRequest(place.health);
   const { name } = place.environment;
   if (idle.length > 0) {
-    const where = idle.length === stages.length ? '' : ` at ${stageNames(idle)}`;
+    const where = idle.length === stages.length ? '' : ` at ${theStages(idle)}`;
     return {
       text: `No request yet${where} in ${name}. ${isWaiting(place.setting) ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`,
       isWarning: true,
