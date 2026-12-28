@@ -43,6 +43,8 @@ test('a last stage checks its path, counts exactly once, and shares its request'
   await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click();
   await expect(page.getByRole('heading', { name: /Version 1/ })).toBeVisible();
   await expect(page.getByText('Shared with other flows')).toBeVisible();
-  // It is what the logs of a service have, so it is there to be copied.
-  await expect(page.getByRole('textbox', { name: 'ID in logs' })).toHaveValue(/^[0-9a-f-]{36}$/);
+  // The log of a service can have it, so it is there to be copied.
+  await expect(page.getByRole('textbox', { name: 'ID of this version' })).toHaveValue(
+    /^[0-9a-f-]{36}$/,
+  );
 });

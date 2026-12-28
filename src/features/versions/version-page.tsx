@@ -173,7 +173,7 @@ function LoadedVersion({ flow, versions, detail: { version, graph } }: LoadedVer
               serviceName={serviceNameOf({ serviceNames }, selected.serviceId)}
             />
           ) : (
-            <VersionSummary version={version} stageCount={graph.stages.length} />
+            <VersionSummary flow={flow} version={version} stageCount={graph.stages.length} />
           )}
         </aside>
       </Panel>
@@ -181,7 +181,13 @@ function LoadedVersion({ flow, versions, detail: { version, graph } }: LoadedVer
   );
 }
 
-function VersionSummary({ version, stageCount }: { version: FlowVersion; stageCount: number }) {
+interface VersionSummaryProps {
+  flow: Flow;
+  version: FlowVersion;
+  stageCount: number;
+}
+
+function VersionSummary({ flow, version, stageCount }: VersionSummaryProps) {
   return (
     <>
       <h2 className="text-base">{plural(stageCount, 'stage')}</h2>
@@ -210,10 +216,11 @@ function VersionSummary({ version, stageCount }: { version: FlowVersion; stageCo
       </dl>
       {version.randomId && (
         <div className="mt-4 border-t border-line pt-3">
-          <CopyField label="ID in logs" value={version.randomId} />
-          <p className="mt-1 text-xs text-muted">
-            The logs of your services call this version by it.
-          </p>
+          <CopyField
+            label="ID of this version"
+            value={version.randomId}
+            hint={`The log of a service has it only when the service cannot use this version, or does not have it. A line about a request names the flow instead: Flow "${flow.name}" (${flow.id}).`}
+          />
         </div>
       )}
     </>
