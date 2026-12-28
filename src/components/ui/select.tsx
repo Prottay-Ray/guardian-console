@@ -111,8 +111,6 @@ function SearchSelect<T>({
   ...trigger
 }: SelectProps<T> & OpenState) {
   const current = options.findIndex((option) => option.value === value);
-  const matches = (position: string, search: string) =>
-    options[Number(position)]?.label.toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0;
   return (
     <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
       <Popover.Trigger asChild>
@@ -138,34 +136,54 @@ function SearchSelect<T>({
           collisionPadding={8}
           className={cn(popupStyles, 'w-(--radix-popover-trigger-width) min-w-56 overflow-hidden')}
         >
-          <Command label="Search" filter={matches} defaultValue={String(Math.max(current, 0))} loop>
-            <Command.Input
-              placeholder="Search"
-              className="h-9 w-full border-b border-line bg-transparent px-3 text-sm outline-none placeholder:text-muted"
-            />
-            <Command.List className="max-h-64 overflow-y-auto p-1">
-              <Command.Empty className="px-2 py-4 text-center text-muted">
-                <span role="status">Nothing found</span>
-              </Command.Empty>
-              {options.map((option, position) => (
-                <Command.Item
-                  key={position}
-                  value={String(position)}
-                  className={popupItemStyles}
-                  onSelect={() => {
-                    setIsOpen(false);
-                    onChange(option.value);
-                  }}
-                >
-                  <span className="min-w-0 break-words">{option.label}</span>
-                  <Trailing note={option.note} isCurrent={position === current} />
-                </Command.Item>
-              ))}
-            </Command.List>
-          </Command>
+          <SearchList
+            options={options}
+            current={current}
+            onChoose={(value) => {
+              setIsOpen(false);
+              onChange(value);
+            }}
+          />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+interface SearchListProps<T> {
+  options: readonly SelectOption<T>[];
+  /** Its position, or -1. */
+  current: number;
+  onChoose: (value: T) => void;
+}
+
+/** On its own, so that hundreds of options are only built while the list is open. */
+function SearchList<T>({ options, current, onChoose }: SearchListProps<T>) {
+  const matches = (position: string, search: string) =>
+    options[Number(position)]?.label.toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0;
+  return (
+    <Command label="Search" filter={matches} defaultValue={String(Math.max(current, 0))} loop>
+      <Command.Input
+        placeholder="Search"
+        className="h-9 w-full border-b border-line bg-transparent px-3 text-sm outline-none placeholder:text-muted"
+      />
+      <Command.List className="max-h-64 overflow-y-auto p-1">
+        <Command.Empty className="px-2 py-4 text-center text-muted">
+          <span role="status">Nothing found</span>
+        </Command.Empty>
+        {options.map((option, position) => (
+          <Command.Item
+            key={position}
+            value={String(position)}
+            className={popupItemStyles}
+            onSelect={() => onChoose(option.value)}
+          >
+            <span className="min-w-0 break-words">{option.label}</span>
+            <Trailing note={option.note} isCurrent={position === current} />
+          </Command.Item>
+        ))}
+      </Command.List>
+    </Command>
   );
 }
 

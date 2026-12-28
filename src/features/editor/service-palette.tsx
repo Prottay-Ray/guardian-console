@@ -1,5 +1,5 @@
 import { GripVertical, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
 import { LoadingRows } from '@/components/ui/states';
@@ -20,6 +20,7 @@ interface ServicePaletteProps {
 /** The services on the left, with the account below them as in the rest of the console. */
 export function ServicePalette({ askToLeave }: ServicePaletteProps) {
   const [isOpen, setOpen] = useState(true);
+  const hide = useCallback(() => setOpen(false), []);
   return (
     <aside
       aria-label="Services"
@@ -31,7 +32,7 @@ export function ServicePalette({ askToLeave }: ServicePaletteProps) {
       {isOpen ? (
         // Keeps its width while the panel opens, so that no text wraps on the way.
         <div className="flex min-h-0 w-60 flex-1 animate-appear flex-col">
-          <ServiceList onHide={() => setOpen(false)} />
+          <ServiceList onHide={hide} />
         </div>
       ) : (
         <div className="flex-1 p-1.5">
@@ -52,7 +53,8 @@ export function ServicePalette({ askToLeave }: ServicePaletteProps) {
   );
 }
 
-function ServiceList({ onHide }: { onHide: () => void }) {
+/** A project can have hundreds of services, so typing into a stage must not draw them all again. */
+const ServiceList = memo(function ServiceList({ onHide }: { onHide: () => void }) {
   const editor = useEditor();
   const services = useProjectServices();
   const [filter, setFilter] = useState('');
@@ -123,4 +125,4 @@ function ServiceList({ onHide }: { onHide: () => void }) {
       </ul>
     </>
   );
-}
+});

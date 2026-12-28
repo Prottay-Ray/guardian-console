@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { memo, useRef, type ReactNode } from 'react';
 import type { Service } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuLabel } from '@/components/ui/menu';
@@ -46,8 +46,11 @@ function ServiceMenu({ services, onPick, ...menu }: ServiceMenuProps) {
   );
 }
 
-/** Adds a stage after the selected one. There is nothing to ask when there is only one service. */
-export function AddStageButton({ isFirst }: { isFirst: boolean }) {
+/**
+ * Adds a stage after the selected one. There is nothing to ask when there is only one service. With hundreds of
+ * them, typing into a stage must not build the menu again.
+ */
+export const AddStageButton = memo(function AddStageButton({ isFirst }: { isFirst: boolean }) {
   const editor = useEditor();
   const services = useActiveServices();
   const [only] = services;
@@ -68,7 +71,7 @@ export function AddStageButton({ isFirst }: { isFirst: boolean }) {
   return (
     <ServiceMenu services={services} onPick={add} trigger={<Button {...look}>{content}</Button>} />
   );
-}
+});
 
 interface AddStageHereProps {
   /** Within the board, in pixels. */
