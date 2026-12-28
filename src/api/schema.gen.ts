@@ -746,7 +746,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a publication while its version waits
-         * @description Goes back to the setting from before, or removes it when there was none. A mode or a switch that somebody made less strict in the meantime stays. When the version has started already, the answer is `ALREADY_STARTED`.
+         * @description Goes back to the setting from before, or removes it when there was none. A mode or a switch that somebody made less strict in the meantime stays. The version from before waits first when services can no longer load it. When the version has started already, the answer is `ALREADY_STARTED`.
          */
         post: operations["cancelPublication"];
         delete?: never;
@@ -6449,6 +6449,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] | components["schemas"]["SettingExistsProblem"];
+                };
+            };
+            /** @description Unprocessable Content: `FLOW_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["FlowInvalidProblem"];
                 };
             };
             /** @description Service Unavailable: `DEPENDENCY_UNAVAILABLE` */

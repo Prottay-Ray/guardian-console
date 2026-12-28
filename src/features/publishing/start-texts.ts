@@ -1,12 +1,20 @@
 import type {
   EnforcementMode,
+  Flow,
   FlowSetting,
   MissingInstances,
   PublicationState,
   ServiceReadiness,
   SettingRollout,
 } from '@/api/types';
-import { listed, MODE_LABELS, partText, runningNow } from '@/features/flows';
+import {
+  audienceText,
+  isWaiting,
+  listed,
+  MODE_LABELS,
+  partText,
+  runningNow,
+} from '@/features/flows';
 import { plural } from '@/lib/format';
 import { inWords, known, textFor } from '@/lib/known';
 
@@ -140,6 +148,19 @@ const WITHOUT_IT: Record<EnforcementMode, string> = {
     'Nobody gets an error, but an instance that does not have it passes no context until then.',
 };
 
+/** Says that it worked, and also when what was there before cannot run at once. */
+export function cancelledText(
+  { id, version }: FlowSetting,
+  environment: string,
+  { settings }: Pick<Flow, 'settings'>,
+): string {
+  const cancelled = `Version ${version} is cancelled in ${environment}`;
+  const back = settings.find((it) => it.id === id);
+  return back && isWaiting(back)
+    ? `${cancelled}. Version ${back.version} waits until all instances have it, and then starts by itself.`
+    : cancelled;
+}
+
 /** What starting it now means for users. */
 export function startAnywayText({ version, enforcementMode }: FlowSetting): string {
   const effect = known(WITHOUT_IT, enforcementMode) ?? WITHOUT_IT.ENFORCE;
@@ -149,22 +170,38 @@ export function startAnywayText({ version, enforcementMode }: FlowSetting): stri
 /** What cancelling means for users. `restores` is `null` when nothing was there before. */
 export function cancelText(setting: FlowSetting, restores: PublicationState | null): string {
   const never = `Version ${setting.version} does not start.`;
+  if (!restores && runningNow(setting).length > 0) {
+    return `${never} These audiences go on with the setting for the whole environment.`;
+  }
   if (!restores?.enabled) {
     return `${never} The flow does not run here then, as it does not now, so users notice nothing.`;
   }
-  const now = runningNow(setting);
-  const isSame =
-    now.length > 0 &&
-    now.every(
-      (it) =>
-        it.versionId === restores.versionId && it.enforcementMode === restores.enforcementMode,
-    );
-  if (isSame) {
-    return `${never} New runs go on with ${inMode(restores)}, so users notice nothing.`;
+  const isForOthers = audienceText(restores) !== audienceText(setting);
+  const whose = isForOthers ? ` for ${whoIn(restores)}` : '';
+  const now = runsOf(setting, restores);
+  const runsAlready = now.every((it) => it?.versionId === restores.versionId);
+  if (runsAlready && now.every((it) => it?.enforcementMode === restores.enforcementMode)) {
+    return `${never} New runs${whose} go on with ${inMode(restores)}, so users notice nothing.`;
   }
   const blocks =
     restores.enforcementMode === 'ENFORCE' ? ', which blocks requests that break the flow' : '';
-  return `${never} New runs use ${inMode(restores)}${blocks}.`;
+  const mayWait = runsAlready
+    ? ''
+    : ` If instances no longer have version ${restores.version}, it waits for them first.`;
+  return `${never} New runs${whose} use ${inMode(restores)}${blocks}.${mayWait}`;
+}
+
+const whoIn = (state: PublicationState) =>
+  state.audienceIds.length === 0 ? 'the whole environment' : audienceText(state);
+
+/** What those in a state use now, while the setting waits. `undefined` for whoever has no version. */
+function runsOf(setting: FlowSetting, { audienceIds }: PublicationState) {
+  const now = runningNow(setting);
+  const ofEverybody =
+    setting.audienceIds.length === 0 ? now.find((it) => it.audienceIds.length === 0) : undefined;
+  return audienceIds.length === 0
+    ? [ofEverybody]
+    : audienceIds.map((id) => now.find((it) => it.audienceIds.includes(id)) ?? ofEverybody);
 }
 
 /** Instances that went away while the version waited. Nobody can tell whether they still run. */

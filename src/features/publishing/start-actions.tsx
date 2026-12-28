@@ -11,8 +11,9 @@ import { Field, Textarea } from '@/components/ui/field';
 import { useMustWait } from '@/components/use-must-wait';
 import { flowQuery, refreshFlows } from '@/features/flows';
 import { explainStale } from './explain-stale';
+import { PublishFailure } from './publish-failure';
 import { canPublishTo } from './publish-plan';
-import { cancelText, startAnywayText } from './start-texts';
+import { cancelledText, cancelText, startAnywayText } from './start-texts';
 
 interface StartActionsProps {
   flow: Flow;
@@ -80,7 +81,11 @@ interface ActionDialogProps {
 }
 
 function StartDialog({ flow, setting, environment, onClose }: ActionDialogProps) {
-  const start = useStartChange(flow, () => settingsApi.startAnyway(flow.id, setting), onClose);
+  const start = useStartChange(
+    flow,
+    () => settingsApi.startAnyway(flow.id, setting),
+    () => onClose(),
+  );
   const mustWait = useMustWait(start.error);
   return (
     <ConfirmDialog
@@ -111,16 +116,16 @@ function CancelDialog(props: CancelDialogProps) {
   const cancel = useStartChange(
     flow,
     () => settingsApi.cancel(flow.id, setting, comment.trim() || undefined),
-    (error) => {
+    (updated) => {
       onClose();
-      if (error) {
+      if (updated) {
+        toast.success(cancelledText(setting, environment.name, updated));
+        onCancelled?.();
+      } else {
         // The page says by now that it has started, and has no place left for this.
         toast.error(
           `${what} has just started, so it cannot be cancelled any more. To go back, publish the version from before.`,
         );
-      } else {
-        toast.success(`${what} is cancelled in ${environment.name}`);
-        onCancelled?.();
       }
     },
   );
@@ -134,7 +139,20 @@ function CancelDialog(props: CancelDialogProps) {
       cancelLabel="Keep waiting"
       tone="warning"
       pending={cancel.isPending || mustWait}
-      error={hasStarted(cancel.error) ? null : failureText(cancel.error)}
+      notice={
+        !hasStarted(cancel.error) && (
+          <PublishFailure
+            error={cancel.error}
+            flow={flow}
+            versionId={restores?.versionId ?? setting.versionId}
+            headline={
+              restores
+                ? `Version ${restores.version} from before cannot run now. So nothing was cancelled, and version ${setting.version} still waits.`
+                : undefined
+            }
+          />
+        )
+      }
       onConfirm={() => cancel.mutate()}
       field={
         <Field label="Comment (optional)" hint="Shown in the history.">
@@ -157,8 +175,8 @@ function CancelDialog(props: CancelDialogProps) {
 
 const hasStarted = (error: unknown) => hasCode(error, 'ALREADY_STARTED');
 
-/** `onDone` gets the error when the version was faster. Every other failure stays in the dialog. */
-function useStartChange(flow: Flow, send: () => Promise<Flow>, onDone: (error?: Error) => void) {
+/** `onDone` gets no flow when the version was faster. Every other failure stays in the dialog. */
+function useStartChange(flow: Flow, send: () => Promise<Flow>, onDone: (updated?: Flow) => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
@@ -170,11 +188,11 @@ function useStartChange(flow: Flow, send: () => Promise<Flow>, onDone: (error?: 
     },
     onSuccess: (updated) => {
       queryClient.setQueryData(flowQuery(flow.id).queryKey, updated);
-      onDone();
+      onDone(updated);
     },
     onError: (error) => {
       if (hasStarted(error)) {
-        onDone(error);
+        onDone();
       }
     },
     // Also after a failure, because it can mean that someone else changed the setting.

@@ -10382,7 +10382,7 @@
     },
     "/api/v1/flows/{flowId}/environments/{environmentId}/settings/{settingId}/cancel": {
       "post": {
-        "description": "Goes back to the setting from before, or removes it when there was none. A mode or a switch that somebody made less strict in the meantime stays. When the version has started already, the answer is `ALREADY_STARTED`.",
+        "description": "Goes back to the setting from before, or removes it when there was none. A mode or a switch that somebody made less strict in the meantime stays. The version from before waits first when services can no longer load it. When the version has started already, the answer is `ALREADY_STARTED`.",
         "operationId": "cancelPublication",
         "parameters": [
           {
@@ -10497,6 +10497,16 @@
               }
             },
             "description": "Conflict: `CONFLICT`, `FLOW_ARCHIVED`, `SETTING_EXISTS`, `ALREADY_STARTED`, `STALE_EDIT`"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowInvalidProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content: `FLOW_INVALID`"
           },
           "503": {
             "content": {

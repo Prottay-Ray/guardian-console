@@ -7,6 +7,7 @@ import type {
   Environment,
   Flow,
   FlowGraph,
+  FlowSetting,
   FlowVersion,
   IssuedCredential,
   PasswordLink,
@@ -88,7 +89,7 @@ export class TestApi {
     });
   }
 
-  async environment(name: 'Development' | 'Staging' | 'Production'): Promise<Environment> {
+  async environment(name: string): Promise<Environment> {
     const { items } = await this.send<{ items: Environment[] }>('GET', '/environments');
     const found = items.find((it) => it.name === name);
     if (!found) {
@@ -98,7 +99,7 @@ export class TestApi {
   }
 
   /** What an instance of the service needs to ask for its flows. */
-  async connect(service: Service, environment: 'Development' | 'Production'): Promise<Connection> {
+  async connect(service: Service, environment: string): Promise<Connection> {
     const { id: environmentId } = await this.environment(environment);
     const path = `/services/${service.id}/credentials`;
     const issued = await this.send<IssuedCredential>('POST', path, { environmentId });
@@ -113,13 +114,31 @@ export class TestApi {
 
   async publish(
     { flowId, id }: FlowVersion,
-    environment: 'Development' | 'Staging' | 'Production',
+    environment: string,
     options: { audienceIds?: string[]; enforcementMode?: EnforcementMode } = {},
   ): Promise<Flow> {
     const { id: environmentId } = await this.environment(environment);
     return this.send<Flow>('POST', `/flows/${flowId}/environments/${environmentId}/settings`, {
       versionId: id,
       ...options,
+    });
+  }
+
+  /** Changes the only setting of a flow. What is left out stays as it is. */
+  async changeSetting(
+    { flowId }: FlowVersion,
+    changes: Partial<Pick<FlowSetting, 'versionId' | 'audienceIds' | 'enabled'>>,
+  ): Promise<void> {
+    const { settings } = await this.send<Flow>('GET', `/flows/${flowId}`);
+    const [setting] = settings;
+    if (!setting) {
+      throw new Error('The flow has no setting');
+    }
+    const { id, environmentId, revision, versionId, audienceIds, enforcementMode, enabled } =
+      setting;
+    await this.send('PUT', `/flows/${flowId}/environments/${environmentId}/settings/${id}`, {
+      ...{ revision, versionId, audienceIds, enforcementMode, enabled },
+      ...changes,
     });
   }
 

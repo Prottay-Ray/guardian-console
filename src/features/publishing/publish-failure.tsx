@@ -23,10 +23,17 @@ interface PublishFailureProps {
   error: Error | null;
   flow: Flow;
   versionId: number;
+  /** What did not work, above the reasons why the version cannot run. */
+  headline?: string;
 }
 
 /** Says why a version cannot run, with every problem in it. */
-export function PublishFailure({ error, flow, versionId }: PublishFailureProps) {
+export function PublishFailure({
+  error,
+  flow,
+  versionId,
+  headline = 'This version cannot run now.',
+}: PublishFailureProps) {
   const issues = error instanceof ApiError ? error.flowIssues?.errors : undefined;
   const version = useQuery({ ...versionQuery(flow.id, versionId), enabled: Boolean(issues) });
   const project = useVisibleProject(flow.project.id);
@@ -40,7 +47,7 @@ export function PublishFailure({ error, flow, versionId }: PublishFailureProps) 
   const missesService = issues?.some((issue) => issue.code === 'SERVICE_NOT_IN_PROJECT');
   return (
     <Notice tone="danger">
-      {issues ? 'This version cannot run now.' : text}
+      {issues ? headline : text}
       {issues && (
         <ul className="mt-1 list-disc pl-5">
           {/* One cause can stop many stages, and is told once for all of them. */}
