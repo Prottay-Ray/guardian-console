@@ -215,8 +215,9 @@ function Effects({ publishing, known }: EffectsProps): ReactNode {
       )}
       {replaced?.versionId !== version.id && (
         <p className="text-muted">
-          Version {version.version} waits until all connected instances have it, usually for
-          seconds, and then starts by itself. Runs that have already started stay on their version.
+          Version {version.version} waits until all connected instances have it, usually less than
+          30 seconds, and then starts by itself. Runs that have already started stay on their
+          version.
         </p>
       )}
     </>

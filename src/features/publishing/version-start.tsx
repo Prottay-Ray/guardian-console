@@ -132,7 +132,7 @@ function Waiting(props: WaitingProps) {
       )}
       <p>
         It starts by itself in {mode} as soon as all instances are ready
-        {obstacle === 'none' && ', usually within seconds'}. {meanwhileText(setting)}
+        {obstacle === 'none' && ', usually within 30 seconds'}. {meanwhileText(setting)}
       </p>
       {late && <p className="text-xs text-muted">Waits since {formatDateTime(waitingSince)}</p>}
       {isKnown && <WhoIsMissing readiness={readiness} isLate={late} />}

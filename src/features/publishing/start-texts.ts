@@ -10,7 +10,7 @@ import { audienceText, listed, MODE_LABELS, runningNow } from '@/features/flows'
 import { plural } from '@/lib/format';
 import { inWords, known, textFor } from '@/lib/known';
 
-/** Both pass by themselves within seconds, unless something is wrong with the instance. */
+/** Both pass by themselves within 30 seconds, unless something is wrong with the instance. */
 const PASSES_BY_ITSELF = ['NOT_CONFIRMED', 'NOT_REPORTED'];
 
 /** What keeps a version from starting. */
@@ -100,7 +100,7 @@ export function missingText({ reason, instances }: MissingInstances, service: st
   const look = `Restart ${isOne ? 'it' : 'them'}. If that does not help, look for errors of Guardian in the log of ${service}.`;
   const texts: Record<string, { what: string; toDo: string }> = {
     NOT_CONFIRMED: {
-      what: `${it} ${isOne ? 'does' : 'do'} not have the version yet, which usually takes seconds.`,
+      what: `${it} ${isOne ? 'does' : 'do'} not have the version yet, which usually takes less than 30 seconds.`,
       toDo: look,
     },
     NOT_REPORTED: {

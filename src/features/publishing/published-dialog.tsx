@@ -26,11 +26,11 @@ interface PublishedDialogProps extends Published {
 /** A version says itself whether it waits. Everything else applies at once. */
 function whenItApplies(setting: FlowSetting, isNewVersion: boolean): string | undefined {
   if (!setting.enabled) {
-    return 'The flow is off there as soon as the instances have the setting, usually within seconds.';
+    return 'The flow is off there as soon as the instances have the setting, usually within 30 seconds.';
   }
   return isNewVersion || isWaiting(setting)
     ? undefined
-    : 'It applies as soon as the instances have it, usually within seconds.';
+    : 'It applies as soon as the instances have it, usually within 30 seconds.';
 }
 
 /** Stays open after publishing, because the next question is whether everybody has it. */

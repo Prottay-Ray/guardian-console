@@ -48,7 +48,7 @@ describe('a version that waits', () => {
     show(waiting);
     expect(await headline()).toHaveTextContent('Version 2 waits: 1 of 2 instances are ready');
     expect(screen.getByText(/It starts by itself in Enforce/)).toHaveTextContent(
-      'It starts by itself in Enforce as soon as all instances are ready, usually within seconds. Until then, new runs use version 1 in Monitor.',
+      'It starts by itself in Enforce as soon as all instances are ready, usually within 30 seconds. Until then, new runs use version 1 in Monitor.',
     );
     expect(screen.queryByRole('button', { name: /anyway|Cancel/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
