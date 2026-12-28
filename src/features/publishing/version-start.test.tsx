@@ -124,6 +124,15 @@ describe('a version that waits', () => {
     expect(await screen.findByText(/the connected instance now switches to it/)).toBeVisible();
   });
 
+  it('is only changed when somebody chose another mode after its start', async () => {
+    const start = versionStart({ startedAt: new Date(Date.now() - 60_000).toISOString() });
+    answer({ start }, [serviceRollout({ connectedInstances: 1, updatedInstances: 0 })]);
+    show(setting({ ...waiting, start, modifiedAt: new Date().toISOString() }));
+    expect(
+      await screen.findByText(/^is changed, and the connected instance now switches to it/),
+    ).toBeVisible();
+  });
+
   it('says what to do when an instance does not switch for a long time', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

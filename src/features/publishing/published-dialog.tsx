@@ -62,7 +62,6 @@ export function PublishedDialog(props: PublishedDialogProps) {
           flow={flow}
           setting={setting}
           environment={environment}
-          isNewVersion={isNewVersion}
           at={at}
           onClose={onClose}
         />
@@ -77,19 +76,12 @@ export function PublishedDialog(props: PublishedDialogProps) {
   );
 }
 
-interface CurrentStateProps extends Published {
+interface CurrentStateProps extends Omit<Published, 'isNewVersion'> {
   environment: Environment | undefined;
   onClose: () => void;
 }
 
-function CurrentState({
-  flow,
-  setting,
-  environment,
-  isNewVersion,
-  at,
-  onClose,
-}: CurrentStateProps) {
+function CurrentState({ flow, setting, environment, at, onClose }: CurrentStateProps) {
   return (
     <>
       {environment && (
@@ -97,7 +89,7 @@ function CurrentState({
           flow={flow}
           setting={setting}
           environment={environment}
-          published={{ at, isNewVersion }}
+          changedAt={at}
           onCancelled={onClose}
           className="mb-2"
         />

@@ -55,6 +55,14 @@ export function switchOf({ start }: FlowSetting, known: Known, since = 0): Switc
     : { step: 'done', total };
 }
 
+/**
+ * A change of only the mode does not start the version again. Everybody can see that in the setting, so the
+ * dialog after the change and the page of the flow say the same.
+ */
+export function isChangedSinceStart({ start: { startedAt }, modifiedAt }: FlowSetting): boolean {
+  return startedAt !== null && Date.parse(startedAt) < Date.parse(modifiedAt);
+}
+
 /** Follows on the name of the version. */
 export function switchHeadline(found: Switch, isNewVersion: boolean): string {
   const what = isNewVersion ? 'has started' : 'is changed';

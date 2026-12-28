@@ -22,12 +22,14 @@ let sent: { method: string; path: string; body: unknown }[];
 let refuse: (() => Response) | null;
 /** Whether a published version waits. */
 let start: SettingStart;
+let modifiedAt: string;
 
 beforeEach(() => {
   current = flow({ accessLevel: 'MANAGER' });
   sent = [];
   refuse = null;
   start = waits();
+  ({ modifiedAt } = setting());
   const publish = async ({ request }: { request: Request }) => {
     const body = (await request.json()) as Omit<FlowSetting, 'id'>;
     const path = new URL(request.url).pathname.replace('/api/v1/flows/3/environments', '');
@@ -49,6 +51,7 @@ beforeEach(() => {
       enforcementMode,
       enabled: body.enabled,
       start,
+      modifiedAt,
     });
     const others = current.settings.filter((it) => it.id !== published.id);
     current = { ...current, settings: [...others, published] };
@@ -251,6 +254,7 @@ describe('publishing a version', () => {
       ),
     );
     start = live.start;
+    modifiedAt = '2026-01-02T00:00:00Z';
     openPage('/flows/3?tab=environments');
     const change = { name: 'Change for Whole environment' };
     await userEvent.click(await screen.findByRole('button', change));

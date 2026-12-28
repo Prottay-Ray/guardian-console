@@ -15,21 +15,15 @@ import {
   waitingHeadline,
   type Obstacle,
 } from './start-texts';
-import { isAsExpected, switchHeadline, switchText } from './switch-texts';
+import { isAsExpected, isChangedSinceStart, switchHeadline, switchText } from './switch-texts';
 import { useSwitch } from './use-switch';
-
-/** Somebody has just published it here, or changed something about it. */
-export interface JustPublished {
-  at: number;
-  isNewVersion: boolean;
-}
 
 interface VersionStartProps {
   flow: Flow;
   setting: FlowSetting;
   environment: Environment;
-  /** Then it is news even when the version never had to wait. */
-  published?: JustPublished;
+  /** When somebody has just changed it here. Then it is news even when the version never had to wait. */
+  changedAt?: number;
   onCancelled?: () => void;
   className?: string;
 }
@@ -39,17 +33,17 @@ interface VersionStartProps {
  * Whoever watched it wait reads here when all of them do. Later the state of the setting says that.
  */
 export function VersionStart(props: VersionStartProps) {
-  const { flow, setting, environment, published, onCancelled, className } = props;
+  const { flow, setting, environment, changedAt, onCancelled, className } = props;
   const { readiness, isOutdated, found, waits, isSeen, sawItWait, isSlow } = useSwitch(
     flow.id,
     setting,
-    published?.at,
+    changedAt,
   );
-  if (!waits && !(setting.enabled && (isSeen || published))) {
+  if (!waits && !(setting.enabled && (isSeen || changedAt !== undefined))) {
     return null;
   }
   const obstacle = obstacleOf(setting, readiness, isOutdated);
-  const isNewVersion = published?.isNewVersion ?? true;
+  const isNewVersion = !isChangedSinceStart(setting);
   const lost = readiness && lostText(readiness, setting.version);
   const tone = waits
     ? obstacle !== 'unusable' && !setting.start.late
@@ -88,7 +82,7 @@ export function VersionStart(props: VersionStartProps) {
         <p>
           {switchText(setting, found, {
             isNewVersion,
-            startedAtOnce: published !== undefined && !sawItWait,
+            startedAtOnce: changedAt !== undefined && !sawItWait,
             isSlow,
           })}
         </p>
