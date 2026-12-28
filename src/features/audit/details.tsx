@@ -121,8 +121,7 @@ export function Details({ event }: { event: AuditEvent }) {
     return null;
   }
   return (
-    // The margin keeps a link here 24 pixels away from one in the sentence, so that both are easy to hit.
-    <ul className="mt-1.5 flex flex-col gap-0.5 text-xs break-words text-muted">
+    <ul className="mt-1 flex flex-col gap-0.5 text-xs break-words text-muted">
       {lines.map((change) => (
         <li key={change.field}>
           <Change change={change} event={event} />
@@ -172,7 +171,11 @@ function Change({
   return (
     <>
       {label}: {show(before, event, 'before')}
-      <span aria-hidden> → </span>
+      {/* The margin keeps the links to two versions 24 pixels apart, so that both are easy to hit. */}
+      <span aria-hidden className="mx-1">
+        {' '}
+        →{' '}
+      </span>
       <span className="sr-only"> changed to </span>
       {show(after, event, 'after')}
     </>
