@@ -113,7 +113,7 @@ it('shows the ID that logs have for a version, to search for and to copy', async
   await userEvent.click(screen.getByRole('link', { name: 'Version 1' }));
   expect(await screen.findByRole('textbox', { name: 'ID of this version' })).toHaveValue(randomId);
   expect(screen.getByRole('button', { name: 'Copy id of this version' })).toBeInTheDocument();
-  expect(screen.getByText(/names the flow instead: Flow ".+" \(3\)\.$/)).toBeInTheDocument();
+  expect(screen.getByText(/names the flow instead: Flow ".+" \(ID 3\)\.$/)).toBeInTheDocument();
   expect(screen.getByText('Shared with other flows')).toBeInTheDocument();
 });
 

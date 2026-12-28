@@ -219,7 +219,7 @@ function VersionSummary({ flow, version, stageCount }: VersionSummaryProps) {
           <CopyField
             label="ID of this version"
             value={version.randomId}
-            hint={`The log of a service has it only when the service cannot use this version, or does not have it. A line about a request names the flow instead: Flow "${flow.name}" (${flow.id}).`}
+            hint={`The log of a service has it only when the service cannot use this version, or does not have it. A line about a request names the flow instead: Flow "${flow.name}" (ID ${flow.id}).`}
           />
         </div>
       )}
