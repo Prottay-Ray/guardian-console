@@ -26,7 +26,7 @@ import { ExpressionField } from '../expression-field';
 import { CountingNote } from '../counting-note';
 import { FieldBlock } from '../field-issues';
 import { GroupsForm } from '../groups-form';
-import { WhitelistField } from '../whitelist-field';
+import { ContextKeysField } from '../context-keys-field';
 import { Section } from './section';
 import { useStageEditing } from './use-stage-editing';
 
@@ -63,7 +63,7 @@ export function KeepSection({ stage }: { stage: Stage }) {
         <CountingNote stage={stage} />
         <FieldBlock
           stageKey={stageKey}
-          fields={['storagePolicy', 'ttlMs', 'contextWhitelist', 'identifier.indexParams']}
+          fields={['storagePolicy', 'ttlMs', 'contextKeys', 'identifier.indexParams']}
         >
           {keepsForNext(stage) && (
             <Notice
@@ -149,12 +149,10 @@ export function KeepSection({ stage }: { stage: Stage }) {
           )}
         </Field>
       </FieldBlock>
-      <FieldBlock stageKey={stageKey} fields={['contextWhitelist']}>
-        <WhitelistField
-          value={stage.contextWhitelist}
-          onChange={(contextWhitelist) =>
-            edit((it) => ({ ...it, contextWhitelist }), 'contextWhitelist')
-          }
+      <FieldBlock stageKey={stageKey} fields={['contextKeys']}>
+        <ContextKeysField
+          value={stage.contextKeys}
+          onChange={(contextKeys) => edit((it) => ({ ...it, contextKeys }), 'contextKeys')}
         />
       </FieldBlock>
       {(storage === 'SERVER' || index !== null) && (

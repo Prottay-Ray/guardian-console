@@ -1363,8 +1363,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change the name, role or status of a user
-         * @description A change of role or status needs a recently confirmed password and ends the sessions of the user.
+         * Change the name, email address, role or status of a user
+         * @description A change of email address, role or status needs a recently confirmed password. It ends the sessions, agent tokens and password links of the user. The password stays. The address of a linked account follows the identity provider, so it is refused with `CONFLICT`.
          */
         patch: operations["updateUser"];
         trace?: never;
@@ -2772,7 +2772,7 @@ export interface components {
             settingId: number;
             /**
              * Format: int32
-             * @description How many of them have the version, the mode and the switch of the setting. An instance confirms a change with its next request, up to 30 seconds after it received it
+             * @description How many of them have the version, the mode and the switch of the setting. An instance notices the start of a version within about 5 seconds, or 30 when it waited for longer than 5 minutes, and any other change within 30. It confirms it about a second later
              */
             updatedInstances: number;
         };
@@ -2884,7 +2884,7 @@ export interface components {
             to: components["schemas"]["StageNode"];
         };
         StageConfigurationResponse: {
-            contextWhitelist: string[] | null;
+            contextKeys: string[] | null;
             /** @description Without requestMatcher and lookupParams for a stage of another service */
             identifier: components["schemas"]["IdentifierSpec"];
             name: string;
@@ -2902,7 +2902,7 @@ export interface components {
             validator: components["schemas"]["ValidatorSpec"];
         };
         StageNode: {
-            contextWhitelist: string[] | null;
+            contextKeys: string[] | null;
             identifier: components["schemas"]["IdentifierSpec"] | null;
             name: string | null;
             /** Format: double */
@@ -2920,7 +2920,7 @@ export interface components {
             validator: components["schemas"]["ValidatorSpec"] | null;
         };
         StageNodeInput: {
-            contextWhitelist?: string[] | null;
+            contextKeys?: string[] | null;
             identifier?: components["schemas"]["IdentifierSpecInput"] | null;
             name?: string | null;
             /** Format: double */
@@ -3064,7 +3064,7 @@ export interface components {
             matchers: components["schemas"]["MatcherEvaluation"][];
             /** @enum {string} */
             outcome: "DONE" | "NOT_DONE" | "BLOCKED" | "NO_STAGE" | "SEVERAL_SERVICES" | "CANNOT_TRY";
-            /** @description What the stage does not keep, because it is not in its contextWhitelist */
+            /** @description What the stage does not keep, because it is not in its contextKeys */
             removedFromContext: string[];
             request: components["schemas"]["SeenRequest"];
             requestCheck: components["schemas"]["Evaluation"] | null;
@@ -3132,6 +3132,11 @@ export interface components {
         };
         UpdateUserRequest: {
             displayName?: string;
+            /**
+             * Format: email
+             * @description Not for an account that is linked to the identity provider
+             */
+            email?: string;
             /** @description Whether an administrator keeps a password while single sign-on is on */
             emergency?: boolean;
             /** @enum {string} */

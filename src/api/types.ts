@@ -139,7 +139,7 @@ export type AuditListRequest = Omit<AuditListParameters, 'cursor' | 'limit'>;
 
 export type FlowGraph = Schemas['FlowGraph'];
 export type Connector = Schemas['Connector'];
-/** A `contextWhitelist` of `null` keeps all context, an empty list keeps none. */
+/** A `contextKeys` of `null` keeps all context, an empty list keeps none. */
 export type Stage = Schemas['StageNode'];
 export type StoragePolicy = NonNullable<Stage['storagePolicy']>;
 export type Identifier = Schemas['IdentifierSpec'];

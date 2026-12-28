@@ -6,7 +6,7 @@ import { parseComparisons, writeComparisons } from '@/features/flow-graph';
 import { ComparisonsForm } from './comparisons-form';
 import { GroupsForm } from './groups-form';
 import { MatcherForm } from './matcher-form';
-import { WhitelistField } from './whitelist-field';
+import { ContextKeysField } from './context-keys-field';
 
 /** Keeps the value like the editor does and reports every change. */
 function Holder<T>({
@@ -233,7 +233,7 @@ describe('context to keep', () => {
     const onChange = vi.fn();
     render(
       <Holder<string[] | null> initial={null} onChange={onChange}>
-        {(value, change) => <WhitelistField value={value} onChange={change} />}
+        {(value, change) => <ContextKeysField value={value} onChange={change} />}
       </Holder>,
     );
     const user = userEvent.setup();

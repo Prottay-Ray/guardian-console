@@ -28,7 +28,7 @@ export function createStage({ serviceId, name, position }: NewStage): Stage {
     name,
     storagePolicy: null,
     ttlMs: null,
-    contextWhitelist: null,
+    contextKeys: null,
     positionX: Math.round(position.x),
     positionY: Math.round(position.y),
     identifier: null,

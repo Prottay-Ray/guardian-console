@@ -18,7 +18,7 @@ function stage(stageKey: string, name: string, path: string, changes: Partial<St
     name,
     storagePolicy: null,
     ttlMs: null,
-    contextWhitelist: null,
+    contextKeys: null,
     positionX: 0,
     positionY: 0,
     validator: null,

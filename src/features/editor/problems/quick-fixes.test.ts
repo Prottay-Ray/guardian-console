@@ -68,14 +68,14 @@ describe('quick fixes', () => {
       ...stage,
       storagePolicy: 'SERVER',
       ttlMs: 1000,
-      contextWhitelist: [],
+      contextKeys: [],
     }));
     const fixed = apply(graph, issue('INVALID_STORAGE', 'storagePolicy', KEYS.complete));
     expect(stageOf(fixed, KEYS.complete)).toMatchObject({
       // It counts exactly once, which somebody may have wanted.
       storagePolicy: 'SERVER',
       ttlMs: null,
-      contextWhitelist: null,
+      contextKeys: null,
     });
   });
 

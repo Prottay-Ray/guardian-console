@@ -283,7 +283,7 @@ Email is optional on the server. `GET /auth/options` says whether it is on. With
 | **Match the request** | `requestMatcher`                                         | Method, path and further conditions; `/bookings/{}` becomes an anchored `matches()` pattern                       |
 | **Find the run**      | `resolutionPolicy`, `lookupParams`                       | "Sent by the client", "Found by lookup", or both. Lookup lists the index groups that previous stages offer        |
 | **Check it**          | delays, repeats, `requestValidator`, `responseValidator` | Durations with units, comparison rows, what counts without a check                                                |
-| **Keep the run**      | storage, TTL, whitelist, `indexParams`                   | Client-side or server-side with what each makes certain, duration, keep all context / only these fields / nothing |
+| **Keep the run**      | storage, TTL, context keys, `indexParams`                | Client-side or server-side with what each makes certain, duration, keep all context / only these fields / nothing |
 
 - Each expression field has **Form** and **Expression** modes. The form opens only for expressions it can write back exactly; anything else opens as an expression, so switching never rewrites user code. The expression takes up the place of the form, so nothing below it moves.
 - **An empty setting says what holds without it.** Without a latest time, a stage has as long as the stage before keeps the run, so the setting names that time and that stage. Without a response check, every status below 400 counts. With one, the check alone decides, so an error status can count too, and the box for the status says so as long as it is empty. The first condition ticks this box, because otherwise it would silently let errors count.
@@ -390,7 +390,7 @@ An older server without these endpoints gets a message in the panel instead of a
 ### Payload rules that are easy to get wrong
 
 - A `repeatMax` of `null` means **unlimited** for a stage with a connector to itself, and once for any other, where the server stores 1. The console always sends what it means; when everything is default, `validator` is `null`.
-- Whitelist `null` keeps everything and `[]` keeps nothing. "Only these" with no entry is a field error, not `[]`.
+- `contextKeys` as `null` keeps everything and `[]` keeps nothing. "Only these" with no entry is a field error, not `[]`.
 - An `identifier` without a matcher blocks saving a draft. The suggested run policy is therefore shown as a suggestion and not stored until the matcher or another field is filled in.
 - `PATCH` ignores `null`, so clearing a description sends an empty string.
 

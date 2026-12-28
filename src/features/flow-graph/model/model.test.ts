@@ -290,7 +290,7 @@ describe('sameGraph', () => {
 
   it('tells keeping all context from keeping none', () => {
     const graph = bookingFlow();
-    const none = updateStage(graph, KEYS.create, (it) => ({ ...it, contextWhitelist: [] }));
+    const none = updateStage(graph, KEYS.create, (it) => ({ ...it, contextKeys: [] }));
     expect(sameGraph(graph, none)).toBe(false);
   });
 });

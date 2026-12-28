@@ -64,7 +64,7 @@ it('lets a last stage count exactly once, without anything to keep', async () =>
   const stage = show(KEYS.complete);
   expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('switch', { name: 'Count exactly once' }));
-  expect(stage()).toMatchObject({ storagePolicy: 'SERVER', ttlMs: null, contextWhitelist: null });
+  expect(stage()).toMatchObject({ storagePolicy: 'SERVER', ttlMs: null, contextKeys: null });
   expect(screen.getByText(/because your services remember that it happened/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('switch', { name: 'Count exactly once' }));
   expect(stage()?.storagePolicy).toBeNull();

@@ -4,7 +4,7 @@ import {
   serviceNameOf,
   STORAGE_LABELS,
   validatorOf,
-  whitelistLabel,
+  contextKeysLabel,
 } from '@/features/flow-graph';
 import { formatDuration } from '@/lib/format';
 import { fieldInWords, textFor } from '@/lib/known';
@@ -60,9 +60,7 @@ const VIEWS: Record<string, FieldView[]> = {
     },
   ],
   ttlMs: [{ label: 'Run kept for', show: (stage) => duration(stage.ttlMs) }],
-  contextWhitelist: [
-    { label: 'Context kept', show: (stage) => whitelistLabel(stage.contextWhitelist) },
-  ],
+  contextKeys: [{ label: 'Context kept', show: (stage) => contextKeysLabel(stage.contextKeys) }],
   identifier: [
     identifier('Request', 'requestMatcher'),
     {

@@ -41,7 +41,7 @@ export function hasDefaultStorage(stage: Stage): boolean {
   return (
     stage.storagePolicy === defaults.storagePolicy &&
     stage.ttlMs === defaults.ttlMs &&
-    stage.contextWhitelist === null &&
+    stage.contextKeys === null &&
     !stage.identifier?.indexParams
   );
 }
@@ -142,7 +142,7 @@ export function withStorage(graph: FlowGraph, stage: Stage, policy: StoragePolic
 }
 
 export function withoutStorage(graph: FlowGraph, stage: Stage): Stage {
-  const cleared = { ...stage, storagePolicy: null, ttlMs: null, contextWhitelist: null };
+  const cleared = { ...stage, storagePolicy: null, ttlMs: null, contextKeys: null };
   return stage.identifier?.indexParams
     ? withIdentifier(graph, cleared, { indexParams: null })
     : cleared;
@@ -185,7 +185,7 @@ export function hasStorageSettings(stage: Stage): boolean {
   return (
     stage.storagePolicy !== null ||
     stage.ttlMs !== null ||
-    stage.contextWhitelist !== null ||
+    stage.contextKeys !== null ||
     Boolean(stage.identifier?.indexParams)
   );
 }
@@ -235,7 +235,7 @@ function canonicalStage(stage: Stage): string {
     stage.name,
     stage.storagePolicy,
     stage.ttlMs,
-    stage.contextWhitelist,
+    stage.contextKeys,
     stage.positionX,
     stage.positionY,
     identifier && [

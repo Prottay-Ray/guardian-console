@@ -33,7 +33,7 @@ const TEXTS: Record<string, string> = {
     'A run is looked up through its context, and this flow does not pass any. Let the client send the run, or pass context between stages',
   'CONTEXT_NOT_PROPAGATED identifier.indexParams':
     'A run is made findable through its context, and this flow does not pass any. Remove the values, or pass context between stages',
-  'INVALID_VALUE contextWhitelist': 'Enter which fields of the context to keep, or keep nothing',
+  'INVALID_VALUE contextKeys': 'Enter which fields of the context to keep, or keep nothing',
   'INVALID_REPETITION validator.repeatMin': '"At least" is 1 or more',
   'INVALID_STORAGE identifier.indexParams':
     'A run can only be findable when it is kept server-side',

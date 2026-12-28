@@ -11,11 +11,11 @@ import { repetitionLabel } from './model/timing';
 import { topologyOf } from './model/topology';
 import { countingText, POLICY_LABELS, STORAGE_LABELS } from './run-texts';
 
-export function whitelistLabel(whitelist: readonly string[] | null): string {
-  if (whitelist === null) {
+export function contextKeysLabel(contextKeys: readonly string[] | null): string {
+  if (contextKeys === null) {
     return 'Everything';
   }
-  return whitelist.length === 0 ? 'Nothing' : whitelist.join(', ');
+  return contextKeys.length === 0 ? 'Nothing' : contextKeys.join(', ');
 }
 
 interface StageDetailsProps {
@@ -70,7 +70,7 @@ export function StageDetails({ graph, stage, serviceName, health }: StageDetails
             <Fact label="Kept for">
               {stage.ttlMs === null ? 'Not set' : formatDuration(stage.ttlMs)}
             </Fact>
-            <Fact label="Context">{whitelistLabel(stage.contextWhitelist)}</Fact>
+            <Fact label="Context">{contextKeysLabel(stage.contextKeys)}</Fact>
             {identifier?.indexParams && (
               <Fact label="Findable by">
                 <Code>{identifier.indexParams}</Code>

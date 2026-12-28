@@ -57,4 +57,4 @@ export * from './problem-text';
 export { RequestLine } from './request-line';
 export * from './run-texts';
 export { factsOf, StageFacts } from './stage-facts';
-export { StageDetails, whitelistLabel } from './stage-details';
+export { StageDetails, contextKeysLabel } from './stage-details';

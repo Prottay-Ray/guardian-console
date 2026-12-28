@@ -16,7 +16,7 @@ function flowOf(count: number, serviceId: number): FlowGraph {
     name: `Stage ${index}`,
     storagePolicy: 'CLIENT',
     ttlMs: 60_000,
-    contextWhitelist: null,
+    contextKeys: null,
     positionX: Math.floor(index / ROWS) * 300,
     positionY: (index % ROWS) * 164,
     validator: null,

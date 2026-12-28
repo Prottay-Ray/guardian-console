@@ -4249,7 +4249,7 @@
             "type": "integer"
           },
           "updatedInstances": {
-            "description": "How many of them have the version, the mode and the switch of the setting. An instance confirms a change with its next request, up to 30 seconds after it received it",
+            "description": "How many of them have the version, the mode and the switch of the setting. An instance notices the start of a version within about 5 seconds, or 30 when it waited for longer than 5 minutes, and any other change within 30. It confirms it about a second later",
             "format": "int32",
             "type": "integer"
           }
@@ -4576,7 +4576,7 @@
       },
       "StageConfigurationResponse": {
         "properties": {
-          "contextWhitelist": {
+          "contextKeys": {
             "items": {
               "type": "string"
             },
@@ -4624,7 +4624,7 @@
           }
         },
         "required": [
-          "contextWhitelist",
+          "contextKeys",
           "identifier",
           "name",
           "serviceName",
@@ -4637,7 +4637,7 @@
       },
       "StageNode": {
         "properties": {
-          "contextWhitelist": {
+          "contextKeys": {
             "items": {
               "type": "string"
             },
@@ -4711,7 +4711,7 @@
           }
         },
         "required": [
-          "contextWhitelist",
+          "contextKeys",
           "identifier",
           "name",
           "positionX",
@@ -4726,7 +4726,7 @@
       },
       "StageNodeInput": {
         "properties": {
-          "contextWhitelist": {
+          "contextKeys": {
             "items": {
               "type": "string"
             },
@@ -5143,7 +5143,7 @@
             "type": "string"
           },
           "removedFromContext": {
-            "description": "What the stage does not keep, because it is not in its contextWhitelist",
+            "description": "What the stage does not keep, because it is not in its contextKeys",
             "items": {
               "type": "string"
             },
@@ -5410,6 +5410,14 @@
         "properties": {
           "displayName": {
             "maxLength": 128,
+            "minLength": 0,
+            "pattern": ".*\\S.*",
+            "type": "string"
+          },
+          "email": {
+            "description": "Not for an account that is linked to the identity provider",
+            "format": "email",
+            "maxLength": 320,
             "minLength": 0,
             "pattern": ".*\\S.*",
             "type": "string"
@@ -14892,7 +14900,7 @@
         ]
       },
       "patch": {
-        "description": "A change of role or status needs a recently confirmed password and ends the sessions of the user.",
+        "description": "A change of email address, role or status needs a recently confirmed password. It ends the sessions, agent tokens and password links of the user. The password stays. The address of a linked account follows the identity provider, so it is refused with `CONFLICT`.",
         "operationId": "updateUser",
         "parameters": [
           {
@@ -14994,7 +15002,7 @@
             "description": "Service Unavailable: `DEPENDENCY_UNAVAILABLE`"
           }
         },
-        "summary": "Change the name, role or status of a user",
+        "summary": "Change the name, email address, role or status of a user",
         "tags": [
           "Users"
         ]

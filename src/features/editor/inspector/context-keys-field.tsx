@@ -5,7 +5,7 @@ import { EmptyBox } from './empty-box';
 
 type Choice = 'all' | 'some' | 'none';
 
-interface WhitelistFieldProps {
+interface ContextKeysFieldProps {
   value: string[] | null;
   onChange: (value: string[] | null) => void;
 }
@@ -18,7 +18,7 @@ const namesIn = (value: string[] | null) => (value ?? []).filter((name) => name.
 const choiceOf = (value: string[] | null): Choice =>
   value === null ? 'all' : value.length === 0 ? 'none' : 'some';
 
-export function WhitelistField({ value, onChange }: WhitelistFieldProps) {
+export function ContextKeysField({ value, onChange }: ContextKeysFieldProps) {
   const [known, setKnown] = useState(value);
   const [choice, setChoice] = useState(() => choiceOf(value));
   // Another choice keeps the list, so that coming back to it does not start again.
