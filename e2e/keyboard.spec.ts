@@ -276,7 +276,8 @@ test('goes on from the content of a page that was just opened', async ({ page })
   await api.createFinalized(name, flowFor(service.id));
   const main = page.getByRole('main');
   await page.goto(`/flows?q=${encodeURIComponent(name)}`);
-  await tabTo(page, name);
+  // Not with Tab, because the unfinished drafts of all other tests come before it.
+  await page.getByRole('link', { name }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(main).toBeFocused();

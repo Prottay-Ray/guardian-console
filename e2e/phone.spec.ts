@@ -31,9 +31,11 @@ test(
     await dialog.getByRole('button', { name: 'Review changes' }).click();
     await dialog.getByRole('button', { name: 'Apply to Production' }).click();
     await dialog.getByRole('button', { name: 'Done' }).click();
-    await expect(table.getByText('Enforce')).toBeInViewport({ ratio: 1 });
+    await expect(table.getByText('Enforce')).toBeVisible();
 
     const toggle = table.getByRole('switch', { name: 'On for Whole environment' });
+    // When the version had to wait, a message above the table says that it has started, and takes room.
+    await toggle.scrollIntoViewIfNeeded();
     await expect(toggle).toBeInViewport({ ratio: 1 });
     await toggle.click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Switch off' }).click();
