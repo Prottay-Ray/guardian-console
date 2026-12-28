@@ -31,7 +31,7 @@ export function healthSummary(flow: FlowListItem, environmentId: number): Health
 function waitingSummary(health: FlowHealth): HealthSummary | null {
   const { failingStages: stages, failingServices: services } = health;
   return stages.count + services.count > 0
-    ? { text: failureText(stages, services, 'would'), tone: 'warning' }
+    ? { text: failureText(stages, services, { verb: 'would' }), tone: 'warning' }
     : doubtSummary({
         ...health,
         silentInstances: 0,
@@ -59,23 +59,29 @@ function failureSummary(health: FlowHealth, blocked: string): HealthSummary | nu
       tone: 'warning',
     };
   }
-  const text = failureText(stages, services);
-  return {
-    text: usesOlderVersion === false ? blocked + text : text,
-    tone: 'danger',
-  };
+  const before = usesOlderVersion === false ? blocked : '';
+  return { text: failureText(stages, services, { before }), tone: 'danger' };
 }
 
-function failureText(stages: CountedNames, services: CountedNames, verb?: 'would'): string {
+function failureText(
+  stages: CountedNames,
+  services: CountedNames,
+  { verb, before = '' }: { verb?: 'would'; before?: string },
+): string {
   if (stages.count > 0 && services.count > 0) {
-    return plural(stages.count + services.count, 'problem');
+    return before + plural(stages.count + services.count, 'problem');
   }
   if (services.count > 0) {
-    return `${countedText(services, 'service')} cannot use this version`;
+    return `${before}${countedText(services, 'service')} cannot use this version`;
   }
-  return stages.count === 1
-    ? `${stages.names[0] ?? 'A stage'} ${verb ?? 'does'} not work`
-    : `${stages.count} stages ${verb ?? 'do'} not work`;
+  if (stages.count > 1) {
+    return `${before}${stages.count} stages ${verb ?? 'do'} not work`;
+  }
+  // Beside the name of a flow, a name alone could be that of the flow.
+  const [name] = stages.names;
+  const stage = name === undefined ? 'a stage' : `the stage ${name}`;
+  const start = before === '' ? stage.replace(/^./, (it) => it.toUpperCase()) : before + stage;
+  return `${start} ${verb ?? 'does'} not work`;
 }
 
 /** Never quiet, because "Enforce" stands right above it. */

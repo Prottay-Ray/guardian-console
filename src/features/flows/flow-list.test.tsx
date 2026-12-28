@@ -156,7 +156,7 @@ describe('whether flows work', () => {
   it('says what does not work where the flow is on', async () => {
     const failingStages = counted('Initiate payment');
     const rows = within(await show([flowHealth({ environmentId: 3, failingStages })]));
-    expect(rows.getByText('Initiate payment does not work')).toBeInTheDocument();
+    expect(rows.getByText('The stage Initiate payment does not work')).toBeInTheDocument();
   });
 
   it('says that nothing is known when the server could not find out', async () => {

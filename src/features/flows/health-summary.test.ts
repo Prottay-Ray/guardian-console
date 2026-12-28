@@ -18,7 +18,7 @@ describe('what a list says about a flow', () => {
 
   it('is only the most urgent, and nothing when all is well', () => {
     expect(summary({ ...failing, ...monitored, ...away, ...silent, ...idle })).toEqual({
-      text: 'Pay does not work',
+      text: 'The stage Pay does not work',
       tone: 'danger',
     });
     // Somebody decided it, so it is no fault, but "Enforce" stands right above it.
@@ -75,6 +75,9 @@ describe('what a list says about a flow', () => {
     expect(summary({ failingServices: counted('a', 'b'), usesOlderVersion: true })?.text).toBe(
       'a and b are not up to date',
     );
+    expect(summary({ ...failing, usesOlderVersion: false })?.text).toBe(
+      'Users are blocked now: the stage Pay does not work',
+    );
     // A stage that does not work stays red.
     expect(summary({ ...one, ...failing, usesOlderVersion: true })).toEqual({
       text: '2 problems',
@@ -94,7 +97,7 @@ describe('what a list says about a flow', () => {
     expect(of([running])?.text).toBe('Users are blocked now: a cannot use this version');
     // That no request came and that instances are silent is how waiting looks.
     expect(of([waiting], [flowHealth({ ...silent, ...idle })])).toBeNull();
-    expect(of([waiting], [flowHealth(failing)])?.text).toBe('Pay would not work');
+    expect(of([waiting], [flowHealth(failing)])?.text).toBe('The stage Pay would not work');
     expect(of([waiting], [flowHealth(away)])?.text).toBe('payment-service not connected');
     expect(of([waiting], [])).toBeNull();
   });
