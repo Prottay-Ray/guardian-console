@@ -33,6 +33,13 @@ async function signIn(browser: Browser, person: Person, path = '/'): Promise<Pag
   return page;
 }
 
+/** On the server only, as a long break would. */
+async function endSession(page: Page): Promise<void> {
+  // A request that is still on its way would open the dialog at once, over the link that is clicked next.
+  await page.waitForLoadState('networkidle');
+  await new TestApi(page).send('POST', '/auth/logout');
+}
+
 test('somebody new signs in with the provider and lands where they wanted to go', async ({
   page,
   browser,
@@ -112,8 +119,7 @@ test('a session that ends while someone works goes on after a second tab', async
   const person = await addPerson(admin, 'Eda Editor');
   const page = await signIn(browser, person, '/account');
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
-  // Ends the session on the server only, as a long break would.
-  await new TestApi(page).send('POST', '/auth/logout');
+  await endSession(page);
   await page.getByRole('link', { name: 'Services' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign in again' });
   const [tab] = await Promise.all([
@@ -136,7 +142,7 @@ test(
     await page.context().addInitScript(() => {
       window.close = () => undefined;
     });
-    await new TestApi(page).send('POST', '/auth/logout');
+    await endSession(page);
     await page.getByRole('link', { name: 'Services' }).click();
     const dialog = page.getByRole('dialog', { name: 'Sign in again' });
     const [tab] = await Promise.all([
