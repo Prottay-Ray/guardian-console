@@ -204,9 +204,12 @@ export class TestApi {
   }
 }
 
-/** Names are never reused, so tests can run side by side and again on the same server. */
+/**
+ * Names are never reused, so tests can run side by side and again on the same server. Passwords are made of it too, so
+ * nobody may be able to guess it.
+ */
 export function unique(name: string): string {
-  return `${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  return `${name}-${Date.now().toString(36)}${crypto.randomUUID().slice(0, 8)}`;
 }
 
 export function flowFor(serviceId: number): FlowGraph {
