@@ -121,7 +121,8 @@ export function Details({ event }: { event: AuditEvent }) {
     return null;
   }
   return (
-    <ul className="mt-1 flex flex-col gap-0.5 text-xs break-words text-muted">
+    // The margin keeps a link here 24 pixels away from one in the sentence, so that both are easy to hit.
+    <ul className="mt-1.5 flex flex-col gap-0.5 text-xs break-words text-muted">
       {lines.map((change) => (
         <li key={change.field}>
           <Change change={change} event={event} />
