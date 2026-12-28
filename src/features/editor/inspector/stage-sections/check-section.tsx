@@ -6,6 +6,7 @@ import {
   LIMITS,
   nameOf,
   stagesBefore,
+  suggestedPolicy,
   topologyOf,
   validatorOf,
   withValidator,
@@ -22,11 +23,12 @@ export function CheckSection({ stage }: { stage: Stage }) {
   const { stageKey } = stage;
   const role = topologyOf(graph).roleOf(stageKey);
   const validator = validatorOf(stage);
-  const isStart = role === 'start';
+  // Also before another stage is connected to it.
+  const isFirst = suggestedPolicy(graph, stageKey) === 'INITIALIZE';
   const hasDelays = validator.delayMinMs > 0 || validator.delayMaxMs !== null;
   return (
     <Section icon={ListChecks} title="Check it" hint="Is the request allowed now?">
-      {isStart && !hasDelays ? (
+      {isFirst && !hasDelays ? (
         <p className="text-xs text-muted">
           Time limits count from the previous stage, so the first stage has none.
         </p>

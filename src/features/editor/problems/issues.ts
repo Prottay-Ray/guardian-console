@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { FlowGraph, ValidationIssue, ValidationReport } from '@/api/types';
 import { useEditorState } from '../editor-context';
 import { unfinishedPart } from '@/features/flow-graph';
+import { isOnlyUnconnected } from './unconnected';
 
 export interface Issues {
   errors: ValidationIssue[];
@@ -31,7 +32,7 @@ export function sortIssues(
     newStageKeys.length > 0 &&
     (INCOMPLETE.has(issue.code) || unfinishedPart(issue, graph) !== null) &&
     (issue.stageKey === null || newStageKeys.includes(issue.stageKey));
-  const errors = report?.errors ?? [];
+  const errors = (report?.errors ?? []).filter((issue) => !isOnlyUnconnected(issue, graph));
   return {
     errors: errors.filter((issue) => !isMissing(issue)),
     missing: errors.filter(isMissing),

@@ -49,6 +49,7 @@ export function problemText(issue: ValidationIssue, graph: FlowGraph, severity: 
   const stage = graph.stages.find((it) => it.stageKey === issue.stageKey);
   const text =
     unfinishedPart(issue, graph) ??
+    unconnectedText(issue, graph) ??
     (stage &&
       (timingText(issue, stage, graph, severity) ?? textInContext(problem, stage, graph))) ??
     TEXTS[problem];
@@ -56,6 +57,20 @@ export function problemText(issue: ValidationIssue, graph: FlowGraph, severity: 
     return 'This reads the context, which is always empty because this flow does not pass any between stages';
   }
   return text ?? issue.message;
+}
+
+/** While nothing leads anywhere yet, the server counts no first stage, although everybody sees one. */
+function unconnectedText({ code, stageKey }: ValidationIssue, graph: FlowGraph): string | null {
+  const isConnected = graph.connectors.some((it) => it.fromStageKey !== it.toStageKey);
+  if (code === 'START_COUNT' && !isConnected) {
+    return graph.stages.length === 1
+      ? 'Add the next stage. A flow has at least two, one after the other'
+      : 'Connect the stages in the order in which their requests come';
+  }
+  const isAlone = stageKey !== null && topologyOf(graph).roleOf(stageKey) === 'unconnected';
+  return code === 'UNREACHABLE' && isAlone
+    ? 'This stage is not connected yet. Connect it to the others, or remove it'
+    : null;
 }
 
 /** What somebody began in a form and did not finish, if that is what the server refuses. */
