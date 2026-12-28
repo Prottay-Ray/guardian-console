@@ -124,7 +124,7 @@ describe('a version that waits', () => {
     expect(screen.getByText('booking-9c')).toBeInTheDocument();
     expect(await button('Cancel version 2')).toBeInTheDocument();
     // This one only needs a moment.
-    expect(screen.queryByText(/not have the version yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not have the version/)).not.toBeInTheDocument();
   });
 
   it('has neither numbers nor buttons while Guardian listens after an outage', async () => {
@@ -167,9 +167,10 @@ describe('a version that is late', () => {
   it('names who is missing, why, and what each way out means for users', async () => {
     show(late);
     expect(await headline()).toHaveTextContent('Version 2 still waits: 1 of 2 instances are ready');
-    expect(screen.getByText(/does not have the version yet/)).toHaveTextContent(
+    expect(screen.getByText(/still does not have the version/)).toHaveTextContent(
       'look for errors of Guardian in the log of booking-service',
     );
+    expect(screen.getByText('1 of 2 instances not ready')).toBeInTheDocument();
     expect(await button('Start anyway')).toHaveAccessibleDescription(
       'New runs use version 2 at once. Users who reach an instance that does not have it can get an error, until that instance has it.',
     );

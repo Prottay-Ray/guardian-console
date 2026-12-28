@@ -165,7 +165,9 @@ function WhoIsMissing({ readiness, isLate }: { readiness: SettingRollout; isLate
         <p className="mt-1 text-xs text-muted">
           Not all ready yet:{' '}
           {waitingFor
-            .map((it) => `${it.serviceName} (${it.readyInstances} of ${it.connectedInstances})`)
+            .map(
+              (it) => `${it.serviceName} (${it.readyInstances} of ${it.connectedInstances} ready)`,
+            )
             .join(', ')}
         </p>
       )
@@ -186,7 +188,7 @@ function WhoIsMissing({ readiness, isLate }: { readiness: SettingRollout; isLate
             </Link>{' '}
             <span className="text-xs text-muted">
               {missing.instances} of {service.connectedInstances}{' '}
-              {service.connectedInstances === 1 ? 'instance' : 'instances'}
+              {service.connectedInstances === 1 ? 'instance' : 'instances'} not ready
             </span>
             <p>
               {what} <span className="font-medium">{toDo}</span>

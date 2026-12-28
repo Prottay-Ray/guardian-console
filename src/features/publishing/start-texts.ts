@@ -100,7 +100,7 @@ export function missingText({ reason, instances }: MissingInstances, service: st
   const look = `Restart ${isOne ? 'it' : 'them'}. If that does not help, look for errors of Guardian in the log of ${service}.`;
   const texts: Record<string, { what: string; toDo: string }> = {
     NOT_CONFIRMED: {
-      what: `${it} ${isOne ? 'does' : 'do'} not have the version yet, which usually takes less than 30 seconds.`,
+      what: `${it} still ${isOne ? 'does' : 'do'} not have the version, although it usually takes less than 30 seconds.`,
       toDo: look,
     },
     NOT_REPORTED: {
