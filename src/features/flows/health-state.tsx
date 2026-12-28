@@ -30,13 +30,29 @@ import { useHealth, type HealthRequest } from './use-health';
  */
 export function HealthState({
   hidesArrival = false,
+  isArchived = false,
   ...props
 }: HealthRequest & {
+  /** Then its services get nothing new, and nothing starts. */
+  isArchived?: boolean;
   /** Where `VersionStart` says it already. */
   hidesArrival?: boolean;
 }) {
   const { setting } = props;
   const { health, readiness, hasFailed } = useHealth(props);
+  if (!setting.enabled && setting.start.state === 'WAITING') {
+    return (
+      <Line icon={<Hourglass aria-hidden />}>
+        Version {setting.version} has not started here yet.{' '}
+        {isArchived
+          ? 'It goes on waiting once somebody restores the flow.'
+          : 'It starts by itself once all connected instances have it, but checks nothing while the flow is off here.'}
+      </Line>
+    );
+  }
+  if (isArchived) {
+    return null;
+  }
   if (!health) {
     return hasFailed ? (
       <Line icon={<CircleHelp aria-hidden />}>Whether it works could not be loaded.</Line>

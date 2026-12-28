@@ -11,8 +11,11 @@ const WHILE_LATE_MS = 15_000;
 const WHILE_WAITING_MS = 10_000;
 const AFTERWARDS_MS = 30_000;
 
-function intervalFor(rollout: FlowRollout | undefined): number {
-  const waiting = rollout?.settings.filter((it) => it.start.state === 'WAITING') ?? [];
+function intervalFor(rollout: FlowRollout | undefined, isOn: boolean): number {
+  // Where the flow is off, as in every archived one, nobody waits for a start.
+  const waiting = isOn
+    ? (rollout?.settings.filter((it) => it.start.state === 'WAITING') ?? [])
+    : [];
   if (waiting.length > 0) {
     return waiting.every((it) => it.start.late) ? WHILE_LATE_MS : WHILE_ARRIVING_MS;
   }
@@ -48,7 +51,7 @@ export function useHealth({ flowId, setting, serviceId }: HealthRequest): {
   const rollout = useQuery({
     ...rolloutQuery(flowId, setting.environmentId),
     // It also stops by itself while the page is not visible.
-    refetchInterval: ({ state }) => isInUse && intervalFor(state.data),
+    refetchInterval: ({ state }) => isInUse && intervalFor(state.data, setting.enabled),
   });
   return {
     health: rollout.data && healthOf(setting, rollout.data, serviceId),

@@ -138,6 +138,25 @@ describe('a version that waits', () => {
     }
   });
 
+  it('promises no start while the flow is archived, and says when it goes on', async () => {
+    answer({}, [serviceRollout({ updatedInstances: 0 })]);
+    show(setting({ ...waiting, enabled: false }), { status: 'ARCHIVED' }, 'overview');
+    expect(await screen.findByText('Switched off')).toBeInTheDocument();
+    expect(await screen.findByText(/^Version \d has not started here yet\./)).toHaveTextContent(
+      /It goes on waiting once somebody restores the flow\.$/,
+    );
+    expect(screen.queryByText(/waits|starts by itself|Received by/)).not.toBeInTheDocument();
+  });
+
+  it('says that a flow which is off checks nothing even after the start', async () => {
+    answer({}, [serviceRollout({ updatedInstances: 0 })]);
+    show(setting({ ...waiting, enabled: false }), {}, 'overview');
+    expect(
+      await screen.findByText(/has not started here yet\. It starts by itself/),
+    ).toHaveTextContent(/checks nothing while the flow is off here\.$/);
+    expect(screen.queryByText(/Received by/)).not.toBeInTheDocument();
+  });
+
   it('says at once when an instance cannot use it, with what to do', async () => {
     const missing = [
       { reason: 'RULE_UNKNOWN', instances: 1, instanceIds: ['booking-9c'] },

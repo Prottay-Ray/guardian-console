@@ -117,7 +117,7 @@ function Setting({ flow, environment, setting }: SettingProps) {
       )}
       <VersionStart flow={flow} setting={setting} environment={environment} className="my-1.5" />
       <SettingProblems flowId={flow.id} setting={setting} className="my-1.5" />
-      <HealthState flowId={flow.id} setting={setting} />
+      <HealthState flowId={flow.id} setting={setting} isArchived={flow.status === 'ARCHIVED'} />
     </div>
   );
 }

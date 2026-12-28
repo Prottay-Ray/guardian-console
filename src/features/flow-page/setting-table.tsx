@@ -153,7 +153,7 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
             <div className="text-xs text-muted">Wins for these audiences</div>
           </>
         )}
-        <HealthState flowId={flow.id} setting={setting} />
+        <HealthState flowId={flow.id} setting={setting} isArchived={flow.status === 'ARCHIVED'} />
       </Td>
       <Td label="Version" className="@2xl:whitespace-nowrap">
         {before.map((state) => (
