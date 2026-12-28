@@ -137,9 +137,10 @@ function OneTimeDemo() {
           title="New secret"
           description="It is shown only now."
           confirmation="I have stored the secret"
+          status="Waiting for the first use of the secret."
           onClose={() => setIsOpen(false)}
         >
-          <CopyField label="Secret" value="example-only" />
+          <CopyField label="Secret" value="example-only" hint="For the place of your secrets." />
         </OneTimeDialog>
       )}
     </>

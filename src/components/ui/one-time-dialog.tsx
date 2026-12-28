@@ -9,6 +9,8 @@ interface OneTimeDialogProps {
   /** What people confirm before the dialog can be closed. */
   confirmation: string;
   className?: string;
+  /** Stays in sight below a long content. */
+  status?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }
@@ -19,6 +21,7 @@ export function OneTimeDialog({
   description,
   confirmation,
   className,
+  status,
   onClose,
   children,
 }: OneTimeDialogProps) {
@@ -32,6 +35,7 @@ export function OneTimeDialog({
       className={className}
       title={title}
       description={description}
+      status={status}
       footer={
         <>
           {/* Beside the button that waits for it, and never out of sight below a long text. */}

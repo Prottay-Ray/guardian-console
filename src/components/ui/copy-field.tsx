@@ -2,7 +2,14 @@ import { Check, Copy } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button } from './button';
 
-export function CopyField({ label, value }: { label: string; value: string }) {
+interface CopyFieldProps {
+  label: string;
+  value: string;
+  /** What it is good for, when the label does not say it. */
+  hint?: string;
+}
+
+export function CopyField({ label, value, hint }: CopyFieldProps) {
   const id = useId();
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -24,6 +31,7 @@ export function CopyField({ label, value }: { label: string; value: string }) {
         <input
           id={id}
           readOnly
+          aria-describedby={hint && `${id}-hint`}
           value={value}
           onFocus={(event) => event.target.select()}
           className="h-8 min-w-0 flex-1 rounded-md border border-line bg-canvas px-2.5 font-mono text-xs"
@@ -33,6 +41,11 @@ export function CopyField({ label, value }: { label: string; value: string }) {
           {state === 'copied' ? 'Copied' : 'Copy'}
         </Button>
       </div>
+      {hint && (
+        <p id={`${id}-hint`} className="text-xs text-muted">
+          {hint}
+        </p>
+      )}
       <p aria-live="polite" className="text-xs text-danger empty:hidden">
         {state === 'failed'
           ? 'Copying is blocked by the browser. Select the text and copy it.'

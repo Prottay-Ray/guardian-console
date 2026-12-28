@@ -106,7 +106,10 @@ describe('credentials', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Connect booking-service to Production',
     });
-    expect(within(dialog).getByDisplayValue('only-once')).toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox', { name: 'Secret' })).toHaveValue('only-once');
+    expect(within(dialog).getByRole('group', { name: 'Line for the terminal' })).toHaveTextContent(
+      /^export GUARDIAN_CREDENTIAL_SECRET=only-once$/,
+    );
     // The secret has a place of its own, because everything else may be committed.
     expect(within(dialog).getByRole('group', { name: 'Settings' })).not.toHaveTextContent(
       'only-once',

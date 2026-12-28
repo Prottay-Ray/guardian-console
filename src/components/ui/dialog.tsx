@@ -13,6 +13,8 @@ interface DialogProps {
   title: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
+  /** Stays in sight below a long content, such as whether something has arrived. */
+  status?: ReactNode;
   footer?: ReactNode;
   /** False when closing would lose something, such as a secret that is shown once. */
   dismissible?: boolean;
@@ -28,6 +30,7 @@ export function Dialog({
   title,
   description,
   children,
+  status,
   footer,
   dismissible = true,
   placement = 'center',
@@ -62,6 +65,8 @@ export function Dialog({
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
             'fixed z-50 flex flex-col border border-line bg-surface shadow-floating outline-none',
+            // At 400 % there is no room for a part that scrolls between two that stay, so all of it scrolls.
+            '[@media(max-height:20rem)]:overflow-y-auto',
             placement === 'center'
               ? 'top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 animate-pop rounded-xl'
               : 'inset-y-0 right-0 w-full max-w-md animate-slide',
@@ -77,8 +82,11 @@ export function Dialog({
             )}
           </header>
           {children && (
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-4">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-4 [@media(max-height:20rem)]:flex-none [@media(max-height:20rem)]:overflow-visible">
+              {children}
+            </div>
           )}
+          {status && <div className="border-t border-line px-5 py-3">{status}</div>}
           {footer && (
             <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">
               {footer}

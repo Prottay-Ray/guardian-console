@@ -129,7 +129,11 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
             <p className="text-muted">
               Only as an environment variable, and never in a file that people commit.
             </p>
-            <CodeBlock label="Secret as a variable" code={`${SECRET_VARIABLE}=${secret}`} />
+            <CodeBlock label="Line for the terminal" code={`export ${SECRET_VARIABLE}=${secret}`} />
+            <p className="text-xs text-muted">
+              For the terminal that you start the service in. Elsewhere, such as in the settings of
+              a container, <Code>{SECRET_VARIABLE}</Code> is the name and the secret is the value.
+            </p>
           </>
         )}
       </Step>
@@ -164,11 +168,9 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
         </p>
       </Step>
       <Step number={6} title="Start the service">
-        <ConnectionCheck
-          serviceId={serviceId}
-          environmentId={environment.id}
-          credentialId={credentialId}
-        />
+        <p className="text-muted">
+          The line at the bottom of this window says when it has connected.
+        </p>
       </Step>
     </ol>
   );
@@ -187,6 +189,13 @@ export function ConfigurationDialog({ onClose, ...connection }: ConfigurationDia
       className="max-w-3xl"
       title={`Connect ${connection.serviceName} to ${connection.environment.name}`}
       description="For a Spring Boot application."
+      status={
+        <ConnectionCheck
+          serviceId={connection.serviceId}
+          environmentId={connection.environment.id}
+          credentialId={connection.credentialId}
+        />
+      }
       footer={<Button onClick={onClose}>Done</Button>}
     >
       <SdkConfiguration {...connection} />

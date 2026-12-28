@@ -15,6 +15,8 @@ test('connects a service, and follows a version until its instances have it', as
   const dialog = page.getByRole('dialog');
   const check = dialog.getByRole('status').filter({ hasText: /connect/i });
   await expect(check).toHaveText(/^Waiting for the service/);
+  // Nobody finds the answer when it is below the visible part.
+  await expect(check).toBeInViewport({ ratio: 1 });
 
   // Only what the dialog shows, because that is all that people have.
   const shown = dialog.getByRole('group', { name: 'Settings' });
@@ -32,6 +34,13 @@ test('connects a service, and follows a version until its instances have it', as
   const [first, second] = [new SdkInstance(connection), new SdkInstance(connection)];
   await Promise.all([first.pull(), second.pull()]);
   await expect(check).toHaveText(/^Connected\. 2 instances with credential/);
+  // At 400 %, the line that stays must not take the room that the text needs.
+  const size = page.viewportSize() ?? { width: 1440, height: 900 };
+  await page.setViewportSize({ width: 320, height: 256 });
+  const line = dialog.getByRole('group', { name: 'Line for the terminal' });
+  await line.scrollIntoViewIfNeeded();
+  await expect(line).toBeInViewport({ ratio: 0.9 });
+  await page.setViewportSize(size);
   await dialog.getByLabel('I have stored the secret').check();
   await dialog.getByRole('button', { name: 'Done' }).click();
 

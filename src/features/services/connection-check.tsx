@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, LoaderCircle } from 'lucide-react';
+import { useEffect } from 'react';
 import { plural } from '@/lib/format';
 import { usePolling } from '@/lib/use-polling';
-import { instancesQuery } from './queries';
+import { connectionsQuery, instancesQuery } from './queries';
 
 const REFRESH_MS = 5000;
 
@@ -24,6 +25,13 @@ export function ConnectionCheck({ serviceId, environmentId, credentialId }: Conn
   const connected = instances.data?.filter((it) => it.connected) ?? [];
   const current = connected.filter((it) => it.credentialId === credentialId).length;
   const isDone = current > 0 && current === connected.length;
+  const queryClient = useQueryClient();
+  // Otherwise the page behind the dialog still says "Never connected" after it is closed.
+  useEffect(() => {
+    if (isDone) {
+      void queryClient.invalidateQueries(connectionsQuery(serviceId));
+    }
+  }, [isDone, queryClient, serviceId]);
   const Icon = isDone ? CircleCheck : LoaderCircle;
   return (
     <p

@@ -6,6 +6,7 @@ import type { Credential, Environment, IssuedCredential } from '@/api/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CopyField } from '@/components/ui/copy-field';
 import { OneTimeDialog } from '@/components/ui/one-time-dialog';
+import { ConnectionCheck } from './connection-check';
 import { SdkConfiguration } from './sdk-configuration';
 
 export function RevokeDialog({
@@ -66,9 +67,20 @@ export function SecretDialog({ serviceId, issued, environment, onClose }: Secret
       description="The secret is shown only now. If you lose it, rotate the credential to get another one. You can see everything else again later."
       confirmation="I have stored the secret"
       className="max-w-3xl"
+      status={
+        <ConnectionCheck
+          serviceId={serviceId}
+          environmentId={environment.id}
+          credentialId={issued.credentialId}
+        />
+      }
       onClose={onClose}
     >
-      <CopyField label="Secret" value={issued.secret} />
+      <CopyField
+        label="Secret"
+        value={issued.secret}
+        hint="Only the secret itself, for the place where you keep your secrets. Step 3 has a line for the terminal."
+      />
       <SdkConfiguration
         serviceId={serviceId}
         serviceName={issued.serviceName}
