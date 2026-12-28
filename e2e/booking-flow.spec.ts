@@ -139,7 +139,9 @@ test(
       await expect(dialog.getByRole('region', { name: 'What changes' })).toHaveText(
         /Version 2.*Version 1.*Enforce.*Monitor/,
       );
-      await expect(dialog.getByText('Development (Monitor), Staging (Monitor)')).toBeVisible();
+      // They still wait when the server has only just started.
+      const elsewhere = /^Development \(Monitor(, waits)?\), Staging \(Monitor(, waits)?\)$/;
+      await expect(dialog.getByText(elsewhere)).toBeVisible();
       await press('Publish to Production');
       await press('Done');
       await page.getByRole('tab', { name: 'Environments' }).click();
