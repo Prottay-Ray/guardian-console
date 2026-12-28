@@ -13,7 +13,14 @@ export async function expectAccessible(page: Page, screen: string, part = 'html'
       .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
       .every((animation) => animation.playState !== 'running'),
   );
-  const { violations } = await new AxeBuilder({ page }).include(part).withTags(TAGS).analyze();
+  // Everything that passed would come back too, through a second tab, and take more than half of the time. The second tab
+  // is only needed for frames of other sites, and the console has none.
+  const { violations } = await new AxeBuilder({ page })
+    .options({ resultTypes: ['violations'] })
+    .setLegacyMode()
+    .include(part)
+    .withTags(TAGS)
+    .analyze();
   const found = violations.map(({ id, nodes }) => ({
     id,
     elements: nodes
