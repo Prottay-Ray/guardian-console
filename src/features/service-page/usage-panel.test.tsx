@@ -185,3 +185,10 @@ it('says that nothing is blocked when this service only monitors what is in Enfo
     ),
   ).toBeInTheDocument();
 });
+
+it('says who can use a service that no flow uses yet', async () => {
+  const used = await open(project(), project({ id: 6, name: 'Shop' }));
+  const text = await used.findByText(/^No flow uses it yet\./);
+  expect(text).toHaveTextContent('No flow uses it yet. Flows in Main and Shop can use it.');
+  expect(used.queryByText(/^Also/)).not.toBeInTheDocument();
+});

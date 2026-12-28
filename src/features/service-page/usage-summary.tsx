@@ -12,9 +12,6 @@ interface UsageSummaryProps {
 export function UsageSummary({ service, rows }: UsageSummaryProps) {
   const blocking = rows.filter((it) => it.canBlock).length;
   const monitored = rows.filter((it) => it.isEnforced && !it.canBlock).length;
-  if (rows.length === 0) {
-    return <p className="text-muted">No flow uses it yet.</p>;
-  }
   const monitoredText =
     monitored > 0 &&
     ` ${monitored === 1 ? '1 flow is' : `${monitored} flows are`} in Enforce, but this service only monitors ${

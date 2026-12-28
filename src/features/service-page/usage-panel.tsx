@@ -52,6 +52,13 @@ function Usage({ service, projects, environments }: UsageProps) {
   const isSearching = search.trim() !== '';
   const shown = isSearching ? matchingRows(rows, search) : showsAll ? rows : important;
   const idle = projects.filter((it) => it.flows.length === 0);
+  if (rows.length === 0) {
+    return (
+      <p className="px-4 pt-1 pb-5 break-words text-muted sm:px-5">
+        No flow uses it yet. Flows in <ProjectLinks projects={idle} /> can use it.
+      </p>
+    );
+  }
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-4 pt-1 pb-4 sm:px-5">
@@ -107,20 +114,22 @@ function Usage({ service, projects, environments }: UsageProps) {
 function IdleProjects({ projects }: { projects: readonly ServiceUser[] }) {
   return (
     <p className="border-t border-line px-4 py-3 break-words text-muted sm:px-5">
-      Also assigned to{' '}
-      {projects.map(({ id, name, visible }, index) => (
-        <Fragment key={id}>
-          {index > 0 && ', '}
-          {visible ? (
-            <Link to="/projects/$projectId" params={{ projectId: id }} className={textLink()}>
-              {name}
-            </Link>
-          ) : (
-            name
-          )}
-        </Fragment>
-      ))}
-      , without a flow that checks its requests
+      Also assigned to <ProjectLinks projects={projects} />, without a flow that checks its requests
     </p>
   );
+}
+
+function ProjectLinks({ projects }: { projects: readonly ServiceUser[] }) {
+  return projects.map(({ id, name, visible }, index) => (
+    <Fragment key={id}>
+      {index > 0 && (index === projects.length - 1 ? ' and ' : ', ')}
+      {visible ? (
+        <Link to="/projects/$projectId" params={{ projectId: id }} className={textLink()}>
+          {name}
+        </Link>
+      ) : (
+        name
+      )}
+    </Fragment>
+  ));
 }

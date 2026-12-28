@@ -104,6 +104,7 @@ export function EnvironmentCredentials(props: EnvironmentCredentialsProps) {
               firstCredentialAt={credentials.map((it) => it.createdAt).toSorted()[0]}
             />
           </div>
+          <h4 className="px-5 pb-2 font-medium">Credentials</h4>
           <CredentialTable
             label={`Credentials for ${environment.name}`}
             credentials={credentials}
