@@ -40,8 +40,11 @@ export interface EditorState {
   past: FlowGraph[];
   future: FlowGraph[];
   selection: Selection;
-  /** The stage that was just added, until someone leaves it or tries to finalize. */
-  newStageKey: string | null;
+  /**
+   * The stages that were just added one after the other, until someone goes somewhere else or tries to
+   * finalize. The latest one is the last.
+   */
+  newStageKeys: readonly string[];
   canvasFocus: FocusRequest | null;
   fieldRequest: FieldRequest | null;
   clip: StageClip | null;
@@ -79,16 +82,17 @@ export function createEditorStore(initial: InitialState): EditorStore {
     past: [],
     future: [],
     selection: NO_SELECTION,
-    newStageKey: null,
+    newStageKeys: [],
     canvasFocus: null,
     fieldRequest: null,
     clip: null,
     save: { kind: 'saved' },
     validation: { kind: 'checking', report: null },
   }));
-  store.subscribe(({ newStageKey, selection }) => {
-    if (newStageKey !== null && !selection.stageKeys.includes(newStageKey)) {
-      store.setState({ newStageKey: null });
+  store.subscribe(({ newStageKeys, selection }) => {
+    const latest = newStageKeys.at(-1);
+    if (latest !== undefined && !selection.stageKeys.includes(latest)) {
+      store.setState({ newStageKeys: [] });
     }
   });
   return store;

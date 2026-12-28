@@ -73,7 +73,7 @@ function Workspace() {
   const main = useKeptFocus();
   const saving = useSaving({
     onProblems: () => {
-      editor.store.setState({ newStageKey: null });
+      editor.store.setState({ newStageKeys: [] });
       showTryOut(false);
       setProblems(ALL_PROBLEMS);
     },

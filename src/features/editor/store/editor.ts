@@ -336,8 +336,11 @@ export class Editor {
   }
 
   private put(stage: Stage, change: (graph: FlowGraph) => FlowGraph): void {
+    // Adding the next stage is no reason to complain about the one before. Until the server has checked the
+    // flow again, its last answer is about that one, too.
+    const { newStageKeys } = this.store.getState();
     this.edit(change, { select: { stageKeys: [stage.stageKey], connectorIds: [] } });
-    this.store.setState({ newStageKey: stage.stageKey });
+    this.store.setState({ newStageKeys: [...newStageKeys, stage.stageKey] });
     // Someone who hid the settings to have room for the canvas wants to go on adding stages.
     this.goTo(stage.stageKey, 'name', { opensSettings: false });
   }

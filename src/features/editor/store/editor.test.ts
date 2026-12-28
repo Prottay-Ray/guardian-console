@@ -130,7 +130,7 @@ describe('a new stage', () => {
   const sorted = (...errors: ValidationIssue[]) => {
     const { missing, errors: problems } = sortIssues(
       { valid: false, errors, warnings: [] },
-      state().newStageKey,
+      state().newStageKeys,
       state().graph,
     );
     return { missing: missing.length, problems: problems.length };
@@ -146,6 +146,19 @@ describe('a new stage', () => {
     expect(sorted(incomplete(KEYS.create, 'REQUIRED'))).toMatchObject({ problems: 1 });
     editor.select([KEYS.create]);
     editor.select([added ?? '']);
+    expect(sorted(...issues)).toEqual({ missing: 0, problems: 2 });
+  });
+
+  it('does not turn the stage before into a problem while the next one is added', () => {
+    editor.addAfter(KEYS.complete);
+    const [first = ''] = state().selection.stageKeys;
+    // The last answer of the server is still about this one.
+    const issues = [incomplete(first, 'REQUIRED'), incomplete(null, 'NO_END')];
+    editor.addAfter(first);
+    const [second = ''] = state().selection.stageKeys;
+    expect(second).not.toBe(first);
+    expect(sorted(...issues, incomplete(second, 'REQUIRED'))).toEqual({ missing: 3, problems: 0 });
+    editor.select([first]);
     expect(sorted(...issues)).toEqual({ missing: 0, problems: 2 });
   });
 });

@@ -272,7 +272,7 @@ function useRequestedField() {
     control?.focus();
     // Typing replaces the name of a new stage, but never one that somebody chose.
     const isChosenName =
-      request.field === 'name' && editor.store.getState().newStageKey !== request.stageKey;
+      request.field === 'name' && editor.store.getState().newStageKeys.at(-1) !== request.stageKey;
     if (control instanceof HTMLInputElement && control.type === 'text' && !isChosenName) {
       control.select();
     }

@@ -24,13 +24,13 @@ const INCOMPLETE = new Set(['REQUIRED', 'START_COUNT', 'NO_END', 'UNREACHABLE'])
 
 export function sortIssues(
   report: ValidationReport | null,
-  newStageKey: string | null,
+  newStageKeys: readonly string[],
   graph: FlowGraph,
 ): Issues {
   const isMissing = (issue: ValidationIssue) =>
-    newStageKey !== null &&
+    newStageKeys.length > 0 &&
     (INCOMPLETE.has(issue.code) || unfinishedPart(issue, graph) !== null) &&
-    (issue.stageKey === null || issue.stageKey === newStageKey);
+    (issue.stageKey === null || newStageKeys.includes(issue.stageKey));
   const errors = report?.errors ?? [];
   return {
     errors: errors.filter((issue) => !isMissing(issue)),
@@ -41,7 +41,7 @@ export function sortIssues(
 
 export function useIssues(): Issues {
   const report = useEditorState((state) => state.validation.report);
-  const newStageKey = useEditorState((state) => state.newStageKey);
+  const newStageKeys = useEditorState((state) => state.newStageKeys);
   const graph = useEditorState((state) => state.graph);
-  return useMemo(() => sortIssues(report, newStageKey, graph), [report, newStageKey, graph]);
+  return useMemo(() => sortIssues(report, newStageKeys, graph), [report, newStageKeys, graph]);
 }
