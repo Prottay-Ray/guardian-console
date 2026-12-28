@@ -16,6 +16,9 @@ const chromium = {
   // Chrome lets a page copy after a click. The Chromium of Playwright refuses that unless it is told.
   permissions: ['clipboard-write'],
 };
+// Playwright gives it the screen of a Mac, with four times the pixels. Without graphics hardware, as on GitHub, painting
+// them took so long that tests ran out of time.
+const safari = { ...devices['Desktop Safari'], deviceScaleFactor: 1 };
 const ours = { viewport: { width: 1440, height: 900 }, storageState: ADMIN_STATE };
 // CI minutes are limited, so there the other browsers only do what could differ between them.
 const others = isCi ? { grep: /@every-browser/ } : {};
@@ -48,6 +51,6 @@ export default defineConfig({
     { name: 'chromium', ...signedIn, use: { ...chromium, ...ours } },
     { name: 'firefox', ...signedIn, ...others, use: { ...devices['Desktop Firefox'], ...ours } },
     // The engine of Safari, but not Safari itself.
-    { name: 'webkit', ...signedIn, ...others, use: { ...devices['Desktop Safari'], ...ours } },
+    { name: 'webkit', ...signedIn, ...others, use: { ...safari, ...ours } },
   ],
 });

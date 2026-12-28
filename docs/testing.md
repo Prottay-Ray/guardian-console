@@ -19,6 +19,9 @@ few frames in a second, even in a flow with five stages. With the painting taken
 stages, and so does the WebKit of macOS with everything visible. So [large-flow.spec.ts](../e2e/large-flow.spec.ts)
 leaves the painting out in WebKit, and measures only the work of the console.
 
+Playwright gives its Safari the screen of a Mac, with four times the pixels. Without graphics hardware that made each
+click take up to seven seconds, so our tests use a plain screen there.
+
 WebKit can hang on a Mac while it opens any page, even an empty one. We do not know why. The image
 `mcr.microsoft.com/playwright` has the same engine for Linux, as CI uses it. Give it the version of
 Playwright in `package.json`. Install the packages inside it and run the tests and `pnpm dev` there together, with
