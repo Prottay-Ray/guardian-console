@@ -17,6 +17,7 @@ function Buttons() {
         <Button variant="warning">Publish to Production</Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <Button size="lg">Allow</Button>
         <Button size="sm">
           <Plus aria-hidden /> Add a condition
         </Button>

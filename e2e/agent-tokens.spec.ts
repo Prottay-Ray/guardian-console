@@ -123,7 +123,10 @@ test('a token for one project and one flow reaches nothing else', async ({ page 
     const { name: projectName } = await api.send<Project>('GET', `/projects/${projectId}`);
     await search.fill(projectName);
     await dialog.getByRole('checkbox', { name: projectName, exact: true }).check();
-    await expect(dialog.getByText(`Already covered by the project ${projectName}`)).toBeVisible();
+    await dialog.getByRole('button', { name: `Flows of ${projectName}` }).click();
+    const included = dialog.getByRole('group', { name: `Flows of ${projectName}` });
+    await expect(included.getByRole('checkbox')).toBeChecked();
+    await expect(included.getByText(/^All of them are included/)).toBeVisible();
     await search.fill(name);
     await search.press('Enter');
     await dialog.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check();

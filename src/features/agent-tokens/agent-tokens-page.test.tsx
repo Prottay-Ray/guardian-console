@@ -256,8 +256,10 @@ describe('creating a token', () => {
     );
     openPage('/agent-tokens');
     const form = await fillIn();
-    expect(form.queryByRole('group', { name: /^Projects, with/ })).not.toBeInTheDocument();
-    await userEvent.click(form.getByRole('checkbox', { name: /^Refund\s*In Hotels$/ }));
+    // The project itself cannot be chosen, and says why.
+    expect(form.queryByRole('checkbox', { name: 'Hotels' })).not.toBeInTheDocument();
+    expect(form.getByText('2 flows that you can open, but not the whole project')).toBeVisible();
+    await userEvent.click(form.getByRole('checkbox', { name: 'Refund' }));
     await submit(form);
     await waitFor(() =>
       expect(created).toEqual([
@@ -266,40 +268,57 @@ describe('creating a token', () => {
     );
   });
 
-  it('says when a flow is covered by its project already', async () => {
+  it('shows that a chosen project includes each of its flows', async () => {
     server.use(
       get('/projects', { items: [project(), project({ id: 2, name: 'Refunds' })] }),
       get('/flows', page([flowListItem({ id: 12, name: 'Booking' })])),
     );
     openPage('/agent-tokens');
     const form = await fillIn();
-    await userEvent.click(form.getByRole('checkbox', { name: /^Booking\s*In Main$/ }));
-    await userEvent.click(form.getByRole('checkbox', { name: 'Main' }));
-    expect(
-      form.getByRole('checkbox', { name: /^Booking\s*Already covered by the project Main$/ }),
-    ).toBeChecked();
-    expect(form.getByRole('status')).toHaveTextContent('Chosen: 1 project and 1 single flow');
+    await userEvent.click(form.getByRole('button', { name: 'Flows of Main' }));
+    await userEvent.click(form.getByRole('checkbox', { name: 'Booking' }));
+    const main = form.getByRole('checkbox', { name: 'Main' });
+    expect(main).toHaveAccessibleDescription('1 of 1 flow chosen');
+    await userEvent.click(main);
+    expect(main).toHaveAccessibleDescription('1 flow, also later ones');
+    const booking = form.getByRole('checkbox', { name: 'Booking' });
+    expect(booking).toBeChecked();
+    expect(booking).toBeDisabled();
+    expect(form.getByText(/^All of them are included/)).toBeVisible();
+    expect(form.getByRole('status')).toHaveTextContent('Chosen: 1 project');
     await submit(form);
-    await waitFor(() => expect(created).toMatchObject([{ projectIds: [1], flowIds: [12] }]));
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(created[0]).toMatchObject({ projectIds: [1] });
+    expect(created[0]).not.toHaveProperty('flowIds');
   });
 
-  it('finds one of many flows, and Enter in the search creates nothing', async () => {
-    const many = Array.from({ length: 80 }, (_, index) =>
-      flowListItem({ id: 100 + index, name: `Flow ${100 + index}` }),
+  it('finds one of many flows, and keeps what was chosen in sight', async () => {
+    const many = Array.from({ length: 200 }, (_, id) => ({ id: id + 1, name: `Team ${id + 1}` }));
+    server.use(
+      get('/projects', { items: many.map((it) => project(it)) }),
+      get(
+        '/flows',
+        page(
+          many.map((it) =>
+            flowListItem({ id: 1000 + it.id, name: `Flow ${1000 + it.id}`, project: it }),
+          ),
+        ),
+      ),
     );
-    server.use(get('/flows', page(many)));
     openPage('/agent-tokens');
     const form = await fillIn();
-    expect(form.getByText('30 more. Search to find them.')).toBeInTheDocument();
+    expect(form.getByText('150 more projects. Search to find them.')).toBeInTheDocument();
     const search = form.getByRole('searchbox', { name: 'Search projects and flows' });
-    await userEvent.type(search, 'flow 179{Enter}');
+    await userEvent.type(search, 'flow 1179{Enter}');
     expect(created).toEqual([]);
-    await userEvent.click(form.getByRole('checkbox', { name: /^Flow 179/ }));
+    await userEvent.click(form.getByRole('checkbox', { name: 'Flow 1179' }));
     await userEvent.clear(search);
-    // What is chosen stays in sight.
-    expect(form.getByRole('checkbox', { name: /^Flow 179/ })).toBeChecked();
     await userEvent.type(search, 'nowhere');
     expect(form.getByText('Nothing found')).toBeInTheDocument();
+    const chosen = within(form.getByRole('group', { name: 'What you chose' }));
+    expect(chosen.getByText('Single flow in Team 179')).toBeInTheDocument();
+    await userEvent.click(chosen.getByRole('button', { name: 'Remove Flow 1179' }));
+    expect(chosen.getByText('Nothing chosen yet')).toHaveFocus();
   });
 
   it('asks again when what was chosen has been deleted, and never takes everything', async () => {

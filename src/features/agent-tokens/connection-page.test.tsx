@@ -121,7 +121,7 @@ describe('a program that asks for access', () => {
       ),
     );
     openRequest();
-    await userEvent.click(await screen.findByRole('checkbox', { name: /^Booking\s*In Hotels$/ }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Booking' }));
     await userEvent.click(await button('Allow'));
     await waitFor(() =>
       expect(sent).toEqual([

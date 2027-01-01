@@ -4,6 +4,7 @@ import {
   reachProblem,
   reachRequest,
   stillThere,
+  withProject,
   type Choosable,
   type Reach,
 } from './reach';
@@ -79,4 +80,14 @@ describe('what the server gets', () => {
     expect(reachProblem(reach({ projectIds: [...hundred, 100] }))).toMatch(/at most 100 projects/);
     expect(reachProblem(reach({ flowIds: [...hundred, 100] }))).toMatch(/at most 100 single flows/);
   });
+});
+
+it('a whole project replaces the flows of it that were chosen one by one', () => {
+  const choosable = {
+    projects: [PAYMENTS, HOTELS],
+    flows: [flowIn(PAYMENTS, 5), flowIn(HOTELS, 6)],
+  };
+  expect(withProject(reach({ flowIds: [5, 6] }), 1, choosable)).toEqual(
+    reach({ projectIds: [1], flowIds: [6] }),
+  );
 });

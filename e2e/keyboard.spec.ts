@@ -251,6 +251,26 @@ test('adds a person and creates a credential without a mouse', async ({ page }) 
   await expect(page.getByRole('list', { name: 'Credentials for Development' })).toBeVisible();
 });
 
+test('chooses a single flow for a program without a mouse', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('reach'));
+  const name = unique('Reached');
+  await api.createFinalized(name, flowFor(service.id));
+  const program = await TestProgram.start(page, 'Robot');
+  await page.goto(program.signInAddress());
+  await expect(page.getByRole('button', { name: 'Allow', exact: true })).toBeInViewport();
+  await tabTo(page, 'Search projects and flows');
+  await page.keyboard.type(name);
+  await tabTo(page, name);
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Chosen: 1 single flow')).toBeVisible();
+  await tabTo(page, `Remove ${name}`);
+  await tabTo(page, 'Allow');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Back in the program' })).toBeVisible();
+  program.stop();
+});
+
 test('allows a program that signs in without a mouse', async ({ page }) => {
   const program = await TestProgram.start(page, 'Robot');
   await page.goto(program.signInAddress());

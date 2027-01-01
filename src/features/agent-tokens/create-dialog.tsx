@@ -31,7 +31,7 @@ export function CreateDialog({ onClose, onCreated }: CreateDialogProps) {
       onOpenChange={onClose}
       title="Create an agent token"
       description="Use one token for each agent, so that the history says which one did what."
-      className="max-w-lg"
+      className="max-w-3xl"
       footer={
         <>
           {problem && (

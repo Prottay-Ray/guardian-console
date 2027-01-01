@@ -17,7 +17,7 @@ export function AuthLayout({ title, wide = false, children }: AuthLayoutProps) {
       <div
         className={cn(
           'w-full animate-appear rounded-xl border border-line bg-surface p-6 shadow-floating sm:p-8',
-          wide ? 'max-w-lg' : 'max-w-sm',
+          wide ? 'max-w-3xl' : 'max-w-sm',
         )}
       >
         <Logo className="mb-6" />

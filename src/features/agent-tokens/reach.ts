@@ -38,6 +38,31 @@ export function stillThere(reach: Reach, { projects, flows }: Choosable): Reach 
   };
 }
 
+/** A project brings all its flows, so those that were chosen one by one are not needed any more. */
+export function withProject(reach: Reach, projectId: number, { flows }: Choosable): Reach {
+  const covered = new Set(flows.filter((it) => it.project.id === projectId).map(({ id }) => id));
+  return {
+    ...reach,
+    projectIds: [...reach.projectIds, projectId],
+    flowIds: reach.flowIds.filter((id) => !covered.has(id)),
+  };
+}
+
+export const withoutProject = (reach: Reach, projectId: number): Reach => ({
+  ...reach,
+  projectIds: reach.projectIds.filter((id) => id !== projectId),
+});
+
+export const withFlow = (reach: Reach, flowId: number): Reach => ({
+  ...reach,
+  flowIds: [...reach.flowIds, flowId],
+});
+
+export const withoutFlow = (reach: Reach, flowId: number): Reach => ({
+  ...reach,
+  flowIds: reach.flowIds.filter((id) => id !== flowId),
+});
+
 /** Why no token can be created with it, or `null`. */
 export function reachProblem({ allFlows, projectIds, flowIds }: Reach): string | null {
   if (allFlows) {

@@ -18,7 +18,14 @@ const buttonStyles = cva(
         /** For what is meant to happen, but reaches real users. */
         warning: 'bg-warning text-surface shadow-raised hover:bg-warning/85',
       },
-      size: { md: 'h-8 px-3 text-sm', sm: 'h-7 px-2 text-xs', icon: 'size-8', iconSm: 'size-6' },
+      size: {
+        md: 'h-8 px-3 text-sm',
+        sm: 'h-7 px-2 text-xs',
+        /** For the one decision that a page is about. */
+        lg: 'h-10 px-5 text-base',
+        icon: 'size-8',
+        iconSm: 'size-6',
+      },
     },
     // An icon alone is as dark as a heading, so it steps back until it is needed.
     compoundVariants: [

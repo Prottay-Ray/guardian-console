@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { agentConnectionsApi } from '@/api/endpoints';
 import { hasCode } from '@/api/errors';
 import type { AgentConnection, AgentConnectionAnswer } from '@/api/types';
@@ -72,21 +72,35 @@ export function ConnectionRequest(props: ConnectionRequestProps) {
     }
   };
   return (
-    <form noValidate className="flex flex-col gap-5" onSubmit={form.handleSubmit(allow)}>
+    <form
+      noValidate
+      className="flex flex-col gap-5 [&_:is(input,button)]:scroll-mb-32"
+      onSubmit={form.handleSubmit(allow)}
+    >
       <WhoAsks connection={connection} />
       <TokenFields form={form} choice={choice} onlyReads={connection.readOnly} />
       <p className="text-muted">
         It can never change Production or another protected environment, accounts, access or
         credentials, and never delete anything.
       </p>
-      {failure && <Notice tone="danger">{failure}</Notice>}
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <p className="text-xs text-muted">
+        You can answer until <DateTime at={connection.expiresAt} />. Nothing happens if you close
+        this page.
+      </p>
+      <AnswerBar>
+        {failure && (
+          <Notice tone="danger" className="w-full">
+            {failure}
+          </Notice>
+        )}
         {problem && (
-          <p id={problemId} className="w-full text-muted sm:mr-auto sm:w-auto">
+          <p id={problemId} className="w-full text-muted sm:w-auto">
             {problem}
           </p>
         )}
         <Button
+          size="lg"
+          className="max-sm:flex-1"
           disabled={answer.isPending}
           onClick={() => answer.mutate(() => agentConnectionsApi.deny(requestId))}
         >
@@ -95,17 +109,27 @@ export function ConnectionRequest(props: ConnectionRequestProps) {
         <Button
           type="submit"
           variant="primary"
+          size="lg"
+          className="max-sm:flex-1 sm:min-w-32"
           blockedBy={problem === null ? undefined : problemId}
           pending={answer.isPending}
         >
           Allow
         </Button>
-      </div>
-      <p className="text-xs text-muted">
-        You can answer until <DateTime at={connection.expiresAt} />. Nothing happens if you close
-        this page.
-      </p>
+      </AnswerBar>
     </form>
+  );
+}
+
+/**
+ * Stays at the bottom of the window, because the choice above can be long. A window that is very low or
+ * zoomed in needs the space for the form.
+ */
+function AnswerBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-b-xl border-t border-line bg-surface px-6 py-4 sm:-mx-8 sm:-mb-8 sm:px-8 [@media(min-height:30rem)]:sticky">
+      {children}
+    </div>
   );
 }
 
