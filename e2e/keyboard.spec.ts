@@ -255,6 +255,8 @@ test('chooses a single flow for a program without a mouse', async ({ page }) => 
   const api = new TestApi(page);
   const service = await api.createService(unique('reach'));
   const name = unique('Reached');
+  // Somebody with a single project finds it chosen already.
+  await api.send('POST', '/projects', { name: unique('Another') });
   await api.createFinalized(name, flowFor(service.id));
   const program = await TestProgram.start(page, 'Robot');
   await page.goto(program.signInAddress());
