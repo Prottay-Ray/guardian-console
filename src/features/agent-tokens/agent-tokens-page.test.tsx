@@ -67,7 +67,7 @@ describe('the tokens of a person', () => {
     expect((await row(/^Rested/)).getByText(/You did not sign in for 7 days/)).toBeInTheDocument();
     expect((await row(/^Newer/)).getByText('Locked')).toBeInTheDocument();
     // Members cannot read the audit log, so nothing leads there.
-    expect(screen.queryByRole('link', { name: /^Activity/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Changes/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
@@ -424,7 +424,7 @@ describe('for administrators', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Everybody’s' }));
     const eli = await row(/^Claude on my laptop/);
     expect(eli.getByRole('link', { name: 'Eli Editor' })).toBeInTheDocument();
-    expect(eli.getByRole('link', { name: 'Activity of Claude on my laptop' })).toHaveAttribute(
+    expect(eli.getByRole('link', { name: 'Changes by Claude on my laptop' })).toHaveAttribute(
       'href',
       '/audit?agent=6',
     );

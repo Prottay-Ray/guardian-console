@@ -118,10 +118,10 @@ function TokenRow({ token, showsPerson, isLinked, onRevoke }: TokenRowProps) {
             <Link
               to="/audit"
               search={{ agent: token.id }}
-              aria-label={`Activity of ${token.name}`}
+              aria-label={`Changes by ${token.name}`}
               className={textLink()}
             >
-              Activity
+              Changes
             </Link>
           )}
           {!hasEnded(token) && (

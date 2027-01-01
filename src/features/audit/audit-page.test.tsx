@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { AuditEvent } from '@/api/types';
+import type { AgentToken, AuditEvent } from '@/api/types';
+import { agentToken } from '@/test/agent-token';
 import { browserTimeZone, formatDateTime } from '@/lib/date-time';
 import { background, get, openPage, page } from '@/test/app';
 import { auditEvent, flow, flowListItem, user } from '@/test/records';
@@ -439,7 +440,30 @@ describe('an entry', () => {
 });
 
 describe('the audit log', () => {
+  const listTokens = (...tokens: AgentToken[]) =>
+    server.use(get('/agent-tokens/all', page(tokens)));
+
+  it('explains why an agent that only reads has no entry', async () => {
+    answerWith(() => []);
+    listTokens(agentToken({ id: 9 }), agentToken({ id: 6, name: 'Codex', lastUsedAt: EXPIRES_AT }));
+    openPage('/audit?agent=6');
+    expect(
+      await screen.findByRole('heading', { name: 'Codex has not changed anything yet' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/reads or checks flows is not recorded/)).toHaveTextContent(
+      `It was last used ${formatDateTime(EXPIRES_AT)}`,
+    );
+  });
+
+  it('does not say so when another filter can be the reason', async () => {
+    answerWith(() => []);
+    listTokens(agentToken({ id: 6, name: 'Codex', lastUsedAt: null }));
+    openPage('/audit?agent=6&from=2026-01-01');
+    expect(await screen.findByRole('heading', { name: 'No entry matches' })).toBeInTheDocument();
+  });
+
   it('shows what one coding agent did, and leads to its token', async () => {
+    listTokens(agentToken({ id: 6, lastUsedAt: EXPIRES_AT }));
     const asked = answerWith(() => [
       auditEvent({
         action: 'DRAFT_SAVED',
@@ -456,8 +480,10 @@ describe('the audit log', () => {
     );
     expect(asked[0]?.get('agentTokenId')).toBe('6');
     expect(
-      screen.getByText(/^Only what the coding agent Claude on my laptop did/),
+      screen.getByText(/^Only what the coding agent Claude on my laptop changed/),
     ).toBeInTheDocument();
+    expect(screen.getByText(/reads or checks flows is not recorded/)).toBeInTheDocument();
+    expect(await screen.findByText(/It was last used/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show all' }));
     await waitFor(() => expect(asked.at(-1)?.has('agentTokenId')).toBe(false));
   });

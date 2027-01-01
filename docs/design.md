@@ -224,7 +224,7 @@ Someone can let a coding agent, such as Claude Code, work in Guardian for them. 
 - **"Connected" appears by itself** once the agent has used the token. A first sentence to try comes with it, which fits what the token may do.
 - **Tokens that never work again are behind a button.** The others say why they do not work at the moment. A token rests when its person has not signed in for 7 days, and the next sign-in wakes it up.
 - **Revoking asks first and applies at once.** Administrators also see and revoke the tokens of everybody.
-- Only administrators have the link from a token to what the agent did, because only they can read the audit log.
+- Only administrators have the link _Changes_ from a token to what the agent did, because only they can read the audit log. The log has only changes, so an agent that only reads has no entry. The page then says so, and when the agent was last used, because an empty list looked broken.
 - **An agent can also sign in with the browser.** This is the first choice on the page, because nobody has to copy a secret. The token remains for agents without a browser, and for those that return to an application, such as Cursor. The program opens Guardian, and `/connect-agent` asks the person.
   - The page is there to be refused. A website or a program that somebody was talked into could have opened it, so it says where the access goes, with which account, and to go on only after having started this oneself.
   - The name of a program is only what it calls itself, and it stands in quotation marks. Everybody can call a program Claude Code, so nothing on the page sounds as if Guardian knew it. The list of tokens and the audit log say the same.

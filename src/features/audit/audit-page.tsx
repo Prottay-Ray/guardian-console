@@ -7,7 +7,7 @@ import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { EmptyState, ErrorState, LoadingRows } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
-import { AgentFilter } from './agent-filter';
+import { AgentFilter, NoChangesByAgent } from './agent-filter';
 import { AuditFilters } from './audit-filters';
 import { hasFilters, NO_FILTERS, type AuditSearch } from './audit-search';
 import { AuditTable } from './audit-table';
@@ -18,6 +18,7 @@ export function AuditPage() {
   const navigate = useNavigate({ from: '/audit' });
   const change = (changes: AuditSearch) =>
     void navigate({ search: (current) => ({ ...current, ...changes }), replace: true });
+  const showAllAgents = () => change({ agent: undefined });
   const list = useInfiniteQuery(auditQuery(search));
   const events = list.data?.pages.flatMap((page) => page.items);
   return (
@@ -26,11 +27,9 @@ export function AuditPage() {
       description="Who did what in Guardian, from the latest on. Nobody can change or delete an entry."
     >
       <AuditFilters search={search} onChange={change} />
-      <AgentFilter
-        agent={search.agent}
-        events={events}
-        onClear={() => change({ agent: undefined })}
-      />
+      {search.agent !== undefined && (
+        <AgentFilter agent={search.agent} events={events} onClear={showAllAgents} />
+      )}
       <Panel>
         {list.isLoadingError ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
@@ -38,7 +37,11 @@ export function AuditPage() {
           <LoadingRows />
         ) : events.length === 0 ? (
           <div role="status">
-            <NoEntries isFiltered={hasFilters(search)} onClear={() => change(NO_FILTERS)} />
+            {search.agent !== undefined && !hasFilters({ ...search, agent: undefined }) ? (
+              <NoChangesByAgent agent={search.agent} />
+            ) : (
+              <NoEntries isFiltered={hasFilters(search)} onClear={() => change(NO_FILTERS)} />
+            )}
           </div>
         ) : (
           <div
