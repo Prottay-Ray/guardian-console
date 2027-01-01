@@ -267,6 +267,10 @@
           "readOnly": {
             "type": "boolean"
           },
+          "readsAuditLog": {
+            "description": "Whether the agent can read the audit log, as far as its projects and flows go",
+            "type": "boolean"
+          },
           "revokedAt": {
             "format": "date-time",
             "type": [
@@ -319,6 +323,7 @@
           "name",
           "projects",
           "readOnly",
+          "readsAuditLog",
           "revokedAt",
           "revokedBy",
           "revokedByName",
@@ -832,6 +837,10 @@
           },
           "readOnly": {
             "description": "The agent can explain and check flows, but not save or publish anything",
+            "type": "boolean"
+          },
+          "readsAuditLog": {
+            "description": "The agent can read the audit log, also when it is readOnly, and only what is about projectIds and flowIds when they are set. Only administrators can allow it",
             "type": "boolean"
           }
         },
@@ -6055,7 +6064,7 @@
     },
     "/api/v1/agent-connections/{requestId}/approve": {
       "post": {
-        "description": "With the same limits as a token that you create yourself. It appears in the list of your tokens as soon as the program connects.",
+        "description": "With the same limits as a token that you create yourself. It appears in the list of your tokens as soon as the program connects. Only an administrator can set `readsAuditLog`.",
         "operationId": "approveAgentConnection",
         "parameters": [
           {
@@ -6351,7 +6360,7 @@
         ]
       },
       "post": {
-        "description": "The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production and other protected environments.",
+        "description": "The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production and other protected environments. Only an administrator can set `readsAuditLog`.",
         "operationId": "createAgentToken",
         "requestBody": {
           "content": {
@@ -11707,7 +11716,7 @@
     },
     "/api/v1/flows/{flowId}/versions/{versionId}/file": {
       "get": {
-        "description": "The flow file that guardian-spring-boot-test reads, described in docs/flow-file.md of the SDK. The same version always gives the same bytes, until somebody renames the flow",
+        "description": "The flow file that guardian-spring-boot-starter-test reads, described in docs/flow-file.md of the SDK. The same version always gives the same bytes, until somebody renames the flow",
         "operationId": "exportVersion",
         "parameters": [
           {

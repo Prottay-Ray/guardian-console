@@ -11,6 +11,7 @@ export function agentToken(changes: Partial<AgentToken> = {}): AgentToken {
     userName: 'Eli Editor',
     status: 'ACTIVE',
     readOnly: false,
+    readsAuditLog: false,
     browserSignIn: false,
     clientName: null,
     allFlows: false,

@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Let a program act for you
-         * @description With the same limits as a token that you create yourself. It appears in the list of your tokens as soon as the program connects.
+         * @description With the same limits as a token that you create yourself. It appears in the list of your tokens as soon as the program connects. Only an administrator can set `readsAuditLog`.
          */
         post: operations["approveAgentConnection"];
         delete?: never;
@@ -76,7 +76,7 @@ export interface paths {
         put?: never;
         /**
          * Create a token for a coding agent
-         * @description The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production and other protected environments.
+         * @description The token is only returned here. It never gives more than your own rights, and nothing that changes what runs in Production and other protected environments. Only an administrator can set `readsAuditLog`.
          */
         post: operations["createAgentToken"];
         delete?: never;
@@ -928,7 +928,7 @@ export interface paths {
         };
         /**
          * Export a finalized version as a file for tests
-         * @description The flow file that guardian-spring-boot-test reads, described in docs/flow-file.md of the SDK. The same version always gives the same bytes, until somebody renames the flow
+         * @description The flow file that guardian-spring-boot-starter-test reads, described in docs/flow-file.md of the SDK. The same version always gives the same bytes, until somebody renames the flow
          */
         get: operations["exportVersion"];
         put?: never;
@@ -1555,6 +1555,8 @@ export interface components {
             name: string;
             projects: components["schemas"]["AgentTokenProjectResponse"][];
             readOnly: boolean;
+            /** @description Whether the agent can read the audit log, as far as its projects and flows go */
+            readsAuditLog: boolean;
             /** Format: date-time */
             revokedAt: string | null;
             /** Format: int64 */
@@ -1710,6 +1712,8 @@ export interface components {
             projectIds?: number[];
             /** @description The agent can explain and check flows, but not save or publish anything */
             readOnly?: boolean;
+            /** @description The agent can read the audit log, also when it is readOnly, and only what is about projectIds and flowIds when they are set. Only administrators can allow it */
+            readsAuditLog?: boolean;
         };
         CreateEnvironmentRequest: {
             description?: string;
