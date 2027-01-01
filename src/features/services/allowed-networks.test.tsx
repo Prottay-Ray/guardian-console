@@ -35,7 +35,7 @@ async function open(networks: AllowedNetwork[], answer?: () => Response) {
   );
   openPage('/services/5');
   const change = await screen.findByRole('button', {
-    name: 'Change allowed networks for Development',
+    name: /^(Limit|Edit) networks for Development$/,
   });
   await waitFor(() => expect(change).toBeEnabled());
   await userEvent.click(change);
@@ -141,5 +141,20 @@ describe('the networks that a service may connect from', () => {
     await waitFor(() =>
       expect(screen.getByRole('textbox', { name: 'Network 1' })).toHaveValue('10.2.0.0/16'),
     );
+  });
+
+  it('are all visible on the page, the first ones at once', async () => {
+    const networks = Array.from({ length: 12 }, (_, id) => ({
+      network: `10.${id}.0.0/16`,
+      description: null,
+    }));
+    server.use(get(PATH, { revision: 'r1', networks }));
+    openPage('/services/5');
+    const list = await screen.findByRole('list', { name: 'Allowed networks for Development' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5);
+    const development = within(screen.getByRole('region', { name: 'Development' }));
+    await userEvent.click(development.getByRole('button', { name: 'Show all 12 networks' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(12);
+    expect(screen.getByRole('button', { name: 'Edit networks for Development' })).toBeEnabled();
   });
 });

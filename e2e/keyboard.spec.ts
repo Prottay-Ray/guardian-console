@@ -241,14 +241,14 @@ test('adds a person and creates a credential without a mouse', async ({ page }) 
   const service = await new TestApi(page).createService(unique('keys'));
   await page.goto(`/services/${service.id}`);
   await expect(page.getByRole('heading', { name: service.name })).toBeVisible();
-  await tabTo(page, 'Generate credential for Development');
+  await tabTo(page, 'Create credential for Development');
   await page.keyboard.press('Enter');
   await expect(dialog.getByLabel('Secret', { exact: true })).toBeVisible();
   await tabTo(page, 'I have stored the secret');
   await page.keyboard.press('Space');
   await tabTo(page, 'Done');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('table', { name: 'Credentials for Development' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Credentials for Development' })).toBeVisible();
 });
 
 test('allows a program that signs in without a mouse', async ({ page }) => {

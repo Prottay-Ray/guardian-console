@@ -10,7 +10,7 @@ test('a copied text can be pasted', { tag: '@every-browser' }, async ({ page }) 
   const { id: environmentId } = await api.environment('Development');
   await api.send('POST', `/services/${service.id}/credentials`, { environmentId });
   await page.goto(`/services/${service.id}`);
-  await page.getByRole('button', { name: /^Configuration/ }).click();
+  await page.getByRole('button', { name: /^Set up the SDK/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Copy settings' }).click();
   // The browser writes to the clipboard in its own time.

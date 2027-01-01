@@ -1,10 +1,16 @@
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
-import type { ServiceUser, UsingFlow, UsingSetting } from '@/api/types';
-import { background, get, openPage } from '@/test/app';
-import { instanceProblem, onlyMonitors, serviceRollout } from '@/test/health-records';
-import { flow, service, setting } from '@/test/records';
+import type { FlowListItem, ServiceUser, UsingFlow, UsingSetting } from '@/api/types';
+import { background, get, openPage, page } from '@/test/app';
+import {
+  counted,
+  flowHealth,
+  instanceProblem,
+  onlyMonitors,
+  serviceRollout,
+} from '@/test/health-records';
+import { flow, flowListItem, service, setting } from '@/test/records';
 import { startMockServer } from '@/test/server';
 
 const server = startMockServer();
@@ -46,8 +52,8 @@ const project = (changes: Partial<ServiceUser> = {}): ServiceUser => ({
 
 async function open(...projects: ServiceUser[]) {
   server.use(get('/services/5/usage', { projects }));
-  openPage('/services/5');
-  await screen.findByRole('heading', { name: 'Used by' });
+  openPage('/services/5?tab=flows');
+  await screen.findByRole('heading', { name: 'Flows that use this service' });
   return within(screen.getByRole('main'));
 }
 const rowOf = async (name: RegExp) => within(await screen.findByRole('row', { name }));
@@ -100,6 +106,8 @@ it('begins with the flows that can block real users, and says how to stop that a
   expect(used.getByText('2 of 3 flows')).toBeInTheDocument();
   expect(used.getByText('guardian.monitored-flows')).toBeInTheDocument();
   expect(used.getByText('GUARDIAN_MONITOREDFLOWS')).toBeInTheDocument();
+  expect(used.getByText('guardian.enabled=false')).toBeInTheDocument();
+  expect(used.getByRole('tab', { name: 'Flows 2 can block' })).toBeInTheDocument();
 });
 
 it('says that nothing is blocked while no flow is in Enforce', async () => {
@@ -150,6 +158,24 @@ it('tells what does not work in this service, and not in another one', async () 
   ).toBeInTheDocument();
   expect(used.getByText('Initiate payment')).toBeInTheDocument();
   expect(used.queryByText('Capture')).not.toBeInTheDocument();
+});
+
+const failing = (environmentId: number): FlowListItem =>
+  flowListItem({
+    settings: [setting({ environmentId, enforcementMode: 'ENFORCE' })],
+    health: [flowHealth({ environmentId, failingStages: counted('Any') })],
+  });
+
+it('says on the tab that a flow does not work here, but not when that is another service', async () => {
+  server.use(get('/flows', page([failing(3)])));
+  running([serviceRollout({ problems: [instanceProblem()] })]);
+  const used = await open(project({ flows: [using()] }));
+  expect(await used.findByRole('tab', { name: 'Flows 1 problem' })).toBeInTheDocument();
+  cleanup();
+
+  running([serviceRollout({ serviceId: 6, problems: [instanceProblem()] })]);
+  const other = await open(project({ flows: [using()] }));
+  expect(await other.findByRole('tab', { name: 'Flows 1 can block' })).toBeInTheDocument();
 });
 
 it('says that this service only monitors a flow in Enforce', async () => {

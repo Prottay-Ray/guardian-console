@@ -48,7 +48,9 @@ export function UsageSummary({ service, rows }: UsageSummaryProps) {
         ID of the flow into <code className="break-words">{MONITORED_FLOWS_PROPERTY}</code> in its
         configuration, or into the environment variable{' '}
         <code className="break-words">{MONITORED_FLOWS_VARIABLE}</code>, and restart it. Other
-        services still enforce the flow.
+        services still enforce the flow. To switch Guardian off completely in this service, set{' '}
+        <code className="break-words">guardian.enabled=false</code> and restart it. Then it checks
+        no flow at all.
       </p>
     </div>
   );

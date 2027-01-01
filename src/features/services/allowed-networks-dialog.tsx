@@ -101,7 +101,7 @@ export function AllowedNetworksDialog(props: AllowedNetworksDialogProps) {
       onOpenChange={onClose}
       className="max-w-xl"
       title={`Allowed networks for ${environment.name}`}
-      description={`${service.name} can only connect to Guardian from these. An empty list allows every network.`}
+      description={`${service.name} can only connect to Guardian from these IP addresses and ranges. An empty list allows every network.`}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>

@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import { expectAccessible } from './support/accessible';
 import { flowFor, TestApi, unique } from './support/api';
 
-test('generates, rotates and revokes a credential', async ({ page }) => {
+test('creates, rotates and revokes a credential', async ({ page }) => {
   const service = await new TestApi(page).createService(unique('sdk'));
   await page.goto(`/services/${service.id}`);
-  await page.getByRole('button', { name: 'Generate credential for Staging' }).click();
+  await page.getByRole('button', { name: 'Create credential for Staging' }).click();
 
   const secrets = [await storeSecret()];
   await page.getByRole('button', { name: 'Rotate credential for Staging' }).click();
@@ -14,23 +14,22 @@ test('generates, rotates and revokes a credential', async ({ page }) => {
   expect(new Set(secrets).size).toBe(2);
 
   // Everything but the secret can be seen again.
-  await page.getByRole('button', { name: 'Configuration for Staging' }).click();
+  await page.getByRole('button', { name: 'Set up the SDK for Staging' }).click();
   const configuration = page.getByRole('dialog', { name: /^Connect / });
   await expect(configuration.getByRole('group', { name: 'Settings' })).toContainText(
     `guardian.service-name=${service.name}`,
   );
   await configuration.getByRole('button', { name: 'Done' }).click();
 
-  const table = page.getByRole('table', { name: 'Credentials for Staging' });
-  await expect(table.getByText('Retiring')).toBeVisible();
-  await table
-    .getByRole('row')
-    .filter({ hasText: 'Retiring' })
-    .getByRole('button', { name: /^Revoke/ })
-    .click();
+  const working = page.getByRole('list', { name: 'Credentials for Staging', exact: true });
+  const retiring = working.getByRole('listitem').filter({ hasText: 'Retiring' });
+  await retiring.getByRole('button', { name: /^More for credential/ }).click();
+  await page.getByRole('menuitem', { name: 'Revoke' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
-  await expect(table.getByText('Revoked', { exact: true })).toBeVisible();
-  await expect(table.getByText('Active')).toBeVisible();
+  await page.getByRole('button', { name: 'Show ended credentials for Staging' }).click();
+  const ended = page.getByRole('list', { name: 'Ended credentials for Staging' });
+  await expect(ended.getByText('Revoked', { exact: true })).toBeVisible();
+  await expect(working.getByText('Active')).toBeVisible();
 
   // The secret must be gone for good once its dialog is closed.
   const traces = await page.evaluate(() =>
@@ -52,7 +51,7 @@ test('limits from which networks a service connects', async ({ page }) => {
   const service = await new TestApi(page).createService(unique('sdk'));
   await page.goto(`/services/${service.id}`);
   const staging = page.getByRole('region', { name: 'Staging' });
-  await staging.getByRole('button', { name: /^Change allowed networks/ }).click();
+  await staging.getByRole('button', { name: /^Limit networks/ }).click();
   const network = page.getByLabel('Network 1', { exact: true });
   await network.fill('10.1.2.3/8');
   await save();
@@ -72,7 +71,7 @@ test('a failed refresh does not take the new secret away', async ({ page }) => {
   const service = await new TestApi(page).createService(unique('sdk'));
   await page.clock.install();
   await page.goto(`/services/${service.id}`);
-  await page.getByRole('button', { name: 'Generate credential for Staging' }).click();
+  await page.getByRole('button', { name: 'Create credential for Staging' }).click();
   const dialog = page.getByRole('dialog', { name: /^Connect / });
   await expect(dialog).toBeVisible();
 
@@ -95,7 +94,7 @@ test('a failed refresh does not take the new secret away', async ({ page }) => {
 
 test('clearing the grace period of a service is an error, not a crash', async ({ page }) => {
   const service = await new TestApi(page).createService(unique('service'));
-  await page.goto(`/services/${service.id}`);
+  await page.goto(`/services/${service.id}?tab=settings`);
   const period = page.getByLabel('Rotation grace period', { exact: true });
   await period.fill('');
   await page.getByRole('button', { name: /^Save/ }).click();
@@ -196,7 +195,7 @@ test('a service that is in use names the flows to change first', async ({ page }
   const name = unique('Uses the service');
   await api.publish(await api.createFinalized(name, flowFor(service.id)), 'Staging');
 
-  await page.goto(`/services/${service.id}`);
+  await page.goto(`/services/${service.id}?tab=settings`);
   await page.getByRole('button', { name: 'Deactivate' }).click();
   const dialog = page.getByRole('alertdialog');
   await dialog.getByRole('button', { name: 'Deactivate' }).click();

@@ -21,7 +21,7 @@ export function UsagePanel({ service }: { service: Service }) {
   const failed = [usage, environments].find((it) => it.isLoadingError);
   return (
     <Panel>
-      <h2 className="px-4 pt-5 text-base sm:px-5">Used by</h2>
+      <h2 className="px-4 pt-5 text-base sm:px-5">Flows that use this service</h2>
       {failed ? (
         <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />
       ) : !usage.data || !environments.data ? (

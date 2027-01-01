@@ -27,6 +27,13 @@ export const allFlowsQuery = queryOptions({
   queryFn: () => loadAll((page) => flowsApi.list(page)),
 });
 
+/** Those that run with a service, as far as the reader can open them. */
+export const flowsOfServiceQuery = (serviceId: number) =>
+  queryOptions({
+    queryKey: [...FLOWS_KEY, 'of-service', serviceId],
+    queryFn: () => loadAll((page) => flowsApi.list({ ...page, serviceId, published: true })),
+  });
+
 export const flowQuery = (flowId: number) =>
   queryOptions({
     queryKey: [...flowKey(flowId), 'flow'],

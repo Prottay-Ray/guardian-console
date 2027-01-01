@@ -24,7 +24,7 @@ describe('deactivating a service that flows use', () => {
     server.use(
       http.patch(api('/services/5'), () => problem(409, 'SERVICE_IN_USE', { flows, flowCount })),
     );
-    openPage('/services/5');
+    openPage('/services/5?tab=settings');
     const actor = userEvent.setup();
     await actor.click(await screen.findByRole('button', { name: 'Deactivate' }));
     const dialog = screen.getByRole('alertdialog');
@@ -54,7 +54,7 @@ describe('deactivating a service that flows use', () => {
   });
 });
 
-it('names who created and revoked a credential', async () => {
+it('keeps ended credentials out of the way, and names who created and revoked them', async () => {
   server.use(
     get(
       '/services/5/credentials',
@@ -71,8 +71,15 @@ it('names who created and revoked a credential', async () => {
     ),
   );
   openPage('/services/5');
-  expect(await screen.findByText('Revoked by Omar Operator')).toBeInTheDocument();
-  expect(screen.getByText('System')).toBeInTheDocument();
+  const show = await screen.findByRole('button', {
+    name: 'Show ended credentials for Development',
+  });
+  expect(show).toHaveTextContent('Show 1 ended credential');
+  expect(screen.queryByText('Revoked')).not.toBeInTheDocument();
+  await userEvent.click(show);
+  const ended = screen.getByRole('list', { name: 'Ended credentials for Development' });
+  expect(ended).toHaveTextContent(/Created .* · System.*Revoked .* · Omar Operator/);
+  expect(screen.queryByRole('button', { name: /^More for/ })).not.toBeInTheDocument();
 });
 
 describe('credentials', () => {
@@ -82,13 +89,13 @@ describe('credentials', () => {
     server.use(get('/services/5/credentials', page([credential({ id: 8, environmentId: 2 })])));
     openPage('/services/5');
     const staging = await inEnvironment('Staging');
-    expect(staging.getByRole('cell', { name: '8' })).toBeInTheDocument();
+    expect(staging.getByRole('listitem')).toHaveTextContent(/^ID 8Active/);
     expect(staging.getByRole('button', { name: /^Rotate/ })).toBeEnabled();
     const production = await inEnvironment('Production');
-    expect(production.getByText(/No credential yet/)).toBeInTheDocument();
+    expect(production.getByText('None, so the service cannot connect here.')).toBeInTheDocument();
   });
 
-  it('are generated for one environment, and the secret names it', async () => {
+  it('are created for one environment, and the secret names it', async () => {
     const sent: unknown[] = [];
     server.use(
       http.post(api('/services/5/credentials'), async ({ request }) => {
@@ -102,7 +109,7 @@ describe('credentials', () => {
     );
     openPage('/services/5');
     const production = await inEnvironment('Production');
-    await userEvent.click(production.getByRole('button', { name: /^Generate/ }));
+    await userEvent.click(production.getByRole('button', { name: /^Create credential/ }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Connect booking-service to Production',
     });
@@ -126,7 +133,7 @@ describe('credentials', () => {
     );
     openPage('/services/5');
     const development = await inEnvironment('Development');
-    await userEvent.click(development.getByRole('button', { name: /^Configuration/ }));
+    await userEvent.click(development.getByRole('button', { name: /^Set up the SDK/ }));
     const dialog = within(await screen.findByRole('dialog'));
     await userEvent.type(dialog.getByLabelText('Address of guardian-server'), 'https://g.test');
     const settings = dialog.getByRole('group', { name: 'Settings' });
@@ -148,9 +155,12 @@ describe('credentials', () => {
       get('/services/5/connections', connections([{ environmentId: 3, connectedInstances: 2 }])),
     );
     openPage('/services/5');
-    expect(await screen.findByText(/Only administrators can see credentials/)).toBeInTheDocument();
-    expect(await screen.findByText('2 instances')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /instances|credential/ })).not.toBeInTheDocument();
+    const production = await inEnvironment('Production');
+    expect(production.getByText(/^Only administrators can see, create/)).toBeInTheDocument();
+    expect(production.getByText(/^Only administrators can see and limit/)).toBeInTheDocument();
+    expect(await production.findByText('2 instances')).toBeInTheDocument();
+    expect(production.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
   it('take the address of the server from the server when it knows it', async () => {
@@ -160,12 +170,39 @@ describe('credentials', () => {
     );
     openPage('/services/5');
     const development = await inEnvironment('Development');
-    await userEvent.click(development.getByRole('button', { name: /^Configuration/ }));
+    await userEvent.click(development.getByRole('button', { name: /^Set up the SDK/ }));
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByRole('group', { name: 'Settings' })).toHaveTextContent(
       'guardian.server-url=https://known.test',
     );
   });
+});
+
+it('revokes a credential from its menu, away from the daily actions', async () => {
+  const revoked: unknown[] = [];
+  server.use(
+    get('/services/5/credentials', page([credential({ id: 8 })])),
+    http.post(api('/services/5/credentials/:id/revoke'), ({ params }) => {
+      revoked.push(params.id);
+      return HttpResponse.json(credential({ id: 8, status: 'REVOKED' }));
+    }),
+  );
+  openPage('/services/5');
+  await userEvent.click(await screen.findByRole('button', { name: 'More for credential 8' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Revoke' }));
+  await userEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke' }),
+  );
+  await waitFor(() => expect(revoked).toEqual(['8']));
+});
+
+it('leads to the settings when the service is inactive', async () => {
+  server.use(get('/services/5', service({ status: 'INACTIVE' })));
+  openPage('/services/5');
+  const main = within(await screen.findByRole('main'));
+  await userEvent.click(await main.findByRole('link', { name: 'Settings' }));
+  expect(await main.findByRole('button', { name: 'Activate' })).toBeInTheDocument();
+  expect(main.getByRole('tab', { name: 'Settings', selected: true })).toBeInTheDocument();
 });
 
 describe('the connection of a service', () => {
@@ -269,7 +306,7 @@ describe('the connection of a service', () => {
     const old = instance({ id: 'old', credentialId: 7 });
     server.use(instances());
     const development = await openDevelopment();
-    await actor.click(await development.findByRole('button', { name: /^Configuration/ }));
+    await actor.click(await development.findByRole('button', { name: /^Set up the SDK/ }));
     const dialog = within(await screen.findByRole('dialog'));
     expect(await dialog.findByText(/^Waiting for the service/)).toBeInTheDocument();
 

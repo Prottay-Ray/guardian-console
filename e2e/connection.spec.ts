@@ -11,7 +11,7 @@ test('connects a service, and follows a version until its instances have it', as
   const version = await api.createFinalized(unique('Rollout'), flowFor(service.id));
   await page.goto(`/services/${service.id}`);
   const development = page.getByRole('region', { name: 'Development' });
-  await development.getByRole('button', { name: /^Generate credential/ }).click();
+  await development.getByRole('button', { name: /^Create credential/ }).click();
   const dialog = page.getByRole('dialog');
   const check = dialog.getByRole('status').filter({ hasText: /connect/i });
   await expect(check).toHaveText(/^Waiting for the service/);
@@ -61,7 +61,7 @@ test('connects a service, and follows a version until its instances have it', as
 
   await page.goto(`/services/${service.id}`);
   await expect(development.getByText('2 instances')).toBeVisible();
-  await development.getByRole('button', { name: /^Change allowed networks/ }).click();
+  await development.getByRole('button', { name: /^(Limit|Edit) networks/ }).click();
   await dialog.getByLabel('Network 1', { exact: true }).fill('192.0.2.0/24');
   await dialog.getByRole('button', { name: 'Review change' }).click();
   await expect(dialog.getByText('This locks out all 2 connected instances:')).toBeVisible();

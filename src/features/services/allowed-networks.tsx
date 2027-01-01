@@ -3,8 +3,12 @@ import { useState } from 'react';
 import { failureText } from '@/api/errors';
 import type { Environment, Service } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { TextButton } from '@/components/ui/text-link';
 import { AllowedNetworksDialog } from './allowed-networks-dialog';
 import { allowedNetworksQuery } from './queries';
+
+/** Enough for most services. An allowlist of an office can have a hundred. */
+const SHOWN = 5;
 
 interface AllowedNetworksProps {
   service: Service;
@@ -17,33 +21,45 @@ interface AllowedNetworksProps {
 export function AllowedNetworks({ service, environment, canSignIn }: AllowedNetworksProps) {
   const list = useQuery(allowedNetworksQuery(service.id, environment.id));
   const [isEditing, setEditing] = useState(false);
-  const networks = list.data?.networks;
+  const [showsAll, setShowsAll] = useState(false);
+  const networks = list.data?.networks ?? [];
+  const shown = showsAll ? networks : networks.slice(0, SHOWN);
+  const isLimited = networks.length > 0;
   return (
-    <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 pb-4">
-      <div className="min-w-0 flex-1">
-        <h4 className="font-medium">Allowed networks</h4>
-        {networks?.length === 0 && (
-          <p className="text-muted">All. The service can connect from everywhere.</p>
-        )}
-        {networks && networks.length > 0 && (
-          <ul>
-            {networks.map(({ network, description }) => (
-              <li key={network} className="break-words">
-                <span className="font-mono text-xs">{network}</span>
-                {description && <span className="text-muted"> {description}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-        {list.isLoadingError && <p className="text-danger">{failureText(list.error)}</p>}
-      </div>
+    <>
+      {list.data && (
+        <p className="text-muted">
+          {isLimited
+            ? 'The service can connect only from these IP addresses and ranges.'
+            : 'Every network. The service can connect from any IP address.'}
+        </p>
+      )}
+      {isLimited && (
+        <ul aria-label={`Allowed networks for ${environment.name}`}>
+          {shown.map(({ network, description }) => (
+            <li key={network} className="break-words">
+              <span className="font-mono text-xs">{network}</span>
+              {description && <span className="text-muted"> {description}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {networks.length > SHOWN && (
+        <TextButton
+          className="text-xs"
+          aria-expanded={showsAll}
+          onClick={() => setShowsAll(!showsAll)}
+        >
+          {showsAll ? 'Show fewer networks' : `Show all ${networks.length} networks`}
+        </TextButton>
+      )}
+      {list.isLoadingError && <p className="text-danger">{failureText(list.error)}</p>}
       <Button
-        size="sm"
         disabled={!list.data}
-        aria-label={`Change allowed networks for ${environment.name}`}
+        aria-label={`${isLimited ? 'Edit' : 'Limit'} networks for ${environment.name}`}
         onClick={() => setEditing(true)}
       >
-        Change
+        {isLimited ? 'Edit networks' : 'Limit networks'}
       </Button>
       {isEditing && list.data && (
         <AllowedNetworksDialog
@@ -54,6 +70,6 @@ export function AllowedNetworks({ service, environment, canSignIn }: AllowedNetw
           onClose={() => setEditing(false)}
         />
       )}
-    </div>
+    </>
   );
 }

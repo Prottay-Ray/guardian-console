@@ -117,7 +117,7 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
     return aboutThing(verb)(event);
   },
   CREDENTIAL_ISSUED: (event) =>
-    inEnvironment(`generated credential ${valuesOf(event, 'credentialId').after} for`, 'in')(event),
+    inEnvironment(`created credential ${valuesOf(event, 'credentialId').after} for`, 'in')(event),
   CREDENTIAL_ROTATED: (event) => {
     const { before, after } = valuesOf(event, 'credentialId');
     return inEnvironment(`replaced credential ${before} with ${after} for`, 'in')(event);

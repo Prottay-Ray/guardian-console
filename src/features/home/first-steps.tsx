@@ -153,8 +153,8 @@ function Steps({ serviceIds, flow, waitingFor, isBroken, onHide }: StepsProps) {
       text: waitingFor?.connectedInstances
         ? 'The flow is published, and starts by itself as soon as all running instances have it. Usually that takes seconds.'
         : waitingFor
-          ? 'The flow is published, but no running instance has it yet, so it checks nothing. Generate a credential, give it to the Guardian SDK in the service, and start the service.'
-          : 'Generate a credential for Development, give it to the Guardian SDK in the service, and start the service. The flow can be built before that.',
+          ? 'The flow is published, but no running instance has it yet, so it checks nothing. Create a credential, give it to the Guardian SDK in the service, and start the service.'
+          : 'Create a credential for Development, give it to the Guardian SDK in the service, and start the service. The flow can be built before that.',
       // Once a flow is published, only a service that has it counts, and then these steps are over.
       isDone: wasSeen && (!isPublished || (isBroken && !waitingFor)),
       action: (look) =>

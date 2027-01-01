@@ -25,7 +25,7 @@ test('the team of a service sees which flows of others can block it, and whom to
   const viewer = await api.createMember('Vera Viewer');
   await api.giveAccess(`/projects/${ownId}`, viewer.user, 'VIEWER');
   const guest = await signInAs(browser, viewer);
-  await guest.goto(`/services/${service.id}`);
+  await guest.goto(`/services/${service.id}?tab=flows`);
   const rows = guest.getByRole('table', { name: 'Flows that use this service' }).getByRole('row');
   await expect(guest.getByText('1 of 2 flows')).toBeVisible();
   // The one that can block real users is above the other one.
@@ -88,7 +88,7 @@ test('an enforced flow never looks protected where a service only monitors it, o
     );
     await page.goto(`/flows?q=${name}`);
     await expect(page.getByRole('row', { name })).toContainText(`${service.name} only monitors it`);
-    await page.goto(`/services/${service.id}`);
+    await page.goto(`/services/${service.id}?tab=flows`);
     await expect(page.getByRole('row', { name })).toContainText('This service only monitors it');
   });
 

@@ -19,6 +19,7 @@ export {
   allFlowsQuery,
   flowKey,
   flowQuery,
+  flowsOfServiceQuery,
   flowsQuery,
   forgetFlow,
   publicationCheckQuery,

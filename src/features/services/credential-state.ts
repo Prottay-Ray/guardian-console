@@ -14,6 +14,10 @@ export function credentialState(credential: Credential, now: number): Credential
   return credential.status === 'RETIRING' ? 'Retiring' : 'Active';
 }
 
+/** Whether a service can still connect with it. */
+export const canSignIn = (credential: Credential, now: number) =>
+  ['Active', 'Retiring'].includes(credentialState(credential, now));
+
 export const CREDENTIAL_TONES: Record<CredentialState, Tone> = {
   Active: 'success',
   Retiring: 'warning',

@@ -76,7 +76,7 @@ test('no page is wider than the smallest phone', async ({ page }) => {
     ].map((tab) => flow + tab),
     `${flow}/versions/${version.id}`,
     '/services',
-    `/services/${service.id}`,
+    ...['', '?tab=flows', '?tab=settings'].map((tab) => `/services/${service.id}${tab}`),
     '/environments',
     '/users',
     '/audit',

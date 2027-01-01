@@ -32,7 +32,7 @@ import { parseProjectSearch, ProjectPage } from '@/features/project-page';
 import { ProjectsPage } from '@/features/home';
 import { MasterKeysPage } from '@/features/master-keys';
 import { projectsQuery } from '@/features/projects';
-import { ServicePage } from '@/features/service-page';
+import { parseServiceSearch, ServicePage } from '@/features/service-page';
 import { ServicesPage } from '@/features/services';
 import { UsersPage } from '@/features/users';
 import { parseId } from '@/lib/ids';
@@ -199,6 +199,7 @@ const serviceRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: '/services/$serviceId',
   params: numericParam('serviceId'),
+  validateSearch: parseServiceSearch,
   component: ServicePage,
 });
 
