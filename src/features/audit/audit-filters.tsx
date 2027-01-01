@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { TimeZone } from '@/components/ui/date-time';
 import { Input } from '@/components/ui/field';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { environmentsQuery } from '@/features/environments';
 import { PersonFilter } from '@/features/users';
 import { cn } from '@/lib/cn';
-import { browserTimeZone } from '@/lib/date-time';
+import { useNow } from '@/lib/use-now';
 import {
   ACTIVITIES,
   ACTIVITY_NAMES,
@@ -29,7 +30,9 @@ interface AuditFiltersProps {
 export function AuditFilters({ search, onChange }: AuditFiltersProps) {
   const [isOpen, setOpen] = useState(false);
   const zoneId = useId();
+  const now = useNow();
   const { person, activity, environment, from, to } = search;
+  const day = from ?? to;
   const objects = OBJECT_NAMES.map((name) => search[name]);
   const count = [person, activity, environment, from, to, ...objects].filter(
     (it) => it !== undefined,
@@ -71,7 +74,8 @@ export function AuditFilters({ search, onChange }: AuditFiltersProps) {
             onChange={(next) => onChange({ to: next })}
           />
           <p id={zoneId} className="text-xs text-muted">
-            Days in your time zone, {browserTimeZone()}
+            Days in your time zone,{' '}
+            <TimeZone at={new Date(day ? `${day}T00:00:00` : now).toISOString()} />
           </p>
         </div>
       </div>

@@ -104,10 +104,10 @@ The first release will be 1.0.0.
   history and the audit log name the agent beside the person
 - A coding agent reaches only the projects and single flows that the person chooses, or all of their flows. It never gets
   everything by accident, also not when a choice is cleared or deleted
-- Coding agents that sign in with the browser. A page says what a program asks for and where the access goes,
-  and the person decides what it can do
 - Administrators choose whether a coding agent can read the audit log. The list of tokens and the audit log say which
   ones can
+- Coding agents that sign in with the browser. A page says what a program asks for and where the access goes,
+  and the person decides what it can do
 - Password links by email when the server can send them
 - Administrators can change the email address of an account, and see before saving what that ends
 - Single sign-on. A sensitive change is confirmed in a second tab, so nothing that was entered is lost.

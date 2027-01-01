@@ -49,7 +49,7 @@ function partsOf(iso: string, timeZone: string, locale = 'en-US'): Parts {
 export const browserTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The short name that a zone has at this moment, because summer time has another one. */
-function zoneName(iso: string, timeZone: string): string {
+export function zoneName(iso: string, timeZone: string): string {
   const names = LOCALES.map((locale) => partsOf(iso, timeZone, locale).timeZoneName ?? '');
   // Chrome writes GMT+0 for London in winter.
   return names.find((name) => !OFFSET.test(name)) ?? names[0]?.replace(/\+0$/, '') ?? '';

@@ -34,7 +34,7 @@ export function FlowTable({
   return (
     <Table
       label="Flows"
-      widths={hidesProject ? ['32%', 'auto', '13.5rem'] : ['26%', '12%', 'auto', '13.5rem']}
+      widths={hidesProject ? ['32%', 'auto', '15.5rem'] : ['26%', '12%', 'auto', '15.5rem']}
       head={
         <>
           <SortableTh {...sortable('NAME')}>Name</SortableTh>

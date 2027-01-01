@@ -69,10 +69,10 @@ test.describe('in India, with a German browser', () => {
     const time = page.getByRole('table', { name: 'Audit log' }).locator('time').first();
     // Calcutta is the older name of the same zone, which some browsers still use.
     await expect(time).toHaveText(
-      /^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d{2}:\d{2} [AP]M IST \(Asia\/(Kolkata|Calcutta), .+ UTC\)$/,
+      /^\d{1,2}\s[A-Z][a-z]{2}\s\d{4}, \d{1,2}:\d{2}:\d{2}\s[AP]M\sIST \(Asia\/(Kolkata|Calcutta), .+\sUTC\)$/,
     );
     await expect(page.getByLabel('From', { exact: true })).toHaveAccessibleDescription(
-      /^Days in your time zone, Asia\/(Kolkata|Calcutta)$/,
+      /^Days in your time zone, IST \(Asia\/(Kolkata|Calcutta)\)$/,
     );
   });
 });

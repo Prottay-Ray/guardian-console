@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { DateTime } from './date-time';
+import { DateTime, TimeZone } from './date-time';
 import { TooltipProvider } from './tooltip';
 
 describe('DateTime', () => {
@@ -17,5 +17,23 @@ describe('DateTime', () => {
     expect(time).toHaveTextContent(`1 Jan 2027, 1:47 AM IST (${exactly})`);
     await userEvent.hover(time);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(exactly);
+  });
+
+  it('only breaks between the day and the time', () => {
+    render(<DateTime at="2026-12-31T20:17:00Z" />, { wrapper: TooltipProvider });
+    const text = document.querySelector('time')?.firstChild?.textContent;
+    expect(text?.split(' ')).toEqual([
+      expect.stringMatching(/^\d+\u00a0[A-Z][a-z]{2}\u00a0\d{4},$/),
+      expect.stringMatching(/^\d+:\d{2}\u00a0[AP]M\u00a0\S+$/),
+    ]);
+  });
+
+  it('calls the time zone alone by the same name', () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...Intl.DateTimeFormat().resolvedOptions(),
+      timeZone: 'Europe/London',
+    });
+    render(<TimeZone at="2026-07-01T12:00:00Z" />, { wrapper: TooltipProvider });
+    expect(screen.getByText('BST')).toHaveTextContent('BST (Europe/London)');
   });
 });

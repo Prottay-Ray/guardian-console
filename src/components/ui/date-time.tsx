@@ -1,4 +1,4 @@
-import { browserTimeZone, formatDateTime, formatTime } from '@/lib/date-time';
+import { browserTimeZone, formatDateTime, formatTime, zoneName } from '@/lib/date-time';
 import { Tooltip } from './tooltip';
 
 interface DateTimeProps {
@@ -19,9 +19,25 @@ export function DateTime({ at, seconds = false, timeOnly = false }: DateTimeProp
   return (
     <Tooltip label={exactly}>
       <time dateTime={at}>
-        {timeOnly ? formatTime(at, { seconds }) : formatDateTime(at, { seconds })}
+        {together(timeOnly ? formatTime(at, { seconds }) : formatDateTime(at, { seconds }))}
         <span className="sr-only select-none"> ({exactly})</span>
       </time>
+    </Tooltip>
+  );
+}
+
+/** Where there is no room, the time goes to the next line, and never only the zone or the year. */
+const together = (text: string) => text.replace(/(?<!,) /g, '\u00a0');
+
+/** The time zone of the browser, with the name that it has beside a time of this moment. */
+export function TimeZone({ at }: { at: string }) {
+  const exactly = browserTimeZone();
+  return (
+    <Tooltip label={exactly}>
+      <span>
+        {zoneName(at, exactly)}
+        <span className="sr-only select-none"> ({exactly})</span>
+      </span>
     </Tooltip>
   );
 }
