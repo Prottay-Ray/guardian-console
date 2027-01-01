@@ -12,6 +12,7 @@ export const tokenSchema = z.object({
     .max(NAME_LENGTH, `Use at most ${NAME_LENGTH} characters`),
   expiresInDays: z.number(),
   readOnly: z.boolean(),
+  readsAuditLog: z.boolean(),
 });
 
 export type TokenValues = z.infer<typeof tokenSchema>;

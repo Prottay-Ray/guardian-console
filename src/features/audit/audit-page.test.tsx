@@ -267,7 +267,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
   ],
   [
     'Asha Admin created the agent token Claude on my laptop' +
-      `Projects: Project 7, Project 8Can only read: NoExpires: ${formatDateTime(EXPIRES_AT)} (${browserTimeZone()}, 31 Jan 2026, 12:00 PM UTC)`,
+      `Projects: Project 7, Project 8Can only read: NoCan read the audit log: YesExpires: ${formatDateTime(EXPIRES_AT)} (${browserTimeZone()}, 31 Jan 2026, 12:00 PM UTC)`,
     {
       action: 'AGENT_TOKEN_CREATED',
       ...onToken,
@@ -278,6 +278,7 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
         { field: 'name', before: null, after: 'Claude on my laptop' },
         { field: 'projectIds', before: null, after: '7, 8' },
         { field: 'readOnly', before: null, after: 'false' },
+        { field: 'readsAuditLog', before: null, after: 'true' },
       ],
     },
   ],

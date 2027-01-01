@@ -11,6 +11,13 @@ import { api, problem, startMockServer } from '@/test/server';
 const server = startMockServer();
 const SECRET = 'guardian_agent_shown-once';
 const URL_FOR_AGENTS = 'https://guardian.example.test/mcp';
+/** What the console sends when nobody changes the form. */
+const SAFEST = {
+  name: 'Claude on my laptop',
+  expiresInDays: 30,
+  readOnly: true,
+  readsAuditLog: false,
+};
 const admin = user({ id: 2, displayName: 'Asha Admin', role: 'ADMIN' });
 
 let tokens: AgentToken[];
@@ -51,7 +58,14 @@ describe('the tokens of a person', () => {
   it('says what each one can do and reach, and what became of it', async () => {
     tokens = [
       agentToken({ lastUsedAt: '2026-01-05T10:00:00Z', lastUsedAddress: '10.1.0.9' }),
-      agentToken({ id: 7, name: 'Codex', readOnly: true, allFlows: true, projects: [] }),
+      agentToken({
+        id: 7,
+        name: 'Codex',
+        readOnly: true,
+        readsAuditLog: true,
+        allFlows: true,
+        projects: [],
+      }),
       agentToken({ id: 8, name: 'Rested', status: 'SIGN_IN_NEEDED' }),
       agentToken({ id: 9, name: 'Newer', status: 'LOCKED' as never }),
     ];
@@ -62,6 +76,8 @@ describe('the tokens of a person', () => {
     expect(used.getByText('10.1.0.9')).toBeInTheDocument();
     const reader = await row(/^Codex/);
     expect(reader.getByText('Can only read')).toBeInTheDocument();
+    expect(reader.getByText('Can also read the audit log')).toBeInTheDocument();
+    expect(used.queryByText('Can also read the audit log')).not.toBeInTheDocument();
     expect(reader.getByText('Also later ones')).toBeInTheDocument();
     expect(reader.getByText('Never')).toBeInTheDocument();
     expect((await row(/^Rested/)).getByText(/You did not sign in for 7 days/)).toBeInTheDocument();
@@ -216,11 +232,7 @@ describe('creating a token', () => {
     expect(created).toEqual([]);
     await userEvent.click(form.getByRole('checkbox', { name: 'Refunds' }));
     await submit(form);
-    await waitFor(() =>
-      expect(created).toEqual([
-        { name: 'Claude on my laptop', expiresInDays: 30, readOnly: true, projectIds: [2] },
-      ]),
-    );
+    await waitFor(() => expect(created).toEqual([{ ...SAFEST, projectIds: [2] }]));
   });
 
   it('never asks for everything when somebody clears their choice', async () => {
@@ -261,11 +273,7 @@ describe('creating a token', () => {
     expect(form.getByText('2 flows that you can open, but not the whole project')).toBeVisible();
     await userEvent.click(form.getByRole('checkbox', { name: 'Refund' }));
     await submit(form);
-    await waitFor(() =>
-      expect(created).toEqual([
-        { name: 'Claude on my laptop', expiresInDays: 30, readOnly: true, flowIds: [13] },
-      ]),
-    );
+    await waitFor(() => expect(created).toEqual([{ ...SAFEST, flowIds: [13] }]));
   });
 
   it('shows that a chosen project includes each of its flows', async () => {
@@ -349,11 +357,7 @@ describe('creating a token', () => {
     await userEvent.click(all);
     await userEvent.click(form.getByRole('radio', { name: /save drafts and publish/ }));
     await submit(form);
-    await waitFor(() =>
-      expect(created).toEqual([
-        { name: 'Claude on my laptop', expiresInDays: 30, readOnly: false },
-      ]),
-    );
+    await waitFor(() => expect(created).toEqual([{ ...SAFEST, readOnly: false }]));
   });
 
   it('shows the secret once, and then says that the agent has connected', async () => {
@@ -387,6 +391,36 @@ describe('creating a token', () => {
     await waitFor(() => expect(form.getByRole('button', { name: 'Create token' })).toBeEnabled());
     expect(form.getByLabelText('Name')).toHaveValue('Claude on my laptop');
     expect(form.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('reading the audit log', () => {
+  const choice = { name: /^Also read the audit log/ };
+
+  it('is a choice of administrators, which is off and independent of the others', async () => {
+    server.use(get('/auth/me', admin));
+    openPage('/agent-tokens');
+    const form = await fillIn();
+    const group = within(form.getByRole('group', { name: 'What it can do' }));
+    const checkbox = group.getByRole('checkbox', choice);
+    expect(checkbox).not.toBeChecked();
+    await userEvent.click(checkbox);
+    expect(form.getByRole('radio', { name: /^Only read/ })).toBeChecked();
+    await userEvent.click(form.getByRole('radio', { name: /save drafts and publish/ }));
+    expect(checkbox).toBeChecked();
+    await submit(form);
+    await waitFor(() =>
+      expect(created).toEqual([
+        { ...SAFEST, readOnly: false, readsAuditLog: true, projectIds: [1] },
+      ]),
+    );
+  });
+
+  it('is not offered to anybody else', async () => {
+    openPage('/agent-tokens');
+    const form = await fillIn();
+    expect(form.getByRole('radio', { name: /^Only read/ })).toBeInTheDocument();
+    expect(form.queryByRole('checkbox', choice)).not.toBeInTheDocument();
   });
 });
 

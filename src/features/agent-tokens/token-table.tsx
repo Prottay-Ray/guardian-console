@@ -71,6 +71,9 @@ function TokenRow({ token, showsPerson, isLinked, onRevoke }: TokenRowProps) {
         <div className="text-xs text-muted">
           {token.readOnly ? 'Can only read' : 'Can read, save drafts and publish'}
         </div>
+        {token.readsAuditLog && (
+          <div className="text-xs text-muted">Can also read the audit log</div>
+        )}
         {token.browserSignIn && (
           <div className="text-xs wrap-anywhere text-muted">
             Signed in with the browser

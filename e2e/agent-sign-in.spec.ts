@@ -69,6 +69,7 @@ test('somebody with a single flow gives a program only this flow', async ({ page
   const flow = guest.getByRole('checkbox', { name: new RegExp(`^${name}`) });
   // The only thing there is, so it is chosen already. Without it, nothing can be allowed.
   await expect(flow).toBeChecked();
+  await expect(guest.getByRole('checkbox', { name: /audit log/ })).toHaveCount(0);
   await flow.uncheck();
   const allowed = guest.getByRole('button', { name: 'Allow', exact: true });
   await expect(allowed).toHaveAttribute('aria-disabled', 'true');
@@ -86,6 +87,25 @@ test('somebody with a single flow gives a program only this flow', async ({ page
   await guest.goto('/agent-tokens');
   await expect(guest.getByRole('listitem').filter({ hasText: name })).toContainText(/ in /);
   await guest.context().close();
+  program.stop();
+});
+
+test('a program that only asks to read can get the audit log too', async ({ page }) => {
+  const program = await TestProgram.start(page, unique('Robot'));
+  await page.goto(program.signInAddress('guardian:read'));
+  await page.getByLabel('Name').fill(unique('Auditor'));
+  const choice = page.getByRole('checkbox', { name: /^Also read the audit log/ });
+  await expect(choice).not.toBeChecked();
+  await choice.press('Space');
+  await expect(choice).toBeChecked();
+  await page.getByRole('radio', { name: /^All my flows/ }).check();
+  await expectAccessible(page, 'a program that may read the audit log');
+  await allow(page);
+  const agent = await program.connect();
+  const { items } = await agent.call<{ items: unknown[] }>('read_audit_log', {
+    action: ['AGENT_TOKEN_CREATED'],
+  });
+  expect(items.length).toBeGreaterThan(0);
   program.stop();
 });
 

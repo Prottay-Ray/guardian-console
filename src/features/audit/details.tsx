@@ -103,6 +103,7 @@ const FIELDS: Record<string, Field> = {
     isSaidWhenNew: true,
   },
   readOnly: { label: 'Can only read', show: yesOrNo, isSaidWhenNew: true },
+  readsAuditLog: { label: 'Can read the audit log', show: yesOrNo, isSaidWhenNew: true },
   client: { label: 'Calls itself', show: (name) => name, isSaidWhenNew: true },
   expiresAt: { label: 'Expires', show: (at) => <DateTime at={at} />, isSaidWhenNew: true },
 };

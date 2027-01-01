@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentConnection } from '@/api/types';
 import { background, get, openPage, page } from '@/test/app';
-import { flowListItem, project } from '@/test/records';
+import { flowListItem, project, user } from '@/test/records';
 import { api, problem, startMockServer } from '@/test/server';
 import { leaveFor } from './leave-for';
 
@@ -12,6 +12,9 @@ vi.mock('./leave-for', () => ({ leaveFor: vi.fn(() => true) }));
 
 const server = startMockServer();
 const REDIRECT = 'http://localhost:4711/callback?code=works-once';
+
+/** What the console sends when nobody changes the form. */
+const SAFEST = { name: 'Claude Code', expiresInDays: 30, readOnly: true, readsAuditLog: false };
 
 /** What the console sent, by the last part of the address. */
 let sent: [string, unknown][];
@@ -88,9 +91,7 @@ describe('a program that asks for access', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Second' }));
     await userEvent.click(await button('Allow'));
     expect(await screen.findByText(/Going back to the program/)).toBeInTheDocument();
-    expect(sent).toEqual([
-      ['approve', { name: 'Claude Code', expiresInDays: 30, projectIds: [2], readOnly: true }],
-    ]);
+    expect(sent).toEqual([['approve', { ...SAFEST, projectIds: [2] }]]);
     expect(leaveFor).toHaveBeenCalledExactlyOnceWith(REDIRECT);
     expect(document.body.innerHTML).not.toContain('works-once');
   });
@@ -123,11 +124,7 @@ describe('a program that asks for access', () => {
     openRequest();
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Booking' }));
     await userEvent.click(await button('Allow'));
-    await waitFor(() =>
-      expect(sent).toEqual([
-        ['approve', { name: 'Claude Code', expiresInDays: 30, flowIds: [12], readOnly: true }],
-      ]),
-    );
+    await waitFor(() => expect(sent).toEqual([['approve', { ...SAFEST, flowIds: [12] }]]));
   });
 
   it('gets no choice of more when it only asked to read', async () => {
@@ -135,6 +132,21 @@ describe('a program that asks for access', () => {
     openRequest();
     expect(await screen.findByText(/It did not ask for more/)).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: 'Only read' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /audit log/ })).not.toBeInTheDocument();
+  });
+
+  it('can read the audit log when an administrator allows it, also if it only asked to read', async () => {
+    server.use(get('/auth/me', user({ role: 'ADMIN' })));
+    ask({ readOnly: true });
+    openRequest();
+    const choice = await screen.findByRole('checkbox', { name: /^Also read the audit log/ });
+    expect(choice).not.toBeChecked();
+    await userEvent.click(choice);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Second' }));
+    await userEvent.click(await button('Allow'));
+    await waitFor(() =>
+      expect(sent).toEqual([['approve', { ...SAFEST, readsAuditLog: true, projectIds: [2] }]]),
+    );
   });
 
   it('is refused without filling anything in', async () => {

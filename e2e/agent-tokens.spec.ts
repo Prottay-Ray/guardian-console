@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import type { FlowGraph, FlowVersion, Project } from '../src/api/types';
+import { expect, test, type Locator, type Page as BrowserPage } from '@playwright/test';
+import type { AuditEvent, FlowGraph, FlowVersion, Page, Project } from '../src/api/types';
+import { expectAccessible } from './support/accessible';
 import { adminAccount } from './support/admin';
 import { TestAgent } from './support/agent';
 import { flowFor, TestApi, unique } from './support/api';
@@ -7,7 +8,7 @@ import { signInAs } from './support/sign-in';
 
 /** Creates a token in the page that is open, and returns an agent that uses it. */
 async function createToken(
-  page: Page,
+  page: BrowserPage,
   name: string,
   choose: (dialog: Locator) => Promise<void> = (dialog) =>
     dialog.getByRole('radio', { name: /^All my flows/ }).check(),
@@ -149,6 +150,51 @@ test('a token for one project and one flow reaches nothing else', async ({ page 
   await expect(page.getByRole('row', { name: token })).toHaveCount(0);
 });
 
+test('an administrator lets an agent read the audit log about one flow', async ({ page }) => {
+  const api = new TestApi(page);
+  const service = await api.createService(unique('logged'));
+  const name = unique('Logged');
+  const flow = await api.createFinalized(name, flowFor(service.id));
+  const member = await api.createMember(unique('Lena'));
+  await api.giveAccess(`/flows/${flow.flowId}`, member.user, 'VIEWER');
+  await page.goto('/agent-tokens');
+  const choose = async (dialog: Locator, readsAuditLog: boolean) => {
+    const checkbox = dialog.getByRole('checkbox', { name: /^Also read the audit log/ });
+    await expect(checkbox).not.toBeChecked();
+    await checkbox.setChecked(readsAuditLog);
+    await dialog.getByRole('searchbox').fill(name);
+    await dialog.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check();
+    await expectAccessible(page, 'a token that reads the audit log');
+  };
+  const close = async () => {
+    await page.getByRole('checkbox', { name: /^I have connected/ }).check();
+    await page.getByRole('button', { name: 'Done' }).click();
+  };
+  const reader = unique('Auditor');
+  const agent = await createToken(page, reader, (dialog) => choose(dialog, true));
+  await close();
+  const other = unique('Other');
+  const without = await createToken(page, other, (dialog) => choose(dialog, false));
+  await close();
+
+  const { items } = await agent.call<Page<AuditEvent>>('read_audit_log', {});
+  expect(items.map(({ action }) => action)).toContain('FLOW_MEMBER_SET');
+  expect(items.every((it) => it.objectType === 'FLOW' && it.objectId === flow.flowId)).toBe(true);
+  expect(JSON.stringify(items)).not.toContain(member.email);
+  await expect(without.call('read_audit_log', {})).rejects.toThrow(/ACCESS_DENIED/);
+
+  const mark = 'Can also read the audit log';
+  await expect(page.getByRole('row', { name: reader })).toContainText(mark);
+  await expect(page.getByRole('row', { name: other })).not.toContainText(mark);
+  await page.goto('/agent-tokens?view=all');
+  await expect(page.getByRole('row', { name: reader })).toContainText(mark);
+  await page.goto('/audit');
+  const entry = (token: string) =>
+    page.getByRole('row', { name: new RegExp(`created the agent token ${token}`) });
+  await expect(entry(reader)).toContainText('Can read the audit log: Yes');
+  await expect(entry(other)).not.toContainText('Can read the audit log');
+});
+
 test('a member has a page for their own tokens only', async ({ page, browser }) => {
   const member = await new TestApi(page).createMember(unique('Mia'));
   const guest = await signInAs(browser, member);
@@ -159,6 +205,7 @@ test('a member has a page for their own tokens only', async ({ page, browser }) 
   // Without access there is nothing to choose from, but "all" is still a decision of the person.
   await expect(guest.getByText(/do not have access to a project or flow yet/)).toBeVisible();
   await expect(guest.getByRole('radio', { name: /^All my flows/ })).not.toBeChecked();
+  await expect(guest.getByRole('checkbox', { name: /audit log/ })).toHaveCount(0);
   await expect(guest.getByRole('button', { name: 'Create token' })).toHaveAttribute(
     'aria-disabled',
     'true',
