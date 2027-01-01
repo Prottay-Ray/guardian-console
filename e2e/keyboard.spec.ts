@@ -38,7 +38,7 @@ test('builds and finalizes a flow without a mouse', async ({ page }) => {
 
   await tabTo(page, 'New flow');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog').getByLabel('Name')).toBeFocused();
+  await expect(page.getByRole('dialog').getByLabel('Name', { exact: true })).toBeFocused();
   await page.keyboard.type(unique('Order'));
   await page.keyboard.press('Enter');
 
@@ -170,7 +170,7 @@ test('creates an agent token and revokes it without a mouse', async ({ page }) =
   await tabTo(page, 'Create token');
   await page.keyboard.press('Enter');
   const name = unique('Keys');
-  await expect(page.getByRole('dialog').getByLabel('Name')).toBeFocused();
+  await expect(page.getByRole('dialog').getByLabel('Name', { exact: true })).toBeFocused();
   await page.keyboard.type(name);
   await tabTo(page, /^Only what I choose/);
   await page.keyboard.press('ArrowDown', { delay: 50 });
@@ -227,7 +227,7 @@ test('adds a person and creates a credential without a mouse', async ({ page }) 
   await tabTo(page, 'Add user');
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Name')).toBeFocused();
+  await expect(dialog.getByLabel('Name', { exact: true })).toBeFocused();
   const person = unique('Person');
   await page.keyboard.type(person);
   await tabTo(page, 'Email');
@@ -276,10 +276,10 @@ test('chooses a single flow for a program without a mouse', async ({ page }) => 
 test('allows a program that signs in without a mouse', async ({ page }) => {
   const program = await TestProgram.start(page, 'Robot');
   await page.goto(program.signInAddress());
-  await expect(page.getByLabel('Name')).toHaveValue('Robot');
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Robot');
   // Enter must not allow anything before somebody has gone through the page.
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Name')).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
   await tabTo(page, /^Only read/);
   await tabTo(page, /^Only what I choose/);
   await page.keyboard.press('ArrowDown', { delay: 50 });

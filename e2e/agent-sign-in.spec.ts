@@ -31,7 +31,7 @@ test(
     await expectAccessible(page, 'a program that asks');
     const request = page.url();
     const name = unique('Laptop');
-    await page.getByLabel('Name').fill(name);
+    await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByRole('radio', { name: /save drafts and publish/ }).check();
     await page.getByRole('radio', { name: /^All my flows/ }).check();
     await allow(page);
@@ -74,7 +74,7 @@ test('somebody with a single flow gives a program only this flow', async ({ page
   const allowed = guest.getByRole('button', { name: 'Allow', exact: true });
   await expect(allowed).toHaveAttribute('aria-disabled', 'true');
   await expect(allowed).toHaveAccessibleDescription('First choose what it can reach.');
-  await guest.getByLabel('Name').press('Enter');
+  await guest.getByLabel('Name', { exact: true }).press('Enter');
   await expect(allowed).toBeVisible();
   await expectAccessible(guest, 'a program without a choice');
   await flow.check();
@@ -93,7 +93,7 @@ test('somebody with a single flow gives a program only this flow', async ({ page
 test('a program that only asks to read can get the audit log too', async ({ page }) => {
   const program = await TestProgram.start(page, unique('Robot'));
   await page.goto(program.signInAddress('guardian:read'));
-  await page.getByLabel('Name').fill(unique('Auditor'));
+  await page.getByLabel('Name', { exact: true }).fill(unique('Auditor'));
   const choice = page.getByRole('checkbox', { name: /^Also read the audit log/ });
   await expect(choice).not.toBeChecked();
   await choice.press('Space');

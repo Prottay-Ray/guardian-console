@@ -78,7 +78,7 @@ export function TokenFields({ form, choice, onlyReads = false }: TokenFieldsProp
           <div className="mt-1 border-t border-line pt-3">
             <Checkbox
               label="Also read the audit log"
-              hint="It then sees who changed what, when and from where. Guardian adds no email addresses. If you choose only some projects or flows below, it only gets the entries about these."
+              hint="It then gets who changed what, with the names of people and the network addresses they worked from. Whoever runs its model receives these too. Guardian adds no email addresses. If you choose only some projects or flows below, it only gets the entries about these."
               checked={values.readsAuditLog}
               onChange={(event) => set('readsAuditLog', event.target.checked)}
             />

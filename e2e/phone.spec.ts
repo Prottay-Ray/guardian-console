@@ -104,7 +104,7 @@ test('an agent can be connected and stopped on the smallest phone', async ({ pag
   await page.getByRole('button', { name: 'Create token' }).click();
   const dialog = page.getByRole('dialog');
   const name = unique('Phone');
-  await dialog.getByLabel('Name').fill(name);
+  await dialog.getByLabel('Name', { exact: true }).fill(name);
   await dialog.getByRole('radio', { name: /^All my flows/ }).check();
   await dialog.getByRole('button', { name: 'Create token' }).click();
   for (const agent of ['Claude Code', 'Codex', 'Cursor', 'Another agent']) {

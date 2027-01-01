@@ -120,7 +120,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(dialog.getByText('Enter a name')).toBeVisible();
       await expectAccessible(page, 'new agent token');
       const name = unique('Accessible');
-      await dialog.getByLabel('Name').fill(name);
+      await dialog.getByLabel('Name', { exact: true }).fill(name);
       await dialog.getByRole('radio', { name: /^All my flows/ }).check();
       await dialog.getByRole('button', { name: 'Create token' }).click();
       for (const agent of ['Claude Code', 'Codex', 'Cursor', 'Another agent']) {

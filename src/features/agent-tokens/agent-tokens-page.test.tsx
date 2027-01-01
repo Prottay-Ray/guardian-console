@@ -404,6 +404,9 @@ describe('reading the audit log', () => {
     const group = within(form.getByRole('group', { name: 'What it can do' }));
     const checkbox = group.getByRole('checkbox', choice);
     expect(checkbox).not.toBeChecked();
+    expect(group.getByText(/names of people and the network addresses/)).toHaveTextContent(
+      'Whoever runs its model receives these too.',
+    );
     await userEvent.click(checkbox);
     expect(form.getByRole('radio', { name: /^Only read/ })).toBeChecked();
     await userEvent.click(form.getByRole('radio', { name: /save drafts and publish/ }));

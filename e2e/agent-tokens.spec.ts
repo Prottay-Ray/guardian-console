@@ -15,7 +15,7 @@ async function createToken(
 ): Promise<TestAgent> {
   await page.getByRole('button', { name: 'Create token' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Name').fill(name);
+  await dialog.getByLabel('Name', { exact: true }).fill(name);
   await dialog.getByRole('radio', { name: /save drafts and publish/ }).check();
   await choose(dialog);
   await dialog.getByRole('button', { name: 'Create token' }).click();
