@@ -119,6 +119,7 @@ function Overview(props: OverviewProps) {
           <EmptyState title="This version has no stages" />
         ) : isWide ? (
           <FlowCanvas
+            startsReadable
             key={shown.id}
             label={`Stages of version ${shown.version}`}
             graph={graph}
@@ -135,7 +136,7 @@ function Overview(props: OverviewProps) {
   );
 
   return (
-    <Panel className="grid lg:h-[calc(100dvh-15rem)] lg:min-h-120 lg:grid-cols-[1fr_21rem]">
+    <Panel fills className="lg:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
       {isWide && picture}
       <div
         ref={facts}

@@ -51,7 +51,7 @@ export function VersionPage() {
   const failed = [flow, versions, detail].find((query) => query.isLoadingError);
   if (failed) {
     return (
-      <Page title="Version">
+      <Page wide title="Version">
         <Panel>
           {hasCode(failed.error, 'NOT_FOUND') ? (
             <MissingState what="version" />
@@ -64,7 +64,7 @@ export function VersionPage() {
   }
   if (!flow.data || !versions.data || !detail.data) {
     return (
-      <Page title="Version">
+      <Page wide title="Version">
         <Panel>
           <LoadingRows />
         </Panel>
@@ -123,16 +123,15 @@ function LoadedVersion({ flow, versions, detail: { version, graph } }: LoadedVer
       }
     >
       <Panel
-        className={cn(
-          'grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-120 lg:grid-cols-[1fr_20rem]',
-          tryOut.isOpen && 'lg:grid-rows-2',
-        )}
+        fills
+        className={cn('lg:grid-cols-[minmax(0,1fr)_20rem]', tryOut.isOpen && 'lg:grid-rows-2')}
       >
         <div className="h-[60dvh] min-h-80 min-w-0 lg:h-auto lg:min-h-0">
           {graph.stages.length === 0 ? (
             <EmptyState title="This version has no stages" />
           ) : (
             <FlowCanvas
+              startsReadable
               label={`Stages of version ${version.version}`}
               graph={graph}
               serviceNames={serviceNames}

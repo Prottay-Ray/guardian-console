@@ -26,6 +26,7 @@ The first release will be 1.0.0.
 - The audit log of a coding agent says that reading and checking flows is not recorded, and when the agent was last used
 - Several services can be assigned to a project at once
 - The JSON of a flow can also be pasted to import it, as a new flow or as the next version
+- The overview of a flow, the page of a version and the comparison use the whole window, and a long flow opens at a size that can be read
 - The page of a service has the tabs Connection, Flows and Settings. Each environment shows its credential and its
   allowed networks with the next action, and the tab Flows says when a flow has a problem or can block requests
 - Every date and time names its time zone, such as `1 Jan 2027, 11:47 PM IST`, and looks the same for everybody. The

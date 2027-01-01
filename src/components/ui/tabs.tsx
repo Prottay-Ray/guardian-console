@@ -1,5 +1,6 @@
 import { Tabs as Primitive } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/cn';
 import { useSlidingMark } from '@/lib/motion';
 
 export interface TabItem<T extends string> {
@@ -7,6 +8,8 @@ export interface TabItem<T extends string> {
   label: string;
   /** What people should know without opening it, such as a badge. */
   mark?: ReactNode;
+  /** Gives the content the height that is left on a wide page. */
+  fills?: boolean;
   content: ReactNode;
 }
 
@@ -20,7 +23,11 @@ interface TabsProps<T extends string> {
 export function Tabs<T extends string>({ label, value, onChange, tabs }: TabsProps<T>) {
   const mark = useSlidingMark(value);
   return (
-    <Primitive.Root value={value} onValueChange={(next) => onChange(next as T)}>
+    <Primitive.Root
+      value={value}
+      onValueChange={(next) => onChange(next as T)}
+      className="flex grow flex-col"
+    >
       <Primitive.List
         aria-label={label}
         className="relative mb-4 flex flex-wrap gap-x-5 gap-y-2 border-b border-line"
@@ -43,7 +50,7 @@ export function Tabs<T extends string>({ label, value, onChange, tabs }: TabsPro
         <Primitive.Content
           key={tab.value}
           value={tab.value}
-          className="rounded-sm outline-offset-4"
+          className={cn('rounded-sm outline-offset-4', tab.fills && 'flex grow flex-col')}
         >
           {tab.content}
         </Primitive.Content>

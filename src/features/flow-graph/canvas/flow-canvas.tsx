@@ -12,31 +12,23 @@ import {
   type SelectionChange,
 } from '@xyflow/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Stage } from '@/api/types';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { ConnectorEdge, type ConnectorEdgeType } from './connector-edge';
 import { EditingContext } from './editing-context';
 import { buildEdges, buildNodes, type GraphView } from './elements';
-import { NODE_SIZE } from '../model/edits';
 import { StageNode, type StageNodeType } from './stage-node';
 import { StorageLegend } from './storage-legend';
 import type { CanvasEditing, Selection } from './types';
 import { useBoardActions } from './use-board-actions';
 import { useCenteredOnResize } from './use-centered-on-resize';
+import { useFocusedStage, type FocusRequest } from './use-focused-stage';
+import { useReadableStart } from './use-readable-start';
 
 const NODE_TYPES = { stage: StageNode };
 const EDGE_TYPES = { connector: ConnectorEdge };
 // Pixels. The space on the right keeps the stages clear of the zoom buttons.
 const FIT_VIEW = { padding: { top: 32, left: 32, right: 64, bottom: 32 }, maxZoom: 1 };
 const MINIMAP_FROM_STAGES = 12;
-const READABLE_ZOOM = 0.7;
-const EDGE_SPACE = 24;
-
-export interface FocusRequest {
-  stageKey: string;
-  /** Changes with every request, so asking for the same stage twice works. */
-  nonce: number;
-}
 
 interface FlowCanvasProps extends GraphView {
   label: string;
@@ -46,6 +38,8 @@ interface FlowCanvasProps extends GraphView {
   focus?: FocusRequest | null;
   /** Something below takes space from the canvas, so it shows the whole flow in what is left. */
   sharesSpace?: boolean;
+  /** Opens a long flow at its first stage, where the whole of it would be too small to read. */
+  startsReadable?: boolean;
   /** Controls that lie on the canvas, but not on the legend below it. */
   children?: ReactNode;
 }
@@ -73,10 +67,10 @@ function Canvas({
   editing = null,
   focus = null,
   sharesSpace = false,
+  startsReadable = false,
   children,
 }: FlowCanvasProps) {
-  const { flowToScreenPosition, setCenter, getZoom, getViewport, setViewport, fitView } =
-    useReactFlow();
+  const { fitView } = useReactFlow();
   const boardActions = useBoardActions(editing);
   const container = useRef<HTMLDivElement>(null);
   /** Tells a drag from a step with the arrow keys. */
@@ -97,33 +91,8 @@ function Canvas({
     return edges.map((edge) => withSelected(edge, ids.has(edge.id)));
   }, [edges, selection.connectorIds]);
 
-  useEffect(() => {
-    const stage = focus && graph.stages.find((it) => it.stageKey === focus.stageKey);
-    if (!stage || !container.current) {
-      return;
-    }
-    // Moving the canvas costs people their orientation, so it only moves when it has to.
-    const { x, y } = centerOf(stage);
-    const start = flowToScreenPosition({ x: stage.positionX, y: stage.positionY });
-    const end = flowToScreenPosition({ x: 2 * x - stage.positionX, y: 2 * y - stage.positionY });
-    const area = container.current.getBoundingClientRect();
-    const duration = reducedMotion ? 0 : 200;
-    const isPartlyVisible =
-      end.x > area.left && start.x < area.right && end.y > area.top && start.y < area.bottom;
-    if (!isPartlyVisible || getZoom() < READABLE_ZOOM) {
-      void setCenter(x, y, { zoom: Math.max(getZoom(), READABLE_ZOOM), duration });
-      return;
-    }
-    const right = shiftInto(start.x, end.x, area.left, area.right);
-    const down = shiftInto(start.y, end.y, area.top, area.bottom);
-    if (right !== 0 || down !== 0) {
-      const { x: left, y: top, zoom } = getViewport();
-      void setViewport({ x: left + right, y: top + down, zoom }, { duration });
-    }
-    // Only a new request moves the view. Editing the graph must not.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus]);
-
+  useFocusedStage(container, { focus, graph, reducedMotion });
+  useReadableStart(container, { isEnabled: startsReadable, nodes, fit: FIT_VIEW });
   useCenteredOnResize(container);
 
   useEffect(() => {
@@ -204,7 +173,7 @@ function Canvas({
           connectionRadius={40}
           // Selecting a stage must not lift its connectors above their own labels.
           zIndexMode="manual"
-          fitView
+          fitView={!startsReadable}
           fitViewOptions={FIT_VIEW}
           minZoom={0.15}
           maxZoom={1.5}
@@ -225,18 +194,6 @@ function Canvas({
       )}
     </div>
   );
-}
-
-/** The smallest move that brings a range into an area, or 0 when it is already there. */
-function shiftInto(start: number, end: number, areaStart: number, areaEnd: number): number {
-  if (start < areaStart) {
-    return areaStart - start + EDGE_SPACE;
-  }
-  return end > areaEnd ? areaEnd - end - EDGE_SPACE : 0;
-}
-
-function centerOf({ positionX, positionY }: Stage): { x: number; y: number } {
-  return { x: positionX + NODE_SIZE.width / 2, y: positionY + NODE_SIZE.height / 2 };
 }
 
 /** Nodes follow the graph, but keep positions of a drag that has not finished yet. */

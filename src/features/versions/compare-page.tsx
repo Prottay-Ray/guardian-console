@@ -42,7 +42,7 @@ export function ComparePage() {
   const failed = [flow, versions].find((query) => query.isLoadingError);
   if (failed) {
     return (
-      <Page title="Compare versions" back={<BackToFlowsLink />}>
+      <Page wide title="Compare versions" back={<BackToFlowsLink />}>
         <Panel>
           {hasCode(failed.error, 'NOT_FOUND') ? (
             <MissingState what="flow" />
@@ -55,7 +55,7 @@ export function ComparePage() {
   }
   if (!flow.data || !versions.data) {
     return (
-      <Page title="Compare versions" back={<BackToFlowsLink />}>
+      <Page wide title="Compare versions" back={<BackToFlowsLink />}>
         <Panel>
           <LoadingRows />
         </Panel>
@@ -193,8 +193,8 @@ function WholeVersion({ detail }: { detail: VersionDetail }) {
       <p className="text-muted">
         Compared with nothing, everything in version {detail.version.version} is new.
       </p>
-      <Panel>
-        <div className="h-[70dvh] min-h-120">
+      <Panel fills>
+        <div className="h-[70dvh] min-h-120 lg:h-auto lg:min-h-0">
           <ChangeCanvas graph={detail.graph} />
         </div>
       </Panel>
@@ -246,7 +246,7 @@ function ChangesView({
   const marks = useMemo(() => changeMarks(diff), [diff]);
   const counting = useMemo(() => countingChanges(detail.graph, diff), [detail.graph, diff]);
   return (
-    <Panel className="grid lg:h-[calc(100dvh-17rem)] lg:min-h-120 lg:grid-cols-[1fr_28rem]">
+    <Panel fills className="lg:grid-cols-[minmax(0,1fr)_28rem]">
       <div className="h-[60dvh] min-h-120 lg:h-auto lg:min-h-0">
         <ChangeCanvas
           graph={graph}

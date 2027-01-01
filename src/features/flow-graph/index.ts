@@ -1,4 +1,5 @@
-export { FlowCanvas, type FocusRequest } from './canvas/flow-canvas';
+export { FlowCanvas } from './canvas/flow-canvas';
+export type { FocusRequest } from './canvas/use-focused-stage';
 export { serviceNameOf } from './canvas/elements';
 export {
   connectorId,

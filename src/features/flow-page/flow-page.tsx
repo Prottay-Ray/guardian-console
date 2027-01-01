@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { lazyRouteComponent, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense } from 'react';
 import { hasAccess } from '@/api/access';
 import { hasCode } from '@/api/errors';
 import type { Flow, FlowVersion } from '@/api/types';
@@ -9,7 +9,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { Notice } from '@/components/ui/notice';
 import { Page, Panel } from '@/components/ui/page';
 import { ErrorState, LoadingRows } from '@/components/ui/states';
-import { Tabs } from '@/components/ui/tabs';
+import { Tabs, type TabItem } from '@/components/ui/tabs';
 import {
   BackToFlowsLink,
   flowQuery,
@@ -42,7 +42,7 @@ export function FlowPage() {
   }
   const failed = [flow, versions].find((query) => query.isLoadingError);
   return (
-    <Page title="Flow" back={<BackToFlowsLink />}>
+    <Page wide title="Flow" back={<BackToFlowsLink />}>
       <Panel>
         {isMissing ? (
           <MissingState what="flow" />
@@ -73,6 +73,7 @@ function LoadedFlow({ flow, versions }: LoadedFlowProps) {
   const canEdit = hasAccess(flow, 'EDITOR');
   return (
     <Page
+      wide
       title={flow.name}
       back={<BackToFlowsLink />}
       description={
@@ -127,10 +128,11 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
   const { tab, environment } = useSearch({ from: '/signed-in/layout/flows/$flowId' });
   const navigate = useNavigate({ from: '/flows/$flowId' });
   const show = (search: FlowSearch) => void navigate({ search, replace: true });
-  const tabs: { value: FlowTab; label: string; content: ReactNode }[] = [
+  const tabs: TabItem<FlowTab>[] = [
     {
       value: 'overview',
       label: 'Overview',
+      fills: true,
       content: (
         <Suspense fallback={<LoadingRows />}>
           <FlowOverview flow={flow} versions={versions} />
@@ -173,7 +175,10 @@ function FlowTabs({ flow, versions }: LoadedFlowProps) {
       label="Flow"
       value={tabs.find((it) => it.value === tab)?.value ?? 'overview'}
       onChange={(next) => show({ tab: next })}
-      tabs={tabs}
+      // The overview uses the whole window. Anything else is hard to read when it is that wide.
+      tabs={tabs.map((it) =>
+        it.fills ? it : { ...it, content: <div className="max-w-6xl">{it.content}</div> },
+      )}
     />
   );
 }

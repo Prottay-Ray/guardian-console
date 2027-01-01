@@ -10,7 +10,7 @@ interface PageProps {
   back?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
-  /** Uses the full width, for pages with a canvas. */
+  /** Uses the whole window, for pages with a canvas. A `Panel` with `fills` then gets the height that is left. */
   wide?: boolean;
   children: ReactNode;
 }
@@ -29,7 +29,7 @@ export function Page({
     <div
       className={cn(
         'mx-auto flex w-full animate-appear flex-col gap-5 px-4 py-6 sm:px-8',
-        wide ? 'max-w-[110rem]' : 'max-w-6xl',
+        wide ? 'lg:min-h-dvh' : 'max-w-6xl',
       )}
     >
       {name && <title>{`${name} · Guardian`}</title>}
@@ -55,11 +55,19 @@ export function Page({
   );
 }
 
-export function Panel({ className, children }: { className?: string; children: ReactNode }) {
+interface PanelProps {
+  /** Reaches down to the bottom of a wide page, whatever is above it. What does not fit scrolls inside. */
+  fills?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+export function Panel({ fills = false, className, children }: PanelProps) {
   return (
     <section
       className={cn(
         'overflow-hidden rounded-lg border border-line bg-surface shadow-raised',
+        fills && 'grid lg:h-120 lg:shrink-0 lg:grow',
         className,
       )}
     >
