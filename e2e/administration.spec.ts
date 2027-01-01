@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Project } from '../src/api/types';
 import { expectAccessible } from './support/accessible';
 import { flowFor, TestApi, unique } from './support/api';
 
@@ -214,4 +215,26 @@ test('the arrow before a link to the page above follows that link', async ({ pag
   }
   await page.mouse.click(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
   await expect(page).toHaveURL(/\/services$/);
+});
+
+test('an administrator assigns several services to a project at once', async ({ page }) => {
+  const api = new TestApi(page);
+  const names = ['first', 'second', 'third'].map(unique);
+  for (const name of names) {
+    await api.createService(name);
+  }
+  const project = await api.send<Project>('POST', '/projects', { name: unique('Several') });
+  await page.goto(`/projects/${project.id}?tab=services`);
+  await page.getByRole('button', { name: 'Assign services' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Assign services' });
+  for (const name of names) {
+    await dialog.getByRole('searchbox', { name: 'Search services' }).fill(name);
+    await dialog.getByRole('checkbox', { name }).check();
+  }
+  await expectAccessible(page, 'several services');
+  await dialog.getByRole('button', { name: 'Assign 3 services' }).click();
+  await expect(dialog).toBeHidden();
+  for (const name of names) {
+    await expect(page.getByRole('link', { name })).toBeVisible();
+  }
 });
