@@ -52,6 +52,7 @@ test('a flow never looks healthy while it protects nothing', async ({ page }) =>
 
     await page.goto(servicePage);
     const usage = page.getByRole('main');
+    await page.getByRole('tab', { name: 'Flows 1 problem' }).click();
     await expect(usage).toContainText('Version 1 does not work completely in Development');
     await page.goto(`/flows?q=${name}`);
     await expect(page.getByRole('row', { name: name })).toContainText('4 stages do not work');
