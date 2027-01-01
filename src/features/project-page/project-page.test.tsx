@@ -76,38 +76,83 @@ describe('the services of a project', () => {
     expect(screen.queryByRole('button', { name: /Assign|Remove/ })).not.toBeInTheDocument();
   });
 
-  it('can be assigned, except those that are already', async () => {
-    let isAssigned = false;
+  /** Assigned for good, as the server does it, except for those that it refuses. */
+  const assigning = (refused: number[] = []) => {
+    const done: number[] = [];
     server.use(
-      http.put(api('/projects/1/services/6'), () => {
-        isAssigned = true;
+      get('/services', page([...Array(30).keys()].map((index) => candidate(5 + index)))),
+      http.get(api('/projects/1/services'), () =>
+        HttpResponse.json({
+          items: [assigned, ...done.map((id) => ({ ...assigned, serviceId: id, name: `s-${id}` }))],
+        }),
+      ),
+      http.put(api('/projects/1/services/:id'), ({ params }) => {
+        const id = Number(params.id);
+        if (refused.includes(id)) {
+          return problem(404, 'NOT_FOUND', { detail: 'This service does not exist any more.' });
+        }
+        done.push(id);
         return new HttpResponse(null, { status: 204 });
       }),
     );
+    return done;
+  };
+  const candidate = (id: number) =>
+    service({ id, name: `s-${id}`, status: id === 7 ? 'INACTIVE' : 'ACTIVE' });
+  const choose = async (...names: string[]) => {
+    const search = await screen.findByRole('searchbox', { name: 'Search services' });
+    for (const name of names) {
+      await userEvent.clear(search);
+      await userEvent.type(search, name);
+      await userEvent.click(screen.getByRole('checkbox', { name: new RegExp(`^${name}`) }));
+    }
+  };
+
+  it('can be assigned several at once, except those that are already', async () => {
+    const done = assigning();
     show('MANAGER', 'services');
-    await userEvent.click(await screen.findByRole('button', { name: 'Assign a service' }));
-    await userEvent.click(await screen.findByRole('combobox', { name: 'Service' }));
-    const options = await screen.findAllByRole('option');
-    expect(options.map((it) => it.textContent)).toEqual(['payment-service']);
-    await userEvent.click(screen.getByRole('option', { name: 'payment-service' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
-    await waitFor(() => expect(isAssigned).toBe(true));
+    await userEvent.click(await screen.findByRole('button', { name: 'Assign services' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Assign services' }));
+    expect(await dialog.findAllByRole('checkbox')).toHaveLength(29);
+    expect(dialog.getByRole('checkbox', { name: /^s-7\s*Inactive/ })).not.toBeChecked();
+    expect(dialog.getByRole('button', { name: 'Assign' })).toBeDisabled();
+    await choose('s-6', 's-20', 's-33');
+    // What is chosen stays in sight while somebody searches.
+    expect(dialog.getAllByRole('checkbox')).toHaveLength(3);
+    await userEvent.click(dialog.getByRole('button', { name: 'Assign 3 services' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(done).toEqual([6, 20, 33]);
+  });
+
+  it('that could not be assigned stay chosen, with the reason', async () => {
+    const refused = [20];
+    const done = assigning(refused);
+    show('MANAGER', 'services');
+    await userEvent.click(await screen.findByRole('button', { name: 'Assign services' }));
+    await choose('s-6', 's-20');
+    await userEvent.click(screen.getByRole('button', { name: 'Assign 2 services' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('1 service assigned. 1 service could not be assigned:');
+    expect(within(alert).getByRole('listitem')).toHaveTextContent(/^s-20: ./);
+    refused.pop();
+    await userEvent.click(await screen.findByRole('button', { name: 'Assign 1 service' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(done).toEqual([6, 20]);
   });
 
   it('are what a project without any needs before its first flow', async () => {
     server.use(get('/projects/1/services', { items: [] }), get('/flows', page([])));
     show('MANAGER');
     expect(await screen.findByText('Assign a service first')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Assign a service' }));
-    expect(await screen.findByRole('combobox', { name: 'Service' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Assign services' }));
+    expect(await screen.findByRole('group', { name: 'Services' })).toBeInTheDocument();
   });
 
   it('can be new to Guardian, too', async () => {
     server.use(get('/projects/1/services', { items: [] }), get('/services', page([])));
     show('MANAGER', 'services');
     await screen.findByText('No services yet');
-    await userEvent.click(screen.getByRole('button', { name: 'Assign a service' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Assign services' }));
     expect(await screen.findByRole('dialog', { name: 'Add a service' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Project' })).not.toBeInTheDocument();
   });
@@ -120,7 +165,7 @@ describe('the services of a project', () => {
     );
     show('MANAGER');
     expect(await screen.findByText(/An administrator can assign one/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Assign a service' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assign services' })).not.toBeInTheDocument();
   });
 
   it('are only removed under running users when that is asked for', async () => {

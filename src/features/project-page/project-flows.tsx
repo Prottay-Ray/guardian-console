@@ -16,7 +16,7 @@ import {
   type NewFlowWay,
 } from '@/features/flows';
 import { useIsAdmin } from '@/features/auth';
-import { AssignServiceDialog, assignedServicesQuery } from '@/features/services';
+import { AssignServicesDialog, assignedServicesQuery } from '@/features/services';
 
 export function ProjectFlows({ project }: { project: Project }) {
   const isAdmin = useIsAdmin();
@@ -46,7 +46,7 @@ export function ProjectFlows({ project }: { project: Project }) {
               action={
                 isAdmin && (
                   <Button variant="primary" onClick={() => setAssigning(true)}>
-                    <Plus aria-hidden /> Assign a service
+                    <Plus aria-hidden /> Assign services
                   </Button>
                 )
               }
@@ -63,7 +63,9 @@ export function ProjectFlows({ project }: { project: Project }) {
           )
         }
       />
-      {isAssigning && <AssignServiceDialog project={project} onClose={() => setAssigning(false)} />}
+      {isAssigning && (
+        <AssignServicesDialog project={project} onClose={() => setAssigning(false)} />
+      )}
       <NewFlowDialogs way={way} projectId={project.id} onClose={() => setWay(null)} />
     </div>
   );

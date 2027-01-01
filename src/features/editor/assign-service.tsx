@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useIsAdmin } from '@/features/auth';
 import { projectQuery } from '@/features/projects';
-import { AssignServiceDialog } from '@/features/services';
+import { AssignServicesDialog } from '@/features/services';
 import { useEditorState } from './editor-context';
 
 /** For a project without services. Only administrators can change that, so others see nothing. */
@@ -18,9 +18,9 @@ export function AssignServiceButton() {
   return (
     <>
       <Button variant="primary" onClick={() => setOpen(true)}>
-        <Plus aria-hidden /> Assign a service
+        <Plus aria-hidden /> Assign services
       </Button>
-      {isOpen && <AssignServiceDialog project={project} onClose={() => setOpen(false)} />}
+      {isOpen && <AssignServicesDialog project={project} onClose={() => setOpen(false)} />}
     </>
   );
 }

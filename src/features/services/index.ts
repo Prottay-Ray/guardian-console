@@ -1,6 +1,6 @@
 export { AddServiceDialog } from './add-service-dialog';
 export { ConnectionPanel } from './connection-panel';
-export { AssignServiceDialog } from './assign-service-dialog';
+export { AssignServicesDialog } from './assign-services-dialog';
 export { assignedServicesQuery, useAssignService, useRemoveService } from './assignment';
 export {
   connectionsQuery,

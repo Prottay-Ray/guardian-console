@@ -16,7 +16,7 @@ import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useActorName, useIsAdmin } from '@/features/auth';
-import { AssignServiceDialog, assignedServicesQuery, useRemoveService } from '@/features/services';
+import { AssignServicesDialog, assignedServicesQuery, useRemoveService } from '@/features/services';
 
 export function ProjectServices({ project }: { project: Project }) {
   const isAdmin = useIsAdmin();
@@ -25,7 +25,7 @@ export function ProjectServices({ project }: { project: Project }) {
   const [removing, setRemoving] = useState<ProjectService | null>(null);
   const assignButton = isAdmin && (
     <Button variant="primary" onClick={() => setAssigning(true)}>
-      <Plus aria-hidden /> Assign a service
+      <Plus aria-hidden /> Assign services
     </Button>
   );
   return (
@@ -50,7 +50,9 @@ export function ProjectServices({ project }: { project: Project }) {
           )
         }
       </QueryPanel>
-      {isAssigning && <AssignServiceDialog project={project} onClose={() => setAssigning(false)} />}
+      {isAssigning && (
+        <AssignServicesDialog project={project} onClose={() => setAssigning(false)} />
+      )}
       {removing && (
         <RemoveDialog project={project} service={removing} onClose={() => setRemoving(null)} />
       )}
