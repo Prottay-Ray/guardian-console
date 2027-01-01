@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Fragment, useState } from 'react';
 import type { Environment, Flow, FlowSetting, PublicationState } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
@@ -18,7 +19,6 @@ import {
   WaitsMark,
 } from '@/features/flows';
 import { PublishFailure, VersionStart } from '@/features/publishing';
-import { formatDateTime } from '@/lib/format';
 import { RemoveSettingDialog } from './remove-setting-dialog';
 import { SwitchDialog, useSwitchSetting } from './switch-setting';
 
@@ -190,7 +190,9 @@ function SettingRow({ flow, setting, isSwitching, onSwitch, onChange, onRemove }
         )}
       </Td>
       <Td label="Last change">
-        <span className="@2xl:whitespace-nowrap">{formatDateTime(setting.modifiedAt)}</span>
+        <span className="@2xl:whitespace-nowrap">
+          <DateTime at={setting.modifiedAt} />
+        </span>
         <div className="text-xs text-muted">
           <ActorName
             id={setting.modifiedBy}

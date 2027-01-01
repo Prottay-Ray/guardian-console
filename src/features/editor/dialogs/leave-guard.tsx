@@ -3,10 +3,10 @@ import { useBlocker } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { messageOf } from '@/api/errors';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { removeOpenSession } from '@/features/flows';
-import { formatDateTime } from '@/lib/format';
 import { useEditor, useEditorState } from '../editor-context';
 import { hasUnsavedDraft } from '../store/editor-store';
 import type { Saving } from '../use-saving';
@@ -72,9 +72,14 @@ function LeaveDialog({ saving, onAnswer }: { saving: Saving; onAnswer: Answer })
       description={
         <>
           <p>
-            {isStored
-              ? `Your changes are not in a draft yet. If you leave, you can continue with them until ${formatDateTime(expiresAt)}.`
-              : 'Your latest changes have not reached the server yet. If you leave now, you lose them.'}
+            {isStored ? (
+              <>
+                Your changes are not in a draft yet. If you leave, you can continue with them until{' '}
+                <DateTime at={expiresAt} />.
+              </>
+            ) : (
+              'Your latest changes have not reached the server yet. If you leave now, you lose them.'
+            )}
           </p>
           <p className="mt-2">
             {isNew

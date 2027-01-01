@@ -7,13 +7,13 @@ import { toast } from 'sonner';
 import { usersApi, type UserChanges } from '@/api/endpoints';
 import { hasCode } from '@/api/errors';
 import type { User } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
 import { signInOptionsQuery, useMe, useProviderName, useSignInOptions } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
-import { formatDateTime } from '@/lib/format';
 import { PasswordLinkSection } from './password-link';
 import { usersQuery } from './queries';
 import { ProviderSection } from './provider-section';
@@ -109,9 +109,13 @@ export function UserDrawer({ user, onClose }: { user: User; onClose: () => void 
       placement="right"
       title={user.displayName}
       description={
-        user.lastLoginAt
-          ? `Last signed in ${formatDateTime(user.lastLoginAt)}`
-          : 'Has not signed in yet'
+        user.lastLoginAt ? (
+          <>
+            Last signed in <DateTime at={user.lastLoginAt} />
+          </>
+        ) : (
+          'Has not signed in yet'
+        )
       }
     >
       <form

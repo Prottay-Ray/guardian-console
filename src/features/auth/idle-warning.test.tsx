@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { user } from '@/test/records';
 import { api, startMockServer } from '@/test/server';
 import { IdleWarning, noteAnswer } from './idle-warning';
@@ -20,7 +21,7 @@ beforeEach(() => {
     }),
   );
   act(noteAnswer);
-  render(<IdleWarning />);
+  render(<IdleWarning />, { wrapper: TooltipProvider });
 });
 
 afterEach(() => vi.useRealTimers());

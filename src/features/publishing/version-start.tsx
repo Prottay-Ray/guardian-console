@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import type { Environment, Flow, FlowSetting, SettingRollout } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Notice } from '@/components/ui/notice';
 import { textLink } from '@/components/ui/text-link';
 import { MODE_LABELS } from '@/features/flows';
-import { formatDateTime } from '@/lib/format';
 import { textFor } from '@/lib/known';
 import { StartActions } from './start-actions';
 import {
@@ -125,7 +125,11 @@ function Waiting(props: WaitingProps) {
         It starts by itself in {mode} as soon as all instances are ready
         {obstacle === 'none' && ', usually within 30 seconds'}. {meanwhileText(setting)}
       </p>
-      {late && <p className="text-xs text-muted">Waits since {formatDateTime(waitingSince)}</p>}
+      {late && (
+        <p className="text-xs text-muted">
+          Waits since <DateTime at={waitingSince} />
+        </p>
+      )}
       {isKnown && <WhoIsMissing readiness={readiness} isLate={late} />}
       {obstacle !== 'unreachable' && (late || obstacle === 'unusable') && (
         <StartActions

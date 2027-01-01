@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import { Fragment, type ComponentType, type ReactNode } from 'react';
 import type { AuditChange, AuditEvent } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { textLink } from '@/components/ui/text-link';
 import { MODE_LABELS } from '@/features/flows';
 import { ROLES } from '@/features/users';
-import { formatDateTime, formatDuration } from '@/lib/format';
+import { formatDuration } from '@/lib/format';
 import { fieldInWords, inWords, known, textFor } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
 import { FlowNameOf, ProjectNameOf } from './names';
@@ -103,7 +104,7 @@ const FIELDS: Record<string, Field> = {
   },
   readOnly: { label: 'Can only read', show: yesOrNo, isSaidWhenNew: true },
   client: { label: 'Calls itself', show: (name) => name, isSaidWhenNew: true },
-  expiresAt: { label: 'Expires', show: formatDateTime, isSaidWhenNew: true },
+  expiresAt: { label: 'Expires', show: (at) => <DateTime at={at} />, isSaidWhenNew: true },
 };
 
 function versionNumber(event: AuditEvent, position: Position): string | null {

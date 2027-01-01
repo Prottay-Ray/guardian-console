@@ -2,8 +2,8 @@ import { useQueries } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { hasCode } from '@/api/errors';
 import type { EditorSessionSummary } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { TextButton } from '@/components/ui/text-link';
-import { formatDateTime } from '@/lib/format';
 import { OpenSessionsError, useOpenSessions } from './open-sessions';
 import { flowQuery } from './queries';
 import { SessionNotice } from './session-notice';
@@ -53,7 +53,7 @@ export function UnsavedFlows({ name = '' }: UnsavedFlowsProps) {
 
 function UnsavedFlow({ session }: { session: EditorSessionSummary }) {
   const name = <strong className="font-medium">{session.flowName}</strong>;
-  const until = formatDateTime(session.expiresAt);
+  const until = <DateTime at={session.expiresAt} />;
   const isNew = session.flowId === null;
   return (
     <SessionNotice

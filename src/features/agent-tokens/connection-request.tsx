@@ -3,11 +3,11 @@ import { useId, useState } from 'react';
 import { agentConnectionsApi } from '@/api/endpoints';
 import { hasCode } from '@/api/errors';
 import type { AgentConnection, AgentConnectionAnswer } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { useMe } from '@/features/auth';
 import { showFieldErrors } from '@/lib/form-errors';
-import { formatDateTime } from '@/lib/format';
 import { leaveFor } from './leave-for';
 import { reachProblem } from './reach';
 import { TokenFields, useTokenForm } from './token-fields';
@@ -102,7 +102,7 @@ export function ConnectionRequest(props: ConnectionRequestProps) {
         </Button>
       </div>
       <p className="text-xs text-muted">
-        You can answer until {formatDateTime(connection.expiresAt)}. Nothing happens if you close
+        You can answer until <DateTime at={connection.expiresAt} />. Nothing happens if you close
         this page.
       </p>
     </form>

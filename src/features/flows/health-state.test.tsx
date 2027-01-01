@@ -8,6 +8,7 @@ import {
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ServiceRollout, SettingRollout, StageActivity } from '@/api/types';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { get } from '@/test/app';
 import { KEYS } from '@/test/booking-flow';
 import {
@@ -18,7 +19,7 @@ import {
   settingRollout,
   stageActivity,
 } from '@/test/health-records';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime } from '@/lib/date-time';
 import { setting } from '@/test/records';
 import { versionStart, waits } from '@/test/start-records';
 import { startMockServer } from '@/test/server';
@@ -52,7 +53,9 @@ function show(changes = setting()) {
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router as never} />
+      <TooltipProvider>
+        <RouterProvider router={router as never} />
+      </TooltipProvider>
     </QueryClientProvider>,
   );
 }
@@ -200,9 +203,9 @@ describe('whether a setting does what it promises', () => {
     show(setting({ start: versionStart({ startedAt }) }));
     expect(
       await screen.findByText(
-        `Started ${formatDateTime(startedAt)}. All connected instances have it and change to it one by one, 1 of 2 so far.`,
+        /All connected instances have it and change to it one by one, 1 of 2 so far\.$/,
       ),
-    ).toBeInTheDocument();
+    ).toHaveTextContent(`Started ${formatDateTime(startedAt)}`);
   });
 
   it('says without an alarm that a service only monitors an enforced flow', async () => {

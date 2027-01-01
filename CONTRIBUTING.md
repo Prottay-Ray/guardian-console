@@ -114,6 +114,8 @@ before.
   - `textLink` and `TextButton` for text that opens something.
 - ✔ **Colours** come from the tokens in `src/styles.css`, so that both themes work. Tailwind's own
   colours, such as `text-red-600`, are not allowed.
+- **Dates and times** are shown with `DateTime` from `src/components/ui/`, and with `formatDateTime` only where a text
+  cannot hold it, such as a label for screen readers.
 - **Comments** say why, in one or two plain sentences. The code says what.
 
 ## Tests

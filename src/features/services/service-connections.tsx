@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Environment, Service } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Badge } from '@/components/ui/badge';
 import { environmentsQuery } from '@/features/environments';
-import { formatDateTime } from '@/lib/format';
 import { lastSeenText } from './last-seen';
 import { connectionsQuery } from './queries';
 
@@ -32,9 +32,13 @@ export function ServiceConnections({ service }: { service: Service }) {
     .toSorted((a, b) => Date.parse(b) - Date.parse(a))[0];
   return (
     <span className="text-muted">
-      {lastSeenAt
-        ? `Not connected, last seen ${formatDateTime(lastSeenAt)}`
-        : lastSeenText(service.createdAt)}
+      {lastSeenAt ? (
+        <>
+          Not connected, last seen <DateTime at={lastSeenAt} />
+        </>
+      ) : (
+        lastSeenText(service.createdAt)
+      )}
     </span>
   );
 }

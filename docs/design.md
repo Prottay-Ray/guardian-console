@@ -204,7 +204,7 @@ It is written for an auditor who has never seen Guardian, and for an administrat
 - The filters are who, what, about which flow, service or project, where and when. "What" has six groups in the words of the console instead of the 44 actions of the server.
 - "Who" finds what someone did and also what was done to their account and access, because that is what "everything about this person" means. The server answers these two separately, so the console asks twice and merges the pages in the order of their time.
 - The pages of a user, a service and a project, and the history of a flow, lead to their entries. The filter is in the address, so an auditor can be sent a link.
-- Times have seconds, and the page names the time zone.
+- Times have seconds. The days of the filter name the time zone that counts.
 
 ### Coding agents
 
@@ -409,6 +409,9 @@ An older server without these endpoints gets a message in the panel instead of a
 - **Motion:** it shows what a click changed, within 200 ms. What opens appears, the mark of a chosen tab slides there, and a number rolls up or down. Changing the theme fades the page. Nothing moves by itself, and nothing at all when the system asks for less motion.
 - **Colour:** one accent for selection and focus. Green, amber and red only for status. Teal and violet only for where the run is kept. All as tokens, in light and dark themes. Lint rejects any other colour, and the gallery page shows them all.
 - **Wording:** plain labels that say what a choice means for the person who makes it, see below.
+- **Date and time:** one format for everybody, such as `1 Jan 2027, 11:47 PM IST`, in the time zone of the browser. It is English like everything else, also in a browser with another language, so that two people who compare a time read the same.
+  - The zone has its familiar short name where browsers know one in any English locale, and otherwise an offset such as `GMT+5:45`. The console has no table of zones of its own. The name is that of the date shown, so a time in July says `BST` in January too.
+  - `IST` means a zone in India, Ireland or Israel. So the tooltip and screen readers add the exact zone and the time in UTC. `DateTime` in `src/components/ui/` does all of this.
 - **Focus on a new page:** it goes to the content, because the link that led there is gone. Tab then leads to the first control of the page and not through the navigation again. The editor starts at the stages, so in an empty flow the first Tab reaches "Add the first stage".
 - **Focus in a dialog:** a form starts in its first field, because someone who opened it wants to fill it in. A question starts at "Cancel", the answer that changes nothing. Everything else, such as a guide, a secret that is shown once or what opens at the side, starts at the dialog itself: a screen reader then reads its title and text, Tab leads to its first control, and no button looks as if it were the one to press. The X comes last, because Escape does the same.
 - **Accessibility:** WCAG 2.2 AA. [accessibility.md](accessibility.md) says for each criterion how it is met and how it was checked.

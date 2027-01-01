@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import type { AgentToken } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin } from '@/features/auth';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/format';
 import { TokenReach } from './token-reach';
 import { hasEnded, TokenStatus } from './token-status';
 
@@ -100,13 +100,15 @@ function TokenRow({ token, showsPerson, isLinked, onRevoke }: TokenRowProps) {
         {token.lastUsedAt === null ? (
           <span className="text-muted">Never</span>
         ) : (
-          formatDateTime(token.lastUsedAt)
+          <DateTime at={token.lastUsedAt} />
         )}
         {token.lastUsedAddress !== null && (
           <div className="font-mono text-xs break-all text-muted">{token.lastUsedAddress}</div>
         )}
       </Td>
-      <Td label="Ends">{formatDateTime(token.expiresAt)}</Td>
+      <Td label="Ends">
+        <DateTime at={token.expiresAt} />
+      </Td>
       <Td label="Status">
         <TokenStatus token={token} />
       </Td>

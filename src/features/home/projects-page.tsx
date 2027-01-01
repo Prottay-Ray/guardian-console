@@ -7,6 +7,7 @@ import { projectsApi } from '@/api/endpoints';
 import type { Project } from '@/api/types';
 import { CreateDialog } from '@/components/details-form';
 import { QueryPanel } from '@/components/query-panel';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/components/ui/page';
 import { EmptyState } from '@/components/ui/states';
@@ -14,7 +15,6 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin, useMe } from '@/features/auth';
 import { projectsQuery, refreshProjects } from '@/features/projects';
-import { formatDateTime } from '@/lib/format';
 import { textFor } from '@/lib/known';
 import { FirstSteps } from './first-steps';
 
@@ -122,7 +122,7 @@ function ProjectTable({ projects }: { projects: Project[] }) {
             {project.memberCount}
           </Td>
           <Td label="Last activity" className="text-muted @2xl:whitespace-nowrap">
-            {formatDateTime(project.lastActivityAt)}
+            <DateTime at={project.lastActivityAt} />
           </Td>
         </Tr>
       ))}

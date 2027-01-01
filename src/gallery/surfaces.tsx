@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CopyField } from '@/components/ui/copy-field';
+import { DateTime } from '@/components/ui/date-time';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { Logo } from '@/components/ui/logo';
@@ -273,6 +274,16 @@ export const SURFACES: readonly PartGroup[] = [
             <PanelDemo />
             <SettingsDemo />
           </>
+        ),
+      },
+      {
+        name: 'DateTime',
+        file: 'date-time',
+        use: 'Every date and time. Its tooltip has the exact time zone and UTC. For a text that cannot hold it, such as a label, use formatDateTime.',
+        Demo: () => (
+          <p>
+            Edited <DateTime at="2027-01-01T18:17:00Z" />
+          </p>
         ),
       },
       { name: 'Table', file: 'table', use: 'Rows with the same columns.', Demo: TableDemo },

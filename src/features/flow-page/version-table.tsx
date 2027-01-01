@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import type { Flow, FlowVersion } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Panel } from '@/components/ui/page';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { ActorName } from '@/features/auth';
 import { CompareLink, VersionActions, VersionBadges } from '@/features/publishing';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/format';
 
 export function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVersion[] }) {
   return (
@@ -40,7 +40,9 @@ export function VersionTable({ flow, versions }: { flow: Flow; versions: FlowVer
               )}
             </Td>
             <Td label="Last change">
-              <span className="@2xl:whitespace-nowrap">{formatDateTime(version.modifiedAt)}</span>
+              <span className="@2xl:whitespace-nowrap">
+                <DateTime at={version.modifiedAt} />
+              </span>
               <div className="text-xs text-muted">
                 <ActorName
                   id={version.modifiedBy}

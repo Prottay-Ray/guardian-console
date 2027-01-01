@@ -1,6 +1,6 @@
 import type { AuditEvent } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
-import { formatTimestamp } from '@/lib/format';
 import { Details } from './details';
 import { Sentence } from './sentence';
 
@@ -19,7 +19,7 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
       {events.map((event) => (
         <Tr key={event.id} className="align-top">
           <Td label="When" className="text-muted @2xl:whitespace-nowrap">
-            <time dateTime={event.at}>{formatTimestamp(event.at)}</time>
+            <DateTime at={event.at} seconds />
           </Td>
           <Td className="break-words">
             <Sentence event={event} />

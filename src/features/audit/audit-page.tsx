@@ -13,8 +13,6 @@ import { hasFilters, NO_FILTERS, type AuditSearch } from './audit-search';
 import { AuditTable } from './audit-table';
 import { auditQuery } from './queries';
 
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 export function AuditPage() {
   const search = useSearch({ from: '/signed-in/layout/audit' });
   const navigate = useNavigate({ from: '/audit' });
@@ -64,9 +62,8 @@ export function AuditPage() {
         </Button>
       )}
       <p className="text-xs text-muted">
-        Times are in your time zone, {TIME_ZONE}. People and things appear with the name that they
-        have today, or had last. Guardian removes old entries after the time that is set on the
-        server.
+        People and things appear with the name that they have today, or had last. Guardian removes
+        old entries after the time that is set on the server.
       </p>
     </Page>
   );

@@ -1,10 +1,14 @@
+import { render } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { EnforcementMode } from '@/api/types';
-import { formatDateTime } from '@/lib/format';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { formatDateTime } from '@/lib/date-time';
 import { ENVIRONMENTS, flow, publication, publicationState, setting } from '@/test/records';
 import { connectedFact, elsewhereFact, monitorFact } from './publish-facts';
 
 const at = (day: number) => `2026-01-0${day}T08:00:00Z`;
+const shown = (text: ReactNode) => render(text, { wrapper: TooltipProvider }).container;
 const inMode = (enforcementMode: EnforcementMode, versionId = 7) =>
   publicationState({ enforcementMode, versionId });
 
@@ -44,10 +48,11 @@ describe('where else a version runs', () => {
   });
 
   it('says until when it ran, or that it never did', () => {
-    expect(elsewhereFact(flow(), 7, others, [stopped])).toEqual({
-      text: `${development?.name}, until ${formatDateTime(at(4))}`,
-      isWarning: false,
-    });
+    const fact = elsewhereFact(flow(), 7, others, [stopped]);
+    expect(shown(fact.text)).toHaveTextContent(
+      `${development?.name}, until ${formatDateTime(at(4))}`,
+    );
+    expect(fact.isWarning).toBe(false);
     expect(elsewhereFact(flow(), 9, others, [stopped]).isWarning).toBe(true);
   });
 });
@@ -61,10 +66,10 @@ describe('whether a version was watched in Monitor', () => {
   });
 
   it('says since when, and until when', () => {
-    expect(monitorFact(7, [began]).text).toBe(`Since ${formatDateTime(at(1))}`);
-    expect(monitorFact(7, [ended, began]).text).toBe(
-      `${formatDateTime(at(1))} to ${formatDateTime(at(3))}`,
-    );
+    expect(shown(monitorFact(7, [began]).text)).toHaveTextContent(`Since ${formatDateTime(at(1))}`);
+    const both = shown(monitorFact(7, [ended, began]).text);
+    expect(both).toHaveTextContent(formatDateTime(at(1)));
+    expect(both).toHaveTextContent(`to ${formatDateTime(at(3))}`);
   });
 
   it('means this version, for everybody', () => {

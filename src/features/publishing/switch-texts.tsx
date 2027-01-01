@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react';
 import type { FlowSetting, SettingRollout } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { MODE_LABELS, names, type Health } from '@/features/flows';
-import { formatTime } from '@/lib/format';
 import { textFor } from '@/lib/known';
 
 /** How far the instances are with a version that has started, or with a change that needs no start. */
@@ -91,7 +92,7 @@ export interface SwitchContext {
 }
 
 /** What it means for requests now, and whether there is something to wait for. */
-export function switchText(setting: FlowSetting, found: Switch, context: SwitchContext): string {
+export function switchText(setting: FlowSetting, found: Switch, context: SwitchContext): ReactNode {
   const { isNewVersion, startedAtOnce, isSlow } = context;
   const mode = textFor(MODE_LABELS, setting.enforcementMode);
   switch (found.step) {
@@ -112,12 +113,18 @@ export function switchText(setting: FlowSetting, found: Switch, context: SwitchC
         return `It runs there in ${mode}.`;
       }
       const { startedAt } = setting.start;
-      const began = startedAtOnce
-        ? 'It did not have to wait, because all connected instances had it already. '
-        : startedAt === null
-          ? ''
-          : `It started at ${formatTime(startedAt)}. `;
-      return `${began}New runs use it in ${mode}. Runs that started before stay on their version.`;
+      return (
+        <>
+          {startedAtOnce
+            ? 'It did not have to wait, because all connected instances had it already. '
+            : startedAt !== null && (
+                <>
+                  It started at <DateTime at={startedAt} seconds timeOnly />.{' '}
+                </>
+              )}
+          New runs use it in {mode}. Runs that started before stay on their version.
+        </>
+      );
     }
   }
 }

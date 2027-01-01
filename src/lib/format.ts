@@ -1,23 +1,3 @@
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-
-export function formatDateTime(iso: string): string {
-  return dateTime.format(new Date(iso));
-}
-
-const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
-
-/** To the second, where the order and the exact time matter. */
-export function formatTimestamp(iso: string): string {
-  return timestamp.format(new Date(iso));
-}
-
-const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
-
-/** For a moment within the next minutes, to the second. */
-export function formatTime(iso: string): string {
-  return time.format(new Date(iso));
-}
-
 const UNITS = [
   { ms: 86_400_000, label: 'day', plural: 'days' },
   { ms: 3_600_000, label: 'h', plural: 'h' },

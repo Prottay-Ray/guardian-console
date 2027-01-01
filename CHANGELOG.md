@@ -21,6 +21,8 @@ The first release will be 1.0.0.
   left out, and never replaced by what was there before
 - A stage on the canvas says what it checks and whether it finds its run by lookup. An empty time limit or
   response check says what holds without it
+- Every date and time names its time zone, such as `1 Jan 2027, 11:47 PM IST`, and looks the same for everybody. The
+  tooltip has the exact zone and UTC
 - Plain words everywhere. No code of the server appears on a screen, and Redis has its name only where somebody
   sets it up
 - The guide for connecting a service says what server-side storage needs

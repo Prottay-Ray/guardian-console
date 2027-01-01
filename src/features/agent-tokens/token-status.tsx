@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import type { AgentToken, AgentTokenStatus } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { useMe } from '@/features/auth';
-import { formatDateTime } from '@/lib/format';
 import { inWords, known } from '@/lib/known';
 
 interface StatusText {
@@ -10,7 +11,7 @@ interface StatusText {
   /** It will never work again. */
   hasEnded: boolean;
   /** Why it does not work. `who` begins a sentence, and `whose` stands before a noun. */
-  why?: (token: AgentToken, who: string, whose: string) => string;
+  why?: (token: AgentToken, who: string, whose: string) => ReactNode;
 }
 
 const STATUSES: Record<AgentTokenStatus, StatusText> = {
@@ -28,10 +29,19 @@ const STATUSES: Record<AgentTokenStatus, StatusText> = {
     tone: 'neutral',
     hasEnded: true,
     why: ({ revokedAt, revokedByName }) => {
-      const when = revokedAt === null ? '' : `, ${formatDateTime(revokedAt)}`;
-      return revokedByName === null
-        ? `Ended by Guardian${when}, because a copy of it was used. Connect the agent again.`
-        : `By ${revokedByName}${when}`;
+      const when = revokedAt !== null && (
+        <>
+          , <DateTime at={revokedAt} />
+        </>
+      );
+      return revokedByName === null ? (
+        <>Ended by Guardian{when}, because a copy of it was used. Connect the agent again.</>
+      ) : (
+        <>
+          By {revokedByName}
+          {when}
+        </>
+      );
     },
   },
   ACCOUNT_CHANGED: {

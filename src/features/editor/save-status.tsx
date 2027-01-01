@@ -8,7 +8,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime } from '@/lib/date-time';
 import { useNow } from '@/lib/use-now';
 import { useEditorState } from './editor-context';
 import { hasUnsavedDraft, type EditorState } from './store/editor-store';

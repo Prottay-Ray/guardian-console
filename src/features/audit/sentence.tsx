@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { ACCESS_LABELS } from '@/api/access';
 import type { AuditAction, AuditEvent } from '@/api/types';
-import { formatDateTime, plural } from '@/lib/format';
+import { DateTime } from '@/components/ui/date-time';
+import { plural } from '@/lib/format';
 import { inWords, known, textFor } from '@/lib/known';
 import { onlyChange, valuesOf } from './changes';
 import { Actor, AffectedUser, EnvironmentName, isOwnAccount, ServiceName, Thing } from './names';
@@ -160,9 +161,18 @@ const SENTENCES: Record<AuditAction, SentenceFor> = {
   AUDIT_EVENTS_REMOVED: (event) => {
     const count = Number(valuesOf(event, 'entries').after);
     const before = valuesOf(event, 'entriesBefore').after;
-    return `Guardian removed ${plural(count, 'entry', 'entries')} of the audit log${
-      before === null ? '' : ` from before ${formatDateTime(before)}`
-    }, because they were too old to keep`;
+    return (
+      <>
+        Guardian removed {plural(count, 'entry', 'entries')} of the audit log
+        {before !== null && (
+          <>
+            {' '}
+            from before <DateTime at={before} />
+          </>
+        )}
+        , because they were too old to keep
+      </>
+    );
   },
 };
 

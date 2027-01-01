@@ -4,6 +4,7 @@ import { History } from 'lucide-react';
 import { useState } from 'react';
 import type { Flow, FlowVersion, Publication, PublicationState } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
+import { DateTime } from '@/components/ui/date-time';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
@@ -13,7 +14,7 @@ import { environmentsQuery, useEnvironmentName } from '@/features/environments';
 import { audienceText, ModeLabel, publicationsQuery } from '@/features/flows';
 import { canPublishTo, PublishDialog, type PublishStart } from '@/features/publishing';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime } from '@/lib/date-time';
 
 interface PublishHistoryProps {
   flow: Flow;
@@ -120,7 +121,7 @@ function HistoryTable({ flow, publications, publishable, onGoBack }: HistoryTabl
         <Tr key={id} className="align-top">
           <Td label="When">
             <span className="@2xl:whitespace-nowrap">
-              {formatDateTime(publication.publishedAt)}
+              <DateTime at={publication.publishedAt} />
             </span>
             <div className="text-xs text-muted">
               <ActorName

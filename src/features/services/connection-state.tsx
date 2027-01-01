@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Environment, Service, ServiceConnection } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Badge } from '@/components/ui/badge';
 import { TextButton } from '@/components/ui/text-link';
 import { useIsAdmin } from '@/features/auth';
-import { formatDateTime, plural } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { usePolling } from '@/lib/use-polling';
 import { InstancesDialog } from './instances-dialog';
 import { lastSeenText } from './last-seen';
@@ -78,7 +79,9 @@ function State({ connection, possibleSince }: StateProps) {
   return lastSeenAt ? (
     <>
       <Badge tone="warning">Not connected</Badge>
-      <span className="text-muted">Last seen {formatDateTime(lastSeenAt)}</span>
+      <span className="text-muted">
+        Last seen <DateTime at={lastSeenAt} />
+      </span>
     </>
   ) : (
     <>

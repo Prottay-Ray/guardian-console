@@ -9,9 +9,9 @@ import {
 } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 import type { FlowSetting, ServiceRollout, SettingRollout } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { textLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/format';
 import { FIRST_REQUEST_DELAY, names, theStages, stagesWithoutRequest, type Health } from './health';
 import type { HealthSummary } from './health-summary';
 import { isWaiting } from './settings';
@@ -74,8 +74,11 @@ function Arrival({ health: { connected, late }, readiness, setting }: ArrivalPro
   const { startedAt } = setting.start;
   const total = sum(connected.map((it) => it.connectedInstances));
   const updated = sum(connected.map((it) => it.updatedInstances));
-  const started =
-    setting.enabled && startedAt !== null ? `Started ${formatDateTime(startedAt)}. ` : '';
+  const started = setting.enabled && startedAt !== null && (
+    <>
+      Started <DateTime at={startedAt} />.{' '}
+    </>
+  );
   if (total === 0) {
     return null;
   }
@@ -140,7 +143,7 @@ function Doubts({ health }: { health: Health }) {
       )}
       {idle.length === 0 && last && (
         <Line icon={<CircleCheck aria-hidden />}>
-          Every stage has had requests, the last one {formatDateTime(last)}
+          Every stage has had requests, the last one <DateTime at={last} />
         </Line>
       )}
     </>

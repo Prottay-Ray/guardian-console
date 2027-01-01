@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { environmentsQuery } from '@/features/environments';
 import { PersonFilter } from '@/features/users';
 import { cn } from '@/lib/cn';
+import { browserTimeZone } from '@/lib/date-time';
 import {
   ACTIVITIES,
   ACTIVITY_NAMES,
@@ -27,6 +28,7 @@ interface AuditFiltersProps {
 
 export function AuditFilters({ search, onChange }: AuditFiltersProps) {
   const [isOpen, setOpen] = useState(false);
+  const zoneId = useId();
   const { person, activity, environment, from, to } = search;
   const objects = OBJECT_NAMES.map((name) => search[name]);
   const count = [person, activity, environment, from, to, ...objects].filter(
@@ -53,14 +55,24 @@ export function AuditFilters({ search, onChange }: AuditFiltersProps) {
           onChange={(next) => onChange({ environment: next })}
         />
         {/* They belong together, so they also move to the next line together. */}
-        <div className="flex flex-wrap gap-3 max-sm:w-full">
+        <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
           <DayFilter
             label="From"
             value={from}
             max={to}
+            describedBy={zoneId}
             onChange={(next) => onChange({ from: next })}
           />
-          <DayFilter label="To" value={to} min={from} onChange={(next) => onChange({ to: next })} />
+          <DayFilter
+            label="To"
+            value={to}
+            min={from}
+            describedBy={zoneId}
+            onChange={(next) => onChange({ to: next })}
+          />
+          <p id={zoneId} className="text-xs text-muted">
+            Days in your time zone, {browserTimeZone()}
+          </p>
         </div>
       </div>
     </div>
@@ -94,9 +106,11 @@ interface DayFilterProps extends FilterProps<string> {
   label: string;
   min?: string | undefined;
   max?: string | undefined;
+  /** The ID of the text that says which time zone counts. */
+  describedBy: string;
 }
 
-function DayFilter({ label, value, onChange, min, max }: DayFilterProps) {
+function DayFilter({ label, value, onChange, min, max, describedBy }: DayFilterProps) {
   return (
     <label className="flex items-center gap-2 max-sm:w-full">
       <span className="text-muted max-sm:w-10">{label}</span>
@@ -106,6 +120,7 @@ function DayFilter({ label, value, onChange, min, max }: DayFilterProps) {
         value={value ?? ''}
         min={min}
         max={max}
+        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value || undefined)}
       />
     </label>

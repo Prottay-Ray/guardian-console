@@ -3,13 +3,13 @@ import { useState, type ReactNode } from 'react';
 import { usersApi } from '@/api/endpoints';
 import { failureText } from '@/api/errors';
 import type { PasswordLink, User } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { CopyField } from '@/components/ui/copy-field';
 import { Notice } from '@/components/ui/notice';
 import { OneTimeDialog } from '@/components/ui/one-time-dialog';
 import { LoadingRows } from '@/components/ui/states';
 import { useEmailEnabled } from '@/features/auth';
-import { formatDateTime } from '@/lib/format';
 
 interface PasswordLinkSectionProps {
   user: User;
@@ -42,7 +42,7 @@ export function PasswordLinkSection({ user, initial = null }: PasswordLinkSectio
       {wasEmailed && (
         <Notice className="w-full">
           We emailed a link and a code to {user.email}. They work until{' '}
-          {formatDateTime(link.expiresAt)}.
+          <DateTime at={link.expiresAt} />.
         </Notice>
       )}
       <p className="text-muted">
@@ -119,7 +119,9 @@ function PassOnDialog({ user, url, expiresAt, onClose, children }: PassOnDialogP
     >
       {children}
       <CopyField label={name} value={url} />
-      <p className="text-xs text-muted">It works once, until {formatDateTime(expiresAt)}.</p>
+      <p className="text-xs text-muted">
+        It works once, until <DateTime at={expiresAt} />.
+      </p>
     </OneTimeDialog>
   );
 }

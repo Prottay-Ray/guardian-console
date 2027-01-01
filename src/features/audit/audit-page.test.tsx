@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AuditEvent } from '@/api/types';
+import { browserTimeZone, formatDateTime } from '@/lib/date-time';
 import { background, get, openPage, page } from '@/test/app';
 import { auditEvent, flow, flowListItem, user } from '@/test/records';
 import { api, startMockServer } from '@/test/server';
 
+const EXPIRES_AT = '2026-01-31T12:00:00Z';
 const server = startMockServer();
 const asha = user({ id: 2, displayName: 'Asha Admin', role: 'ADMIN' });
 const vera = user({ id: 4, displayName: 'Vera Viewer', email: 'vera@example.test' });
@@ -264,14 +266,14 @@ const STORIES: [text: string, entry: Partial<AuditEvent>][] = [
   ],
   [
     'Asha Admin created the agent token Claude on my laptop' +
-      'Projects: Project 7, Project 8Can only read: NoExpires: Jan 31, 2026, 12:00 PM',
+      `Projects: Project 7, Project 8Can only read: NoExpires: ${formatDateTime(EXPIRES_AT)} (${browserTimeZone()}, 31 Jan 2026, 12:00 PM UTC)`,
     {
       action: 'AGENT_TOKEN_CREATED',
       ...onToken,
       affectedUserId: 2,
       affectedUserName: 'Asha Admin',
       changes: [
-        { field: 'expiresAt', before: null, after: new Date(2026, 0, 31, 12).toISOString() },
+        { field: 'expiresAt', before: null, after: EXPIRES_AT },
         { field: 'name', before: null, after: 'Claude on my laptop' },
         { field: 'projectIds', before: null, after: '7, 8' },
         { field: 'readOnly', before: null, after: 'false' },

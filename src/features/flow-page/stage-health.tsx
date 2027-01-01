@@ -1,4 +1,5 @@
 import type { FlowSetting } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Notice } from '@/components/ui/notice';
 import type { HealthMark } from '@/features/flow-graph';
 import {
@@ -12,7 +13,6 @@ import {
   type Health,
   type HealthProblem,
 } from '@/features/flows';
-import { formatDateTime } from '@/lib/format';
 
 /** A problem without a stage is about the whole version, so it concerns every stage of the service. */
 function problemsAt(problems: readonly HealthProblem[], stageKey: string, serviceId: number) {
@@ -98,9 +98,13 @@ export function StageHealth({ health, setting, stageKey, place }: StageHealthPro
     <>
       {monitored}
       <p className="mt-1 text-xs text-muted">
-        {activity.lastRequestAt === null
-          ? `No request yet in ${place}. ${waits ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`
-          : `Last request in ${place}: ${formatDateTime(activity.lastRequestAt)}`}
+        {activity.lastRequestAt === null ? (
+          `No request yet in ${place}. ${waits ? FIRST_REQUEST_LATER : FIRST_REQUEST_DELAY}`
+        ) : (
+          <>
+            Last request in {place}: <DateTime at={activity.lastRequestAt} />
+          </>
+        )}
       </p>
     </>
   );

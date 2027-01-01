@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { User, UserStatus } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,6 @@ import { ErrorState, LoadingRows } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { TextButton } from '@/components/ui/text-link';
 import { useMe, useSignInOptions } from '@/features/auth';
-import { formatDateTime } from '@/lib/format';
 import { inWords, known } from '@/lib/known';
 import { AddUserDialog } from './add-user-dialog';
 import { usersQuery } from './queries';
@@ -121,7 +121,7 @@ export function UsersPage() {
                   </Td>
                 )}
                 <Td label="Last sign-in" className="text-muted @2xl:whitespace-nowrap">
-                  {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never'}
+                  {user.lastLoginAt ? <DateTime at={user.lastLoginAt} /> : 'Never'}
                 </Td>
               </Tr>
             ))}

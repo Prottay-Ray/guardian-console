@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { StillDelivered } from '@/api/errors';
+import { DateTime } from '@/components/ui/date-time';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/format';
 import { textLink } from './ui/text-link';
 
 /** Whose runs would fail without a service, and until when waiting avoids that. */
@@ -29,7 +29,7 @@ export function StillDeliveredList({
               >
                 {it.flowName}
               </Link>{' '}
-              v{it.version} in {it.environmentName}, until {formatDateTime(it.deliveredUntil)}
+              v{it.version} in {it.environmentName}, until <DateTime at={it.deliveredUntil} />
             </li>
           ))}
         </ul>

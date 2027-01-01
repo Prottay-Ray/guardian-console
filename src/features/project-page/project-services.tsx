@@ -9,6 +9,7 @@ import { FlowsInUseList } from '@/components/flows-in-use';
 import { StillDeliveredList } from '@/components/still-delivered';
 import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/states';
@@ -16,7 +17,6 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useActorName, useIsAdmin } from '@/features/auth';
 import { AssignServiceDialog, assignedServicesQuery, useRemoveService } from '@/features/services';
-import { formatDateTime } from '@/lib/format';
 
 export function ProjectServices({ project }: { project: Project }) {
   const isAdmin = useIsAdmin();
@@ -100,7 +100,7 @@ function AssignedTable({ services, onRemove }: AssignedTableProps) {
             )}
           </Td>
           <Td label="Assigned" className="@2xl:whitespace-nowrap">
-            {formatDateTime(service.assignedAt)}
+            <DateTime at={service.assignedAt} />
             <div className="text-xs text-muted">
               {actorName(service.assignedBy, service.assignedByName)}
             </div>

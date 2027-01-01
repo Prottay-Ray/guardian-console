@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
+import { DateTime } from '@/components/ui/date-time';
 import { Radio, RadioGroup } from '@/components/ui/choice';
 import { Field, Input } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
-import { formatDateTime } from '@/lib/format';
 import { useNow } from '@/lib/use-now';
 import { ReachChoice } from './reach-choice';
 import { DEFAULT_LIFETIME, LIFETIMES, tokenSchema, type TokenValues } from './token-form';
@@ -76,7 +76,12 @@ export function TokenFields({ form, choice, onlyReads = false }: TokenFieldsProp
       <ReachChoice {...choice} />
       <Field
         label="Works for"
-        hint={`Until ${formatDateTime(new Date(now + values.expiresInDays * DAY_MS).toISOString())}. You can revoke it at any time.`}
+        hint={
+          <>
+            Until <DateTime at={new Date(now + values.expiresInDays * DAY_MS).toISOString()} />. You
+            can revoke it at any time.
+          </>
+        }
         error={errors.expiresInDays?.message}
       >
         {(control) => (

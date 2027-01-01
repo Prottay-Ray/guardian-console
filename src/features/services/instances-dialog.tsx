@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Environment, Service, ServiceInstance } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
-import { formatDateTime } from '@/lib/format';
 import { usePolling } from '@/lib/use-polling';
 import { instancesQuery } from './queries';
 
@@ -83,7 +83,7 @@ function InstanceTable({ instances }: { instances: ServiceInstance[] }) {
               )}
             </Td>
             <Td label="Last seen" className="@2xl:whitespace-nowrap">
-              {instance.connected ? 'Connected now' : formatDateTime(instance.lastSeenAt)}
+              {instance.connected ? 'Connected now' : <DateTime at={instance.lastSeenAt} />}
             </Td>
           </Tr>
         ))}

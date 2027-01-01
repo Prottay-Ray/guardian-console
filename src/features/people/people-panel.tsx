@@ -7,13 +7,13 @@ import type { MemberTarget } from '@/api/endpoints';
 import { failureText } from '@/api/errors';
 import type { AccessLevel, Member } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/states';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { useActorName, useIsAdmin, useMe } from '@/features/auth';
-import { formatDateTime } from '@/lib/format';
 import { LEVELS } from './access-levels';
 import { AddPeopleDialog } from './add-people-dialog';
 import { OtherAccess } from './other-access';
@@ -130,7 +130,7 @@ function MemberTable({ target, members, onAsk }: MemberTableProps) {
             />
           </Td>
           <Td label="Last change" className="@2xl:whitespace-nowrap">
-            {formatDateTime(member.modifiedAt)}
+            <DateTime at={member.modifiedAt} />
             <div className="text-xs text-muted">
               {actorName(member.modifiedBy, member.modifiedByName)}
             </div>

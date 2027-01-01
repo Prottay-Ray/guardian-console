@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { authApi } from '@/api/endpoints';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { formatDateTime } from '@/lib/format';
 import { useSession } from './session';
 
 /** After this long without a request, the server ends the session. It does not say so itself. */
@@ -69,7 +69,12 @@ export function IdleWarning() {
       open
       onOpenChange={staySignedIn}
       title="Are you still there?"
-      description={`Nothing happened here for a while. For your safety, Guardian signs you out at ${formatDateTime(new Date(at + IDLE_LIMIT_MS).toISOString())}.`}
+      description={
+        <>
+          Nothing happened here for a while. For your safety, Guardian signs you out at{' '}
+          <DateTime at={new Date(at + IDLE_LIMIT_MS).toISOString()} />.
+        </>
+      }
       footer={
         <Button variant="primary" onClick={staySignedIn}>
           Stay signed in

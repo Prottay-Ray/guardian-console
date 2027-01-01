@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   Environment,
   Flow,
@@ -6,6 +7,7 @@ import type {
   Publication,
   ServiceConnection,
 } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import {
   audienceText,
   FIRST_REQUEST_DELAY,
@@ -16,11 +18,11 @@ import {
   stagesWithoutRequest,
   type Health,
 } from '@/features/flows';
-import { formatDateTime, plural } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { textFor } from '@/lib/known';
 
 export interface Fact {
-  text: string;
+  text: ReactNode;
   /** Whether it is worth stopping for. */
   isWarning: boolean;
 }
@@ -107,7 +109,11 @@ export function elsewhereFact(
     const environment = environments.find((it) => it.id === environmentId);
     if (environment && isOn(before, versionId)) {
       return {
-        text: `${environment.name}, until ${formatDateTime(publishedAt)}`,
+        text: (
+          <>
+            {environment.name}, until <DateTime at={publishedAt} />
+          </>
+        ),
         isWarning: false,
       };
     }
@@ -127,9 +133,15 @@ export function monitorFact(versionId: number, publications: readonly Publicatio
   const ended = publications
     .slice(0, start)
     .findLast((it) => isMonitored(it.before) && !isMonitored(it.after));
-  const since = formatDateTime(began.publishedAt);
+  const since = <DateTime at={began.publishedAt} />;
   return {
-    text: ended ? `${since} to ${formatDateTime(ended.publishedAt)}` : `Since ${since}`,
+    text: ended ? (
+      <>
+        {since} to <DateTime at={ended.publishedAt} />
+      </>
+    ) : (
+      <>Since {since}</>
+    ),
     isWarning: false,
   };
 }

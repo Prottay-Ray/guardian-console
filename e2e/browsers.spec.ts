@@ -59,3 +59,20 @@ test('a version can be exported as a file', { tag: '@every-browser' }, async ({ 
   expect(JSON.parse(text)).toMatchObject({ formatVersion: 1, name, version: 1 });
   await expect(dialog).toBeHidden();
 });
+
+test.describe('in India, with a German browser', () => {
+  test.use({ timezoneId: 'Asia/Kolkata', locale: 'de-DE' });
+
+  test('times have one English format', { tag: '@every-browser' }, async ({ page }) => {
+    await new TestApi(page).createService(unique('times'));
+    await page.goto('/audit');
+    const time = page.getByRole('table', { name: 'Audit log' }).locator('time').first();
+    // Calcutta is the older name of the same zone, which some browsers still use.
+    await expect(time).toHaveText(
+      /^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d{2}:\d{2} [AP]M IST \(Asia\/(Kolkata|Calcutta), .+ UTC\)$/,
+    );
+    await expect(page.getByLabel('From', { exact: true })).toHaveAccessibleDescription(
+      /^Days in your time zone, Asia\/(Kolkata|Calcutta)$/,
+    );
+  });
+});

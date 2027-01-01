@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { Service } from '@/api/types';
 import { QueryPanel } from '@/components/query-panel';
 import { StatusBadge } from '@/components/status-badge';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/components/ui/page';
 import { EmptyState } from '@/components/ui/states';
@@ -12,7 +13,6 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
 import { useIsAdmin } from '@/features/auth';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/format';
 import { AddServiceDialog } from './add-service-dialog';
 import { servicesQuery } from './queries';
 import { ServiceConnections } from './service-connections';
@@ -99,7 +99,7 @@ function ServiceTable({ services }: { services: Service[] }) {
             <ServiceConnections service={service} />
           </Td>
           <Td label="Added" className="text-muted @2xl:whitespace-nowrap">
-            {formatDateTime(service.createdAt)}
+            <DateTime at={service.createdAt} />
           </Td>
         </Tr>
       ))}

@@ -1,9 +1,9 @@
 import type { Credential } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { useActorName } from '@/features/auth';
-import { formatDateTime } from '@/lib/format';
 import { CREDENTIAL_TONES, credentialState } from './credential-state';
 
 export function CredentialTable({
@@ -45,13 +45,13 @@ export function CredentialTable({
               <Badge tone={CREDENTIAL_TONES[state]}>{state}</Badge>
             </Td>
             <Td label="Created">
-              {formatDateTime(credential.createdAt)}
+              <DateTime at={credential.createdAt} />
               <div className="text-xs text-muted">
                 {actorName(credential.createdBy, credential.createdByName)}
               </div>
             </Td>
             <Td label="Ends">
-              {end ? formatDateTime(end) : 'No end date'}
+              {end ? <DateTime at={end} /> : 'No end date'}
               {state === 'Revoked' && (
                 <div className="text-xs text-muted">
                   Revoked by {actorName(credential.revokedBy, credential.revokedByName)}

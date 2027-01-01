@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import type { Environment, FlowListItem } from '@/api/types';
 import { StatusBadge } from '@/components/status-badge';
+import { DateTime } from '@/components/ui/date-time';
 import { Badge } from '@/components/ui/badge';
 import { SortableTh, Table, Td, Th, Tr } from '@/components/ui/table';
 import { textLink } from '@/components/ui/text-link';
-import { formatDateTime } from '@/lib/format';
 import { textFor } from '@/lib/known';
 import { EnvironmentStates } from './environment-states';
 import type { FlowOrder, SortableColumn } from './flows-search';
@@ -95,7 +95,9 @@ function FlowRow({ flow, environments, hidesProject }: FlowRowProps) {
             <Badge tone="warning">{textFor({ DRAFT: 'Draft' }, newest.status)}</Badge>
           )}
         </span>
-        <div className="text-xs text-muted">edited {formatDateTime(newest.modifiedAt)}</div>
+        <div className="text-xs text-muted">
+          edited <DateTime at={newest.modifiedAt} />
+        </div>
       </Td>
     </Tr>
   );

@@ -2,11 +2,11 @@ import { Link } from '@tanstack/react-router';
 import { Rocket } from 'lucide-react';
 import { useState } from 'react';
 import type { Environment, Flow, FlowVersion } from '@/api/types';
+import { DateTime } from '@/components/ui/date-time';
 import { Button } from '@/components/ui/button';
 import { textLink } from '@/components/ui/text-link';
 import { ActorName } from '@/features/auth';
 import { canPublishTo, PublishDialog, VersionBadges } from '@/features/publishing';
-import { formatDateTime } from '@/lib/format';
 
 const SHOWN_VERSIONS = 3;
 
@@ -58,7 +58,7 @@ export function WhatComesNext(props: WhatComesNextProps) {
                 name={version.modifiedByName}
                 agent={version.modifiedByAgent}
               />
-              , {formatDateTime(version.modifiedAt)}
+              , <DateTime at={version.modifiedAt} />
             </div>
           </li>
         ))}
