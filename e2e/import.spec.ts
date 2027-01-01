@@ -49,14 +49,29 @@ test('a downloaded flow comes back as a new one', { tag: '@every-browser' }, asy
   await expect(page.getByRole('link', { name: copy })).toBeVisible();
 });
 
+test('a flow that is pasted opens in the editor', { tag: '@every-browser' }, async ({ page }) => {
+  const { text, name } = await exportFlow(page);
+  const copy = unique('Pasted');
+  await page.goto('/projects/1');
+  await page.getByRole('button', { name: 'Import' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import a flow' });
+  await dialog.getByRole('radio', { name: 'Paste JSON' }).click();
+  await dialog.getByLabel('JSON of the flow').fill(text.replace(name, copy));
+  await expectAccessible(page, 'pasted JSON');
+  await dialog.getByRole('button', { name: 'Open in the editor' }).click();
+  await expect(page).toHaveURL(/\/editor\//);
+  await expect(page.getByText(copy)).toBeVisible();
+  await expect(new Builder(page).canvas.locator('.react-flow__node')).toHaveCount(5);
+});
+
 test('a file with other services becomes the next version of a flow', async ({ page }) => {
   const { api, service, version, text, name } = await exportFlow(page);
   const target = await api.createFinalized(unique('Target'), flowFor(service.id));
   expect(target.flowId).not.toBe(version.flowId);
   await page.goto(`/flows/${target.flowId}`);
   await page.getByRole('button', { name: 'More actions for this flow' }).click();
-  await page.getByRole('menuitem', { name: 'Import a file' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import a file' });
+  await page.getByRole('menuitem', { name: 'Import the next version' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import the next version' });
   const elsewhere = text.replaceAll(service.name, 'service-of-another-installation');
 
   await dialog

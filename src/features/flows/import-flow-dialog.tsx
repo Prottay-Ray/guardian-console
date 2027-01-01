@@ -6,18 +6,15 @@ import type { Flow } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
-import { FileInput } from '@/components/ui/file-input';
 import { Select } from '@/components/ui/select';
 import { projectsQuery } from '@/features/projects';
 import { ImportFailure } from './import-failure';
+import { ImportSource, useImportSource, type ImportWay } from './import-source';
 import { MissingServices, useServiceChoices } from './missing-services';
 import { useImportFlow } from './use-open-editor';
 
-/** More than the server takes. Reading a wrong file of many gigabytes would stop the page. */
-const MAX_BYTES = 5_000_000;
-
 interface ImportFlowDialogProps {
-  /** The flow that gets a new draft. Without it, the file becomes a new flow. */
+  /** The flow that gets a new draft. Without it, a new flow begins. */
   flow?: Flow;
   /** The project to begin with, when the user may add flows to it. */
   projectId?: number | undefined;
@@ -26,44 +23,52 @@ interface ImportFlowDialogProps {
   onClose: () => void;
 }
 
-/** Opens the flow of a file in the editor, as a new flow or as the next draft of an existing one. */
+/** Opens an exported flow in the editor, as a new flow or as the next draft of an existing one. */
 export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportFlowDialogProps) {
   const projects = (useQuery(projectsQuery).data ?? []).filter((it) => hasAccess(it, 'EDITOR'));
   const [chosenId, setChosenId] = useState(projectId);
-  const [file, setFile] = useState<File | null>(null);
-  const [unreadable, setUnreadable] = useState<string | null>(null);
-  const [hasTried, setTried] = useState(false);
-  /** Services of the file that the project does not have, as far as the server has said it. */
+  /** Why there is nothing to send. */
+  const [problem, setProblem] = useState<string | null>(null);
+  /** Which of the two ways was tried last. What the server said is only about that one. */
+  const [tried, setTried] = useState<ImportWay | null>(null);
+  const [needsInput, setNeedsInput] = useState(false);
+  /** Services of the flow that the project does not have, as far as the server has said it. */
   const [missing, setMissing] = useState<string[]>([]);
   const load = useImportFlow();
   const project = projects.length === 1 ? projects[0] : projects.find(({ id }) => id === chosenId);
   const targetId = flow?.project.id ?? project?.id;
-  const services = useServiceChoices(targetId, missing);
+  const source = useImportSource();
+  const isAnswered = tried === source.way;
+  const asked = isAnswered ? missing : [];
+  const services = useServiceChoices(targetId, asked);
+  const hasTried = isAnswered && needsInput;
 
-  // What the server said is about one file in one project.
+  // What the server said is about one flow in one project.
   const startAgain = () => {
     load.reset();
     services.reset();
     setMissing([]);
-    setUnreadable(null);
-    setTried(false);
+    setProblem(null);
+    setTried(null);
+    setNeedsInput(false);
   };
   const open = async () => {
-    setTried(true);
-    if (!file || targetId === undefined || !services.canContinue) {
+    const read = await source.read();
+    if (!isAnswered) {
+      startAgain();
+    }
+    setTried(source.way);
+    setNeedsInput(true);
+    setProblem('problem' in read ? read.problem : null);
+    if ('problem' in read || targetId === undefined || !services.canContinue) {
       return;
     }
-    const text = await readText(file);
-    if (text === null) {
-      setUnreadable('This file cannot be read, or is too large for a flow');
-      return;
-    }
-    setTried(false);
+    setNeedsInput(false);
     load.mutate(
       {
-        file: text,
+        file: read.text,
         target: flow ? { flowId: flow.id } : { projectId: targetId },
-        services: Object.fromEntries(services.chosen),
+        services: Object.fromEntries([...services.chosen].filter(([name]) => asked.includes(name))),
       },
       { onError: (error) => isAboutServices(error) && setMissing(error.services) },
     );
@@ -72,11 +77,12 @@ export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportF
     <Dialog
       open
       onOpenChange={onClose}
-      title={flow ? 'Import a file' : 'Import a flow'}
+      className="max-w-2xl"
+      title={flow ? 'Import the next version' : 'Import a flow'}
       description={
         flow
-          ? `The file takes the place of all stages. ${flow.newestVersion.status === 'DRAFT' ? `Saving it changes the draft, version ${flow.newestVersion.version}` : 'Saving it makes a new version'}, and the flow keeps its name.`
-          : 'Use a file from “Export as a file”, also of another Guardian. The flow gets its name from it.'
+          ? `The flow that you import takes the place of all stages. ${flow.newestVersion.status === 'DRAFT' ? `Saving it changes the draft, version ${flow.newestVersion.version}` : 'Saving it makes a new version'}, and the flow keeps its name.`
+          : 'Use what “Export as a file” gives, also of another Guardian. The flow gets its name from it.'
       }
       footer={
         <>
@@ -97,24 +103,7 @@ export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportF
         }}
       >
         {children}
-        <Field
-          label="File"
-          hint="Nothing is saved before you do it in the editor."
-          error={unreadable ?? (hasTried && !file && 'Choose a file')}
-        >
-          {(control) => (
-            <FileInput
-              {...control}
-              file={file}
-              placeholder="a flow file"
-              accept=".json,application/json"
-              onChange={(chosen) => {
-                startAgain();
-                setFile(chosen);
-              }}
-            />
-          )}
-        </Field>
+        <ImportSource onChange={startAgain} source={source} problem={isAnswered ? problem : null} />
         {!flow && (
           <Field
             label="Project"
@@ -135,10 +124,10 @@ export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportF
             )}
           </Field>
         )}
-        {missing.length > 0 && (
-          <MissingServices names={missing} choices={services} hasTried={hasTried} />
+        {asked.length > 0 && (
+          <MissingServices names={asked} choices={services} hasTried={hasTried} />
         )}
-        {!isAboutServices(load.error) && <ImportFailure error={load.error} />}
+        {isAnswered && !isAboutServices(load.error) && <ImportFailure error={load.error} />}
       </form>
     </Dialog>
   );
@@ -146,15 +135,3 @@ export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportF
 
 const isAboutServices = (error: unknown): error is ApiError =>
   hasCode(error, 'SERVICE_NOT_IN_PROJECT');
-
-async function readText(file: File): Promise<string | null> {
-  if (file.size > MAX_BYTES) {
-    return null;
-  }
-  try {
-    return await file.text();
-  } catch {
-    // It was moved or deleted after it was chosen, or it is a folder.
-    return null;
-  }
-}

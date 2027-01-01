@@ -25,15 +25,15 @@ export function FlowMenu({ flow, hasUnsavedChanges }: FlowMenuProps) {
         }
       >
         <MenuItem onSelect={() => setImporting(true)}>
-          <FileUp aria-hidden /> Import a file
+          <FileUp aria-hidden /> Import the next version
         </MenuItem>
       </Menu>
       {isImporting && (
         <ImportFlowDialog flow={flow} onClose={() => setImporting(false)}>
           {hasUnsavedChanges && (
             <Notice tone="warning">
-              You have changes that are not in a draft yet. They stay beside the file, but once you
-              save one of the two, the other can no longer be saved.
+              You have changes that are not in a draft yet. They stay beside the import, but once
+              you save one of the two, the other can no longer be saved.
             </Notice>
           )}
         </ImportFlowDialog>

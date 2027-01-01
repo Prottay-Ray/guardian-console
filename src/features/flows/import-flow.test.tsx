@@ -101,8 +101,61 @@ it('says where the mistakes of a file are, until another file is chosen', async 
   expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
   await userEvent.click(dialog.getByRole('button', submit));
   expect(await dialog.findByRole('alert')).toHaveTextContent(
-    'The file is not valid JSON. See line 3, column 7.',
+    'The text is not valid JSON. See line 3, column 7.',
   );
+});
+
+const paste = async (dialog: Awaited<ReturnType<typeof openDialog>>, text: string) => {
+  await userEvent.click(dialog.getByRole('radio', { name: 'Paste JSON' }));
+  fireEvent.change(dialog.getByLabelText('JSON of the flow'), { target: { value: text } });
+};
+
+it('takes JSON that is pasted, without changing a character', async () => {
+  answer(opened);
+  const dialog = await openDialog();
+  await userEvent.click(dialog.getByRole('radio', { name: 'Paste JSON' }));
+  await userEvent.click(dialog.getByRole('button', submit));
+  expect(dialog.getByText('Paste the JSON of a flow')).toBeInTheDocument();
+  await paste(dialog, TEXT);
+  await userEvent.click(dialog.getByRole('button', submit));
+  await waitFor(() => expect(sent).toEqual([{ projectId: 1, file: TEXT }]));
+});
+
+it('refuses pasted text that is far too large', async () => {
+  const dialog = await openDialog();
+  await paste(dialog, 'x'.repeat(5_000_001));
+  await userEvent.click(dialog.getByRole('button', submit));
+  expect(await dialog.findByText('This is too large for a flow')).toBeInTheDocument();
+  expect(sent).toEqual([]);
+});
+
+it('loses nothing when somebody looks at the other way, and shows only what belongs to it', async () => {
+  answer(
+    () => missing('payment-service'),
+    () => mistakes({ field: 'file.name', message: 'is missing' }),
+    opened,
+  );
+  const dialog = await openDialog();
+  await userEvent.upload(dialog.getByLabelText('File'), file());
+  await userEvent.click(dialog.getByRole('button', submit));
+  await userEvent.click(await dialog.findByRole('combobox', { name: 'payment-service' }));
+  await userEvent.click(await screen.findByRole('option', { name: 'payments' }));
+  await userEvent.click(dialog.getByRole('radio', { name: 'Paste JSON' }));
+  expect(dialog.queryByRole('combobox', { name: 'payment-service' })).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('radio', { name: 'From a file' }));
+  expect(dialog.getByText('booking.json')).toBeInTheDocument();
+  expect(dialog.getByRole('combobox', { name: 'payment-service' })).toHaveTextContent('payments');
+
+  await paste(dialog, '{}');
+  await userEvent.click(dialog.getByRole('button', submit));
+  expect(await dialog.findByRole('alert')).toHaveTextContent('name is missing.');
+  // The choice was about the file.
+  expect(sent.at(-1)).toEqual({ projectId: 1, file: '{}' });
+  await userEvent.click(dialog.getByRole('radio', { name: 'From a file' }));
+  expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('radio', { name: 'Paste JSON' }));
+  expect(dialog.getByLabelText('JSON of the flow')).toHaveValue('{}');
+  expect(dialog.getByRole('alert')).toBeInTheDocument();
 });
 
 it('refuses a file that is far too large without reading it', async () => {
@@ -166,8 +219,8 @@ it('makes the next draft of a flow, and warns about changes that are open', asyn
   server.use(get('/editor-sessions', { items: [openSession()] }));
   openPage('/flows/3');
   await userEvent.click(await screen.findByRole('button', { name: 'More actions for this flow' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: 'Import a file' }));
-  const dialog = within(await screen.findByRole('dialog', { name: 'Import a file' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Import the next version' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Import the next version' }));
   expect(dialog.getByText(/Saving it makes a new version/)).toBeInTheDocument();
   expect(dialog.getByText(/the other can no longer be saved/)).toBeInTheDocument();
   expect(dialog.queryByLabelText('Project')).not.toBeInTheDocument();

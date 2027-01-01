@@ -10,7 +10,7 @@ import { focusOnMount } from '@/lib/focus';
 interface ServiceChoices {
   /** Undefined until they are known. */
   options: Service[] | undefined;
-  /** IDs by the name in the file. */
+  /** IDs by the name in the flow. */
   chosen: ReadonlyMap<string, number>;
   /** Whether it is worth asking the server again. */
   canContinue: boolean;
@@ -49,13 +49,13 @@ interface MissingServicesProps {
   hasTried: boolean;
 }
 
-/** One choice for each service of the file that the project does not have. */
+/** One choice for each service of the flow that the project does not have. */
 export function MissingServices({ names, choices, hasTried }: MissingServicesProps) {
   const { options, chosen, choose } = choices;
   if (options?.length === 0) {
     return (
       <Notice tone="warning">
-        The stages of this file belong to {names.join(', ')}, and this project has no active
+        The stages of this flow belong to {names.join(', ')}, and this project has no active
         service. An administrator can assign one. Then try again.
       </Notice>
     );
