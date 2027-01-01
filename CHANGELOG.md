@@ -29,6 +29,8 @@ The first release will be 1.0.0.
 - The overview of a flow, the page of a version and the comparison use the whole window, and a long flow opens at a size that can be read
 - The page of a service has the tabs Connection, Flows and Settings. Each environment shows its credential and its
   allowed networks with the next action, and the tab Flows says when a flow has a problem or can block requests
+- Importing a flow says at once what is wrong with it and that the project is missing. Administrators can assign a missing
+  service to the project right there
 - Every date and time names its time zone, such as `1 Jan 2027, 11:47 PM IST`, and looks the same for everybody. The
   tooltip has the exact zone and UTC
 - Plain words everywhere. No code of the server appears on a screen, and Redis has its name only where somebody

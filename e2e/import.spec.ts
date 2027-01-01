@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Project } from '../src/api/types';
 import { bookingFlow } from '../src/test/booking-flow';
 import { expectAccessible } from './support/accessible';
 import { flowFor, TestApi, unique } from './support/api';
@@ -63,6 +64,46 @@ test('a flow that is pasted opens in the editor', { tag: '@every-browser' }, asy
   await expect(page.getByText(copy)).toBeVisible();
   await expect(new Builder(page).canvas.locator('.react-flow__node')).toHaveCount(5);
 });
+
+test(
+  'an administrator sees all that is missing at once, and assigns the service',
+  { tag: '@every-browser' },
+  async ({ page }) => {
+    const { api, service, text, name } = await exportFlow(page);
+    const project = await api.send<Project>('POST', '/projects', { name: unique('Elsewhere') });
+    const copy = unique('Moved');
+    await page.goto('/flows');
+    await page.getByRole('button', { name: 'Import' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Import a flow' });
+    await dialog.getByRole('radio', { name: 'Paste JSON' }).click();
+    const json = dialog.getByLabel('JSON of the flow');
+    const open = dialog.getByRole('button', { name: 'Open in the editor' });
+    await json.fill('{\n  "formatVersion": 1,\n  oops');
+    await open.click();
+    await expect(dialog.getByRole('alert')).toContainText('See line 3');
+    await expect(dialog.getByText('Choose a project', { exact: true }).last()).toBeVisible();
+    await expectAccessible(page, 'an import without a project');
+
+    await json.fill(text.replace(name, copy));
+    await dialog.getByRole('combobox', { name: 'Project' }).click();
+    await page.keyboard.type(project.name);
+    await page.getByRole('option', { name: project.name }).click();
+    await open.click();
+    const assign = dialog.getByRole('button', {
+      name: `Assign it to the project (${service.name})`,
+    });
+    await expect(assign).toBeVisible();
+    await expectAccessible(page, 'a service that can be assigned');
+    await assign.press('Enter');
+    const choice = dialog.getByRole('combobox', { name: service.name });
+    await expect(choice).toContainText(service.name);
+    await expect(choice).toBeFocused();
+    await open.click();
+    await expect(page).toHaveURL(/\/editor\//);
+    await expect(page.getByText(copy)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'No problems' })).toBeVisible();
+  },
+);
 
 test('a file with other services becomes the next version of a flow', async ({ page }) => {
   const { api, service, version, text, name } = await exportFlow(page);

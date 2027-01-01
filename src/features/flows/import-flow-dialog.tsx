@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { hasAccess } from '@/api/access';
 import { hasCode, type ApiError } from '@/api/errors';
-import type { Flow } from '@/api/types';
+import type { Flow, Project } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
@@ -12,6 +12,12 @@ import { ImportFailure } from './import-failure';
 import { ImportSource, useImportSource, type ImportWay } from './import-source';
 import { MissingServices, useServiceChoices } from './missing-services';
 import { useImportFlow } from './use-open-editor';
+
+/**
+ * No project has this ID. The server reads the flow before it looks for the project, so it says what is wrong with
+ * the flow while the project is still missing, and can never open anything.
+ */
+const NO_PROJECT = 0;
 
 interface ImportFlowDialogProps {
   /** The flow that gets a new draft. Without it, a new flow begins. */
@@ -60,14 +66,14 @@ export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportF
     setTried(source.way);
     setNeedsInput(true);
     setProblem('problem' in read ? read.problem : null);
-    if ('problem' in read || targetId === undefined || !services.canContinue) {
+    if ('problem' in read || !services.canContinue) {
       return;
     }
-    setNeedsInput(false);
+    setNeedsInput(targetId === undefined);
     load.mutate(
       {
         file: read.text,
-        target: flow ? { flowId: flow.id } : { projectId: targetId },
+        target: flow ? { flowId: flow.id } : { projectId: targetId ?? NO_PROJECT },
         services: Object.fromEntries([...services.chosen].filter(([name]) => asked.includes(name))),
       },
       { onError: (error) => isAboutServices(error) && setMissing(error.services) },
@@ -79,11 +85,7 @@ export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportF
       onOpenChange={onClose}
       className="max-w-2xl"
       title={flow ? 'Import the next version' : 'Import a flow'}
-      description={
-        flow
-          ? `The flow that you import takes the place of all stages. ${flow.newestVersion.status === 'DRAFT' ? `Saving it changes the draft, version ${flow.newestVersion.version}` : 'Saving it makes a new version'}, and the flow keeps its name.`
-          : 'Use what “Export as a file” gives, also of another Guardian. The flow gets its name from it.'
-      }
+      description={flow ? nextVersionText(flow) : NEW_FLOW_TEXT}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
@@ -105,33 +107,77 @@ export function ImportFlowDialog({ flow, projectId, children, onClose }: ImportF
         {children}
         <ImportSource onChange={startAgain} source={source} problem={isAnswered ? problem : null} />
         {!flow && (
-          <Field
-            label="Project"
-            hint="It decides who has access to the flow, and which services it can use."
-            error={hasTried && !project && 'Choose a project'}
-          >
-            {(control) => (
-              <Select
-                {...control}
-                value={project?.id}
-                options={projects.map(({ id, name }) => ({ value: id, label: name }))}
-                placeholder="Choose a project"
-                onChange={(id) => {
-                  startAgain();
-                  setChosenId(id);
-                }}
-              />
-            )}
-          </Field>
+          <ProjectField
+            projects={projects}
+            project={project}
+            isMissing={hasTried && !project}
+            onChange={(id) => {
+              // What is wrong with the flow itself is wrong in every project.
+              if (!hasCode(load.error, 'INVALID_REQUEST')) {
+                startAgain();
+              }
+              setChosenId(id);
+            }}
+          />
         )}
-        {asked.length > 0 && (
-          <MissingServices names={asked} choices={services} hasTried={hasTried} />
+        {asked.length > 0 && targetId !== undefined && (
+          <MissingServices
+            projectId={targetId}
+            names={asked}
+            choices={services}
+            hasTried={hasTried}
+          />
         )}
-        {isAnswered && !isAboutServices(load.error) && <ImportFailure error={load.error} />}
+        {isAnswered && <ImportFailure error={unexplained(load.error, targetId)} />}
       </form>
     </Dialog>
   );
 }
 
+interface ProjectFieldProps {
+  projects: Project[];
+  project: Project | undefined;
+  /** It was not chosen, and nothing can go on without it. */
+  isMissing: boolean;
+  onChange: (id: number | undefined) => void;
+}
+
+function ProjectField({ projects, project, isMissing, onChange }: ProjectFieldProps) {
+  return (
+    <Field
+      label="Project"
+      hint="It decides who has access to the flow, and which services it can use."
+      error={isMissing && 'Choose a project'}
+    >
+      {(control) => (
+        <Select
+          {...control}
+          value={project?.id}
+          options={projects.map(({ id, name }) => ({ value: id, label: name }))}
+          placeholder="Choose a project"
+          onChange={onChange}
+        />
+      )}
+    </Field>
+  );
+}
+
+const NEW_FLOW_TEXT =
+  'Use what “Export as a file” gives, also of another Guardian. The flow gets its name from it.';
+
+function nextVersionText({ newestVersion: { status, version } }: Flow): string {
+  const saving =
+    status === 'DRAFT'
+      ? `Saving it changes the draft, version ${version}`
+      : 'Saving it makes a new version';
+  return `The flow that you import takes the place of all stages. ${saving}, and the flow keeps its name.`;
+}
+
 const isAboutServices = (error: unknown): error is ApiError =>
   hasCode(error, 'SERVICE_NOT_IN_PROJECT');
+
+/** What the other parts of the dialog do not say already. */
+function unexplained(error: Error | null, targetId: number | undefined): Error | null {
+  const isOnlyProjectMissing = targetId === undefined && hasCode(error, 'NOT_FOUND');
+  return isAboutServices(error) || isOnlyProjectMissing ? null : error;
+}
