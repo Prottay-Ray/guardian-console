@@ -928,7 +928,7 @@ export interface paths {
         };
         /**
          * Export a finalized version as a file for tests
-         * @description The flow file that guardian-spring-boot-starter-test reads, described in docs/flow-file.md of the SDK. The same version always gives the same bytes, until somebody renames the flow
+         * @description The flow file that guardian-spring-boot-starter-test reads, described in docs/reference/flow-file.md of guardian. The same version always gives the same bytes, until somebody renames the flow
          */
         get: operations["exportVersion"];
         put?: never;
@@ -2145,7 +2145,7 @@ export interface components {
         };
         ImportFlowRequest: {
             description?: string;
-            /** @description The text of the file, unchanged. docs/flow-file.md of the SDK describes it */
+            /** @description The text of the file, unchanged. docs/reference/flow-file.md of guardian describes it */
             file: string;
             /** Format: int64 */
             flowId?: number;
