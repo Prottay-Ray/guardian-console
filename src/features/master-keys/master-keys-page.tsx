@@ -16,7 +16,7 @@ import { inWords, known } from '@/lib/known';
 import { masterKeysQuery } from './queries';
 
 const GUIDE =
-  'https://github.com/Prottay-Ray/guardian-server/blob/main/docs/configuration.md#master-key';
+  'https://github.com/Prottay-Ray/guardian/blob/main/docs/operate/secrets.md#the-master-key';
 
 /** For the few who replace a key. Everybody else has one key and nothing to do here. */
 export function MasterKeysPage() {

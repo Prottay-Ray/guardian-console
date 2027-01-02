@@ -1,6 +1,6 @@
 import { version } from '../../../package.json';
 
-/* What a Spring Boot application needs to use Guardian. docs/properties.md of guardian-java-sdk has the names. */
+/* What a Spring Boot application needs to use Guardian. docs/reference/sdk-properties.md of guardian has the names. */
 
 /** Server, console and SDK share one version number. */
 export const SDK_VERSION = version;
@@ -16,6 +16,8 @@ export const KEY_VARIABLE = 'GUARDIAN_KEYS_K1';
 export const REDIS_VARIABLE = 'GUARDIAN_REDIS_URL';
 export const REDIS_CLIENT = 'io.lettuce:lettuce-core';
 export const KEY_COMMAND = 'openssl rand -base64 32';
+export const REDIS_GUIDE =
+  'https://github.com/Prottay-Ray/guardian/blob/main/docs/java-sdk/server-side-storage.md';
 export const EXAMPLE_ADDRESS = 'https://guardian.example.com';
 
 export const BUILD_TOOLS = ['gradle', 'maven'] as const;

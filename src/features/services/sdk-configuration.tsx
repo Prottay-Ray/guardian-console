@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Segmented } from '@/components/ui/segmented';
+import { textLink } from '@/components/ui/text-link';
 import { safeStorage } from '@/lib/storage';
 import { ConnectionCheck } from './connection-check';
 import { connectionsQuery } from './queries';
@@ -18,6 +19,7 @@ import {
   KEY_COMMAND,
   KEY_VARIABLE,
   REDIS_CLIENT,
+  REDIS_GUIDE,
   REDIS_VARIABLE,
   SECRET_VARIABLE,
   settingsFor,
@@ -162,9 +164,11 @@ export function SdkConfiguration(props: SdkConfigurationProps) {
         <p className="text-muted">
           Flows that keep runs server-side need a Redis that all their services in{' '}
           {environment.name} share. Add <Code>{REDIS_CLIENT}</Code> to the service, and set the
-          environment variable <Code>{REDIS_VARIABLE}</Code> to the address. The guide “Server-side
-          storage” of guardian-java-sdk says how to run it in production. Flows that only keep runs
-          client-side need none.
+          environment variable <Code>{REDIS_VARIABLE}</Code> to the address. The guide{' '}
+          <a href={REDIS_GUIDE} target="_blank" rel="noreferrer" className={textLink()}>
+            Server-side storage
+          </a>{' '}
+          says how to run it in production. Flows that only keep runs client-side need none.
         </p>
       </Step>
       <Step number={6} title="Start the service">

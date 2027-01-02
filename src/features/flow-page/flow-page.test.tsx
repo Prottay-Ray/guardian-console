@@ -221,7 +221,7 @@ describe('the file of a version for tests', () => {
     expect(dialog.getByText('src/test/resources/flows/')).toBeVisible();
     expect(dialog.getByRole('link', { name: 'How to test with it' })).toHaveAttribute(
       'href',
-      'https://github.com/Prottay-Ray/guardian-java-sdk/blob/main/docs/testing.md#test-your-application',
+      'https://github.com/Prottay-Ray/guardian/blob/main/docs/java-sdk/testing.md#test-your-application',
     );
     await userEvent.click(dialog.getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(saved).toHaveBeenCalledOnce());

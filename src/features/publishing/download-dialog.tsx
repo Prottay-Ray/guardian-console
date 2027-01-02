@@ -8,7 +8,7 @@ import { saveFile } from '@/lib/save-file';
 import { PublishFailure } from './publish-failure';
 
 const DOCS =
-  'https://github.com/Prottay-Ray/guardian-java-sdk/blob/main/docs/testing.md#test-your-application';
+  'https://github.com/Prottay-Ray/guardian/blob/main/docs/java-sdk/testing.md#test-your-application';
 
 interface DownloadDialogProps {
   flow: Flow;

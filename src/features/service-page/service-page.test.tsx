@@ -145,6 +145,10 @@ describe('credentials', () => {
     expect(dialog.getByRole('group', { name: 'Command' })).toHaveTextContent(
       'openssl rand -base64 32',
     );
+    expect(screen.getByRole('link', { name: 'Server-side storage' })).toHaveAttribute(
+      'href',
+      'https://github.com/Prottay-Ray/guardian/blob/main/docs/java-sdk/server-side-storage.md',
+    );
     expect(dialog.getByText(/every service in Development needs the same key/)).toBeVisible();
     expect(dialog.getByText(/rotate the credential to get another one/)).toBeVisible();
   });
