@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { expectNoRawValues, watchForRawValues } from './raw-values';
 import { expectNoSilentWords, watchForSilentWords } from './silent-words';
+
+// The first screen of a file takes long on a busy computer, and longer while the coverage is measured. Only a test that
+// fails takes longer because of this.
+configure({ asyncUtilTimeout: 3000 });
 
 // Every screen that a test opens is a chance to notice one, also in dialogs and while something loads.
 watchForRawValues();
