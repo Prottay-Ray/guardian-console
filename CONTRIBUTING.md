@@ -182,6 +182,12 @@ the `needs` of `all checks`, because the rules for `main` ask only for that one.
 [release.yml](.github/workflows/release.yml) then runs all checks without any cache, pushes the image and creates the
 release on GitHub. A candidate such as `v1.2.3-rc.1` gets only its full version, and `v1.2.3` also `1.2`.
 
+The workflow also signs a statement that the image comes from it. Anybody can check that:
+
+```bash
+gh attestation verify oci://ghcr.io/prottay-ray/guardian-console:1.2.3 --repo Prottay-Ray/guardian-console
+```
+
 When you change [release-image.sh](.github/scripts/release-image.sh), run its test. It needs Docker, and uses a registry on
 your computer:
 
