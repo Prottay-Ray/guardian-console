@@ -49,14 +49,14 @@ jobs:
         run: pnpm api:generate && git diff --exit-code src/api/schema.gen.ts
 
   test:
-    # By far the slowest check, so two jobs share it.
-    name: test (${{ matrix.part }} of 2)
+    # By far the slowest check, so three jobs share it.
+    name: test (${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,7 +69,7 @@ jobs:
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: >-
-          pnpm test --shard=${{ matrix.part }}/2 --coverage
+          pnpm test --shard=${{ matrix.part }}/3 --coverage
           --reporter=default --reporter=github-actions --reporter=blob --outputFile.blob=test-part/${{ matrix.part }}.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -97,7 +97,7 @@ jobs:
           pattern: test-part-*
           path: test-parts
           merge-multiple: true
-      - name: Put the results of both parts together
+      - name: Put the results of all parts together
         run: |
           pnpm exec vitest run --merge-reports=test-parts --coverage
           { echo '### Coverage of the unit tests'; echo; node .github/scripts/coverage-table.mjs; } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -126,6 +126,17 @@ jobs:
       - run: docker build --build-arg VERSION=1.0.0-rc.1 --tag guardian-console .
       - name: Check that the image starts, serves the app and stops cleanly
         run: ./docker/smoke-test.sh guardian-console
+
+  # On its own, because the database of the scanner takes a minute. Both architectures have the same packages.
+  image-vulnerabilities:
+    name: image vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag guardian-console .
       - name: Look for known vulnerabilities in the image, as far as there is a fix
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
@@ -156,7 +167,7 @@ jobs:
   all-checks:
     name: all checks
     if: always()
-    needs: [code, test, coverage, image, release-script]
+    needs: [code, test, coverage, image, image-vulnerabilities, release-script]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
