@@ -58,6 +58,5 @@ To open it in a browser with `pnpm dev`, you also need a running [guardian-serve
 - [Design](docs/design.md) says why the console looks and works the way it does
 - [Accessibility](docs/accessibility.md) says how it meets WCAG 2.2 AA
 - [Testing](docs/testing.md) has the end-to-end tests, and what was tested in which browser
-- [CHANGELOG.md](CHANGELOG.md) says what changed
 - [SECURITY.md](SECURITY.md) says how to report a vulnerability
 - [Apache License 2.0](LICENSE)

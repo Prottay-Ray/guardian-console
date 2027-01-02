@@ -192,7 +192,8 @@ pnpm format && pnpm typecheck && pnpm lint && pnpm boundaries && pnpm test
 ```
 
 **A change that a user can notice is finished when [the documentation](https://github.com/Prottay-Ray/guardian/tree/main/docs) in
-`docs/` of guardian says it too.** This repository only explains how to work on its code. Your report to the coordinator of the
+`docs/` of guardian says it too.** This repository only explains how to work on its code. Only after the release of 1.0.0 does
+such a change also go to `CHANGELOG.md`. Your report to the coordinator of the
 repositories names what changes for users. `.github/check_reference.py` of guardian compares settings, defaults, error codes
 and metrics with the code every night. Run it before you push such a change, with the repositories next to each other:
 
