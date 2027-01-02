@@ -68,7 +68,44 @@ jobs:
           cache: ${{ !inputs.fresh && 'pnpm' || '' }}
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test --shard=${{ matrix.part }}/2
+      - run: >-
+          pnpm test --shard=${{ matrix.part }}/2 --coverage
+          --reporter=default --reporter=github-actions --reporter=blob --outputFile.blob=test-part/${{ matrix.part }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-part-${{ matrix.part }}
+          path: test-part
+          retention-days: 1
+
+  coverage:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: ${{ !inputs.fresh && 'pnpm' || '' }}
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-part-*
+          path: test-parts
+          merge-multiple: true
+      - name: Put the results of both parts together
+        run: |
+          pnpm exec vitest run --merge-reports=test-parts --coverage
+          { echo '### Coverage of the unit tests'; echo; node .github/scripts/coverage-table.mjs; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage
+          retention-days: 7
 
   image:
     # Users run it on both.
@@ -119,7 +156,7 @@ jobs:
   all-checks:
     name: all checks
     if: always()
-    needs: [code, test, image, release-script]
+    needs: [code, test, coverage, image, release-script]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

@@ -135,10 +135,15 @@ before.
 | `pnpm boundaries`      | Which part of the code may use which                              |
 | `pnpm format:check`    | Formatting                                                        |
 | `pnpm test`            | Unit and component tests                                          |
+| `pnpm test:coverage`   | The same, with the share of the code that they reach              |
 | `pnpm test:e2e`        | Whole journeys in a browser against a real server, including WCAG |
 | `pnpm test:e2e:others` | The same journeys in Firefox and WebKit                           |
 
 [docs/testing.md](docs/testing.md) says what the end-to-end tests need.
+
+No number of the coverage has to be reached, because that leads to tests for the number. `coverage/index.html` shows each
+line, and each run of CI has the table in its summary. The end-to-end tests are not part of it, so look there too before you
+call something a gap.
 
 ## The image
 
@@ -149,6 +154,7 @@ docker build --tag guardian-console .
 
 The smoke test checks what [Run the console](https://github.com/Prottay-Ray/guardian/blob/main/docs/operate/containers.md#run-the-console)
 promises: no root, a read-only file system, the health check, the trusted proxies, and that the image finds the server again.
+CI starts it on amd64 and arm64, and looks for known vulnerabilities that have a fix.
 Only the image shows a page when the server is down during single sign-on, because the browser asks for `/api/v1/auth/sso`
 itself. With `pnpm dev` you see the error of the server as JSON instead.
 
@@ -160,11 +166,11 @@ that no longer fits.
 
 ## What runs on GitHub
 
-| When                                  | What                                                       | Publishes |
-| ------------------------------------- | ---------------------------------------------------------- | --------- |
-| Pull request, and push to `main`      | All checks above, the image, the scripts and the workflows | Nothing   |
-| Every Monday                          | Known vulnerabilities, and code scanning                   | Nothing   |
-| Tag such as `v1.2.3` or `v1.2.3-rc.1` | All checks, then the release                               | Yes       |
+| When                                  | What                                                        | Publishes |
+| ------------------------------------- | ----------------------------------------------------------- | --------- |
+| Pull request, and push to `main`      | All checks above, the image, the scripts and the workflows  | Nothing   |
+| Every Monday                          | Known vulnerabilities, also in the image, and code scanning | Nothing   |
+| Tag such as `v1.2.3` or `v1.2.3-rc.1` | All checks, then the release                                | Yes       |
 
 Code scanning skips itself only in a private copy of the repository. A new job in [ci.yml](.github/workflows/ci.yml) also goes into
 the `needs` of `all checks`, because the rules for `main` ask only for that one.

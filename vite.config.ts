@@ -27,6 +27,16 @@ export default defineConfig(({ mode }) => {
       restoreMocks: true,
       // Vitest empties style sheets. A test compares the gallery with the real one.
       css: { include: /styles\.css\?raw$/ },
+      coverage: {
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: [
+          'src/**/*.test.{ts,tsx}',
+          'src/test/**',
+          'src/gallery/**',
+          'src/api/schema.gen.ts',
+        ],
+        reporter: ['html', 'json-summary'],
+      },
     },
   };
 });

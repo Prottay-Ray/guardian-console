@@ -85,7 +85,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.{js,cjs}', 'public/*.js'],
+    files: ['*.{js,cjs}', 'public/*.js', '.github/scripts/*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   prettier,
