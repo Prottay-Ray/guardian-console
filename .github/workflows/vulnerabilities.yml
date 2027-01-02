@@ -6,6 +6,7 @@ on:
     branches: [main]
   schedule:
     - cron: '0 5 * * 1'
+  workflow_dispatch:
   # From release.yml.
   workflow_call:
 
@@ -27,3 +28,44 @@ jobs:
       - uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
         with:
           scan-args: --lockfile=pnpm-lock.yaml
+
+  # CI scans the image of every push. These two find what became known since then.
+  image:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag guardian-console .
+      - name: Look for known vulnerabilities in the image, as far as there is a fix
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: guardian-console
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
+
+  released-image:
+    name: released image
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Find the newest release
+        id: release
+        run: |
+          tag="$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
+          echo "version=${tag#v}" >>"$GITHUB_OUTPUT"
+          echo "${tag:-There is no release yet, so there is no image to scan.}" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Look for known vulnerabilities in the image, as far as there is a fix
+        if: steps.release.outputs.version != ''
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ghcr.io/prottay-ray/guardian-console:${{ steps.release.outputs.version }}
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table

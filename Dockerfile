@@ -9,12 +9,13 @@ COPY . .
 ARG VERSION
 RUN if [ -n "$VERSION" ]; then npm pkg set version="$VERSION"; fi && pnpm build
 
-# No RUN below, because that would need emulation for the other architecture.
 FROM nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 LABEL org.opencontainers.image.title="guardian-console" \
       org.opencontainers.image.description="Web console of Guardian" \
       org.opencontainers.image.source="https://github.com/Prottay-Ray/guardian-console" \
       org.opencontainers.image.licenses="Apache-2.0"
+# Alpine fixes its packages more often than nginx builds its image. For the other architecture this needs emulation.
+RUN apk upgrade --no-cache
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY docker/server-address.envsh /docker-entrypoint.d/16-server-address.envsh
