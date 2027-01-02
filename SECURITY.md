@@ -23,5 +23,5 @@ Guardian has not been released yet. Until 1.0.0, only the newest commit on `main
 ## What to know when running the console
 
 The console holds no data of its own. Who may see or change what is decided by `guardian-server`, and
-the console only hides what would be refused. [docs/deployment.md](docs/deployment.md) says how to run the image
-without root and with a read-only file system, and what a proxy in front of it has to do.
+the console only hides what would be refused. [Run the console](https://github.com/Prottay-Ray/guardian/blob/main/docs/operate/containers.md#run-the-console)
+says how to run the image without root and with a read-only file system, and what a proxy in front of it has to do.

@@ -140,6 +140,18 @@ before.
 
 [docs/testing.md](docs/testing.md) says what the end-to-end tests need.
 
+## The image
+
+```bash
+docker build --tag guardian-console .
+./docker/smoke-test.sh guardian-console
+```
+
+The smoke test checks what [Run the console](https://github.com/Prottay-Ray/guardian/blob/main/docs/operate/containers.md#run-the-console)
+promises: no root, a read-only file system, the health check, the trusted proxies, and that the image finds the server again.
+Only the image shows a page when the server is down during single sign-on, because the browser asks for `/api/v1/auth/sso`
+itself. With `pnpm dev` you see the error of the server as JSON instead.
+
 ## When the API of the server changes
 
 When the API of the server changes, start a server with `GUARDIAN_API_DOCS_ENABLED=true`, sign in, save
@@ -177,6 +189,16 @@ guardian-server has the same two files. `.github/release_notes.py` comes from gu
 
 ```bash
 pnpm format && pnpm typecheck && pnpm lint && pnpm boundaries && pnpm test
+```
+
+**A change that a user can notice is finished when [the documentation](https://github.com/Prottay-Ray/guardian/tree/main/docs) in
+`docs/` of guardian says it too.** This repository only explains how to work on its code. Your report to the coordinator of the
+repositories names what changes for users. `.github/check_reference.py` of guardian compares settings, defaults, error codes
+and metrics with the code every night. Run it before you push such a change, with the repositories next to each other:
+
+```bash
+GUARDIAN_SERVER_SOURCE=../guardian-server GUARDIAN_CONSOLE_SOURCE=. GUARDIAN_JAVA_SDK_SOURCE=../guardian-java-sdk \
+  python3 ../guardian/.github/check_reference.py
 ```
 
 Run `pnpm test:e2e` too when you change a journey. [docs/testing.md](docs/testing.md) says what it needs. CI runs it as well.
